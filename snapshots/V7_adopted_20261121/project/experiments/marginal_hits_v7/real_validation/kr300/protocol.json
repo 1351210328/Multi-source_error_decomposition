@@ -1,0 +1,27 @@
+{
+  "checkpoint": "38cfe73562e02be7008d8c91383afe374fbe0578c88dd2826eab0f31fc36d65b",
+  "v7_lock": "d170a2d3dfa07342bb50b9a9a575cc531b6e3e01a8151297f47a8338c84dbb5c",
+  "v6_checkpoint": "6bdeec1868e8710ba083f18b0f9c264b515caf4452448f8415fde18cef5aea0c",
+  "datasets": "10.57745/DWUC0H",
+  "origin_manifest_sha256": "6464987fd3b71d70db0b2733de401b824d2318319875a31a2457b89b3999b9d6",
+  "tasks_sha256": "390eccbbe8a4c43f37ba8543221a9edd3786a159142c492c89e83460f88b0c72",
+  "bench_sha256": "7d34923a33d833c93f51330a1dbd8d4403e8b1253184bdb96a3fecdf38f324a6",
+  "protocol_files": {
+    "kr300.py": "9a41a5719fd6eb5d61383373be418d440bafe99a58161eda4b5c1ef109a008a5",
+    "protocol.py": "6c87cae650abab744a8825bb158bea64a989bed8931fd5a158dc79aed3680ddb",
+    "score_external.py": "e545d30eb93a2968909a5affe6bbf195be55ca04d599d5ef7c09d5c30589823b",
+    "summarize.py": "41339d0b5617a2d0d431c0937317648c565f9e8f66a4aab8888a9235a7d83fea",
+    "frozen_protocol.json": "ce34af9b792ab54dcf9ba678333f2dbd6070e478148a6cd92b66749a3a59db83"
+  },
+  "cell_count": 160,
+  "modes": [
+    "local_known",
+    "local_masked",
+    "local_unlabelled",
+    "middle_mass_transfer"
+  ],
+  "frame": "Published positions and nominal TCP use their existing shared numeric coordinates as a dataset-local fixed world; identity nominal mount, no estimated external-world registration. All numeric fields kept intact. Support and query records must have the same source workspace as each other.",
+  "measured": "laser-tracker reflector XYZ only; nominal TCP and attitude computed with author kinematics and tool; true total XYZ is measured minus nominal. No measured source labels or orientations.",
+  "scoring": "original group-balanced XYZ MAE and measured exact-pose paired displacement difference vector RMSE. Equal over 5 fixed support repetitions; middle-mass transfer scores the withheld middle mass; other local conditions score all eligible masses and the 4 to 120 kg pairs.",
+  "score_public": "V7 deployment predictor with world normalization, public input checking and conditioning cache; every query also run through frozen V6 under identical inputs; legacy V3 predictions only consulted after V7 inference for comparison."
+}
