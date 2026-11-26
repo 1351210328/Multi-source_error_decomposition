@@ -1,0 +1,28 @@
+{
+  "plan": {
+    "scene_id": "exp_23fc65629c2b_kuka_kr210_l150_i000021",
+    "physical_instance_id": "phys_1b021a3b9a0974f6200439121dfa1ad94c6d9d53351b1db751df5c1439fce769",
+    "physical_spec_sha256": "145994f95739036ebaad2ed476f5c37c16133f038217b0783474c20e780addaf",
+    "model_key": "kuka_kr210_l150",
+    "brand": "KUKA",
+    "family": "kuka_kr210",
+    "kinematic_group": "e322d148ab040333e5145deb9b87f3f80a4652ec08c37c3aaa6c629d5631270b",
+    "instance_index": 21,
+    "scene_seed": 8214537798105406409,
+    "repeat_seed": 6367340012314479916,
+    "noise_seed": 9050122023217814211,
+    "target_seed": 7799228296033651676,
+    "asset_relative_path": "Kuka/KR210_L150/kr210_l150.usd",
+    "reference_payload_kg": 150,
+    "production_ready": true,
+    "admission_missing": [],
+    "evaluation_splits": {
+      "seen_model_scene_holdout": "train",
+      "unseen_model_holdout": "train",
+      "unseen_family_holdout": "train"
+    },
+    "batch_id": 3
+  },
+  "error": "RuntimeError('Insufficient collision-free samples: kuka_kr210_l150 0/100001')",
+  "traceback": "Traceback (most recent call last):\n  File \"/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v010/scaled.py\", line 46, in run\n    report,metadata=generate(robot,row);native=verify(robot,report,metadata)\n                    ^^^^^^^^^^^^^^^^^^^\n  File \"/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v010/generate_plan.py\", line 201, in run_scene\n    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)\n                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v010/generate_plan.py\", line 41, in sample_poses\n    if trials>count*500:raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')\n                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nRuntimeError: Insufficient collision-free samples: kuka_kr210_l150 0/100001\n"
+}

@@ -1,0 +1,63 @@
+{
+  "arguments": {
+    "source": "versions/v005",
+    "cohort": "manifests/v005_paired_pilot.json",
+    "run": "v005_joint_genshin_seed71",
+    "steps": "1800",
+    "seed": "71",
+    "lr": "0.00045",
+    "queries": "12",
+    "threads": "2",
+    "validate_every": "300",
+    "val_scenes": "12",
+    "max_train_scenes": "None",
+    "scene_block": "3",
+    "part_coeff": "2.0",
+    "completion_coeff": "0.1",
+    "base_probability": "0.5",
+    "remainder_probability": "0.2",
+    "remainder_std": "0.25",
+    "no_robust": "False",
+    "no_tangent": "False",
+    "no_nonlinear": "False",
+    "warmstart": "runs/v004_multirobot_scene_seed71/best.pt"
+  },
+  "model_kwargs": {
+    "robust": true,
+    "tangent": true,
+    "nonlinear": true
+  },
+  "warmstart_sha256": "f9fbfb4977aec3ee7de76a824febc616ec87c57caeeebc7ef60e23ffc8fcba1f",
+  "newly_initialized": [
+    "robust_mix_logit",
+    "robust_head.log_ridge",
+    "robust_head.log_flex",
+    "robust_head.log_cutoff"
+  ],
+  "interpreter": "/mnt/sda/ubuntu/anaconda3/envs/genshin/bin/python",
+  "torch": "2.5.1",
+  "torch_location": "/mnt/sda/ubuntu/anaconda3/envs/genshin/lib/python3.12/site-packages/torch/__init__.py",
+  "cuda_build": "12.1",
+  "cohort_sha256": "c4be7c8916218eb0594990620899d37d996105a53fb684bfa3320a8d5195d999",
+  "source_sha256": {
+    "cohort.py": "373fc7416bfeea2b504334bc14a2c340f5441330a64a111590abd592b105a285",
+    "completion.py": "b72085f60cf921d68eb14c11a288cb3724936a1d6019ddb44f2194d100560ac6",
+    "robust_connection.py": "9d944957fe6a8642d48cf6ce4853f19fe9558ac103667119369b2c498f22b286",
+    "train_protocol.py": "38b13c1dd2bb50aa7040f71708c5207d8bb663b6988f348159015917476b188c",
+    "virtual_metrics.py": "4e29c1ea964f3c14948ce7224ddcb94a14bc558a610a6f551df929dabcbb0a29",
+    "tangent.py": "822307e8b724fec61cda1ccf769202dbfff3bd28fa064bdf04fb0733b6aeab1d",
+    "losses.py": "c4a247c6b6a3fa5851c77911a0bf66a7a4d8b271b9ddcfccfd7669753185b1f4",
+    "adapter_snapshot.py": "2f16bc26989938c0ce7cb38dfcec506d60762f2c1acf1206d5c31f0b6e3b64d9",
+    "task_frame_adapter.py": "25de742c66e656f2d6b92b9a335d2a40484f9235f23e91bb343139d09249342b",
+    "model.py": "bf0c9980390dc58f1252111e4fef7bfcbe52e7e985797b1739efbc3ca92f17fb",
+    "fast_scene.py": "b2697940ae606995b68970fc0079c30ca49c95841d450fbb0a90d5d3c1e96d35",
+    "verify_frames.py": "c5c5859dd6bd6aa4ef2f002e2a5a911c7aee7042056d9d622c407408b0da5c26",
+    "geometry.py": "32b6fe9e269ae10594859eba70ac3b7d97adba34beaaa3e98da2b638ad05f406",
+    "test_model.py": "f46e7935666c928ee4b2c748041736bf921768e5152651a5fb9202b72f878d9d",
+    "mechanism_extension.py": "ba8724ce6892b6e457fd1b3c263abb3ee3d5873a930a4fa500ef5060468c08b9"
+  },
+  "train_installations": 213,
+  "training_models": 43,
+  "train_raw_rows": 426390,
+  "selection_installations": 12
+}

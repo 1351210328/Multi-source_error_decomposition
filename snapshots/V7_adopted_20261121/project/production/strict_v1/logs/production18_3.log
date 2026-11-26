@@ -1,0 +1,1613 @@
+Starting kit application with the following args:  ['/mnt/sda/ubuntu/isaac-sim-development/isaac-sim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py', '/mnt/sda/ubuntu/isaac-sim-development/isaac-sim/apps/isaacsim.exp.base.python.kit', '--/app/tokens/exe-path=/mnt/sda/ubuntu/isaac-sim-development/isaac-sim/kit', '--/persistent/app/viewport/displayOptions=3094', '--/rtx/materialDb/syncLoads=True', '--/rtx/hydra/materialSyncLoads=True', '--/omni/kit/plugin/syncUsdLoads=True', '--/app/renderer/resolution/width=64', '--/app/renderer/resolution/height=64', '--/app/window/width=1440', '--/app/window/height=900', '--/renderer/multiGpu/enabled=False', '--/app/fastShutdown=True', '--/app/installSignalHandlers=0', '--ext-folder', '/mnt/sda/ubuntu/isaac-sim-development/isaac-sim/exts', '--ext-folder', '/mnt/sda/ubuntu/isaac-sim-development/isaac-sim/apps', '--/app/asyncRendering=false', '--/exts/omni.kit.registry.nucleus/registries/0/enabled=false', '--/app/extensions/registryEnabled=false', '--/app/enableTelemetry=false', '--/renderer/activeGpu=3', '--/physics/cudaDevice=3', '--/plugins/carb.tasking.plugin/threadCount=5', '--/plugins/omni.tbb.globalcontrol/maxThreadCount=5', '--no-window', '--/app/window/hideUi=1']
+Passing the following args to the base kit application:  ['--portable-root', '/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/portable_strict18_3', '--shard', '3', '--shards', '8', '--output', '/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/strict_v1/staging_3', '--plan', '/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/strict_v1/plans/qualified_standard4300.jsonl']
+2026-11-18T14:38:27Z [Info] [carb] Logging to file: /mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/portable_strict18_3/logs/Kit/Isaac-Sim Python/6.0/kit_20261118_223827.log
+[0.163s] [ext: omni.assets.plugins-0.0.0] startup
+[0.164s] [ext: omni.blobkey-1.1.2] startup
+[0.165s] [ext: omni.kit.async_engine-0.0.3] startup
+[1.118s] [ext: omni.client.lib-1.1.1] startup
+[1.155s] [ext: omni.client-1.3.0] startup
+[1.162s] [ext: omni.protobuf.lib-1.0.0] startup
+[1.163s] [ext: omni.grpc.lib-1.0.0] startup
+[1.171s] [ext: omni.metrics.core-0.0.3] startup
+[1.171s] [ext: omni.datastore-0.0.0] startup
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+E0000 00:00:1795012708.172895 1702837 descriptor_database.cc:633] File already exists in database: grpc/health/v1/health.proto
+W0000 00:00:1795012708.172927 1702837 message.cc:301] Protobuf GeneratedMessageFactory: File is already registered: grpc/health/v1/health.proto
+[1.172s] [ext: omni.gpu_foundation.shadercache.vulkan-1.0.0] startup
+[1.177s] [ext: omni.hsscclient-1.1.4] startup
+[1.178s] [ext: omni.stats-1.0.1] startup
+[1.179s] [ext: omni.ujitso.default-1.0.0] startup
+[1.185s] [ext: omni.gpu_foundation-0.0.0] startup
+[1.583s] [ext: carb.windowing.plugins-1.0.1] startup
+[1.584s] [ext: omni.kit.renderer.init-1.0.1] startup
+2026-11-18T14:38:28Z [1,594ms] [Warning] [omni.platforminfo.plugin] failed to open the default display.  Can't verify X Server version.
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 595.84        | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA RTX A6000                 |        |     | 49386   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2230      | 7064a7eb.. |
+|     |                                  |        |     |            | 31        |            |
+|---------------------------------------------------------------------------------------------|
+| 1   | NVIDIA RTX A6000                 |        |     | 49386   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2230      | 5a65a6c0.. |
+|     |                                  |        |     |            | 4b        |            |
+|---------------------------------------------------------------------------------------------|
+| 2   | NVIDIA RTX A6000                 |        |     | 49386   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2230      | 90abf0b0.. |
+|     |                                  |        |     |            | b1        |            |
+|---------------------------------------------------------------------------------------------|
+| 3   | NVIDIA RTX A6000                 | Yes: 0 |     | 49386   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2230      | 9a6c31c5.. |
+|     |                                  |        |     |            | ca        |            |
+|=============================================================================================|
+| OS: 22.04.5 LTS (Jammy Jellyfish) ubuntu, Version: 22.04.5, Kernel: 5.15.0-119-generic
+| Processor: Intel(R) Xeon(R) Platinum 8352V CPU @ 2.10GHz
+| Cores: 72 | Logical Cores: 144
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 515553 | Free Memory: 445668
+| Total Page/Swap (MB): 2047 | Free Page/Swap: 0
+|---------------------------------------------------------------------------------------------|
+[3.607s] [ext: omni.kit.pipapi-0.0.0] startup
+[3.610s] [ext: omni.kit.pip_archive-0.0.0] startup
+[3.611s] [ext: isaacsim.pip.newton-0.6.1] startup
+[3.611s] [ext: omni.pip.compute-1.9.2] startup
+[3.612s] [ext: omni.isaac.core_archive-5.3.1] startup
+[3.613s] [ext: omni.kit.telemetry-0.5.2] startup
+[3.677s] [ext: omni.kit.loop-isaac-1.6.0] startup
+[3.767s] [ext: omni.kit.test-2.0.7] startup
+[3.897s] [ext: omni.materialx.libs-1.0.9] startup
+[3.914s] [ext: omni.gpucompute.plugins-0.0.0] startup
+[3.915s] [ext: omni.usd.config-1.0.7] startup
+[3.924s] [ext: omni.usd.libs-1.0.3] startup
+[4.086s] [ext: omni.iray.libs-0.0.1] startup
+[4.093s] [ext: omni.mdl-57.0.3] startup
+[4.231s] [ext: omni.mdl.neuraylib-0.2.20] startup
+[4.235s] [ext: omni.kit.usd.mdl-1.1.9] startup
+[4.453s] [ext: omni.appwindow-1.2.2] startup
+[4.457s] [ext: omni.kit.renderer.core-1.2.2] startup
+2026-11-18T14:38:31Z [4,889ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-11-18T14:38:31Z [4,889ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+[5.001s] [ext: omni.kit.renderer.capture-2.0.1] startup
+[5.006s] [ext: omni.kit.renderer.imgui-2.0.6] startup
+2026-11-18T14:38:32Z [4,949ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-11-18T14:38:32Z [4,949ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+2026-11-18T14:38:32Z [4,953ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-11-18T14:38:32Z [4,953ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+[5.215s] [ext: omni.ui-3.2.0] startup
+[5.237s] [ext: omni.kit.mainwindow-1.0.3] startup
+[5.239s] [ext: carb.audio-0.1.0] startup
+[5.247s] [ext: omni.uiaudio-1.0.0] startup
+[5.249s] [ext: omni.kit.uiapp-0.0.0] startup
+[5.249s] [ext: omni.usd.schema.metrics.assembler-110.1.0] startup
+[5.255s] [ext: omni.usd.schema.audio-0.0.1] startup
+[5.261s] [ext: omni.usd_resolver-1.0.0] startup
+[5.267s] [ext: omni.usd.core-1.8.3] startup
+[5.276s] [ext: omni.metropolis.schema-0.0.3] startup
+[5.277s] [ext: isaacsim.anim.robot.schema-0.1.1] startup
+[5.279s] [ext: omni.usd.schema.anim-0.0.1] startup
+[5.318s] [ext: omni.usd.schema.geospatial-0.0.1] startup
+[5.322s] [ext: omni.usd.schema.omnigraph-1.0.1] startup
+[5.334s] [ext: omni.usd.schema.semantics-0.0.0] startup
+[5.339s] [ext: omni.activity.core-1.0.3] startup
+[5.341s] [ext: omni.cubric-0.1.0] startup
+[5.342s] [ext: omni.graph.exec-0.9.6] startup
+[5.342s] [ext: omni.hydra.scene_delegate-0.3.5] startup
+[5.349s] [ext: usdrt.scenegraph-7.6.3] startup
+[5.410s] [ext: omni.hydra.usdrt_delegate-7.5.2] startup
+[5.422s] [ext: omni.inspect-1.0.2] startup
+[5.425s] [ext: omni.kit.actions.core-1.0.0] startup
+[5.429s] [ext: omni.kit.audiodeviceenum-1.0.2] startup
+[5.432s] [ext: omni.kit.commands-1.5.0] startup
+[5.439s] [ext: omni.kit.exec.core-0.13.5] startup
+[5.442s] [ext: omni.kit.usd_undo-0.1.8] startup
+[5.442s] [ext: omni.kit.window.popup_dialog-2.0.25] startup
+[5.451s] [ext: omni.kit.widget.nucleus_connector-2.3.1] startup
+[5.457s] [ext: omni.timeline-1.1.0] startup
+[5.461s] [ext: omni.usd-1.16.0] startup
+[5.545s] [ext: omni.graph.core-3.1.2] startup
+[5.550s] [ext: omni.kit.notification_manager-1.0.11] startup
+[5.554s] [ext: isaacsim.core.deprecation_manager-0.4.2] startup
+[5.556s] [ext: isaacsim.replicator.agent.schema-0.1.1] startup
+[5.557s] [ext: isaacsim.robot.schema-6.3.7] startup
+[5.567s] [ext: isaacsim.robot_motion.schema-0.2.1] startup
+[5.568s] [ext: omni.anim.behavior.schema-110.1.0] startup
+[5.575s] [ext: omni.anim.graph.schema-110.1.1] startup
+[5.587s] [ext: omni.anim.navigation.schema-110.1.0] startup
+[5.593s] [ext: omni.behavior.tree.schema-110.1.0] startup
+[5.594s] [ext: omni.isaac.ml_archive-3.3.0] startup
+[5.595s] [ext: omni.kit.asset_converter-6.0.1] startup
+[5.618s] [ext: omni.pip.cloud-1.5.4] startup
+[5.623s] [ext: omni.usd.schema.flow-110.0.0] startup
+[5.624s] [ext: omni.usd.schema.mujoco-1.1.1] startup
+[5.625s] [ext: omni.usd.schema.newton-1.2.1] startup
+[5.627s] [ext: omni.usd.schema.omni_lens_distortion-1.0.0] startup
+[5.628s] [ext: omni.usd.schema.omni_projectors-1.0.0] startup
+[5.629s] [ext: omni.usd.schema.omni_sensors-0.0.0] startup
+[5.646s] [ext: omni.usd.schema.omniscripting-1.0.1] startup
+[5.654s] [ext: omni.usd.schema.physical_lighting-0.1.0] startup
+[5.660s] [ext: omni.usd.schema.physx-110.1.13] startup
+[5.726s] [ext: omni.usd.schema.render_settings.rtx-1.0.2] startup
+[5.734s] [ext: omni.usd.schema.usd_particle_field-1.0.0] startup
+[5.735s] [ext: isaacsim.core.version-2.1.1] startup
+[5.736s] [ext: omni.kit.menu.core-1.2.0] startup
+[5.737s] [ext: omni.kit.menu.utils-2.2.4] startup
+[5.753s] [ext: isaacsim.app.about-2.3.1] startup
+[5.764s] [ext: isaacsim.asset.transformer-1.2.5] startup
+[5.772s] [ext: omni.scene.optimizer.core-110.1.0] startup
+[5.878s] [ext: isaacsim.asset.importer.utils-1.8.1] startup
+[5.884s] [ext: omni.convexdecomposition-110.1.13] startup
+[5.889s] [ext: omni.physics-110.1.13] startup
+[5.895s] [ext: omni.physx.gpu-110.1.13] startup
+[5.895s] [ext: omni.physx.foundation-110.1.13] startup
+[5.899s] [ext: omni.usdphysics-110.1.13] startup
+[5.902s] [ext: omni.physx.cooking-110.1.13] startup
+[5.907s] [ext: omni.physx-110.1.13] startup
+[5.934s] [ext: omni.physics.physx-110.1.13] startup
+[5.937s] [ext: isaacsim.asset.exporter.urdf-2.0.5] startup
+[5.958s] [ext: omni.kit.clipboard-1.1.1] startup
+[5.960s] [ext: omni.kit.usd.layers-2.6.1] startup
+[5.976s] [ext: omni.kit.widget.context_menu-1.4.0] startup
+[5.980s] [ext: omni.kit.context_menu-1.9.0] startup
+[5.983s] [ext: omni.kit.helper.file_utils-0.1.10] startup
+[5.986s] [ext: omni.kit.widget.nucleus_info-2.0.2] startup
+[5.987s] [ext: omni.kit.search_core-1.0.8] startup
+[5.989s] [ext: omni.kit.widget.path_field-2.0.13] startup
+[5.991s] [ext: omni.kit.widget.browser_bar-2.0.10] startup
+[5.992s] [ext: omni.kit.widget.filebrowser-2.13.4] startup
+[6.003s] [ext: omni.kit.widget.options_menu-1.1.6] startup
+[6.010s] [ext: omni.kit.widget.options_button-1.0.3] startup
+[6.011s] [ext: omni.kit.widget.search_delegate-1.0.9] startup
+[6.013s] [ext: omni.ui.scene-2.0.3] startup
+[6.023s] [ext: omni.kit.window.filepicker-2.15.5] startup
+[6.055s] [ext: omni.kit.window.file_importer-1.1.21] startup
+[6.059s] [ext: omni.kit.material.library-3.1.2] startup
+[6.071s] [ext: isaacsim.asset.transformer.rules-1.7.10] startup
+[6.097s] [ext: omni.usdex.libs-2.2.2] startup
+[6.114s] [ext: isaacsim.asset.importer.mjcf-3.10.1] startup
+[6.119s] [ext: isaacsim.asset.importer.urdf-3.11.2] startup
+[6.129s] [ext: omni.kit.primitive.mesh-1.1.0] startup
+[6.135s] [ext: omni.kit.stage_template.core-1.1.22] startup
+[6.136s] [ext: omni.kit.stage_templates-2.0.2] startup
+[6.140s] [ext: omni.usd.metrics.assembler-110.1.2] startup
+[6.146s] [ext: omni.warp.core-1.13.0] startup
+[6.768s] [ext: isaacsim.core.experimental.utils-0.17.2] startup
+[6.770s] [ext: omni.physics.stageupdate-110.1.13] startup
+[6.774s] [ext: omni.physics.tensors-110.1.13] startup
+[6.785s] [ext: omni.physx.tensors-110.1.13] startup
+[6.799s] [ext: isaacsim.core.simulation_manager-1.15.6] startup
+[6.831s] [ext: isaacsim.storage.native-1.9.3] startup
+[6.834s] [ext: omni.usd.metrics.assembler.physics-110.1.13] startup
+[6.837s] [ext: isaacsim.core.utils-4.1.7] startup
+[6.842s] [ext: isaacsim.core.prims-0.11.7] startup
+[9.682s] [ext: isaacsim.core.api-5.2.13] startup
+[9.708s] [ext: isaacsim.core.cloner-1.7.3] startup
+[9.711s] [ext: isaacsim.test.docstring-1.3.2] startup
+[9.721s] [ext: isaacsim.core.experimental.prims-1.8.9] startup
+[9.783s] [ext: isaacsim.core.experimental.primdata-0.3.2] startup
+[9.788s] [ext: omni.graph.tools-1.81.0] startup
+[9.852s] [ext: omni.graph-1.142.5] startup
+[9.961s] [ext: isaacsim.core.experimental.actuators-0.1.2] startup
+[10.003s] [ext: isaacsim.core.experimental.materials-0.7.1] startup
+[10.012s] [ext: isaacsim.core.experimental.objects-0.8.1] startup
+[10.237s] [ext: omni.hydra.engine.stats-1.0.5] startup
+[10.243s] [ext: omni.hydra.rtx.shadercache.vulkan-1.0.0] startup
+[10.245s] [ext: omni.index.libs-387500.4413.0] startup
+[10.246s] [ext: omni.index-1.0.1] startup
+[10.247s] [ext: omni.ujitso.client-0.0.0] startup
+[10.247s] [ext: omni.usd.schema.playback-1.0.0] startup
+[10.256s] [ext: omni.volume-0.5.2] startup
+[10.266s] [ext: omni.hydra.rtx-1.0.4] startup
+2026-11-18T14:38:37Z [10,235ms] [Warning] [omni.log] Source: omni.hydra was already registered.
+[10.332s] [ext: omni.kit.hydra_texture-1.6.0] startup
+[10.341s] [ext: omni.kit.raycast.query-1.2.0] startup
+[10.351s] [ext: omni.kit.viewport.legacy_gizmos-1.0.24] startup
+[10.356s] [ext: omni.kit.viewport.registry-104.0.6] startup
+[10.358s] [ext: omni.kit.viewport.scene_camera_model-1.0.7] startup
+[10.366s] [ext: omni.kit.widget.viewport-109.2.0] startup
+[10.376s] [ext: omni.kit.window.drop_support-1.0.8] startup
+[10.378s] [ext: omni.kit.viewport.window-109.0.2] startup
+[10.421s] [ext: omni.kit.viewport.utility-2.0.1] startup
+[10.424s] [ext: isaacsim.core.rendering_manager-0.4.3] startup
+[10.488s] [ext: omni.graph.action_core-1.1.9] startup
+[10.493s] [ext: omni.graph.action_nodes_core-2.11.0] startup
+[10.498s] [ext: omni.graph.action_nodes-2.11.0] startup
+[10.787s] [ext: omni.graph.action-2.10.2] startup
+[10.790s] [ext: omni.graph.image.core-0.6.1] startup
+[10.792s] [ext: omni.graph.image.nodes-1.3.1] startup
+[10.793s] [ext: omni.graph.nodes_core-2.11.0] startup
+[10.804s] [ext: omni.graph.nodes-2.12.0] startup
+[10.814s] [ext: omni.kit.hotkeys.core-1.3.12] startup
+[10.816s] [ext: omni.kit.property.adapter.core-1.1.1] startup
+[10.822s] [ext: omni.kit.property.adapter.usd-1.0.5] startup
+[10.824s] [ext: omni.kit.widget.filter-1.1.5] startup
+[10.826s] [ext: omni.kit.widget.highlight_label-1.0.3] startup
+[10.828s] [ext: omni.kit.widget.searchfield-1.1.8] startup
+[10.831s] [ext: omni.kit.window.file_exporter-1.0.36] startup
+[10.834s] [ext: omni.kit.widget.stage-4.4.0] startup
+[10.852s] [ext: omni.kit.window.content_browser_registry-0.0.6] startup
+[10.854s] [ext: omni.kit.window.file-2.0.10] startup
+[10.861s] [ext: omni.kit.window.content_browser-3.1.8] startup
+[10.884s] [ext: omni.kit.window.property-1.15.1] startup
+[10.910s] [ext: omni.kit.property.usd-4.9.4] startup
+[10.933s] [ext: omni.graph.scriptnode-2.10.2] startup
+[10.955s] [ext: omni.kit.widget.searchable_combobox-1.0.7] startup
+[10.958s] [ext: omni.kit.widget.settings-2.0.0] startup
+[10.964s] [ext: omni.kit.window.preferences-1.8.3] startup
+[10.978s] [ext: omni.kit.viewport.menubar.core-107.2.2] startup
+[11.013s] [ext: omni.syntheticdata-0.6.15] startup
+[11.089s] [ext: omni.replicator.nv-1.1.1] startup
+[11.103s] [ext: omni.videoencoding-0.2.1] startup
+[11.107s] [ext: omni.replicator.core-1.13.27] startup
+2026-11-18T14:38:38Z [11,066ms] [Warning] [pxr.Semantics] pxr.Semantics is deprecated - please use Semantics instead
+Warp 1.13.0 initialized:
+   CUDA Toolkit 12.9, Driver 13.2
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA RTX A6000" (47 GiB, sm_86, mempool enabled)
+     "cuda:1"   : "NVIDIA RTX A6000" (47 GiB, sm_86, mempool enabled)
+     "cuda:2"   : "NVIDIA RTX A6000" (47 GiB, sm_86, mempool enabled)
+     "cuda:3"   : "NVIDIA RTX A6000" (47 GiB, sm_86, mempool enabled)
+   CUDA peer access:
+     Supported fully (all-directional)
+   Kernel cache:
+     /mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/cache_strict18_3/warp/1.13.0
+2026-11-18T14:38:38Z [11,333ms] [Warning] [omni.replicator.core.scripts.extension] No material configuration file, adding configuration to material settings directly.
+[11.858s] [ext: isaacsim.core.nodes-5.10.5] startup
+[11.944s] [ext: isaacsim.core.throttling-2.3.5] startup
+[11.947s] [ext: omni.kit.manipulator.viewport-107.0.1] startup
+[11.950s] [ext: omni.graph.visualization.nodes-2.1.4] startup
+[12.228s] [ext: omni.kit.window.extensions-1.5.10] startup
+[12.242s] [ext: isaacsim.gui.components-1.8.5] startup
+[12.254s] [ext: isaacsim.robot.surface_gripper-3.6.2] startup
+[12.284s] [ext: isaacsim.robot.manipulators-3.4.4] startup
+[12.315s] [ext: isaacsim.robot_motion.lula-4.1.3] startup
+[12.329s] [ext: isaacsim.robot_motion.motion_generation-8.2.9] startup
+[12.344s] [ext: isaacsim.cortex.framework-1.0.18] startup
+[12.349s] [ext: isaacsim.cortex.behaviors-2.0.17] startup
+[12.353s] [ext: isaacsim.examples.base-1.3.2] startup
+[12.357s] [ext: omni.kit.widget.zoombar-1.0.7] startup
+[12.359s] [ext: omni.kit.browser.core-2.3.18] startup
+[12.369s] [ext: omni.kit.browser.folder.core-2.0.2] startup
+[12.379s] [ext: omni.kit.widget.stage_icons-1.0.8] startup
+[12.382s] [ext: omni.kit.window.stage-2.6.1] startup
+[12.391s] [ext: omni.kit.menu.stage-1.2.7] startup
+[12.394s] [ext: omni.kit.usd.collect-3.0.6] startup
+[12.401s] [ext: omni.kit.widget.prompt-1.0.7] startup
+[12.403s] [ext: omni.kit.tool.collect-2.2.19] startup
+[12.408s] [ext: isaacsim.examples.browser-0.3.2] startup
+[12.414s] [ext: omni.kit.search.files-1.0.4] startup
+[12.416s] [ext: omni.kit.widget.calendar-1.0.9] startup
+[12.419s] [ext: omni.kit.widget.extended_searchfield-1.0.31] startup
+[12.439s] [ext: omni.simready.content.browser-0.3.7] startup
+[12.708s] [ext: isaacsim.gui.content_browser-0.4.3] startup
+[12.715s] [ext: omni.kit.selection-0.1.6] startup
+[12.718s] [ext: isaacsim.gui.menu-2.10.5] startup
+[12.741s] [ext: isaacsim.gui.property-1.6.4] startup
+[12.759s] [ext: omni.kit.viewport.actions-110.0.0] startup
+[12.772s] [ext: omni.kit.viewport.menubar.display-107.1.3] startup
+[12.776s] [ext: isaacsim.gui.sensors.icon-2.2.1] startup
+[12.784s] [ext: omni.behavior.scripting.core-110.1.0] startup
+[12.791s] [ext: isaacsim.replicator.behavior-1.5.4] startup
+[12.794s] [ext: isaacsim.replicator.experimental.domain_randomization-1.2.5] startup
+[12.836s] [ext: isaacsim.replicator.domain_randomization-1.2.2] startup
+[13.064s] [ext: isaacsim.replicator.writers-1.5.4] startup
+[13.135s] [ext: isaacsim.robot.experimental.wheeled_robots-0.2.11] startup
+[13.198s] [ext: isaacsim.robot.policy.examples-5.2.12] startup
+[13.258s] [ext: isaacsim.robot.wheeled_robots-5.2.4] startup
+[13.268s] [ext: isaacsim.robot.wheeled_robots.nodes-0.1.5] startup
+[13.474s] [ext: isaacsim.robot_motion.experimental.motion_generation-6.1.3] startup
+[13.507s] [ext: isaacsim.robot_motion.cumotion-1.3.1] startup
+[13.544s] [ext: omni.kit.numpy.common-0.1.3] startup
+[13.548s] [ext: isaacsim.sensors.camera-1.7.9] startup
+[13.642s] [ext: isaacsim.sensors.experimental.physics-3.0.2] startup
+[13.662s] [ext: omni.sensors.net-1.0.1] startup
+[13.670s] [ext: omni.sensors.nv.common-3.0.0] startup
+[13.696s] [ext: omni.sensors.nv.materials-2.0.0] startup
+[13.703s] [ext: omni.sensors.nv.acoustic-3.0.0] startup
+[13.710s] [ext: omni.sensors.nv.ids-2.0.1] startup
+[13.713s] [ext: omni.sensors.nv.lidar-3.0.0] startup
+[13.722s] [ext: omni.sensors.nv.radar-3.0.0] startup
+[13.729s] [ext: isaacsim.sensors.experimental.rtx-1.4.6] startup
+[17.825s] [ext: isaacsim.sensors.physics.nodes-1.5.3] startup
+[17.840s] [ext: isaacsim.util.debug_draw-3.2.3] startup
+[17.851s] [ext: isaacsim.sensors.physx-2.5.5] startup
+[17.868s] [ext: isaacsim.sensors.rtx-15.17.1] startup
+[17.893s] [ext: isaacsim.simulation_app-2.18.4] startup
+[17.894s] [ext: omni.anim.curve.core-1.6.0] startup
+[17.918s] [ext: omni.graph.ui_nodes-2.11.1] startup
+[18.131s] [ext: omni.hydra.scene_api-0.1.3] startup
+[18.143s] [ext: omni.kit.manipulator.camera-110.0.0] startup
+[18.154s] [ext: omni.kit.manipulator.selector-1.1.4] startup
+[18.158s] [ext: omni.kit.manipulator.transform-107.0.0] startup
+[18.171s] [ext: omni.kit.widget.toolbar-2.1.0] startup
+[18.190s] [ext: omni.kit.manipulator.tool.snap-1.5.14] startup
+[18.201s] [ext: omni.kit.viewport.manipulator.transform-107.0.4] startup
+[18.206s] [ext: omni.kit.manipulator.prim.core-108.0.2] startup
+[18.222s] [ext: omni.kit.manipulator.prim.usd-107.0.3] startup
+[18.226s] [ext: omni.kit.manipulator.prim-108.0.0] startup
+[18.226s] [ext: omni.kit.manipulator.selection-109.0.1] startup
+[18.229s] [ext: omni.kit.menu.create-2.0.2] startup
+[18.234s] [ext: omni.kit.property.audio-1.0.16] startup
+[18.243s] [ext: omni.kit.property.camera-1.0.14] startup
+[18.247s] [ext: omni.kit.property.geometry-2.1.2] startup
+[18.256s] [ext: omni.kit.property.light-1.0.14] startup
+2026-11-18T14:38:45Z [18,275ms] [Warning] [omni.usd] Encountered USD Warnings but USD Diagnostics are currently muted. To view USD Warnings, please set the '/persistent/app/usd/muteUsdDiagnostics' setting to false in Preferences page.
+[18.349s] [ext: omni.kit.property.material-1.14.6] startup
+[18.366s] [ext: omni.kit.property.render-1.2.2] startup
+[18.370s] [ext: omni.kit.property.transform-1.6.9] startup
+[18.379s] [ext: omni.kit.property.bundle-1.5.1] startup
+[18.383s] [ext: omni.kit.usdz_export-1.1.0] startup
+[18.391s] [ext: omni.kit.tool.asset_importer-6.0.1] startup
+[18.406s] [ext: omni.kit.ui.actions-1.0.5] startup
+[18.410s] [ext: omni.kit.viewport.menubar.camera-107.0.10] startup
+[18.425s] [ext: omni.kit.viewport.menubar.lighting-107.3.2] startup
+[18.433s] [ext: omni.kit.viewport.menubar.render-110.0.0] startup
+[18.441s] [ext: omni.kit.viewport.menubar.settings-110.0.1] startup
+[18.451s] [ext: omni.kit.window.console-1.1.9] startup
+[18.460s] [ext: omni.kit.window.status_bar-0.1.11] startup
+[18.467s] [ext: omni.kit.window.toolbar-3.0.3] startup
+[18.473s] [ext: omni.ocio-0.1.1] startup
+[18.475s] [ext: omni.physx.commands-110.1.13] startup
+[18.484s] [ext: omni.replicator.replicator_yaml-2.0.12] startup
+[18.515s] [ext: omni.rtx.window.settings-0.8.0] startup
+[18.527s] [ext: omni.rtx.settings.core-0.7.1] startup
+[18.536s] [ext: omni.usd.metrics.assembler.ui-110.1.1] startup
+[18.556s] [ext: semantics.schema.editor-2.0.2] startup
+[18.564s] [ext: semantics.schema.property-2.0.2] startup
+[18.568s] [ext: omni.kit.menu.common-2.0.2] startup
+[18.572s] [ext: isaacsim.exp.base-6.0.1] startup
+[18.573s] [ext: isaacsim.exp.base.python-6.0.1] startup
+[18.581s] Simulation App Starting
+[22.201s] Simulation App Startup Complete
+[22.216s] app ready
+START phys_1e8f46d395f71153396b45f2e026de2daa355ae1eef7a21b3a09ad559bd74083 fanuc_m710ic_70 7
+2026-11-18T14:38:52Z [24,994ms] [Warning] [carb.tasking.plugin] carb.tasking is likely stuck. All threads are busy with same tasks for more than 1 seconds with waiting tasks. Starting an emergency helper thread.
+NATIVE_READY fanuc_m710ic_70 dofs 6 colliders 7
+SAMPLING fanuc_m710ic_70 50 trials 57
+SAMPLING fanuc_m710ic_70 100 trials 109
+SAMPLING fanuc_m710ic_70 150 trials 163
+SAMPLING fanuc_m710ic_70 200 trials 218
+ERROR_CALIBRATION fanuc_m710ic_70 1 gain 1.0 mean_mm 4.50866075800719 target_mm 7.186046105374414
+ERROR_CALIBRATION fanuc_m710ic_70 2 gain 1.5938640691726096 mean_mm 7.187282298169571 target_mm 7.186046105374414
+GENERATING phys_1e8f46d395f71153396b45f2e026de2daa355ae1eef7a21b3a09ad559bd74083 50 poses 490 rows 7.7 seconds
+GENERATING phys_1e8f46d395f71153396b45f2e026de2daa355ae1eef7a21b3a09ad559bd74083 100 poses 950 rows 10.1 seconds
+GENERATING phys_1e8f46d395f71153396b45f2e026de2daa355ae1eef7a21b3a09ad559bd74083 150 poses 1455 rows 12.4 seconds
+GENERATING phys_1e8f46d395f71153396b45f2e026de2daa355ae1eef7a21b3a09ad559bd74083 200 poses 1970 rows 14.8 seconds
+SCENE_DONE phys_1e8f46d395f71153396b45f2e026de2daa355ae1eef7a21b3a09ad559bd74083 1970
+PUBLISHED phys_1e8f46d395f71153396b45f2e026de2daa355ae1eef7a21b3a09ad559bd74083 fanuc_m710ic_70 1970
+START phys_db66db1909d60498533330281daa4b234cceeadffdd8f7d6d55be673e749a3db kuka_kr210_l150 21
+2026-11-18T14:39:19Z [52,275ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c10e170910:World1.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:39:30Z [63,044ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/Link1 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:39:30Z [63,045ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/tool0 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:39:30Z [63,075ms] [Warning] [omni.physx.plugin] Detected an articulation at /World/robot with more than 4 velocity iterations being added to a TGS scene.The related behavior changed recently, please consult the changelog. This warning will only print once.
+NATIVE_READY kuka_kr210_l150 dofs 6 colliders 7
+SAMPLING kuka_kr210_l150 50 trials 51
+SAMPLING kuka_kr210_l150 100 trials 101
+SAMPLING kuka_kr210_l150 150 trials 152
+SAMPLING kuka_kr210_l150 200 trials 205
+ERROR_CALIBRATION kuka_kr210_l150 1 gain 1.0 mean_mm 3.3665023500538616 target_mm 6.961603153362742
+ERROR_CALIBRATION kuka_kr210_l150 2 gain 2.0674572765871666 mean_mm 6.95974488567102 target_mm 6.961603153362742
+GENERATING phys_db66db1909d60498533330281daa4b234cceeadffdd8f7d6d55be673e749a3db 50 poses 495 rows 8.8 seconds
+GENERATING phys_db66db1909d60498533330281daa4b234cceeadffdd8f7d6d55be673e749a3db 100 poses 1000 rows 11.3 seconds
+GENERATING phys_db66db1909d60498533330281daa4b234cceeadffdd8f7d6d55be673e749a3db 150 poses 1480 rows 13.6 seconds
+GENERATING phys_db66db1909d60498533330281daa4b234cceeadffdd8f7d6d55be673e749a3db 200 poses 2020 rows 16.0 seconds
+SCENE_DONE phys_db66db1909d60498533330281daa4b234cceeadffdd8f7d6d55be673e749a3db 2020
+PUBLISHED phys_db66db1909d60498533330281daa4b234cceeadffdd8f7d6d55be673e749a3db kuka_kr210_l150 2020
+START phys_f5335065def86eb7ff5afa0ab685059d65162ed33ec8c1d35185bab8290e943b techman_tm12 24
+2026-11-18T14:40:06Z [99,232ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c112e14390:World2.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:40:06Z [99,628ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/base has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:40:06Z [99,628ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/flange_link has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:40:06Z [99,629ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/tool0 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY techman_tm12 dofs 6 colliders 7
+SAMPLING techman_tm12 50 trials 172
+SAMPLING techman_tm12 100 trials 307
+SAMPLING techman_tm12 150 trials 463
+SAMPLING techman_tm12 200 trials 582
+ERROR_CALIBRATION techman_tm12 1 gain 1.0 mean_mm 2.1429885505361534 target_mm 2.484173628328228
+ERROR_CALIBRATION techman_tm12 2 gain 1.1590872607104128 mean_mm 2.483953153738539 target_mm 2.484173628328228
+GENERATING phys_f5335065def86eb7ff5afa0ab685059d65162ed33ec8c1d35185bab8290e943b 50 poses 490 rows 7.3 seconds
+GENERATING phys_f5335065def86eb7ff5afa0ab685059d65162ed33ec8c1d35185bab8290e943b 100 poses 990 rows 9.5 seconds
+GENERATING phys_f5335065def86eb7ff5afa0ab685059d65162ed33ec8c1d35185bab8290e943b 150 poses 1480 rows 11.8 seconds
+GENERATING phys_f5335065def86eb7ff5afa0ab685059d65162ed33ec8c1d35185bab8290e943b 200 poses 1990 rows 14.1 seconds
+SCENE_DONE phys_f5335065def86eb7ff5afa0ab685059d65162ed33ec8c1d35185bab8290e943b 1990
+PUBLISHED phys_f5335065def86eb7ff5afa0ab685059d65162ed33ec8c1d35185bab8290e943b techman_tm12 1990
+START phys_312f85d929bb160ec747d9245293310ea32bcdf09455b66cbbb4c4228a6d9e7b techman_tm12 32
+SAMPLING techman_tm12 50 trials 124
+SAMPLING techman_tm12 100 trials 249
+SAMPLING techman_tm12 150 trials 365
+SAMPLING techman_tm12 200 trials 474
+ERROR_CALIBRATION techman_tm12 1 gain 1.0 mean_mm 2.066184923151475 target_mm 3.126346789838025
+ERROR_CALIBRATION techman_tm12 2 gain 1.5130720178926005 mean_mm 3.126289303093559 target_mm 3.126346789838025
+GENERATING phys_312f85d929bb160ec747d9245293310ea32bcdf09455b66cbbb4c4228a6d9e7b 50 poses 500 rows 7.6 seconds
+GENERATING phys_312f85d929bb160ec747d9245293310ea32bcdf09455b66cbbb4c4228a6d9e7b 100 poses 970 rows 9.9 seconds
+GENERATING phys_312f85d929bb160ec747d9245293310ea32bcdf09455b66cbbb4c4228a6d9e7b 150 poses 1445 rows 12.2 seconds
+GENERATING phys_312f85d929bb160ec747d9245293310ea32bcdf09455b66cbbb4c4228a6d9e7b 200 poses 1930 rows 14.7 seconds
+SCENE_DONE phys_312f85d929bb160ec747d9245293310ea32bcdf09455b66cbbb4c4228a6d9e7b 1930
+PUBLISHED phys_312f85d929bb160ec747d9245293310ea32bcdf09455b66cbbb4c4228a6d9e7b techman_tm12 1930
+START phys_57e9839554c358dc0bdf9ba4e90f2f126c0506fd56f1234fbf1388ababae0cfb yaskawa_nhc12 20
+2026-11-18T14:40:43Z [136,141ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c11194e400:World3.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY yaskawa_nhc12 dofs 6 colliders 7
+SAMPLING yaskawa_nhc12 50 trials 112
+SAMPLING yaskawa_nhc12 100 trials 208
+SAMPLING yaskawa_nhc12 150 trials 312
+SAMPLING yaskawa_nhc12 200 trials 403
+ERROR_CALIBRATION yaskawa_nhc12 1 gain 1.0 mean_mm 2.4376509532006336 target_mm 3.9866212974527624
+ERROR_CALIBRATION yaskawa_nhc12 2 gain 1.635474731439298 mean_mm 3.9868819593069604 target_mm 3.9866212974527624
+FINAL_STATE_RESAMPLING yaskawa_nhc12 ['p027']
+ERROR_CALIBRATION yaskawa_nhc12 3 gain 1.635474731439298 mean_mm 3.9941516516344793 target_mm 3.9866212974527624
+ERROR_CALIBRATION yaskawa_nhc12 4 gain 1.6324187090108564 mean_mm 3.9865851455525547 target_mm 3.9866212974527624
+GENERATING phys_57e9839554c358dc0bdf9ba4e90f2f126c0506fd56f1234fbf1388ababae0cfb 50 poses 510 rows 13.0 seconds
+GENERATING phys_57e9839554c358dc0bdf9ba4e90f2f126c0506fd56f1234fbf1388ababae0cfb 100 poses 1050 rows 15.4 seconds
+GENERATING phys_57e9839554c358dc0bdf9ba4e90f2f126c0506fd56f1234fbf1388ababae0cfb 150 poses 1565 rows 17.9 seconds
+GENERATING phys_57e9839554c358dc0bdf9ba4e90f2f126c0506fd56f1234fbf1388ababae0cfb 200 poses 2100 rows 20.4 seconds
+SCENE_DONE phys_57e9839554c358dc0bdf9ba4e90f2f126c0506fd56f1234fbf1388ababae0cfb 2100
+PUBLISHED phys_57e9839554c358dc0bdf9ba4e90f2f126c0506fd56f1234fbf1388ababae0cfb yaskawa_nhc12 2100
+START phys_95bbcb00bb901e415893777c228564b439065434b1729d988fd7d75682e96223 kuka_kr210_l150 42
+2026-11-18T14:41:08Z [161,035ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c111ed6040:World4.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:41:08Z [161,372ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/Link1 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:41:08Z [161,372ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/tool0 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kuka_kr210_l150 dofs 6 colliders 7
+SAMPLING kuka_kr210_l150 50 trials 50
+SAMPLING kuka_kr210_l150 100 trials 100
+SAMPLING kuka_kr210_l150 150 trials 151
+SAMPLING kuka_kr210_l150 200 trials 201
+ERROR_CALIBRATION kuka_kr210_l150 1 gain 1.0 mean_mm 5.414135465116428 target_mm 8.08843175682812
+ERROR_CALIBRATION kuka_kr210_l150 2 gain 1.4940208220039906 mean_mm 8.089616797687965 target_mm 8.08843175682812
+GENERATING phys_95bbcb00bb901e415893777c228564b439065434b1729d988fd7d75682e96223 50 poses 510 rows 7.7 seconds
+GENERATING phys_95bbcb00bb901e415893777c228564b439065434b1729d988fd7d75682e96223 100 poses 1000 rows 10.0 seconds
+GENERATING phys_95bbcb00bb901e415893777c228564b439065434b1729d988fd7d75682e96223 150 poses 1505 rows 12.2 seconds
+GENERATING phys_95bbcb00bb901e415893777c228564b439065434b1729d988fd7d75682e96223 200 poses 1955 rows 14.5 seconds
+SCENE_DONE phys_95bbcb00bb901e415893777c228564b439065434b1729d988fd7d75682e96223 1955
+PUBLISHED phys_95bbcb00bb901e415893777c228564b439065434b1729d988fd7d75682e96223 kuka_kr210_l150 1955
+START phys_047933a71d197cf23a9dd472b36c03efe6122bc7cd58f268cc9e6b75c16d57a3 kuka_kr210_l150 45
+SAMPLING kuka_kr210_l150 50 trials 52
+SAMPLING kuka_kr210_l150 100 trials 103
+SAMPLING kuka_kr210_l150 150 trials 153
+SAMPLING kuka_kr210_l150 200 trials 205
+ERROR_CALIBRATION kuka_kr210_l150 1 gain 1.0 mean_mm 6.169604601560877 target_mm 7.121115480943488
+ERROR_CALIBRATION kuka_kr210_l150 2 gain 1.1541947890117046 mean_mm 7.121024355929969 target_mm 7.121115480943488
+GENERATING phys_047933a71d197cf23a9dd472b36c03efe6122bc7cd58f268cc9e6b75c16d57a3 50 poses 520 rows 7.6 seconds
+GENERATING phys_047933a71d197cf23a9dd472b36c03efe6122bc7cd58f268cc9e6b75c16d57a3 100 poses 1070 rows 10.3 seconds
+GENERATING phys_047933a71d197cf23a9dd472b36c03efe6122bc7cd58f268cc9e6b75c16d57a3 150 poses 1535 rows 12.8 seconds
+GENERATING phys_047933a71d197cf23a9dd472b36c03efe6122bc7cd58f268cc9e6b75c16d57a3 200 poses 2040 rows 15.2 seconds
+SCENE_DONE phys_047933a71d197cf23a9dd472b36c03efe6122bc7cd58f268cc9e6b75c16d57a3 2040
+PUBLISHED phys_047933a71d197cf23a9dd472b36c03efe6122bc7cd58f268cc9e6b75c16d57a3 kuka_kr210_l150 2040
+START phys_3c1efe1d95bbcb14992684888f0d917a20ff491475f8841ea87333fdd451747b denso_cobotta_pro1300 25
+2026-11-18T14:42:14Z [227,738ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x7f07e0110b00:World5.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:42:15Z [228,119ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY denso_cobotta_pro1300 dofs 12 colliders 14
+2026-11-18T14:42:35Z [248,158ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T14:42:35Z [248,158ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py", line 47, in run
+    report,metadata=generate(robot,row);native=verify(robot,report,metadata)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:42:35Z [248,158ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 212, in run_scene
+    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:42:35Z [248,158ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 41, in sample_poses
+    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:42:35Z [248,158ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Insufficient collision-free samples: denso_cobotta_pro1300 0/24001
+START phys_04d2f294f2d5afa751ded80e39ddef054287d242dd36b566e2cb86fce4dcfb63 denso_cobotta_pro1300 26
+2026-11-18T14:42:55Z [268,190ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T14:42:55Z [268,190ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py", line 47, in run
+    report,metadata=generate(robot,row);native=verify(robot,report,metadata)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:42:55Z [268,191ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 212, in run_scene
+    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:42:55Z [268,191ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 41, in sample_poses
+    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:42:55Z [268,191ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Insufficient collision-free samples: denso_cobotta_pro1300 0/24001
+START phys_26e13a7df708a1f9da88d5a36d6a38056289b4f41ce5d9b65f83daf9731ce24b kawasaki_rs007n 11
+2026-11-18T14:42:55Z [268,242ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c112e43e50:World6.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:42:55Z [268,616ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/gripper_center has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:42:55Z [268,617ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kawasaki_rs007n dofs 12 colliders 14
+2026-11-18T14:43:19Z [292,172ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T14:43:19Z [292,172ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py", line 47, in run
+    report,metadata=generate(robot,row);native=verify(robot,report,metadata)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:43:19Z [292,172ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 212, in run_scene
+    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:43:19Z [292,173ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 41, in sample_poses
+    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:43:19Z [292,173ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Insufficient collision-free samples: kawasaki_rs007n 0/24001
+START phys_7362fdf3abd560b8f63dd6287a8f535c885af298564c45eee70612b1869cda83 kuka_kr210_l150 56
+2026-11-18T14:43:19Z [292,240ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c111ed4760:World7.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:43:19Z [292,582ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/Link1 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:43:19Z [292,583ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/tool0 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kuka_kr210_l150 dofs 6 colliders 7
+SAMPLING kuka_kr210_l150 50 trials 52
+SAMPLING kuka_kr210_l150 100 trials 103
+SAMPLING kuka_kr210_l150 150 trials 154
+SAMPLING kuka_kr210_l150 200 trials 205
+ERROR_CALIBRATION kuka_kr210_l150 1 gain 1.0 mean_mm 6.004834882122159 target_mm 7.040997554929922
+ERROR_CALIBRATION kuka_kr210_l150 2 gain 1.17252697201878 mean_mm 7.040762230640184 target_mm 7.040997554929922
+GENERATING phys_7362fdf3abd560b8f63dd6287a8f535c885af298564c45eee70612b1869cda83 50 poses 465 rows 7.5 seconds
+GENERATING phys_7362fdf3abd560b8f63dd6287a8f535c885af298564c45eee70612b1869cda83 100 poses 945 rows 9.7 seconds
+GENERATING phys_7362fdf3abd560b8f63dd6287a8f535c885af298564c45eee70612b1869cda83 150 poses 1435 rows 11.9 seconds
+GENERATING phys_7362fdf3abd560b8f63dd6287a8f535c885af298564c45eee70612b1869cda83 200 poses 1925 rows 14.2 seconds
+SCENE_DONE phys_7362fdf3abd560b8f63dd6287a8f535c885af298564c45eee70612b1869cda83 1925
+PUBLISHED phys_7362fdf3abd560b8f63dd6287a8f535c885af298564c45eee70612b1869cda83 kuka_kr210_l150 1925
+START phys_40f40f233057a56992c6349e1854531731bf2e76a2cfbff357b2a09c55957a93 kawasaki_rs007l 12
+2026-11-18T14:43:42Z [315,601ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c112fb3e00:World8.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:43:43Z [315,977ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/gripper_center has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:43:43Z [315,978ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kawasaki_rs007l dofs 12 colliders 14
+2026-11-18T14:44:10Z [343,580ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T14:44:10Z [343,581ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py", line 47, in run
+    report,metadata=generate(robot,row);native=verify(robot,report,metadata)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:44:10Z [343,581ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 212, in run_scene
+    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:44:10Z [343,582ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 41, in sample_poses
+    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:44:10Z [343,582ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Insufficient collision-free samples: kawasaki_rs007l 0/24001
+START phys_42addee5301bf86b7f2512d215b345d187310b698ee2430e17214f593646314b denso_cobotta_pro900 29
+2026-11-18T14:44:10Z [343,638ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c111c7fad0:World9.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:44:11Z [344,063ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY denso_cobotta_pro900 dofs 12 colliders 14
+2026-11-18T14:44:32Z [365,749ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T14:44:32Z [365,750ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py", line 47, in run
+    report,metadata=generate(robot,row);native=verify(robot,report,metadata)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:44:32Z [365,750ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 212, in run_scene
+    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:44:32Z [365,750ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 41, in sample_poses
+    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:44:32Z [365,750ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Insufficient collision-free samples: denso_cobotta_pro900 0/24001
+START phys_e8fb285166b230a90234a561558f42c56402ff6b69bfe0d6fc56b9587f66e44b kawasaki_rs013n 12
+2026-11-18T14:44:32Z [365,838ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c112fb4a90:World10.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:44:33Z [366,238ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/gripper_center has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:44:33Z [366,238ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kawasaki_rs013n dofs 12 colliders 14
+2026-11-18T14:45:10Z [403,157ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T14:45:10Z [403,157ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py", line 47, in run
+    report,metadata=generate(robot,row);native=verify(robot,report,metadata)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:45:10Z [403,157ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 212, in run_scene
+    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:45:10Z [403,157ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 41, in sample_poses
+    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:45:10Z [403,158ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Insufficient collision-free samples: kawasaki_rs013n 0/24001
+START phys_f8537bb65d7c117c308fec7486b7b57e1bcc510b7b25ff72ed7f82c8e5c7da33 techman_tm12 58
+2026-11-18T14:45:10Z [403,233ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c1120b5240:World11.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:45:10Z [403,555ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/base has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:45:10Z [403,555ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/flange_link has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:45:10Z [403,555ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/tool0 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY techman_tm12 dofs 6 colliders 7
+SAMPLING techman_tm12 50 trials 115
+SAMPLING techman_tm12 100 trials 233
+SAMPLING techman_tm12 150 trials 328
+SAMPLING techman_tm12 200 trials 468
+ERROR_CALIBRATION techman_tm12 1 gain 1.0 mean_mm 2.4580966343453983 target_mm 3.238529780808575
+ERROR_CALIBRATION techman_tm12 2 gain 1.3175182461279555 mean_mm 3.2385243428518855 target_mm 3.238529780808575
+GENERATING phys_f8537bb65d7c117c308fec7486b7b57e1bcc510b7b25ff72ed7f82c8e5c7da33 50 poses 475 rows 7.0 seconds
+GENERATING phys_f8537bb65d7c117c308fec7486b7b57e1bcc510b7b25ff72ed7f82c8e5c7da33 100 poses 965 rows 9.2 seconds
+GENERATING phys_f8537bb65d7c117c308fec7486b7b57e1bcc510b7b25ff72ed7f82c8e5c7da33 150 poses 1430 rows 11.3 seconds
+GENERATING phys_f8537bb65d7c117c308fec7486b7b57e1bcc510b7b25ff72ed7f82c8e5c7da33 200 poses 1910 rows 13.4 seconds
+SCENE_DONE phys_f8537bb65d7c117c308fec7486b7b57e1bcc510b7b25ff72ed7f82c8e5c7da33 1910
+PUBLISHED phys_f8537bb65d7c117c308fec7486b7b57e1bcc510b7b25ff72ed7f82c8e5c7da33 techman_tm12 1910
+START phys_ea11fbeb13634846153680d9ba1eed060dcc5c5d281770d9bd815a67134156a3 comau_n220_27 59
+2026-11-18T14:45:26Z [418,949ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c11196af90:World12.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:45:26Z [419,291ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:45:26Z [419,313ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:45:26Z [419,352ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:45:26Z [419,361ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:45:26Z [419,407ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:45:26Z [419,444ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:45:26Z [419,470ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+SAMPLING comau_n220_27 50 trials 50
+SAMPLING comau_n220_27 100 trials 100
+SAMPLING comau_n220_27 150 trials 150
+SAMPLING comau_n220_27 200 trials 200
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 3.958460778085587 target_mm 6.325941587356147
+ERROR_CALIBRATION comau_n220_27 2 gain 1.5981623995077414 mean_mm 6.326214601015206 target_mm 6.325941587356147
+GENERATING phys_ea11fbeb13634846153680d9ba1eed060dcc5c5d281770d9bd815a67134156a3 50 poses 510 rows 8.6 seconds
+GENERATING phys_ea11fbeb13634846153680d9ba1eed060dcc5c5d281770d9bd815a67134156a3 100 poses 980 rows 10.9 seconds
+GENERATING phys_ea11fbeb13634846153680d9ba1eed060dcc5c5d281770d9bd815a67134156a3 150 poses 1485 rows 13.1 seconds
+GENERATING phys_ea11fbeb13634846153680d9ba1eed060dcc5c5d281770d9bd815a67134156a3 200 poses 2000 rows 15.4 seconds
+SCENE_DONE phys_ea11fbeb13634846153680d9ba1eed060dcc5c5d281770d9bd815a67134156a3 2000
+PUBLISHED phys_ea11fbeb13634846153680d9ba1eed060dcc5c5d281770d9bd815a67134156a3 comau_n220_27 2000
+START phys_74259e3492b9183ef2a6d4240d338f18eb6ab0be69c6221f30f983d8cf062d5b denso_cobotta_pro1300 31
+2026-11-18T14:45:45Z [438,022ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c1120ff140:World13.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:45:45Z [438,347ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY denso_cobotta_pro1300 dofs 12 colliders 14
+2026-11-18T14:46:04Z [457,844ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T14:46:04Z [457,845ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py", line 47, in run
+    report,metadata=generate(robot,row);native=verify(robot,report,metadata)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:46:04Z [457,845ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 212, in run_scene
+    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:46:04Z [457,845ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 41, in sample_poses
+    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:46:04Z [457,845ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Insufficient collision-free samples: denso_cobotta_pro1300 0/24001
+START phys_5bf7847f07a3bdd1f4b4f9a02e860f44e0469238670580e55ee9d3fa00a5ed1b comau_n220_27 62
+2026-11-18T14:46:04Z [457,897ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c1121d55b0:World14.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:46:05Z [458,235ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:46:05Z [458,256ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:46:05Z [458,295ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:46:05Z [458,304ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:46:05Z [458,352ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:46:05Z [458,390ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:46:05Z [458,417ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+SAMPLING comau_n220_27 50 trials 50
+SAMPLING comau_n220_27 100 trials 100
+SAMPLING comau_n220_27 150 trials 151
+SAMPLING comau_n220_27 200 trials 201
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 4.392075340636778 target_mm 7.304801976645584
+ERROR_CALIBRATION comau_n220_27 2 gain 1.6630472106757068 mean_mm 7.304737383269944 target_mm 7.304801976645584
+GENERATING phys_5bf7847f07a3bdd1f4b4f9a02e860f44e0469238670580e55ee9d3fa00a5ed1b 50 poses 485 rows 8.3 seconds
+GENERATING phys_5bf7847f07a3bdd1f4b4f9a02e860f44e0469238670580e55ee9d3fa00a5ed1b 100 poses 990 rows 10.6 seconds
+GENERATING phys_5bf7847f07a3bdd1f4b4f9a02e860f44e0469238670580e55ee9d3fa00a5ed1b 150 poses 1520 rows 13.0 seconds
+GENERATING phys_5bf7847f07a3bdd1f4b4f9a02e860f44e0469238670580e55ee9d3fa00a5ed1b 200 poses 2030 rows 15.4 seconds
+SCENE_DONE phys_5bf7847f07a3bdd1f4b4f9a02e860f44e0469238670580e55ee9d3fa00a5ed1b 2030
+PUBLISHED phys_5bf7847f07a3bdd1f4b4f9a02e860f44e0469238670580e55ee9d3fa00a5ed1b comau_n220_27 2030
+START phys_f7e219545907be2cdfaa0b561dda2a638b6e22fd1118aedee77840dc246be03b comau_n220_27 64
+SAMPLING comau_n220_27 50 trials 50
+SAMPLING comau_n220_27 100 trials 100
+SAMPLING comau_n220_27 150 trials 150
+SAMPLING comau_n220_27 200 trials 200
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 6.108607723292987 target_mm 7.356820546992686
+ERROR_CALIBRATION comau_n220_27 2 gain 1.2044310325357552 mean_mm 7.357634132024811 target_mm 7.356820546992686
+GENERATING phys_f7e219545907be2cdfaa0b561dda2a638b6e22fd1118aedee77840dc246be03b 50 poses 500 rows 7.5 seconds
+GENERATING phys_f7e219545907be2cdfaa0b561dda2a638b6e22fd1118aedee77840dc246be03b 100 poses 1030 rows 9.7 seconds
+GENERATING phys_f7e219545907be2cdfaa0b561dda2a638b6e22fd1118aedee77840dc246be03b 150 poses 1550 rows 11.9 seconds
+GENERATING phys_f7e219545907be2cdfaa0b561dda2a638b6e22fd1118aedee77840dc246be03b 200 poses 2020 rows 13.9 seconds
+SCENE_DONE phys_f7e219545907be2cdfaa0b561dda2a638b6e22fd1118aedee77840dc246be03b 2020
+PUBLISHED phys_f7e219545907be2cdfaa0b561dda2a638b6e22fd1118aedee77840dc246be03b comau_n220_27 2020
+START phys_13ac62b95909b9ff2b0b1c77ebbb666b5e5f89f6325fd2b869075c9a143dfa1b techman_tm12 64
+2026-11-18T14:46:38Z [491,914ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c111fba130:World15.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:46:39Z [492,232ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/base has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:46:39Z [492,232ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/flange_link has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:46:39Z [492,232ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/tool0 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY techman_tm12 dofs 6 colliders 7
+SAMPLING techman_tm12 50 trials 122
+SAMPLING techman_tm12 100 trials 242
+SAMPLING techman_tm12 150 trials 410
+SAMPLING techman_tm12 200 trials 560
+ERROR_CALIBRATION techman_tm12 1 gain 1.0 mean_mm 1.4412784921748243 target_mm 2.6053000718390185
+ERROR_CALIBRATION techman_tm12 2 gain 1.8073261283757973 mean_mm 2.6047193183706123 target_mm 2.6053000718390185
+GENERATING phys_13ac62b95909b9ff2b0b1c77ebbb666b5e5f89f6325fd2b869075c9a143dfa1b 50 poses 480 rows 7.5 seconds
+GENERATING phys_13ac62b95909b9ff2b0b1c77ebbb666b5e5f89f6325fd2b869075c9a143dfa1b 100 poses 990 rows 9.7 seconds
+GENERATING phys_13ac62b95909b9ff2b0b1c77ebbb666b5e5f89f6325fd2b869075c9a143dfa1b 150 poses 1475 rows 12.0 seconds
+GENERATING phys_13ac62b95909b9ff2b0b1c77ebbb666b5e5f89f6325fd2b869075c9a143dfa1b 200 poses 1995 rows 14.5 seconds
+SCENE_DONE phys_13ac62b95909b9ff2b0b1c77ebbb666b5e5f89f6325fd2b869075c9a143dfa1b 1995
+PUBLISHED phys_13ac62b95909b9ff2b0b1c77ebbb666b5e5f89f6325fd2b869075c9a143dfa1b techman_tm12 1995
+START phys_458d854a8623c4ad31593ab4249aba6c9ba124b57c2b99523171bdde4c531e3b kuka_kr210_l150 68
+2026-11-18T14:46:55Z [508,785ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c1130ae8a0:World16.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:46:56Z [509,104ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/Link1 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:46:56Z [509,104ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/tool0 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kuka_kr210_l150 dofs 6 colliders 7
+SAMPLING kuka_kr210_l150 50 trials 54
+SAMPLING kuka_kr210_l150 100 trials 104
+SAMPLING kuka_kr210_l150 150 trials 155
+SAMPLING kuka_kr210_l150 200 trials 205
+ERROR_CALIBRATION kuka_kr210_l150 1 gain 1.0 mean_mm 4.68914702893899 target_mm 8.608539793724207
+ERROR_CALIBRATION kuka_kr210_l150 2 gain 1.8361595932751782 mean_mm 8.610718784303788 target_mm 8.608539793724207
+GENERATING phys_458d854a8623c4ad31593ab4249aba6c9ba124b57c2b99523171bdde4c531e3b 50 poses 530 rows 8.5 seconds
+GENERATING phys_458d854a8623c4ad31593ab4249aba6c9ba124b57c2b99523171bdde4c531e3b 100 poses 1015 rows 10.9 seconds
+GENERATING phys_458d854a8623c4ad31593ab4249aba6c9ba124b57c2b99523171bdde4c531e3b 150 poses 1500 rows 13.3 seconds
+GENERATING phys_458d854a8623c4ad31593ab4249aba6c9ba124b57c2b99523171bdde4c531e3b 200 poses 1990 rows 15.6 seconds
+SCENE_DONE phys_458d854a8623c4ad31593ab4249aba6c9ba124b57c2b99523171bdde4c531e3b 1990
+PUBLISHED phys_458d854a8623c4ad31593ab4249aba6c9ba124b57c2b99523171bdde4c531e3b kuka_kr210_l150 1990
+START phys_e344d668b8212fc8f311656f54ffdc099a293840f5ca1811602547909c0bd42b kuka_kr210_l150 69
+SAMPLING kuka_kr210_l150 50 trials 50
+SAMPLING kuka_kr210_l150 100 trials 100
+SAMPLING kuka_kr210_l150 150 trials 152
+SAMPLING kuka_kr210_l150 200 trials 205
+ERROR_CALIBRATION kuka_kr210_l150 1 gain 1.0 mean_mm 6.21606286098453 target_mm 8.653474857124706
+ERROR_CALIBRATION kuka_kr210_l150 2 gain 1.3921630878497502 mean_mm 8.65348685617794 target_mm 8.653474857124706
+GENERATING phys_e344d668b8212fc8f311656f54ffdc099a293840f5ca1811602547909c0bd42b 50 poses 480 rows 7.8 seconds
+GENERATING phys_e344d668b8212fc8f311656f54ffdc099a293840f5ca1811602547909c0bd42b 100 poses 980 rows 10.0 seconds
+GENERATING phys_e344d668b8212fc8f311656f54ffdc099a293840f5ca1811602547909c0bd42b 150 poses 1465 rows 12.4 seconds
+GENERATING phys_e344d668b8212fc8f311656f54ffdc099a293840f5ca1811602547909c0bd42b 200 poses 1985 rows 15.1 seconds
+SCENE_DONE phys_e344d668b8212fc8f311656f54ffdc099a293840f5ca1811602547909c0bd42b 1985
+PUBLISHED phys_e344d668b8212fc8f311656f54ffdc099a293840f5ca1811602547909c0bd42b kuka_kr210_l150 1985
+START phys_3001f5fe9ee9f4c84eda110f4155485f7bc670a5763d3faf203036b897ec2793 comau_n220_27 70
+2026-11-18T14:47:30Z [543,700ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c111ed6040:World17.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:47:31Z [544,069ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:47:31Z [544,090ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:47:31Z [544,127ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:47:31Z [544,136ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:47:31Z [544,182ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:47:31Z [544,220ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:47:31Z [544,247ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+SAMPLING comau_n220_27 50 trials 50
+SAMPLING comau_n220_27 100 trials 101
+SAMPLING comau_n220_27 150 trials 151
+SAMPLING comau_n220_27 200 trials 201
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 6.222935376630587 target_mm 7.317860249681607
+ERROR_CALIBRATION comau_n220_27 2 gain 1.1758632753460831 mean_mm 7.317328058781575 target_mm 7.317860249681607
+GENERATING phys_3001f5fe9ee9f4c84eda110f4155485f7bc670a5763d3faf203036b897ec2793 50 poses 515 rows 8.0 seconds
+GENERATING phys_3001f5fe9ee9f4c84eda110f4155485f7bc670a5763d3faf203036b897ec2793 100 poses 990 rows 10.3 seconds
+GENERATING phys_3001f5fe9ee9f4c84eda110f4155485f7bc670a5763d3faf203036b897ec2793 150 poses 1470 rows 12.6 seconds
+GENERATING phys_3001f5fe9ee9f4c84eda110f4155485f7bc670a5763d3faf203036b897ec2793 200 poses 1950 rows 14.9 seconds
+SCENE_DONE phys_3001f5fe9ee9f4c84eda110f4155485f7bc670a5763d3faf203036b897ec2793 1950
+PUBLISHED phys_3001f5fe9ee9f4c84eda110f4155485f7bc670a5763d3faf203036b897ec2793 comau_n220_27 1950
+START phys_284144203dc90ea133e52fc46993ff2b62de36d8689c3651b60f08b65a88a4bb techman_tm12 70
+2026-11-18T14:47:48Z [561,083ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c111935000:World18.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:47:48Z [561,420ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/base has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:47:48Z [561,421ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/flange_link has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:47:48Z [561,421ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/tool0 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY techman_tm12 dofs 6 colliders 7
+SAMPLING techman_tm12 50 trials 125
+SAMPLING techman_tm12 100 trials 254
+SAMPLING techman_tm12 150 trials 397
+SAMPLING techman_tm12 200 trials 525
+ERROR_CALIBRATION techman_tm12 1 gain 1.0 mean_mm 2.256808044546549 target_mm 3.4296455397418826
+ERROR_CALIBRATION techman_tm12 2 gain 1.5197115532802 mean_mm 3.429742656198525 target_mm 3.4296455397418826
+GENERATING phys_284144203dc90ea133e52fc46993ff2b62de36d8689c3651b60f08b65a88a4bb 50 poses 485 rows 7.2 seconds
+GENERATING phys_284144203dc90ea133e52fc46993ff2b62de36d8689c3651b60f08b65a88a4bb 100 poses 970 rows 9.3 seconds
+GENERATING phys_284144203dc90ea133e52fc46993ff2b62de36d8689c3651b60f08b65a88a4bb 150 poses 1510 rows 11.5 seconds
+GENERATING phys_284144203dc90ea133e52fc46993ff2b62de36d8689c3651b60f08b65a88a4bb 200 poses 1970 rows 13.6 seconds
+SCENE_DONE phys_284144203dc90ea133e52fc46993ff2b62de36d8689c3651b60f08b65a88a4bb 1970
+PUBLISHED phys_284144203dc90ea133e52fc46993ff2b62de36d8689c3651b60f08b65a88a4bb techman_tm12 1970
+START phys_592e900e849e46e89b8ca77b01ab4ce6579a4f00afcdde2156624967fb17a9eb yaskawa_nhc12 35
+2026-11-18T14:48:04Z [576,954ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c111f62bf0:World19.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY yaskawa_nhc12 dofs 6 colliders 7
+SAMPLING yaskawa_nhc12 50 trials 100
+SAMPLING yaskawa_nhc12 100 trials 195
+SAMPLING yaskawa_nhc12 150 trials 303
+SAMPLING yaskawa_nhc12 200 trials 398
+ERROR_CALIBRATION yaskawa_nhc12 1 gain 1.0 mean_mm 1.388126348137594 target_mm 3.048542260366244
+ERROR_CALIBRATION yaskawa_nhc12 2 gain 2.195621030730477 mean_mm 3.0479294404033697 target_mm 3.048542260366244
+GENERATING phys_592e900e849e46e89b8ca77b01ab4ce6579a4f00afcdde2156624967fb17a9eb 50 poses 500 rows 7.6 seconds
+GENERATING phys_592e900e849e46e89b8ca77b01ab4ce6579a4f00afcdde2156624967fb17a9eb 100 poses 1005 rows 10.0 seconds
+GENERATING phys_592e900e849e46e89b8ca77b01ab4ce6579a4f00afcdde2156624967fb17a9eb 150 poses 1485 rows 12.3 seconds
+GENERATING phys_592e900e849e46e89b8ca77b01ab4ce6579a4f00afcdde2156624967fb17a9eb 200 poses 2020 rows 14.8 seconds
+SCENE_DONE phys_592e900e849e46e89b8ca77b01ab4ce6579a4f00afcdde2156624967fb17a9eb 2020
+PUBLISHED phys_592e900e849e46e89b8ca77b01ab4ce6579a4f00afcdde2156624967fb17a9eb yaskawa_nhc12 2020
+START phys_8943ba37aa28f00f2e909071b0aaed5fcd9e8c1bb2754410036538befccf6553 kawasaki_rs013n 15
+2026-11-18T14:48:21Z [594,082ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c112fec590:World20.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:48:21Z [594,440ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/gripper_center has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:48:21Z [594,441ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kawasaki_rs013n dofs 12 colliders 14
+2026-11-18T14:48:44Z [617,172ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T14:48:44Z [617,172ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py", line 47, in run
+    report,metadata=generate(robot,row);native=verify(robot,report,metadata)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:48:44Z [617,172ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 212, in run_scene
+    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:48:44Z [617,172ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 41, in sample_poses
+    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:48:44Z [617,172ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Insufficient collision-free samples: kawasaki_rs013n 0/24001
+START phys_0a978ae10f52f62d3b24fe8b618d1c36a06a4ebc97c5bdd3720134b70b7a9273 denso_cobotta_pro1300 38
+2026-11-18T14:48:44Z [617,218ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c10e170910:World21.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:48:44Z [617,562ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY denso_cobotta_pro1300 dofs 12 colliders 14
+2026-11-18T14:49:04Z [637,081ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T14:49:04Z [637,082ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py", line 47, in run
+    report,metadata=generate(robot,row);native=verify(robot,report,metadata)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:49:04Z [637,082ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 212, in run_scene
+    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:49:04Z [637,082ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 41, in sample_poses
+    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:49:04Z [637,082ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Insufficient collision-free samples: denso_cobotta_pro1300 0/24001
+START phys_98b19a2b449314d2b4105135872fb1a55408d4a2143c88ddad3afefdcf670ddb denso_cobotta_pro900 38
+2026-11-18T14:49:04Z [637,145ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c111cb83f0:World22.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:49:04Z [637,506ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY denso_cobotta_pro900 dofs 12 colliders 14
+2026-11-18T14:49:25Z [658,685ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T14:49:25Z [658,686ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py", line 47, in run
+    report,metadata=generate(robot,row);native=verify(robot,report,metadata)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:49:25Z [658,686ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 212, in run_scene
+    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:49:25Z [658,686ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 41, in sample_poses
+    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:49:25Z [658,686ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Insufficient collision-free samples: denso_cobotta_pro900 0/24001
+START phys_fa9d0c8d4b7278e809df47f72036b17d6216e632f987230eff0a724deefee2cb kawasaki_rs007l 16
+2026-11-18T14:49:25Z [658,738ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c10e422aa0:World23.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:49:26Z [659,085ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/gripper_center has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:49:26Z [659,086ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kawasaki_rs007l dofs 12 colliders 14
+2026-11-18T14:49:48Z [681,234ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T14:49:48Z [681,235ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py", line 47, in run
+    report,metadata=generate(robot,row);native=verify(robot,report,metadata)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:49:48Z [681,235ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 212, in run_scene
+    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:49:48Z [681,235ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 41, in sample_poses
+    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:49:48Z [681,235ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Insufficient collision-free samples: kawasaki_rs007l 0/24001
+START phys_2ac835432983f9228ccecc736a8db454e7b580e6b8671bc470f4e45f787d74f3 kuka_kr210_l150 77
+2026-11-18T14:49:48Z [681,291ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c1171022c0:World24.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:49:48Z [681,639ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/Link1 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:49:48Z [681,640ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/tool0 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kuka_kr210_l150 dofs 6 colliders 7
+SAMPLING kuka_kr210_l150 50 trials 52
+SAMPLING kuka_kr210_l150 100 trials 102
+SAMPLING kuka_kr210_l150 150 trials 153
+SAMPLING kuka_kr210_l150 200 trials 204
+ERROR_CALIBRATION kuka_kr210_l150 1 gain 1.0 mean_mm 5.945127002441491 target_mm 6.261864545355699
+ERROR_CALIBRATION kuka_kr210_l150 2 gain 1.0532160436917712 mean_mm 6.261477100225401 target_mm 6.261864545355699
+GENERATING phys_2ac835432983f9228ccecc736a8db454e7b580e6b8671bc470f4e45f787d74f3 50 poses 485 rows 7.5 seconds
+GENERATING phys_2ac835432983f9228ccecc736a8db454e7b580e6b8671bc470f4e45f787d74f3 100 poses 995 rows 9.9 seconds
+GENERATING phys_2ac835432983f9228ccecc736a8db454e7b580e6b8671bc470f4e45f787d74f3 150 poses 1540 rows 12.6 seconds
+GENERATING phys_2ac835432983f9228ccecc736a8db454e7b580e6b8671bc470f4e45f787d74f3 200 poses 2065 rows 15.3 seconds
+SCENE_DONE phys_2ac835432983f9228ccecc736a8db454e7b580e6b8671bc470f4e45f787d74f3 2065
+PUBLISHED phys_2ac835432983f9228ccecc736a8db454e7b580e6b8671bc470f4e45f787d74f3 kuka_kr210_l150 2065
+START phys_baabd0f70edd9ed848ea6da76b81151c148aefb25b51a8241d26aed1e3c9b093 kawasaki_rs007n 16
+2026-11-18T14:50:05Z [698,824ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c1147bc160:World25.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:50:06Z [699,165ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/gripper_center has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:50:06Z [699,166ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kawasaki_rs007n dofs 12 colliders 14
+2026-11-18T14:50:28Z [721,572ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T14:50:28Z [721,573ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py", line 47, in run
+    report,metadata=generate(robot,row);native=verify(robot,report,metadata)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:50:28Z [721,573ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 212, in run_scene
+    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:50:28Z [721,573ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 41, in sample_poses
+    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:50:28Z [721,573ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Insufficient collision-free samples: kawasaki_rs007n 0/24001
+START phys_02af4981586f8ce576fcff527908a117e5ee227c440a748c97eb507c1cee14d3 ur5e 11
+2026-11-18T14:50:28Z [721,645ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c112fb3e00:World26.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY ur5e dofs 6 colliders 7
+SAMPLING ur5e 50 trials 75
+SAMPLING ur5e 100 trials 157
+SAMPLING ur5e 150 trials 232
+SAMPLING ur5e 200 trials 313
+ERROR_CALIBRATION ur5e 1 gain 1.0 mean_mm 2.166426457457948 target_mm 2.3575363182300113
+ERROR_CALIBRATION ur5e 2 gain 1.0881814182414198 mean_mm 2.3574213666022827 target_mm 2.3575363182300113
+GENERATING phys_02af4981586f8ce576fcff527908a117e5ee227c440a748c97eb507c1cee14d3 50 poses 505 rows 7.9 seconds
+GENERATING phys_02af4981586f8ce576fcff527908a117e5ee227c440a748c97eb507c1cee14d3 100 poses 995 rows 10.3 seconds
+GENERATING phys_02af4981586f8ce576fcff527908a117e5ee227c440a748c97eb507c1cee14d3 150 poses 1495 rows 12.6 seconds
+GENERATING phys_02af4981586f8ce576fcff527908a117e5ee227c440a748c97eb507c1cee14d3 200 poses 1975 rows 14.9 seconds
+SCENE_DONE phys_02af4981586f8ce576fcff527908a117e5ee227c440a748c97eb507c1cee14d3 1975
+PUBLISHED phys_02af4981586f8ce576fcff527908a117e5ee227c440a748c97eb507c1cee14d3 ur5e 1975
+START phys_c212025bedf14c888682667a2d1861066ff866a7f3869a320dc25929ca2b135b kawasaki_rs013n 16
+2026-11-18T14:50:46Z [739,008ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c111c1b490:World27.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:50:46Z [739,381ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/gripper_center has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:50:46Z [739,382ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kawasaki_rs013n dofs 12 colliders 14
+2026-11-18T14:51:10Z [763,662ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T14:51:10Z [763,663ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py", line 47, in run
+    report,metadata=generate(robot,row);native=verify(robot,report,metadata)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:51:10Z [763,663ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 212, in run_scene
+    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:51:10Z [763,663ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 41, in sample_poses
+    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:51:10Z [763,663ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Insufficient collision-free samples: kawasaki_rs013n 0/24001
+START phys_79de8377591879d7b79b267ebf4ca3b32354164b2e9d676881b6c8bb9122eacb techman_tm12 79
+2026-11-18T14:51:10Z [763,755ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c1120227d0:World28.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:51:11Z [764,196ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/base has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:51:11Z [764,197ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/flange_link has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:51:11Z [764,197ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/tool0 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY techman_tm12 dofs 6 colliders 7
+SAMPLING techman_tm12 50 trials 149
+SAMPLING techman_tm12 100 trials 285
+SAMPLING techman_tm12 150 trials 404
+SAMPLING techman_tm12 200 trials 552
+ERROR_CALIBRATION techman_tm12 1 gain 1.0 mean_mm 1.8216638070078428 target_mm 2.5596015999030035
+ERROR_CALIBRATION techman_tm12 2 gain 1.404968338480265 mean_mm 2.5594217274659745 target_mm 2.5596015999030035
+GENERATING phys_79de8377591879d7b79b267ebf4ca3b32354164b2e9d676881b6c8bb9122eacb 50 poses 480 rows 7.7 seconds
+GENERATING phys_79de8377591879d7b79b267ebf4ca3b32354164b2e9d676881b6c8bb9122eacb 100 poses 990 rows 10.1 seconds
+GENERATING phys_79de8377591879d7b79b267ebf4ca3b32354164b2e9d676881b6c8bb9122eacb 150 poses 1475 rows 12.7 seconds
+GENERATING phys_79de8377591879d7b79b267ebf4ca3b32354164b2e9d676881b6c8bb9122eacb 200 poses 1960 rows 15.1 seconds
+SCENE_DONE phys_79de8377591879d7b79b267ebf4ca3b32354164b2e9d676881b6c8bb9122eacb 1960
+PUBLISHED phys_79de8377591879d7b79b267ebf4ca3b32354164b2e9d676881b6c8bb9122eacb techman_tm12 1960
+START phys_a2580b16a987674e92aa29f45904bd28ab7601304d45bc20f32bb1edfbcb55eb denso_cobotta_pro900 40
+2026-11-18T14:51:28Z [781,401ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c111f62bf0:World29.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:51:28Z [781,786ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY denso_cobotta_pro900 dofs 12 colliders 14
+2026-11-18T14:51:50Z [803,693ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T14:51:50Z [803,694ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py", line 47, in run
+    report,metadata=generate(robot,row);native=verify(robot,report,metadata)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:51:50Z [803,694ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 212, in run_scene
+    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:51:50Z [803,694ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 41, in sample_poses
+    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:51:50Z [803,694ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Insufficient collision-free samples: denso_cobotta_pro900 0/24001
+START phys_31fa3e2e845640e74e0a2bd1a9c75f23c7946478682721a691c5a5bce984c1d3 kuka_kr210_l150 80
+2026-11-18T14:51:50Z [803,749ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c111c76910:World30.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:51:51Z [804,162ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/Link1 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:51:51Z [804,163ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/tool0 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kuka_kr210_l150 dofs 6 colliders 7
+SAMPLING kuka_kr210_l150 50 trials 50
+SAMPLING kuka_kr210_l150 100 trials 100
+SAMPLING kuka_kr210_l150 150 trials 150
+SAMPLING kuka_kr210_l150 200 trials 200
+ERROR_CALIBRATION kuka_kr210_l150 1 gain 1.0 mean_mm 3.135362888510664 target_mm 6.4138467491230164
+ERROR_CALIBRATION kuka_kr210_l150 2 gain 2.045192080413726 mean_mm 6.412834255610335 target_mm 6.4138467491230164
+GENERATING phys_31fa3e2e845640e74e0a2bd1a9c75f23c7946478682721a691c5a5bce984c1d3 50 poses 510 rows 9.0 seconds
+GENERATING phys_31fa3e2e845640e74e0a2bd1a9c75f23c7946478682721a691c5a5bce984c1d3 100 poses 995 rows 11.4 seconds
+GENERATING phys_31fa3e2e845640e74e0a2bd1a9c75f23c7946478682721a691c5a5bce984c1d3 150 poses 1500 rows 13.7 seconds
+GENERATING phys_31fa3e2e845640e74e0a2bd1a9c75f23c7946478682721a691c5a5bce984c1d3 200 poses 2030 rows 16.6 seconds
+SCENE_DONE phys_31fa3e2e845640e74e0a2bd1a9c75f23c7946478682721a691c5a5bce984c1d3 2030
+PUBLISHED phys_31fa3e2e845640e74e0a2bd1a9c75f23c7946478682721a691c5a5bce984c1d3 kuka_kr210_l150 2030
+START phys_70bdbf9bb236de9960f60e47475d9ca0a23d0e523031e8ea47aa12bcc1984cb3 comau_n220_27 85
+2026-11-18T14:52:09Z [822,740ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c111ac69c0:World31.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:52:10Z [823,169ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:52:10Z [823,192ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:52:10Z [823,230ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:52:10Z [823,240ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:52:10Z [823,289ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:52:10Z [823,328ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:52:10Z [823,357ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+SAMPLING comau_n220_27 50 trials 50
+SAMPLING comau_n220_27 100 trials 100
+SAMPLING comau_n220_27 150 trials 150
+SAMPLING comau_n220_27 200 trials 200
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 2.873576530578383 target_mm 6.509401181728561
+ERROR_CALIBRATION comau_n220_27 2 gain 2.2651119002149533 mean_mm 6.508539218465711 target_mm 6.509401181728561
+GENERATING phys_70bdbf9bb236de9960f60e47475d9ca0a23d0e523031e8ea47aa12bcc1984cb3 50 poses 485 rows 8.1 seconds
+GENERATING phys_70bdbf9bb236de9960f60e47475d9ca0a23d0e523031e8ea47aa12bcc1984cb3 100 poses 995 rows 10.5 seconds
+GENERATING phys_70bdbf9bb236de9960f60e47475d9ca0a23d0e523031e8ea47aa12bcc1984cb3 150 poses 1495 rows 13.1 seconds
+GENERATING phys_70bdbf9bb236de9960f60e47475d9ca0a23d0e523031e8ea47aa12bcc1984cb3 200 poses 1980 rows 15.3 seconds
+SCENE_DONE phys_70bdbf9bb236de9960f60e47475d9ca0a23d0e523031e8ea47aa12bcc1984cb3 1980
+PUBLISHED phys_70bdbf9bb236de9960f60e47475d9ca0a23d0e523031e8ea47aa12bcc1984cb3 comau_n220_27 1980
+START phys_3824c1824bab5fefb63793206a97724bd8eb61b5ddb0516eb2267ddad110ec0b kawasaki_rs007l 18
+2026-11-18T14:52:27Z [840,679ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c1119564d0:World32.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:52:28Z [841,079ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/gripper_center has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:52:28Z [841,080ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kawasaki_rs007l dofs 12 colliders 14
+2026-11-18T14:52:52Z [865,226ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T14:52:52Z [865,227ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py", line 47, in run
+    report,metadata=generate(robot,row);native=verify(robot,report,metadata)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:52:52Z [865,227ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 212, in run_scene
+    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:52:52Z [865,227ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 41, in sample_poses
+    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:52:52Z [865,227ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Insufficient collision-free samples: kawasaki_rs007l 0/24001
+START phys_f02ecedd3ec464cde5a38a628a4aab930c85b0caa4bc723ec44dade3aa25fc33 kawasaki_rs007n 18
+2026-11-18T14:52:52Z [865,285ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c11488ddd0:World33.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:52:52Z [865,687ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/gripper_center has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:52:52Z [865,688ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kawasaki_rs007n dofs 12 colliders 14
+2026-11-18T14:53:16Z [889,354ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T14:53:16Z [889,355ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py", line 47, in run
+    report,metadata=generate(robot,row);native=verify(robot,report,metadata)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:53:16Z [889,355ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 212, in run_scene
+    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:53:16Z [889,355ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 41, in sample_poses
+    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:53:16Z [889,355ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Insufficient collision-free samples: kawasaki_rs007n 0/24001
+START phys_6b3491e44b557e0a5e9026cc5727ac633f53aaaff870e4e7786bcc3834ae622b yaskawa_nex10 12
+2026-11-18T14:53:16Z [889,447ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c1119450b0:World34.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY yaskawa_nex10 dofs 6 colliders 7
+SAMPLING yaskawa_nex10 50 trials 80
+SAMPLING yaskawa_nex10 100 trials 156
+SAMPLING yaskawa_nex10 150 trials 231
+SAMPLING yaskawa_nex10 200 trials 309
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 2.8122592662376666 target_mm 3.1125685329709443
+ERROR_CALIBRATION yaskawa_nex10 2 gain 1.1068330303948652 mean_mm 3.112762640883249 target_mm 3.1125685329709443
+GENERATING phys_6b3491e44b557e0a5e9026cc5727ac633f53aaaff870e4e7786bcc3834ae622b 50 poses 495 rows 8.0 seconds
+GENERATING phys_6b3491e44b557e0a5e9026cc5727ac633f53aaaff870e4e7786bcc3834ae622b 100 poses 1015 rows 10.5 seconds
+GENERATING phys_6b3491e44b557e0a5e9026cc5727ac633f53aaaff870e4e7786bcc3834ae622b 150 poses 1515 rows 12.9 seconds
+GENERATING phys_6b3491e44b557e0a5e9026cc5727ac633f53aaaff870e4e7786bcc3834ae622b 200 poses 2020 rows 15.3 seconds
+SCENE_DONE phys_6b3491e44b557e0a5e9026cc5727ac633f53aaaff870e4e7786bcc3834ae622b 2020
+PUBLISHED phys_6b3491e44b557e0a5e9026cc5727ac633f53aaaff870e4e7786bcc3834ae622b yaskawa_nex10 2020
+START phys_303f17f7f9a9869971a519e94544e7a14088be47a3b1c599b17cabb080ca71f3 kuka_kr210_l150 91
+2026-11-18T14:53:34Z [907,320ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c111ce2060:World35.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:53:34Z [907,748ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/Link1 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:53:34Z [907,749ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/tool0 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kuka_kr210_l150 dofs 6 colliders 7
+SAMPLING kuka_kr210_l150 50 trials 50
+SAMPLING kuka_kr210_l150 100 trials 100
+SAMPLING kuka_kr210_l150 150 trials 150
+SAMPLING kuka_kr210_l150 200 trials 200
+ERROR_CALIBRATION kuka_kr210_l150 1 gain 1.0 mean_mm 7.352313399808635 target_mm 8.194903640283414
+ERROR_CALIBRATION kuka_kr210_l150 2 gain 1.1145965175427817 mean_mm 8.194942418701366 target_mm 8.194903640283414
+GENERATING phys_303f17f7f9a9869971a519e94544e7a14088be47a3b1c599b17cabb080ca71f3 50 poses 465 rows 8.8 seconds
+GENERATING phys_303f17f7f9a9869971a519e94544e7a14088be47a3b1c599b17cabb080ca71f3 100 poses 930 rows 11.1 seconds
+GENERATING phys_303f17f7f9a9869971a519e94544e7a14088be47a3b1c599b17cabb080ca71f3 150 poses 1435 rows 13.5 seconds
+GENERATING phys_303f17f7f9a9869971a519e94544e7a14088be47a3b1c599b17cabb080ca71f3 200 poses 1915 rows 15.9 seconds
+SCENE_DONE phys_303f17f7f9a9869971a519e94544e7a14088be47a3b1c599b17cabb080ca71f3 1915
+PUBLISHED phys_303f17f7f9a9869971a519e94544e7a14088be47a3b1c599b17cabb080ca71f3 kuka_kr210_l150 1915
+START phys_1d7afcea7c7f4b551f0a92f3576c5d4a963fab39152a57bf9fb7310e4c389c5b techman_tm12 92
+2026-11-18T14:53:52Z [925,722ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c11496e8b0:World36.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:53:53Z [926,132ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/base has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:53:53Z [926,132ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/flange_link has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:53:53Z [926,132ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/tool0 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY techman_tm12 dofs 6 colliders 7
+SAMPLING techman_tm12 50 trials 139
+SAMPLING techman_tm12 100 trials 280
+SAMPLING techman_tm12 150 trials 416
+SAMPLING techman_tm12 200 trials 533
+ERROR_CALIBRATION techman_tm12 1 gain 1.0 mean_mm 1.5035682660697756 target_mm 3.3825884927905157
+ERROR_CALIBRATION techman_tm12 2 gain 2.2497519866878 mean_mm 3.382991126789686 target_mm 3.3825884927905157
+GENERATING phys_1d7afcea7c7f4b551f0a92f3576c5d4a963fab39152a57bf9fb7310e4c389c5b 50 poses 515 rows 8.4 seconds
+GENERATING phys_1d7afcea7c7f4b551f0a92f3576c5d4a963fab39152a57bf9fb7310e4c389c5b 100 poses 1045 rows 10.9 seconds
+GENERATING phys_1d7afcea7c7f4b551f0a92f3576c5d4a963fab39152a57bf9fb7310e4c389c5b 150 poses 1545 rows 13.4 seconds
+GENERATING phys_1d7afcea7c7f4b551f0a92f3576c5d4a963fab39152a57bf9fb7310e4c389c5b 200 poses 2065 rows 16.0 seconds
+SCENE_DONE phys_1d7afcea7c7f4b551f0a92f3576c5d4a963fab39152a57bf9fb7310e4c389c5b 2065
+PUBLISHED phys_1d7afcea7c7f4b551f0a92f3576c5d4a963fab39152a57bf9fb7310e4c389c5b techman_tm12 2065
+START phys_802fe8d85327feecfa975e64aab12934e646f831b66125ca84be5619626b8f33 comau_n220_27 94
+2026-11-18T14:54:11Z [944,480ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c111fbd520:World37.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:54:12Z [944,951ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:54:12Z [944,972ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:54:12Z [945,010ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:54:12Z [945,019ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:54:12Z [945,069ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:54:12Z [945,108ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:54:12Z [945,137ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+SAMPLING comau_n220_27 50 trials 51
+SAMPLING comau_n220_27 100 trials 101
+SAMPLING comau_n220_27 150 trials 151
+SAMPLING comau_n220_27 200 trials 201
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 7.141826457436701 target_mm 7.819011479060725
+ERROR_CALIBRATION comau_n220_27 2 gain 1.0947946769192203 mean_mm 7.819029088602949 target_mm 7.819011479060725
+GENERATING phys_802fe8d85327feecfa975e64aab12934e646f831b66125ca84be5619626b8f33 50 poses 460 rows 8.6 seconds
+GENERATING phys_802fe8d85327feecfa975e64aab12934e646f831b66125ca84be5619626b8f33 100 poses 890 rows 10.8 seconds
+GENERATING phys_802fe8d85327feecfa975e64aab12934e646f831b66125ca84be5619626b8f33 150 poses 1320 rows 13.1 seconds
+GENERATING phys_802fe8d85327feecfa975e64aab12934e646f831b66125ca84be5619626b8f33 200 poses 1875 rows 15.5 seconds
+SCENE_DONE phys_802fe8d85327feecfa975e64aab12934e646f831b66125ca84be5619626b8f33 1875
+PUBLISHED phys_802fe8d85327feecfa975e64aab12934e646f831b66125ca84be5619626b8f33 comau_n220_27 1875
+START phys_aea4ea75c149dff2baf97f80bd2f8cf4bf0cc101c1414e55fa766721f5e59b9b denso_cobotta_pro900 47
+2026-11-18T14:54:29Z [962,607ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c1130ba6f0:World38.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:54:30Z [963,026ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY denso_cobotta_pro900 dofs 12 colliders 14
+2026-11-18T14:54:51Z [984,180ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T14:54:51Z [984,181ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py", line 47, in run
+    report,metadata=generate(robot,row);native=verify(robot,report,metadata)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:54:51Z [984,181ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 212, in run_scene
+    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:54:51Z [984,181ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 41, in sample_poses
+    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:54:51Z [984,181ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Insufficient collision-free samples: denso_cobotta_pro900 0/24001
+START phys_39ce49ef89049944dd98611cb077ae34ccc6df8b6b6222bc2702fd72def9f983 kuka_kr210_l150 94
+2026-11-18T14:54:51Z [984,279ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c1176004e0:World39.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:54:51Z [984,748ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/Link1 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:54:51Z [984,749ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/tool0 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kuka_kr210_l150 dofs 6 colliders 7
+SAMPLING kuka_kr210_l150 50 trials 51
+SAMPLING kuka_kr210_l150 100 trials 101
+SAMPLING kuka_kr210_l150 150 trials 151
+SAMPLING kuka_kr210_l150 200 trials 203
+ERROR_CALIBRATION kuka_kr210_l150 1 gain 1.0 mean_mm 3.9787605581143763 target_mm 8.372342398780853
+ERROR_CALIBRATION kuka_kr210_l150 2 gain 2.1042401393953636 mean_mm 8.374172503959342 target_mm 8.372342398780853
+GENERATING phys_39ce49ef89049944dd98611cb077ae34ccc6df8b6b6222bc2702fd72def9f983 50 poses 515 rows 8.7 seconds
+GENERATING phys_39ce49ef89049944dd98611cb077ae34ccc6df8b6b6222bc2702fd72def9f983 100 poses 965 rows 11.3 seconds
+GENERATING phys_39ce49ef89049944dd98611cb077ae34ccc6df8b6b6222bc2702fd72def9f983 150 poses 1525 rows 13.9 seconds
+GENERATING phys_39ce49ef89049944dd98611cb077ae34ccc6df8b6b6222bc2702fd72def9f983 200 poses 2025 rows 16.3 seconds
+SCENE_DONE phys_39ce49ef89049944dd98611cb077ae34ccc6df8b6b6222bc2702fd72def9f983 2025
+PUBLISHED phys_39ce49ef89049944dd98611cb077ae34ccc6df8b6b6222bc2702fd72def9f983 kuka_kr210_l150 2025
+START phys_a09feb7784c03ec590e64bf0e1a02f16c433ed516850b3a22430e161ca22f44b kawasaki_rs025n 19
+2026-11-18T14:55:10Z [1,003,004ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c111f01200:World40.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:55:10Z [1,003,490ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/gripper_center has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:55:10Z [1,003,491ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kawasaki_rs025n dofs 12 colliders 14
+2026-11-18T14:55:34Z [1,027,000ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T14:55:34Z [1,027,001ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py", line 47, in run
+    report,metadata=generate(robot,row);native=verify(robot,report,metadata)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:55:34Z [1,027,001ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 212, in run_scene
+    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:55:34Z [1,027,001ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 41, in sample_poses
+    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:55:34Z [1,027,001ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Insufficient collision-free samples: kawasaki_rs025n 0/24001
+START phys_6971004d2d32dde62d4331ba123b4e20ccd09cf5b4d941b4eda0a4ec044c9c33 kawasaki_rs007l 20
+2026-11-18T14:55:34Z [1,027,058ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c117e43530:World41.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:55:34Z [1,027,479ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/gripper_center has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:55:34Z [1,027,480ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kawasaki_rs007l dofs 12 colliders 14
+2026-11-18T14:55:57Z [1,050,448ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T14:55:57Z [1,050,449ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py", line 47, in run
+    report,metadata=generate(robot,row);native=verify(robot,report,metadata)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:55:57Z [1,050,449ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 212, in run_scene
+    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:55:57Z [1,050,449ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 41, in sample_poses
+    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:55:57Z [1,050,449ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Insufficient collision-free samples: kawasaki_rs007l 0/24001
+START phys_1c31c1bf5a666e84be17cb4da95e05e32ac3e80afabc260562498c412e5ccecb kuka_kr210_l150 97
+2026-11-18T14:55:57Z [1,050,514ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c112f85bd0:World42.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:55:58Z [1,050,963ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/Link1 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:55:58Z [1,050,963ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/tool0 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kuka_kr210_l150 dofs 6 colliders 7
+SAMPLING kuka_kr210_l150 50 trials 50
+SAMPLING kuka_kr210_l150 100 trials 100
+SAMPLING kuka_kr210_l150 150 trials 150
+SAMPLING kuka_kr210_l150 200 trials 200
+ERROR_CALIBRATION kuka_kr210_l150 1 gain 1.0 mean_mm 3.4441927164145936 target_mm 7.106862550473543
+ERROR_CALIBRATION kuka_kr210_l150 2 gain 2.0632030855024204 mean_mm 7.106326211962733 target_mm 7.106862550473543
+GENERATING phys_1c31c1bf5a666e84be17cb4da95e05e32ac3e80afabc260562498c412e5ccecb 50 poses 495 rows 8.6 seconds
+GENERATING phys_1c31c1bf5a666e84be17cb4da95e05e32ac3e80afabc260562498c412e5ccecb 100 poses 1025 rows 11.1 seconds
+GENERATING phys_1c31c1bf5a666e84be17cb4da95e05e32ac3e80afabc260562498c412e5ccecb 150 poses 1485 rows 13.5 seconds
+GENERATING phys_1c31c1bf5a666e84be17cb4da95e05e32ac3e80afabc260562498c412e5ccecb 200 poses 1975 rows 15.9 seconds
+SCENE_DONE phys_1c31c1bf5a666e84be17cb4da95e05e32ac3e80afabc260562498c412e5ccecb 1975
+PUBLISHED phys_1c31c1bf5a666e84be17cb4da95e05e32ac3e80afabc260562498c412e5ccecb kuka_kr210_l150 1975
+START phys_d3045eaeef182c744232b9b1550379899a606ce84aaeb3afce0cde575e2c0873 comau_n220_27 98
+2026-11-18T14:56:15Z [1,068,911ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c11307cb30:World43.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:56:16Z [1,069,324ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:56:16Z [1,069,345ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:56:16Z [1,069,384ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:56:16Z [1,069,393ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:56:16Z [1,069,441ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:56:16Z [1,069,479ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:56:16Z [1,069,507ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+SAMPLING comau_n220_27 50 trials 50
+SAMPLING comau_n220_27 100 trials 100
+SAMPLING comau_n220_27 150 trials 151
+SAMPLING comau_n220_27 200 trials 201
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 5.422906369440528 target_mm 6.2899704112469035
+ERROR_CALIBRATION comau_n220_27 2 gain 1.1599371689467786 mean_mm 6.290396999505303 target_mm 6.2899704112469035
+GENERATING phys_d3045eaeef182c744232b9b1550379899a606ce84aaeb3afce0cde575e2c0873 50 poses 555 rows 8.7 seconds
+GENERATING phys_d3045eaeef182c744232b9b1550379899a606ce84aaeb3afce0cde575e2c0873 100 poses 1065 rows 11.1 seconds
+GENERATING phys_d3045eaeef182c744232b9b1550379899a606ce84aaeb3afce0cde575e2c0873 150 poses 1540 rows 13.5 seconds
+GENERATING phys_d3045eaeef182c744232b9b1550379899a606ce84aaeb3afce0cde575e2c0873 200 poses 2060 rows 16.1 seconds
+SCENE_DONE phys_d3045eaeef182c744232b9b1550379899a606ce84aaeb3afce0cde575e2c0873 2060
+PUBLISHED phys_d3045eaeef182c744232b9b1550379899a606ce84aaeb3afce0cde575e2c0873 comau_n220_27 2060
+START phys_7a0460f974f5fec2eddc4ce807a81c41f1c74fbbd9cc0d96de5f7b58518fc92b denso_cobotta_pro900 50
+2026-11-18T14:56:34Z [1,087,750ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c112f2a3f0:World44.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:56:35Z [1,088,185ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY denso_cobotta_pro900 dofs 12 colliders 14
+2026-11-18T14:56:57Z [1,110,329ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T14:56:57Z [1,110,330ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py", line 47, in run
+    report,metadata=generate(robot,row);native=verify(robot,report,metadata)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:56:57Z [1,110,330ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 212, in run_scene
+    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:56:57Z [1,110,330ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 41, in sample_poses
+    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:56:57Z [1,110,330ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Insufficient collision-free samples: denso_cobotta_pro900 0/24001
+START phys_0ff3339ec44983d9a0288b89d40d3eae6642ce8f82672eafe053739517170bcb techman_tm12 100
+2026-11-18T14:56:57Z [1,110,412ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c10def8e80:World45.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:56:57Z [1,110,828ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/base has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:56:57Z [1,110,829ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/flange_link has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:56:57Z [1,110,829ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/tool0 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY techman_tm12 dofs 6 colliders 7
+SAMPLING techman_tm12 50 trials 158
+SAMPLING techman_tm12 100 trials 263
+SAMPLING techman_tm12 150 trials 391
+SAMPLING techman_tm12 200 trials 540
+ERROR_CALIBRATION techman_tm12 1 gain 1.0 mean_mm 1.7178827880085512 target_mm 2.7691539497599424
+ERROR_CALIBRATION techman_tm12 2 gain 1.612054460880288 mean_mm 2.769098581401206 target_mm 2.7691539497599424
+GENERATING phys_0ff3339ec44983d9a0288b89d40d3eae6642ce8f82672eafe053739517170bcb 50 poses 505 rows 7.7 seconds
+GENERATING phys_0ff3339ec44983d9a0288b89d40d3eae6642ce8f82672eafe053739517170bcb 100 poses 1050 rows 9.9 seconds
+GENERATING phys_0ff3339ec44983d9a0288b89d40d3eae6642ce8f82672eafe053739517170bcb 150 poses 1575 rows 12.3 seconds
+GENERATING phys_0ff3339ec44983d9a0288b89d40d3eae6642ce8f82672eafe053739517170bcb 200 poses 2100 rows 14.5 seconds
+SCENE_DONE phys_0ff3339ec44983d9a0288b89d40d3eae6642ce8f82672eafe053739517170bcb 2100
+PUBLISHED phys_0ff3339ec44983d9a0288b89d40d3eae6642ce8f82672eafe053739517170bcb techman_tm12 2100
+START phys_f80cfed2e7cc26aa842b52ca9d773f1b52c8ce5411da93af65209bed33f19433 comau_n220_27 104
+2026-11-18T14:57:14Z [1,127,468ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c111ec6310:World46.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:57:15Z [1,127,962ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:57:15Z [1,127,984ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:57:15Z [1,128,022ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:57:15Z [1,128,031ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:57:15Z [1,128,080ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:57:15Z [1,128,118ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:57:15Z [1,128,147ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+SAMPLING comau_n220_27 50 trials 50
+SAMPLING comau_n220_27 100 trials 100
+SAMPLING comau_n220_27 150 trials 150
+SAMPLING comau_n220_27 200 trials 200
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 5.537296025993236 target_mm 7.229512474093123
+ERROR_CALIBRATION comau_n220_27 2 gain 1.3056019546612514 mean_mm 7.229528709063667 target_mm 7.229512474093123
+GENERATING phys_f80cfed2e7cc26aa842b52ca9d773f1b52c8ce5411da93af65209bed33f19433 50 poses 495 rows 7.9 seconds
+GENERATING phys_f80cfed2e7cc26aa842b52ca9d773f1b52c8ce5411da93af65209bed33f19433 100 poses 1020 rows 10.5 seconds
+GENERATING phys_f80cfed2e7cc26aa842b52ca9d773f1b52c8ce5411da93af65209bed33f19433 150 poses 1530 rows 12.8 seconds
+GENERATING phys_f80cfed2e7cc26aa842b52ca9d773f1b52c8ce5411da93af65209bed33f19433 200 poses 2020 rows 15.4 seconds
+SCENE_DONE phys_f80cfed2e7cc26aa842b52ca9d773f1b52c8ce5411da93af65209bed33f19433 2020
+PUBLISHED phys_f80cfed2e7cc26aa842b52ca9d773f1b52c8ce5411da93af65209bed33f19433 comau_n220_27 2020
+START phys_ffc7c159cf76c52580e850b9b857056225ae8259d19c0c4d5ebc1e447a7b8723 kuka_kr210_l150 104
+2026-11-18T14:57:32Z [1,145,895ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c1120c9770:World47.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:57:33Z [1,146,311ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/Link1 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:57:33Z [1,146,312ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/tool0 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kuka_kr210_l150 dofs 6 colliders 7
+SAMPLING kuka_kr210_l150 50 trials 51
+SAMPLING kuka_kr210_l150 100 trials 103
+SAMPLING kuka_kr210_l150 150 trials 153
+SAMPLING kuka_kr210_l150 200 trials 203
+ERROR_CALIBRATION kuka_kr210_l150 1 gain 1.0 mean_mm 3.2505162362076576 target_mm 6.480242515497104
+ERROR_CALIBRATION kuka_kr210_l150 2 gain 1.9938567281547088 mean_mm 6.48167944478914 target_mm 6.480242515497104
+GENERATING phys_ffc7c159cf76c52580e850b9b857056225ae8259d19c0c4d5ebc1e447a7b8723 50 poses 500 rows 9.4 seconds
+GENERATING phys_ffc7c159cf76c52580e850b9b857056225ae8259d19c0c4d5ebc1e447a7b8723 100 poses 995 rows 12.4 seconds
+GENERATING phys_ffc7c159cf76c52580e850b9b857056225ae8259d19c0c4d5ebc1e447a7b8723 150 poses 1500 rows 14.9 seconds
+GENERATING phys_ffc7c159cf76c52580e850b9b857056225ae8259d19c0c4d5ebc1e447a7b8723 200 poses 1970 rows 17.5 seconds
+SCENE_DONE phys_ffc7c159cf76c52580e850b9b857056225ae8259d19c0c4d5ebc1e447a7b8723 1970
+PUBLISHED phys_ffc7c159cf76c52580e850b9b857056225ae8259d19c0c4d5ebc1e447a7b8723 kuka_kr210_l150 1970
+START phys_f262f0753f56de5acf0940b2ab59ab9f509d4a339f486df235853b79ca5c5463 kawasaki_rs007l 22
+2026-11-18T14:57:53Z [1,165,981ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c1148a6050:World48.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:57:53Z [1,166,462ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/gripper_center has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:57:53Z [1,166,463ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kawasaki_rs007l dofs 12 colliders 14
+2026-11-18T14:58:16Z [1,189,241ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T14:58:16Z [1,189,242ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py", line 47, in run
+    report,metadata=generate(robot,row);native=verify(robot,report,metadata)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:58:16Z [1,189,242ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 212, in run_scene
+    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:58:16Z [1,189,242ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 41, in sample_poses
+    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:58:16Z [1,189,242ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Insufficient collision-free samples: kawasaki_rs007l 0/24001
+START phys_03c359cd64d635d34c133f37136c47e3b38e839af3c7b170bfb3552ca1a1387b kuka_kr210_l150 107
+2026-11-18T14:58:16Z [1,189,344ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c1121dabb0:World49.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:58:16Z [1,189,758ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/Link1 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:58:16Z [1,189,758ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/tool0 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kuka_kr210_l150 dofs 6 colliders 7
+SAMPLING kuka_kr210_l150 50 trials 50
+SAMPLING kuka_kr210_l150 100 trials 101
+SAMPLING kuka_kr210_l150 150 trials 152
+SAMPLING kuka_kr210_l150 200 trials 203
+ERROR_CALIBRATION kuka_kr210_l150 1 gain 1.0 mean_mm 4.062691118847961 target_mm 7.189592796988547
+ERROR_CALIBRATION kuka_kr210_l150 2 gain 1.7695577986991111 mean_mm 7.188431522072897 target_mm 7.189592796988547
+GENERATING phys_03c359cd64d635d34c133f37136c47e3b38e839af3c7b170bfb3552ca1a1387b 50 poses 465 rows 8.7 seconds
+GENERATING phys_03c359cd64d635d34c133f37136c47e3b38e839af3c7b170bfb3552ca1a1387b 100 poses 905 rows 11.0 seconds
+GENERATING phys_03c359cd64d635d34c133f37136c47e3b38e839af3c7b170bfb3552ca1a1387b 150 poses 1375 rows 13.3 seconds
+GENERATING phys_03c359cd64d635d34c133f37136c47e3b38e839af3c7b170bfb3552ca1a1387b 200 poses 1850 rows 15.6 seconds
+SCENE_DONE phys_03c359cd64d635d34c133f37136c47e3b38e839af3c7b170bfb3552ca1a1387b 1850
+PUBLISHED phys_03c359cd64d635d34c133f37136c47e3b38e839af3c7b170bfb3552ca1a1387b kuka_kr210_l150 1850
+START phys_3190b6e5ecba0cd3334cdf97816aa9ec3f785607619ce0c2e3c5952d64a8b4eb techman_tm12 107
+2026-11-18T14:58:34Z [1,207,424ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c10e498460:World50.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:58:34Z [1,207,850ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/base has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:58:34Z [1,207,851ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/flange_link has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:58:34Z [1,207,851ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/tool0 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY techman_tm12 dofs 6 colliders 7
+SAMPLING techman_tm12 50 trials 129
+SAMPLING techman_tm12 100 trials 241
+SAMPLING techman_tm12 150 trials 362
+SAMPLING techman_tm12 200 trials 491
+ERROR_CALIBRATION techman_tm12 1 gain 1.0 mean_mm 2.3735454918732506 target_mm 3.2799360675333986
+ERROR_CALIBRATION techman_tm12 2 gain 1.3818177795911721 mean_mm 3.279634261595549 target_mm 3.2799360675333986
+GENERATING phys_3190b6e5ecba0cd3334cdf97816aa9ec3f785607619ce0c2e3c5952d64a8b4eb 50 poses 465 rows 8.1 seconds
+GENERATING phys_3190b6e5ecba0cd3334cdf97816aa9ec3f785607619ce0c2e3c5952d64a8b4eb 100 poses 1005 rows 10.4 seconds
+GENERATING phys_3190b6e5ecba0cd3334cdf97816aa9ec3f785607619ce0c2e3c5952d64a8b4eb 150 poses 1440 rows 12.6 seconds
+GENERATING phys_3190b6e5ecba0cd3334cdf97816aa9ec3f785607619ce0c2e3c5952d64a8b4eb 200 poses 1930 rows 14.9 seconds
+SCENE_DONE phys_3190b6e5ecba0cd3334cdf97816aa9ec3f785607619ce0c2e3c5952d64a8b4eb 1930
+PUBLISHED phys_3190b6e5ecba0cd3334cdf97816aa9ec3f785607619ce0c2e3c5952d64a8b4eb techman_tm12 1930
+START phys_aa22c1968e6c8db304b1ad4ea7a5ffcfdf50ed4ae7d719a496c5f4cd3ff5e82b kawasaki_rs007l 23
+2026-11-18T14:58:52Z [1,225,126ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c117e4f190:World51.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:58:52Z [1,225,557ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/gripper_center has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:58:52Z [1,225,558ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kawasaki_rs007l dofs 12 colliders 14
+2026-11-18T14:59:16Z [1,249,509ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T14:59:16Z [1,249,510ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py", line 47, in run
+    report,metadata=generate(robot,row);native=verify(robot,report,metadata)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:59:16Z [1,249,510ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 212, in run_scene
+    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:59:16Z [1,249,510ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 41, in sample_poses
+    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:59:16Z [1,249,510ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Insufficient collision-free samples: kawasaki_rs007l 0/24001
+START phys_afb128acd2857672ed70bc4a25575b8948293e23e8c2ed5164f9702f0b3e018b techman_tm12 113
+2026-11-18T14:59:16Z [1,249,618ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c1120dca10:World52.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:59:17Z [1,250,076ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/base has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:59:17Z [1,250,077ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/flange_link has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:59:17Z [1,250,077ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/tool0 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY techman_tm12 dofs 6 colliders 7
+SAMPLING techman_tm12 50 trials 132
+SAMPLING techman_tm12 100 trials 256
+SAMPLING techman_tm12 150 trials 391
+SAMPLING techman_tm12 200 trials 516
+ERROR_CALIBRATION techman_tm12 1 gain 1.0 mean_mm 2.9184690645038 target_mm 3.35192042568174
+ERROR_CALIBRATION techman_tm12 2 gain 1.1485501201517625 mean_mm 3.352165453848813 target_mm 3.35192042568174
+GENERATING phys_afb128acd2857672ed70bc4a25575b8948293e23e8c2ed5164f9702f0b3e018b 50 poses 490 rows 7.4 seconds
+GENERATING phys_afb128acd2857672ed70bc4a25575b8948293e23e8c2ed5164f9702f0b3e018b 100 poses 970 rows 9.8 seconds
+GENERATING phys_afb128acd2857672ed70bc4a25575b8948293e23e8c2ed5164f9702f0b3e018b 150 poses 1470 rows 12.1 seconds
+GENERATING phys_afb128acd2857672ed70bc4a25575b8948293e23e8c2ed5164f9702f0b3e018b 200 poses 2010 rows 14.7 seconds
+SCENE_DONE phys_afb128acd2857672ed70bc4a25575b8948293e23e8c2ed5164f9702f0b3e018b 2010
+PUBLISHED phys_afb128acd2857672ed70bc4a25575b8948293e23e8c2ed5164f9702f0b3e018b techman_tm12 2010
+START phys_19056f05a34b3700ce65663a32c6f34a3e7d009970ecd7fad44d40f164030d23 denso_cobotta_pro900 57
+2026-11-18T14:59:34Z [1,266,966ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c111b2c5c0:World53.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:59:34Z [1,267,431ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY denso_cobotta_pro900 dofs 12 colliders 14
+2026-11-18T14:59:56Z [1,289,086ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T14:59:56Z [1,289,087ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py", line 47, in run
+    report,metadata=generate(robot,row);native=verify(robot,report,metadata)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:59:56Z [1,289,087ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 212, in run_scene
+    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:59:56Z [1,289,087ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 41, in sample_poses
+    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:59:56Z [1,289,087ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Insufficient collision-free samples: denso_cobotta_pro900 0/24001
+START phys_21040e0fbf08ccba321248e04ef656755671514db63ab1d43ea6d7d992b6d69b techman_tm12 114
+2026-11-18T14:59:56Z [1,289,169ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c1121618e0:World54.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:59:56Z [1,289,618ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/base has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:59:56Z [1,289,618ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/flange_link has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:59:56Z [1,289,618ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/tool0 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY techman_tm12 dofs 6 colliders 7
+SAMPLING techman_tm12 50 trials 143
+SAMPLING techman_tm12 100 trials 278
+SAMPLING techman_tm12 150 trials 419
+SAMPLING techman_tm12 200 trials 557
+ERROR_CALIBRATION techman_tm12 1 gain 1.0 mean_mm 1.8735639288994128 target_mm 2.807361098698832
+ERROR_CALIBRATION techman_tm12 2 gain 1.4984683099962377 mean_mm 2.8076463520458628 target_mm 2.807361098698832
+FINAL_STATE_RESAMPLING techman_tm12 ['p129']
+ERROR_CALIBRATION techman_tm12 3 gain 1.4984683099962377 mean_mm 2.8159200258457098 target_mm 2.807361098698832
+ERROR_CALIBRATION techman_tm12 4 gain 1.493957946344431 mean_mm 2.8073108162577456 target_mm 2.807361098698832
+GENERATING phys_21040e0fbf08ccba321248e04ef656755671514db63ab1d43ea6d7d992b6d69b 50 poses 450 rows 12.0 seconds
+GENERATING phys_21040e0fbf08ccba321248e04ef656755671514db63ab1d43ea6d7d992b6d69b 100 poses 950 rows 14.3 seconds
+GENERATING phys_21040e0fbf08ccba321248e04ef656755671514db63ab1d43ea6d7d992b6d69b 150 poses 1465 rows 16.5 seconds
+GENERATING phys_21040e0fbf08ccba321248e04ef656755671514db63ab1d43ea6d7d992b6d69b 200 poses 1970 rows 18.9 seconds
+SCENE_DONE phys_21040e0fbf08ccba321248e04ef656755671514db63ab1d43ea6d7d992b6d69b 1970
+PUBLISHED phys_21040e0fbf08ccba321248e04ef656755671514db63ab1d43ea6d7d992b6d69b techman_tm12 1970
+START phys_8b457c2dc2adf75559f36d788aacb94fd9c8aa0aaa9b175577c290d88742cd53 kawasaki_rs080n 23
+2026-11-18T15:00:17Z [1,310,877ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c112f24310:World55.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T15:00:18Z [1,311,450ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/gripper_center has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T15:00:18Z [1,311,451ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kawasaki_rs080n dofs 12 colliders 14
+2026-11-18T15:00:41Z [1,334,553ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T15:00:41Z [1,334,554ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py", line 47, in run
+    report,metadata=generate(robot,row);native=verify(robot,report,metadata)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T15:00:41Z [1,334,554ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 212, in run_scene
+    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T15:00:41Z [1,334,554ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 41, in sample_poses
+    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T15:00:41Z [1,334,555ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Insufficient collision-free samples: kawasaki_rs080n 0/24001
+START phys_9a06bc5c1a8ab1c49b779f0c442c136aa7df539ec07682b00b5132728c0058bb denso_cobotta_pro900 58
+2026-11-18T15:00:41Z [1,334,620ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c10c63fce0:World56.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T15:00:42Z [1,335,162ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY denso_cobotta_pro900 dofs 12 colliders 14
+2026-11-18T15:01:04Z [1,357,370ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T15:01:04Z [1,357,370ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py", line 47, in run
+    report,metadata=generate(robot,row);native=verify(robot,report,metadata)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T15:01:04Z [1,357,370ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 212, in run_scene
+    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T15:01:04Z [1,357,370ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 41, in sample_poses
+    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T15:01:04Z [1,357,370ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Insufficient collision-free samples: denso_cobotta_pro900 0/24001
+START phys_0c5c38f80b47a32524aa09ded3fb6c80f24bc014c1f255588d189d7a7367f743 yaskawa_nex35 15
+2026-11-18T15:01:04Z [1,357,511ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c111ed4ef0:World57.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY yaskawa_nex35 dofs 6 colliders 7
+SAMPLING yaskawa_nex35 50 trials 62
+SAMPLING yaskawa_nex35 100 trials 119
+SAMPLING yaskawa_nex35 150 trials 192
+SAMPLING yaskawa_nex35 200 trials 249
+ERROR_CALIBRATION yaskawa_nex35 1 gain 1.0 mean_mm 3.9243150840360377 target_mm 6.795451074773501
+ERROR_CALIBRATION yaskawa_nex35 2 gain 1.731541224690669 mean_mm 6.795933558400419 target_mm 6.795451074773501
+FINAL_STATE_RESAMPLING yaskawa_nex35 ['p122']
+ERROR_CALIBRATION yaskawa_nex35 3 gain 1.731541224690669 mean_mm 6.799570678087616 target_mm 6.795451074773501
+GENERATING phys_0c5c38f80b47a32524aa09ded3fb6c80f24bc014c1f255588d189d7a7367f743 50 poses 465 rows 10.7 seconds
+GENERATING phys_0c5c38f80b47a32524aa09ded3fb6c80f24bc014c1f255588d189d7a7367f743 100 poses 950 rows 13.0 seconds
+GENERATING phys_0c5c38f80b47a32524aa09ded3fb6c80f24bc014c1f255588d189d7a7367f743 150 poses 1410 rows 15.3 seconds
+GENERATING phys_0c5c38f80b47a32524aa09ded3fb6c80f24bc014c1f255588d189d7a7367f743 200 poses 1905 rows 17.8 seconds
+SCENE_DONE phys_0c5c38f80b47a32524aa09ded3fb6c80f24bc014c1f255588d189d7a7367f743 1905
+PUBLISHED phys_0c5c38f80b47a32524aa09ded3fb6c80f24bc014c1f255588d189d7a7367f743 yaskawa_nex35 1905
+START phys_43f3990c2cec3fa7bdea0c0187a154ee95e68f3c026c3a4cda06dba771b979c3 comau_n220_27 119
+2026-11-18T15:01:24Z [1,377,846ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c111c552b0:World58.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T15:01:25Z [1,378,309ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T15:01:25Z [1,378,333ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T15:01:25Z [1,378,374ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T15:01:25Z [1,378,384ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T15:01:25Z [1,378,435ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T15:01:25Z [1,378,476ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T15:01:25Z [1,378,506ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+SAMPLING comau_n220_27 50 trials 50
+SAMPLING comau_n220_27 100 trials 100
+SAMPLING comau_n220_27 150 trials 150
+SAMPLING comau_n220_27 200 trials 200
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 3.5506664578652822 target_mm 6.1905007331522
+ERROR_CALIBRATION comau_n220_27 2 gain 1.7433743458820816 mean_mm 6.189467526274933 target_mm 6.1905007331522
+GENERATING phys_43f3990c2cec3fa7bdea0c0187a154ee95e68f3c026c3a4cda06dba771b979c3 50 poses 500 rows 7.7 seconds
+GENERATING phys_43f3990c2cec3fa7bdea0c0187a154ee95e68f3c026c3a4cda06dba771b979c3 100 poses 1010 rows 9.9 seconds
+GENERATING phys_43f3990c2cec3fa7bdea0c0187a154ee95e68f3c026c3a4cda06dba771b979c3 150 poses 1525 rows 12.0 seconds
+GENERATING phys_43f3990c2cec3fa7bdea0c0187a154ee95e68f3c026c3a4cda06dba771b979c3 200 poses 2055 rows 14.2 seconds
+SCENE_DONE phys_43f3990c2cec3fa7bdea0c0187a154ee95e68f3c026c3a4cda06dba771b979c3 2055
+PUBLISHED phys_43f3990c2cec3fa7bdea0c0187a154ee95e68f3c026c3a4cda06dba771b979c3 comau_n220_27 2055
+START phys_67412a012fa0b35721bf1756933f62bbcd656ab8383c3112710eb8f906813db3 kawasaki_rs080n 24
+2026-11-18T15:01:41Z [1,394,747ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c1118d8950:World59.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T15:01:42Z [1,395,193ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/gripper_center has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T15:01:42Z [1,395,193ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kawasaki_rs080n dofs 12 colliders 14
+2026-11-18T15:02:04Z [1,417,740ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T15:02:04Z [1,417,740ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py", line 47, in run
+    report,metadata=generate(robot,row);native=verify(robot,report,metadata)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T15:02:04Z [1,417,740ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 212, in run_scene
+    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T15:02:04Z [1,417,740ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 41, in sample_poses
+    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T15:02:04Z [1,417,740ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Insufficient collision-free samples: kawasaki_rs080n 0/24001
+START phys_a8126339df733de5332667c3f4a7b4399af934d7792b1e02cd448c0ef6d752ab comau_n220_27 123
+2026-11-18T15:02:04Z [1,417,792ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c1130caa30:World60.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T15:02:05Z [1,418,270ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T15:02:05Z [1,418,291ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T15:02:05Z [1,418,331ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T15:02:05Z [1,418,340ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T15:02:05Z [1,418,389ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T15:02:05Z [1,418,428ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T15:02:05Z [1,418,456ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+SAMPLING comau_n220_27 50 trials 50
+SAMPLING comau_n220_27 100 trials 100
+SAMPLING comau_n220_27 150 trials 150
+SAMPLING comau_n220_27 200 trials 200
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 4.859556675478761 target_mm 8.28614159962727
+ERROR_CALIBRATION comau_n220_27 2 gain 1.705190501129747 mean_mm 8.286710573693254 target_mm 8.28614159962727
+GENERATING phys_a8126339df733de5332667c3f4a7b4399af934d7792b1e02cd448c0ef6d752ab 50 poses 475 rows 7.7 seconds
+GENERATING phys_a8126339df733de5332667c3f4a7b4399af934d7792b1e02cd448c0ef6d752ab 100 poses 1005 rows 9.9 seconds
+GENERATING phys_a8126339df733de5332667c3f4a7b4399af934d7792b1e02cd448c0ef6d752ab 150 poses 1480 rows 12.1 seconds
+GENERATING phys_a8126339df733de5332667c3f4a7b4399af934d7792b1e02cd448c0ef6d752ab 200 poses 1970 rows 14.3 seconds
+SCENE_DONE phys_a8126339df733de5332667c3f4a7b4399af934d7792b1e02cd448c0ef6d752ab 1970
+PUBLISHED phys_a8126339df733de5332667c3f4a7b4399af934d7792b1e02cd448c0ef6d752ab comau_n220_27 1970
+START phys_981b11b7fc32e1530154cc2b2b80fc4479fca5b89109743ceef3c1ee072b9e63 yaskawa_nex20 16
+2026-11-18T15:02:21Z [1,434,673ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c112fec590:World61.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY yaskawa_nex20 dofs 6 colliders 7
+SAMPLING yaskawa_nex20 50 trials 410
+SAMPLING yaskawa_nex20 100 trials 916
+SAMPLING yaskawa_nex20 150 trials 1426
+SAMPLING yaskawa_nex20 200 trials 1980
+ERROR_CALIBRATION yaskawa_nex20 1 gain 1.0 mean_mm 3.280605487403619 target_mm 3.5053139048507234
+ERROR_CALIBRATION yaskawa_nex20 2 gain 1.0684550500591423 mean_mm 3.505155556871202 target_mm 3.5053139048507234
+FINAL_STATE_RESAMPLING yaskawa_nex20 ['p101']
+ERROR_CALIBRATION yaskawa_nex20 3 gain 1.0684550500591423 mean_mm 3.506116057116007 target_mm 3.5053139048507234
+GENERATING phys_981b11b7fc32e1530154cc2b2b80fc4479fca5b89109743ceef3c1ee072b9e63 50 poses 515 rows 12.6 seconds
+GENERATING phys_981b11b7fc32e1530154cc2b2b80fc4479fca5b89109743ceef3c1ee072b9e63 100 poses 1045 rows 15.3 seconds
+GENERATING phys_981b11b7fc32e1530154cc2b2b80fc4479fca5b89109743ceef3c1ee072b9e63 150 poses 1460 rows 17.5 seconds
+GENERATING phys_981b11b7fc32e1530154cc2b2b80fc4479fca5b89109743ceef3c1ee072b9e63 200 poses 1965 rows 20.2 seconds
+SCENE_DONE phys_981b11b7fc32e1530154cc2b2b80fc4479fca5b89109743ceef3c1ee072b9e63 1965
+PUBLISHED phys_981b11b7fc32e1530154cc2b2b80fc4479fca5b89109743ceef3c1ee072b9e63 yaskawa_nex20 1965
+START phys_f93bc7b63c5c8e33b65734067993403558abea8e7461d34cd0050d1e2041f4a3 kawasaki_rs080n 25
+2026-11-18T15:02:44Z [1,457,716ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c112e696a0:World62.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T15:02:45Z [1,458,194ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/gripper_center has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T15:02:45Z [1,458,195ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kawasaki_rs080n dofs 12 colliders 14
+2026-11-18T15:03:08Z [1,481,796ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T15:03:08Z [1,481,797ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py", line 47, in run
+    report,metadata=generate(robot,row);native=verify(robot,report,metadata)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T15:03:08Z [1,481,797ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 212, in run_scene
+    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T15:03:08Z [1,481,798ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 41, in sample_poses
+    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T15:03:08Z [1,481,798ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Insufficient collision-free samples: kawasaki_rs080n 0/24001
+START phys_a65b7e029b93c8a42183f7f74bbc7b434de21c565bc5e9978bd7cff651d6a133 ur10e 19
+2026-11-18T15:03:08Z [1,481,855ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c11191a810:World63.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T15:03:09Z [1,482,351ms] [Warning] [omni.physx.plugin] PhysicsUSD: CreateJoint - found a joint with disjointed body transforms, the simulation will most likely snap objects together: /World/robot/joints/ee_joint
+NATIVE_READY ur10e dofs 6 colliders 7
+SAMPLING ur10e 50 trials 70
+SAMPLING ur10e 100 trials 153
+SAMPLING ur10e 150 trials 212
+SAMPLING ur10e 200 trials 283
+ERROR_CALIBRATION ur10e 1 gain 1.0 mean_mm 1.734507703139865 target_mm 2.4705805104683756
+ERROR_CALIBRATION ur10e 2 gain 1.4242353504069873 mean_mm 2.470225874184393 target_mm 2.4705805104683756
+GENERATING phys_a65b7e029b93c8a42183f7f74bbc7b434de21c565bc5e9978bd7cff651d6a133 50 poses 445 rows 7.2 seconds
+GENERATING phys_a65b7e029b93c8a42183f7f74bbc7b434de21c565bc5e9978bd7cff651d6a133 100 poses 930 rows 9.4 seconds
+GENERATING phys_a65b7e029b93c8a42183f7f74bbc7b434de21c565bc5e9978bd7cff651d6a133 150 poses 1410 rows 11.7 seconds
+GENERATING phys_a65b7e029b93c8a42183f7f74bbc7b434de21c565bc5e9978bd7cff651d6a133 200 poses 1885 rows 13.9 seconds
+SCENE_DONE phys_a65b7e029b93c8a42183f7f74bbc7b434de21c565bc5e9978bd7cff651d6a133 1885
+PUBLISHED phys_a65b7e029b93c8a42183f7f74bbc7b434de21c565bc5e9978bd7cff651d6a133 ur10e 1885
+START phys_19572120730eaa205ce2e3e89809a17eef3eb3f3392e5761ce28e6a3df02694b yaskawa_nex10 17
+2026-11-18T15:03:25Z [1,498,289ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c111ed6040:World64.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY yaskawa_nex10 dofs 6 colliders 7
+SAMPLING yaskawa_nex10 50 trials 76
+SAMPLING yaskawa_nex10 100 trials 155
+SAMPLING yaskawa_nex10 150 trials 217
+SAMPLING yaskawa_nex10 200 trials 278
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 2.3809494308559844 target_mm 2.8533268758663386
+ERROR_CALIBRATION yaskawa_nex10 2 gain 1.198446692308684 mean_mm 2.853467431056886 target_mm 2.8533268758663386
+GENERATING phys_19572120730eaa205ce2e3e89809a17eef3eb3f3392e5761ce28e6a3df02694b 50 poses 485 rows 7.4 seconds
+GENERATING phys_19572120730eaa205ce2e3e89809a17eef3eb3f3392e5761ce28e6a3df02694b 100 poses 950 rows 9.6 seconds
+GENERATING phys_19572120730eaa205ce2e3e89809a17eef3eb3f3392e5761ce28e6a3df02694b 150 poses 1430 rows 11.9 seconds
+GENERATING phys_19572120730eaa205ce2e3e89809a17eef3eb3f3392e5761ce28e6a3df02694b 200 poses 1935 rows 14.1 seconds
+SCENE_DONE phys_19572120730eaa205ce2e3e89809a17eef3eb3f3392e5761ce28e6a3df02694b 1935
+PUBLISHED phys_19572120730eaa205ce2e3e89809a17eef3eb3f3392e5761ce28e6a3df02694b yaskawa_nex10 1935
+START phys_9ca3fce3c5ad0dd6819443424ae93ba541182a44a4e0d040907cdfcdbd5510bb kuka_kr210_l150 130
+2026-11-18T15:03:42Z [1,515,197ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c112e96970:World65.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T15:03:42Z [1,515,771ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/Link1 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T15:03:42Z [1,515,772ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/tool0 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kuka_kr210_l150 dofs 6 colliders 7
+SAMPLING kuka_kr210_l150 50 trials 53
+SAMPLING kuka_kr210_l150 100 trials 105
+SAMPLING kuka_kr210_l150 150 trials 156
+SAMPLING kuka_kr210_l150 200 trials 208
+ERROR_CALIBRATION kuka_kr210_l150 1 gain 1.0 mean_mm 5.134148475227755 target_mm 7.323342290349259
+ERROR_CALIBRATION kuka_kr210_l150 2 gain 1.4263021522699966 mean_mm 7.323022205342826 target_mm 7.323342290349259
+GENERATING phys_9ca3fce3c5ad0dd6819443424ae93ba541182a44a4e0d040907cdfcdbd5510bb 50 poses 490 rows 9.1 seconds
+GENERATING phys_9ca3fce3c5ad0dd6819443424ae93ba541182a44a4e0d040907cdfcdbd5510bb 100 poses 995 rows 11.6 seconds
+GENERATING phys_9ca3fce3c5ad0dd6819443424ae93ba541182a44a4e0d040907cdfcdbd5510bb 150 poses 1495 rows 14.0 seconds
+GENERATING phys_9ca3fce3c5ad0dd6819443424ae93ba541182a44a4e0d040907cdfcdbd5510bb 200 poses 2020 rows 16.4 seconds
+SCENE_DONE phys_9ca3fce3c5ad0dd6819443424ae93ba541182a44a4e0d040907cdfcdbd5510bb 2020
+PUBLISHED phys_9ca3fce3c5ad0dd6819443424ae93ba541182a44a4e0d040907cdfcdbd5510bb kuka_kr210_l150 2020
+START phys_a5591dd7d870dd12a4858454247d1b1cb2957684ad70b2e4f08e207c5866941b techman_tm12 132
+2026-11-18T15:04:01Z [1,534,125ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x7ef21140d490:World66.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T15:04:01Z [1,534,644ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/base has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T15:04:01Z [1,534,644ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/flange_link has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T15:04:01Z [1,534,644ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/tool0 has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY techman_tm12 dofs 6 colliders 7
+SAMPLING techman_tm12 50 trials 139
+SAMPLING techman_tm12 100 trials 298
+SAMPLING techman_tm12 150 trials 403
+SAMPLING techman_tm12 200 trials 530
+ERROR_CALIBRATION techman_tm12 1 gain 1.0 mean_mm 1.8578831059323129 target_mm 2.957423739861456
+ERROR_CALIBRATION techman_tm12 2 gain 1.5919585538092043 mean_mm 2.9577133841367247 target_mm 2.957423739861456
+GENERATING phys_a5591dd7d870dd12a4858454247d1b1cb2957684ad70b2e4f08e207c5866941b 50 poses 485 rows 7.3 seconds
+GENERATING phys_a5591dd7d870dd12a4858454247d1b1cb2957684ad70b2e4f08e207c5866941b 100 poses 925 rows 9.3 seconds
+GENERATING phys_a5591dd7d870dd12a4858454247d1b1cb2957684ad70b2e4f08e207c5866941b 150 poses 1405 rows 11.7 seconds
+GENERATING phys_a5591dd7d870dd12a4858454247d1b1cb2957684ad70b2e4f08e207c5866941b 200 poses 1960 rows 14.1 seconds
+SCENE_DONE phys_a5591dd7d870dd12a4858454247d1b1cb2957684ad70b2e4f08e207c5866941b 1960
+PUBLISHED phys_a5591dd7d870dd12a4858454247d1b1cb2957684ad70b2e4f08e207c5866941b techman_tm12 1960
+START phys_76a64aa365d908fc40efe2ad2ff29140a8edd997fb03e24b7759273ac8f26dab kawasaki_rs025n 27
+2026-11-18T15:04:17Z [1,550,771ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c111b63e70:World67.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T15:04:18Z [1,551,251ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/gripper_center has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T15:04:18Z [1,551,251ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kawasaki_rs025n dofs 12 colliders 14
+2026-11-18T15:04:42Z [1,575,030ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T15:04:42Z [1,575,031ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py", line 47, in run
+    report,metadata=generate(robot,row);native=verify(robot,report,metadata)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T15:04:42Z [1,575,031ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 212, in run_scene
+    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T15:04:42Z [1,575,031ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py", line 41, in sample_poses
+    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T15:04:42Z [1,575,031ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Insufficient collision-free samples: kawasaki_rs025n 0/24001
+START phys_131eeb8b599eb2827fc164213d7706fdeaba4d3c6d3e468cd1df947a7f3d3f2b ur10e 20
+2026-11-18T15:04:42Z [1,575,089ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55c111ed4370:World68.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T15:04:42Z [1,575,647ms] [Warning] [omni.physx.plugin] PhysicsUSD: CreateJoint - found a joint with disjointed body transforms, the simulation will most likely snap objects together: /World/robot/joints/ee_joint
+NATIVE_READY ur10e dofs 6 colliders 7
+SAMPLING ur10e 50 trials 83
+SAMPLING ur10e 100 trials 159
+SAMPLING ur10e 150 trials 242
+SAMPLING ur10e 200 trials 318
+ERROR_CALIBRATION ur10e 1 gain 1.0 mean_mm 2.023211069431293 target_mm 2.849117606908372
+ERROR_CALIBRATION ur10e 2 gain 1.408065525615332 mean_mm 2.8487779123813772 target_mm 2.849117606908372
+GENERATING phys_131eeb8b599eb2827fc164213d7706fdeaba4d3c6d3e468cd1df947a7f3d3f2b 50 poses 490 rows 7.1 seconds
+Terminated
+There was an error running python
