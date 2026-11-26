@@ -1,0 +1,36 @@
+{
+  "plan": {
+    "scene_id": "strict1_exp_23fc65629c2b_denso_cobotta_pro1300_i000032",
+    "physical_instance_id": "phys_7bd11a7f99af7ff32281357b1d7649a900b204bc9aeb6bc2e9252b0435520194",
+    "physical_spec_sha256": "e31184a72661b717927345508686b464baa50bc03a8f0f445a8ba46b9a9224ff",
+    "model_key": "denso_cobotta_pro1300",
+    "brand": "DENSO",
+    "family": "denso_cobotta_pro",
+    "kinematic_group": "0f23700d7775165bddf3166e138a36033de1f9be94a8e6e4f676c50c421bba72",
+    "instance_index": 32,
+    "scene_seed": 8587944198176219446,
+    "repeat_seed": 6040714736942910834,
+    "noise_seed": 3827495574025295018,
+    "target_seed": 2104024186621125392,
+    "asset_relative_path": "Denso/CobottaPro1300/cobotta_pro_1300.usd",
+    "reference_payload_kg": 12,
+    "production_ready": true,
+    "admission_missing": [],
+    "evaluation_splits": {
+      "seen_model_scene_holdout": "train",
+      "unseen_model_holdout": "train",
+      "unseen_family_holdout": "train"
+    },
+    "batch_id": 9,
+    "parent_fixed_scene_id": "phys_bcd79b1f4fd3871703cfe05a7953ae0a4495188b68f74f51d800ec021d8d3d16",
+    "parent_physical_spec_sha256": "8dd5f476c38f44cc4ddb573a0b9de26cef116c0fd233b36c811bbec981149425",
+    "collision_contract": "native_cooked_FCL_v1",
+    "parent_splits": {
+      "seen_model_scene_holdout": "train",
+      "unseen_model_holdout": "train",
+      "unseen_family_holdout": "train"
+    }
+  },
+  "error": "RuntimeError('Insufficient collision-free samples: denso_cobotta_pro1300 0/24001')",
+  "traceback": "Traceback (most recent call last):\n  File \"/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py\", line 47, in run\n    report,metadata=generate(robot,row);native=verify(robot,report,metadata)\n                    ^^^^^^^^^^^^^^^^^^^\n  File \"/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py\", line 212, in run_scene\n    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)\n                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py\", line 41, in sample_poses\n    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')\n                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nRuntimeError: Insufficient collision-free samples: denso_cobotta_pro1300 0/24001\n"
+}

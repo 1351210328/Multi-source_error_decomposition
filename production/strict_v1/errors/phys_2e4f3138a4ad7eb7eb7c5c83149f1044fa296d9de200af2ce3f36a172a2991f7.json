@@ -1,0 +1,36 @@
+{
+  "plan": {
+    "scene_id": "strict1_exp_7796052d911f_yaskawa_nex7_i000007",
+    "physical_instance_id": "phys_2e4f3138a4ad7eb7eb7c5c83149f1044fa296d9de200af2ce3f36a172a2991f7",
+    "physical_spec_sha256": "413da917d8318bf4ca77ce1af3531a52775bef517729f539279f664ee9e53292",
+    "model_key": "yaskawa_nex7",
+    "brand": "Yaskawa",
+    "family": "yaskawa_nex",
+    "kinematic_group": "a3e207e3aa44ce8b663138806c9dd9b8c28be86495480d1a22eb43ab1849e1cf",
+    "instance_index": 7,
+    "scene_seed": 4774011038120669568,
+    "repeat_seed": 4324114327628420924,
+    "noise_seed": 6765719667475638966,
+    "target_seed": 5149159085587798869,
+    "asset_relative_path": "Yaskawa/Motoman Next/NEX7/NEX7_C00_c00.usd",
+    "reference_payload_kg": 7,
+    "production_ready": true,
+    "admission_missing": [],
+    "evaluation_splits": {
+      "seen_model_scene_holdout": "development",
+      "unseen_model_holdout": "train",
+      "unseen_family_holdout": "train"
+    },
+    "batch_id": 4,
+    "parent_fixed_scene_id": "phys_75424c843569730b70997f1896d1398b2a580eec0b174da6359c2c1b1af679c4",
+    "parent_physical_spec_sha256": "918a8101ad7f1a23d7ce060559930d23624026feaf7d5f88a17ef476b03a2ecf",
+    "collision_contract": "native_cooked_FCL_v1",
+    "parent_splits": {
+      "seen_model_scene_holdout": "development",
+      "unseen_model_holdout": "train",
+      "unseen_family_holdout": "train"
+    }
+  },
+  "error": "RuntimeError('Frozen parent could not meet 1% realized mean under 16 complete geometry-only replacement-set proposals: target=2.5160727122555233, range=2.557980172606168,2.7202042696598205')",
+  "traceback": "Traceback (most recent call last):\n  File \"/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v024_anchor/scaled.py\", line 48, in run\n    report,metadata=generate(robot,row);native=verify(robot,report,metadata)\n                    ^^^^^^^^^^^^^^^^^^^\n  File \"/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v024_anchor/generate_plan.py\", line 213, in run_scene\n    env=prepare(robot,plan,nominal,static_state,field_at,check_native,MODEL_MEAN_TARGET_MM[robot.key],args.output.parent)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v024_anchor/fixed_parent.py\", line 59, in prepare\n    else:raise RuntimeError(f'Frozen parent could not meet 1% realized mean under 16 complete geometry-only replacement-set proposals: target={target}, range={min(history)},{max(history)}')\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nRuntimeError: Frozen parent could not meet 1% realized mean under 16 complete geometry-only replacement-set proposals: target=2.5160727122555233, range=2.557980172606168,2.7202042696598205\n"
+}

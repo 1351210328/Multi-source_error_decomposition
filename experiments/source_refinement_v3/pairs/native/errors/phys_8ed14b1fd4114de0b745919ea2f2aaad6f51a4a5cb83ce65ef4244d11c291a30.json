@@ -1,0 +1,69 @@
+{
+  "plan": {
+    "scene_id": "phys_8ed14b1fd4114de0b745919ea2f2aaad6f51a4a5cb83ce65ef4244d11c291a30",
+    "physical_instance_id": "phys_8ed14b1fd4114de0b745919ea2f2aaad6f51a4a5cb83ce65ef4244d11c291a30",
+    "physical_spec_sha256": "8ed14b1fd4114de0b745919ea2f2aaad6f51a4a5cb83ce65ef4244d11c291a30",
+    "model_key": "ur10",
+    "brand": "Universal Robots",
+    "family": "ur_serial_collaborative",
+    "kinematic_group": "880e4d2eff657027d54f72c2f2aac5e8cc7a09c9ed30cb4434669f8ed2076470",
+    "instance_index": 69,
+    "scene_seed": 5940084162324508824,
+    "repeat_seed": 4493200523143361742,
+    "noise_seed": 3509575411767775851,
+    "target_seed": 6452631694817605822,
+    "asset_relative_path": "UniversalRobots/ur10/ur10.usd",
+    "reference_payload_kg": 10,
+    "production_ready": true,
+    "admission_missing": [],
+    "evaluation_splits": {
+      "seen_model_scene_holdout": "development",
+      "unseen_model_holdout": "train",
+      "unseen_family_holdout": "train"
+    },
+    "batch_id": 76,
+    "parent_fixed_scene_id": "phys_fae74acc3cb4aab8d1dc490022dd24e846093a0f46fc1ccb4ade187a0b838ec5",
+    "parent_physical_spec_sha256": "d75a54c97fd1abf61b7c236fa46624c9a82287e85fbd4d5881f3f0b1cfbb219f",
+    "collision_contract": "native_cooked_FCL_v1",
+    "parent_splits": {
+      "seen_model_scene_holdout": "development",
+      "unseen_model_holdout": "train",
+      "unseen_family_holdout": "train"
+    },
+    "paired_parent_id": "phys_75d0953ed876e3a55b70fcb3881cc0b099899fe41c454f56e78fc1169a40d03c",
+    "parent_data_root": "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/strict_v1",
+    "mechanism": "com",
+    "strength": 0.69,
+    "role": "development",
+    "e2_alpha": 0.0,
+    "e2_com_flange_mm": [
+      28.0,
+      -14.0,
+      67.25
+    ],
+    "delta_translation_mm": [
+      0,
+      0,
+      0
+    ],
+    "delta_euler_deg": [
+      0,
+      0,
+      0
+    ],
+    "delta_joint_deg": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "field_gain": 1,
+    "parent_plan_sha256": "f0dd721198deb1b8f91845cfaf7c3766e99c4bb0d8d772d19f4bee3fbe2dec4d",
+    "paired_parent_sha256": "e8d37412dac60deec87ad1e41ee5a64eca50deba6222aeaf5e78b48ee45c4c0c",
+    "paired_parent_scene_sha256": "895a29d69a0cfd41bf48716f27df6020af1d8b3449ab50d887fbadf2f465df12"
+  },
+  "error": "ValueError('E2 unsafe nominal condition at p191')",
+  "traceback": "Traceback (most recent call last):\n  File \"/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/experiments/source_refinement_v3/pairs/code/variant/e2_run.py\", line 40, in run\n    report,metadata=generate(robot,row);native=verify(robot,report,metadata)\n                    ^^^^^^^^^^^^^^^^^^^\n  File \"/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/experiments/source_refinement_v3/pairs/code/variant/generate_plan.py\", line 213, in run_scene\n    env=prepare(robot,plan,nominal,static_state,field_at,check_native,MODEL_MEAN_TARGET_MM[robot.key],args.output.parent)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/experiments/source_refinement_v3/pairs/code/variant/e2_parent.py\", line 23, in prepare\n    if robot.collision_pairs() or t[2,3]<.03 or np.min(robot.view.get_link_transforms()[0,:,2])<.015:raise ValueError(f'E2 unsafe nominal condition at p{pose+1:03d}')\n                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: E2 unsafe nominal condition at p191\n"
+}

@@ -1,0 +1,1222 @@
+Starting kit application with the following args:  ['/mnt/sda/ubuntu/isaac-sim-development/isaac-sim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py', '/mnt/sda/ubuntu/isaac-sim-development/isaac-sim/apps/isaacsim.exp.base.python.kit', '--/app/tokens/exe-path=/mnt/sda/ubuntu/isaac-sim-development/isaac-sim/kit', '--/persistent/app/viewport/displayOptions=3094', '--/rtx/materialDb/syncLoads=True', '--/rtx/hydra/materialSyncLoads=True', '--/omni/kit/plugin/syncUsdLoads=True', '--/app/renderer/resolution/width=64', '--/app/renderer/resolution/height=64', '--/app/window/width=1440', '--/app/window/height=900', '--/renderer/multiGpu/enabled=False', '--/app/fastShutdown=True', '--/app/installSignalHandlers=0', '--ext-folder', '/mnt/sda/ubuntu/isaac-sim-development/isaac-sim/exts', '--ext-folder', '/mnt/sda/ubuntu/isaac-sim-development/isaac-sim/apps', '--/app/asyncRendering=false', '--/exts/omni.kit.registry.nucleus/registries/0/enabled=false', '--/app/extensions/registryEnabled=false', '--/app/enableTelemetry=false', '--/renderer/activeGpu=3', '--/physics/cudaDevice=3', '--/plugins/carb.tasking.plugin/threadCount=5', '--/plugins/omni.tbb.globalcontrol/maxThreadCount=5', '--no-window', '--/app/window/hideUi=1']
+Passing the following args to the base kit application:  ['--portable-root', '/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/portable_v006_0', '--shard', '0', '--shards', '3', '--output', '/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/staging_v006_0', '--plan', '/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/sources/03_数据与实验/机械臂资产扩展/plans/pilot_430/scenes.jsonl']
+2026-11-18T14:04:17Z [Info] [carb] Logging to file: /mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/portable_v006_0/logs/Kit/Isaac-Sim Python/6.0/kit_20261118_220417.log
+[0.489s] [ext: omni.assets.plugins-0.0.0] startup
+[0.491s] [ext: omni.blobkey-1.1.2] startup
+[0.499s] [ext: omni.kit.async_engine-0.0.3] startup
+[1.455s] [ext: omni.client.lib-1.1.1] startup
+[1.478s] [ext: omni.client-1.3.0] startup
+[1.486s] [ext: omni.protobuf.lib-1.0.0] startup
+[1.488s] [ext: omni.grpc.lib-1.0.0] startup
+[1.495s] [ext: omni.metrics.core-0.0.3] startup
+[1.496s] [ext: omni.datastore-0.0.0] startup
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+E0000 00:00:1795010658.957209 1488305 descriptor_database.cc:633] File already exists in database: grpc/health/v1/health.proto
+W0000 00:00:1795010658.957253 1488305 message.cc:301] Protobuf GeneratedMessageFactory: File is already registered: grpc/health/v1/health.proto
+[1.497s] [ext: omni.gpu_foundation.shadercache.vulkan-1.0.0] startup
+[1.503s] [ext: omni.hsscclient-1.1.4] startup
+[1.504s] [ext: omni.stats-1.0.1] startup
+[1.506s] [ext: omni.ujitso.default-1.0.0] startup
+[1.516s] [ext: omni.gpu_foundation-0.0.0] startup
+[1.955s] [ext: carb.windowing.plugins-1.0.1] startup
+[1.955s] [ext: omni.kit.renderer.init-1.0.1] startup
+2026-11-18T14:04:19Z [1,790ms] [Warning] [omni.platforminfo.plugin] failed to open the default display.  Can't verify X Server version.
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 595.84        | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA RTX A6000                 |        |     | 49386   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2230      | 7064a7eb.. |
+|     |                                  |        |     |            | 31        |            |
+|---------------------------------------------------------------------------------------------|
+| 1   | NVIDIA RTX A6000                 |        |     | 49386   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2230      | 5a65a6c0.. |
+|     |                                  |        |     |            | 4b        |            |
+|---------------------------------------------------------------------------------------------|
+| 2   | NVIDIA RTX A6000                 |        |     | 49386   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2230      | 90abf0b0.. |
+|     |                                  |        |     |            | b1        |            |
+|---------------------------------------------------------------------------------------------|
+| 3   | NVIDIA RTX A6000                 | Yes: 0 |     | 49386   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2230      | 9a6c31c5.. |
+|     |                                  |        |     |            | ca        |            |
+|=============================================================================================|
+| OS: 22.04.5 LTS (Jammy Jellyfish) ubuntu, Version: 22.04.5, Kernel: 5.15.0-119-generic
+| Processor: Intel(R) Xeon(R) Platinum 8352V CPU @ 2.10GHz
+| Cores: 72 | Logical Cores: 144
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 515553 | Free Memory: 369996
+| Total Page/Swap (MB): 2047 | Free Page/Swap: 0
+|---------------------------------------------------------------------------------------------|
+[6.528s] [ext: omni.kit.pipapi-0.0.0] startup
+[6.538s] [ext: omni.kit.pip_archive-0.0.0] startup
+[6.539s] [ext: isaacsim.pip.newton-0.6.1] startup
+[6.540s] [ext: omni.pip.compute-1.9.2] startup
+[6.541s] [ext: omni.isaac.core_archive-5.3.1] startup
+[6.542s] [ext: omni.kit.telemetry-0.5.2] startup
+[6.612s] [ext: omni.kit.loop-isaac-1.6.0] startup
+[6.699s] [ext: omni.kit.test-2.0.7] startup
+[6.864s] [ext: omni.materialx.libs-1.0.9] startup
+[6.881s] [ext: omni.gpucompute.plugins-0.0.0] startup
+[6.882s] [ext: omni.usd.config-1.0.7] startup
+[6.892s] [ext: omni.usd.libs-1.0.3] startup
+[7.471s] [ext: omni.iray.libs-0.0.1] startup
+[7.479s] [ext: omni.mdl-57.0.3] startup
+[7.629s] [ext: omni.mdl.neuraylib-0.2.20] startup
+[7.633s] [ext: omni.kit.usd.mdl-1.1.9] startup
+[7.882s] [ext: omni.appwindow-1.2.2] startup
+[7.887s] [ext: omni.kit.renderer.core-1.2.2] startup
+2026-11-18T14:04:25Z [8,278ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-11-18T14:04:25Z [8,278ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+[8.574s] [ext: omni.kit.renderer.capture-2.0.1] startup
+[8.580s] [ext: omni.kit.renderer.imgui-2.0.6] startup
+2026-11-18T14:04:26Z [8,351ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-11-18T14:04:26Z [8,351ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+2026-11-18T14:04:26Z [8,356ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-11-18T14:04:26Z [8,356ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+[8.778s] [ext: omni.ui-3.2.0] startup
+[8.799s] [ext: omni.kit.mainwindow-1.0.3] startup
+[8.801s] [ext: carb.audio-0.1.0] startup
+[8.828s] [ext: omni.uiaudio-1.0.0] startup
+[8.830s] [ext: omni.kit.uiapp-0.0.0] startup
+[8.830s] [ext: omni.usd.schema.metrics.assembler-110.1.0] startup
+[8.837s] [ext: omni.usd.schema.audio-0.0.1] startup
+[8.844s] [ext: omni.usd_resolver-1.0.0] startup
+[8.850s] [ext: omni.usd.core-1.8.3] startup
+[8.857s] [ext: omni.metropolis.schema-0.0.3] startup
+[8.858s] [ext: isaacsim.anim.robot.schema-0.1.1] startup
+[8.860s] [ext: omni.usd.schema.anim-0.0.1] startup
+[8.907s] [ext: omni.usd.schema.geospatial-0.0.1] startup
+[8.913s] [ext: omni.usd.schema.omnigraph-1.0.1] startup
+[8.929s] [ext: omni.usd.schema.semantics-0.0.0] startup
+[8.934s] [ext: omni.activity.core-1.0.3] startup
+[8.936s] [ext: omni.cubric-0.1.0] startup
+[8.937s] [ext: omni.graph.exec-0.9.6] startup
+[8.937s] [ext: omni.hydra.scene_delegate-0.3.5] startup
+[8.945s] [ext: usdrt.scenegraph-7.6.3] startup
+[9.007s] [ext: omni.hydra.usdrt_delegate-7.5.2] startup
+[9.022s] [ext: omni.inspect-1.0.2] startup
+[9.026s] [ext: omni.kit.actions.core-1.0.0] startup
+[9.030s] [ext: omni.kit.audiodeviceenum-1.0.2] startup
+[9.032s] [ext: omni.kit.commands-1.5.0] startup
+[9.041s] [ext: omni.kit.exec.core-0.13.5] startup
+[9.044s] [ext: omni.kit.usd_undo-0.1.8] startup
+[9.045s] [ext: omni.kit.window.popup_dialog-2.0.25] startup
+[9.054s] [ext: omni.kit.widget.nucleus_connector-2.3.1] startup
+[9.061s] [ext: omni.timeline-1.1.0] startup
+[9.065s] [ext: omni.usd-1.16.0] startup
+[9.171s] [ext: omni.graph.core-3.1.2] startup
+[9.183s] [ext: omni.kit.notification_manager-1.0.11] startup
+[9.187s] [ext: isaacsim.core.deprecation_manager-0.4.2] startup
+[9.189s] [ext: isaacsim.replicator.agent.schema-0.1.1] startup
+[9.191s] [ext: isaacsim.robot.schema-6.3.7] startup
+[9.207s] [ext: isaacsim.robot_motion.schema-0.2.1] startup
+[9.209s] [ext: omni.anim.behavior.schema-110.1.0] startup
+[9.221s] [ext: omni.anim.graph.schema-110.1.1] startup
+[9.237s] [ext: omni.anim.navigation.schema-110.1.0] startup
+[9.243s] [ext: omni.behavior.tree.schema-110.1.0] startup
+[9.244s] [ext: omni.isaac.ml_archive-3.3.0] startup
+[9.245s] [ext: omni.kit.asset_converter-6.0.1] startup
+[9.276s] [ext: omni.pip.cloud-1.5.4] startup
+[9.286s] [ext: omni.usd.schema.flow-110.0.0] startup
+[9.287s] [ext: omni.usd.schema.mujoco-1.1.1] startup
+[9.289s] [ext: omni.usd.schema.newton-1.2.1] startup
+[9.291s] [ext: omni.usd.schema.omni_lens_distortion-1.0.0] startup
+[9.292s] [ext: omni.usd.schema.omni_projectors-1.0.0] startup
+[9.293s] [ext: omni.usd.schema.omni_sensors-0.0.0] startup
+[9.311s] [ext: omni.usd.schema.omniscripting-1.0.1] startup
+[9.321s] [ext: omni.usd.schema.physical_lighting-0.1.0] startup
+[9.331s] [ext: omni.usd.schema.physx-110.1.13] startup
+[9.421s] [ext: omni.usd.schema.render_settings.rtx-1.0.2] startup
+[9.429s] [ext: omni.usd.schema.usd_particle_field-1.0.0] startup
+[9.430s] [ext: isaacsim.core.version-2.1.1] startup
+[9.431s] [ext: omni.kit.menu.core-1.2.0] startup
+[9.433s] [ext: omni.kit.menu.utils-2.2.4] startup
+[9.457s] [ext: isaacsim.app.about-2.3.1] startup
+[9.476s] [ext: isaacsim.asset.transformer-1.2.5] startup
+[9.485s] [ext: omni.scene.optimizer.core-110.1.0] startup
+[9.614s] [ext: isaacsim.asset.importer.utils-1.8.1] startup
+[9.619s] [ext: omni.convexdecomposition-110.1.13] startup
+[9.624s] [ext: omni.physics-110.1.13] startup
+[9.634s] [ext: omni.physx.gpu-110.1.13] startup
+[9.635s] [ext: omni.physx.foundation-110.1.13] startup
+[9.640s] [ext: omni.usdphysics-110.1.13] startup
+[9.645s] [ext: omni.physx.cooking-110.1.13] startup
+[9.653s] [ext: omni.physx-110.1.13] startup
+[9.683s] [ext: omni.physics.physx-110.1.13] startup
+[9.687s] [ext: isaacsim.asset.exporter.urdf-2.0.5] startup
+[9.722s] [ext: omni.kit.clipboard-1.1.1] startup
+[9.725s] [ext: omni.kit.usd.layers-2.6.1] startup
+[9.744s] [ext: omni.kit.widget.context_menu-1.4.0] startup
+[9.748s] [ext: omni.kit.context_menu-1.9.0] startup
+[9.751s] [ext: omni.kit.helper.file_utils-0.1.10] startup
+[9.755s] [ext: omni.kit.widget.nucleus_info-2.0.2] startup
+[9.756s] [ext: omni.kit.search_core-1.0.8] startup
+[9.759s] [ext: omni.kit.widget.path_field-2.0.13] startup
+[9.761s] [ext: omni.kit.widget.browser_bar-2.0.10] startup
+[9.764s] [ext: omni.kit.widget.filebrowser-2.13.4] startup
+[9.783s] [ext: omni.kit.widget.options_menu-1.1.6] startup
+[9.795s] [ext: omni.kit.widget.options_button-1.0.3] startup
+[9.797s] [ext: omni.kit.widget.search_delegate-1.0.9] startup
+[9.799s] [ext: omni.ui.scene-2.0.3] startup
+[9.809s] [ext: omni.kit.window.filepicker-2.15.5] startup
+[9.863s] [ext: omni.kit.window.file_importer-1.1.21] startup
+[9.872s] [ext: omni.kit.material.library-3.1.2] startup
+[9.893s] [ext: isaacsim.asset.transformer.rules-1.7.10] startup
+[9.930s] [ext: omni.usdex.libs-2.2.2] startup
+[9.955s] [ext: isaacsim.asset.importer.mjcf-3.10.1] startup
+[9.964s] [ext: isaacsim.asset.importer.urdf-3.11.2] startup
+[9.978s] [ext: omni.kit.primitive.mesh-1.1.0] startup
+[9.986s] [ext: omni.kit.stage_template.core-1.1.22] startup
+[9.987s] [ext: omni.kit.stage_templates-2.0.2] startup
+[9.991s] [ext: omni.usd.metrics.assembler-110.1.2] startup
+[9.998s] [ext: omni.warp.core-1.13.0] startup
+[10.780s] [ext: isaacsim.core.experimental.utils-0.17.2] startup
+[10.785s] [ext: omni.physics.stageupdate-110.1.13] startup
+[10.792s] [ext: omni.physics.tensors-110.1.13] startup
+[10.809s] [ext: omni.physx.tensors-110.1.13] startup
+[10.820s] [ext: isaacsim.core.simulation_manager-1.15.6] startup
+[10.869s] [ext: isaacsim.storage.native-1.9.3] startup
+[10.872s] [ext: omni.usd.metrics.assembler.physics-110.1.13] startup
+[10.876s] [ext: isaacsim.core.utils-4.1.7] startup
+[10.881s] [ext: isaacsim.core.prims-0.11.7] startup
+[14.353s] [ext: isaacsim.core.api-5.2.13] startup
+[14.382s] [ext: isaacsim.core.cloner-1.7.3] startup
+[14.385s] [ext: isaacsim.test.docstring-1.3.2] startup
+[14.397s] [ext: isaacsim.core.experimental.prims-1.8.9] startup
+[14.473s] [ext: isaacsim.core.experimental.primdata-0.3.2] startup
+[14.478s] [ext: omni.graph.tools-1.81.0] startup
+[14.550s] [ext: omni.graph-1.142.5] startup
+[14.674s] [ext: isaacsim.core.experimental.actuators-0.1.2] startup
+[14.724s] [ext: isaacsim.core.experimental.materials-0.7.1] startup
+[14.734s] [ext: isaacsim.core.experimental.objects-0.8.1] startup
+[14.934s] [ext: omni.hydra.engine.stats-1.0.5] startup
+[14.940s] [ext: omni.hydra.rtx.shadercache.vulkan-1.0.0] startup
+[14.943s] [ext: omni.index.libs-387500.4413.0] startup
+[14.943s] [ext: omni.index-1.0.1] startup
+[14.944s] [ext: omni.ujitso.client-0.0.0] startup
+[14.945s] [ext: omni.usd.schema.playback-1.0.0] startup
+[14.953s] [ext: omni.volume-0.5.2] startup
+[14.963s] [ext: omni.hydra.rtx-1.0.4] startup
+2026-11-18T14:04:32Z [14,760ms] [Warning] [omni.log] Source: omni.hydra was already registered.
+[15.029s] [ext: omni.kit.hydra_texture-1.6.0] startup
+[15.038s] [ext: omni.kit.raycast.query-1.2.0] startup
+[15.048s] [ext: omni.kit.viewport.legacy_gizmos-1.0.24] startup
+[15.054s] [ext: omni.kit.viewport.registry-104.0.6] startup
+[15.056s] [ext: omni.kit.viewport.scene_camera_model-1.0.7] startup
+[15.066s] [ext: omni.kit.widget.viewport-109.2.0] startup
+[15.076s] [ext: omni.kit.window.drop_support-1.0.8] startup
+[15.078s] [ext: omni.kit.viewport.window-109.0.2] startup
+[15.125s] [ext: omni.kit.viewport.utility-2.0.1] startup
+[15.128s] [ext: isaacsim.core.rendering_manager-0.4.3] startup
+[15.197s] [ext: omni.graph.action_core-1.1.9] startup
+[15.202s] [ext: omni.graph.action_nodes_core-2.11.0] startup
+[15.208s] [ext: omni.graph.action_nodes-2.11.0] startup
+[15.493s] [ext: omni.graph.action-2.10.2] startup
+[15.497s] [ext: omni.graph.image.core-0.6.1] startup
+[15.499s] [ext: omni.graph.image.nodes-1.3.1] startup
+[15.501s] [ext: omni.graph.nodes_core-2.11.0] startup
+[15.513s] [ext: omni.graph.nodes-2.12.0] startup
+[15.530s] [ext: omni.kit.hotkeys.core-1.3.12] startup
+[15.534s] [ext: omni.kit.property.adapter.core-1.1.1] startup
+[15.542s] [ext: omni.kit.property.adapter.usd-1.0.5] startup
+[15.547s] [ext: omni.kit.widget.filter-1.1.5] startup
+[15.550s] [ext: omni.kit.widget.highlight_label-1.0.3] startup
+[15.553s] [ext: omni.kit.widget.searchfield-1.1.8] startup
+[15.558s] [ext: omni.kit.window.file_exporter-1.0.36] startup
+[15.562s] [ext: omni.kit.widget.stage-4.4.0] startup
+[15.591s] [ext: omni.kit.window.content_browser_registry-0.0.6] startup
+[15.594s] [ext: omni.kit.window.file-2.0.10] startup
+[15.606s] [ext: omni.kit.window.content_browser-3.1.8] startup
+[15.643s] [ext: omni.kit.window.property-1.15.1] startup
+[15.682s] [ext: omni.kit.property.usd-4.9.4] startup
+[15.717s] [ext: omni.graph.scriptnode-2.10.2] startup
+[15.749s] [ext: omni.kit.widget.searchable_combobox-1.0.7] startup
+[15.753s] [ext: omni.kit.widget.settings-2.0.0] startup
+[15.760s] [ext: omni.kit.window.preferences-1.8.3] startup
+[15.777s] [ext: omni.kit.viewport.menubar.core-107.2.2] startup
+[15.821s] [ext: omni.syntheticdata-0.6.15] startup
+[15.913s] [ext: omni.replicator.nv-1.1.1] startup
+[15.929s] [ext: omni.videoencoding-0.2.1] startup
+[15.934s] [ext: omni.replicator.core-1.13.27] startup
+2026-11-18T14:04:33Z [15,721ms] [Warning] [pxr.Semantics] pxr.Semantics is deprecated - please use Semantics instead
+Warp 1.13.0 initialized:
+   CUDA Toolkit 12.9, Driver 13.2
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA RTX A6000" (47 GiB, sm_86, mempool enabled)
+     "cuda:1"   : "NVIDIA RTX A6000" (47 GiB, sm_86, mempool enabled)
+     "cuda:2"   : "NVIDIA RTX A6000" (47 GiB, sm_86, mempool enabled)
+     "cuda:3"   : "NVIDIA RTX A6000" (47 GiB, sm_86, mempool enabled)
+   CUDA peer access:
+     Supported fully (all-directional)
+   Kernel cache:
+     /mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/cache_v006_0/warp/1.13.0
+2026-11-18T14:04:33Z [15,996ms] [Warning] [omni.replicator.core.scripts.extension] No material configuration file, adding configuration to material settings directly.
+[16.845s] [ext: isaacsim.core.nodes-5.10.5] startup
+[16.933s] [ext: isaacsim.core.throttling-2.3.5] startup
+[16.937s] [ext: omni.kit.manipulator.viewport-107.0.1] startup
+[16.940s] [ext: omni.graph.visualization.nodes-2.1.4] startup
+[17.117s] [ext: omni.kit.window.extensions-1.5.10] startup
+[17.131s] [ext: isaacsim.gui.components-1.8.5] startup
+[17.143s] [ext: isaacsim.robot.surface_gripper-3.6.2] startup
+[17.175s] [ext: isaacsim.robot.manipulators-3.4.4] startup
+[17.208s] [ext: isaacsim.robot_motion.lula-4.1.3] startup
+[17.224s] [ext: isaacsim.robot_motion.motion_generation-8.2.9] startup
+[17.240s] [ext: isaacsim.cortex.framework-1.0.18] startup
+[17.245s] [ext: isaacsim.cortex.behaviors-2.0.17] startup
+[17.249s] [ext: isaacsim.examples.base-1.3.2] startup
+[17.254s] [ext: omni.kit.widget.zoombar-1.0.7] startup
+[17.256s] [ext: omni.kit.browser.core-2.3.18] startup
+[17.265s] [ext: omni.kit.browser.folder.core-2.0.2] startup
+[17.276s] [ext: omni.kit.widget.stage_icons-1.0.8] startup
+[17.279s] [ext: omni.kit.window.stage-2.6.1] startup
+[17.287s] [ext: omni.kit.menu.stage-1.2.7] startup
+[17.291s] [ext: omni.kit.usd.collect-3.0.6] startup
+[17.298s] [ext: omni.kit.widget.prompt-1.0.7] startup
+[17.300s] [ext: omni.kit.tool.collect-2.2.19] startup
+[17.305s] [ext: isaacsim.examples.browser-0.3.2] startup
+[17.311s] [ext: omni.kit.search.files-1.0.4] startup
+[17.314s] [ext: omni.kit.widget.calendar-1.0.9] startup
+[17.317s] [ext: omni.kit.widget.extended_searchfield-1.0.31] startup
+[17.338s] [ext: omni.simready.content.browser-0.3.7] startup
+[17.620s] [ext: isaacsim.gui.content_browser-0.4.3] startup
+[17.627s] [ext: omni.kit.selection-0.1.6] startup
+[17.630s] [ext: isaacsim.gui.menu-2.10.5] startup
+[17.654s] [ext: isaacsim.gui.property-1.6.4] startup
+[17.675s] [ext: omni.kit.viewport.actions-110.0.0] startup
+[17.688s] [ext: omni.kit.viewport.menubar.display-107.1.3] startup
+[17.693s] [ext: isaacsim.gui.sensors.icon-2.2.1] startup
+[17.701s] [ext: omni.behavior.scripting.core-110.1.0] startup
+[17.709s] [ext: isaacsim.replicator.behavior-1.5.4] startup
+[17.711s] [ext: isaacsim.replicator.experimental.domain_randomization-1.2.5] startup
+[17.757s] [ext: isaacsim.replicator.domain_randomization-1.2.2] startup
+[17.988s] [ext: isaacsim.replicator.writers-1.5.4] startup
+[18.059s] [ext: isaacsim.robot.experimental.wheeled_robots-0.2.11] startup
+[18.125s] [ext: isaacsim.robot.policy.examples-5.2.12] startup
+[18.189s] [ext: isaacsim.robot.wheeled_robots-5.2.4] startup
+[18.200s] [ext: isaacsim.robot.wheeled_robots.nodes-0.1.5] startup
+[18.378s] [ext: isaacsim.robot_motion.experimental.motion_generation-6.1.3] startup
+[18.414s] [ext: isaacsim.robot_motion.cumotion-1.3.1] startup
+[18.453s] [ext: omni.kit.numpy.common-0.1.3] startup
+[18.457s] [ext: isaacsim.sensors.camera-1.7.9] startup
+[18.556s] [ext: isaacsim.sensors.experimental.physics-3.0.2] startup
+[18.579s] [ext: omni.sensors.net-1.0.1] startup
+[18.587s] [ext: omni.sensors.nv.common-3.0.0] startup
+[18.616s] [ext: omni.sensors.nv.materials-2.0.0] startup
+[18.626s] [ext: omni.sensors.nv.acoustic-3.0.0] startup
+[18.635s] [ext: omni.sensors.nv.ids-2.0.1] startup
+[18.640s] [ext: omni.sensors.nv.lidar-3.0.0] startup
+[18.652s] [ext: omni.sensors.nv.radar-3.0.0] startup
+[18.660s] [ext: isaacsim.sensors.experimental.rtx-1.4.6] startup
+[23.798s] [ext: isaacsim.sensors.physics.nodes-1.5.3] startup
+[23.817s] [ext: isaacsim.util.debug_draw-3.2.3] startup
+[23.832s] [ext: isaacsim.sensors.physx-2.5.5] startup
+[23.853s] [ext: isaacsim.sensors.rtx-15.17.1] startup
+[23.884s] [ext: isaacsim.simulation_app-2.18.4] startup
+[23.885s] [ext: omni.anim.curve.core-1.6.0] startup
+[23.913s] [ext: omni.graph.ui_nodes-2.11.1] startup
+[24.147s] [ext: omni.hydra.scene_api-0.1.3] startup
+[24.158s] [ext: omni.kit.manipulator.camera-110.0.0] startup
+[24.168s] [ext: omni.kit.manipulator.selector-1.1.4] startup
+[24.172s] [ext: omni.kit.manipulator.transform-107.0.0] startup
+[24.185s] [ext: omni.kit.widget.toolbar-2.1.0] startup
+[24.203s] [ext: omni.kit.manipulator.tool.snap-1.5.14] startup
+[24.215s] [ext: omni.kit.viewport.manipulator.transform-107.0.4] startup
+[24.221s] [ext: omni.kit.manipulator.prim.core-108.0.2] startup
+[24.237s] [ext: omni.kit.manipulator.prim.usd-107.0.3] startup
+[24.241s] [ext: omni.kit.manipulator.prim-108.0.0] startup
+[24.241s] [ext: omni.kit.manipulator.selection-109.0.1] startup
+[24.244s] [ext: omni.kit.menu.create-2.0.2] startup
+[24.249s] [ext: omni.kit.property.audio-1.0.16] startup
+[24.257s] [ext: omni.kit.property.camera-1.0.14] startup
+[24.261s] [ext: omni.kit.property.geometry-2.1.2] startup
+[24.270s] [ext: omni.kit.property.light-1.0.14] startup
+2026-11-18T14:04:41Z [24,099ms] [Warning] [omni.usd] Encountered USD Warnings but USD Diagnostics are currently muted. To view USD Warnings, please set the '/persistent/app/usd/muteUsdDiagnostics' setting to false in Preferences page.
+[24.355s] [ext: omni.kit.property.material-1.14.6] startup
+[24.371s] [ext: omni.kit.property.render-1.2.2] startup
+[24.374s] [ext: omni.kit.property.transform-1.6.9] startup
+[24.383s] [ext: omni.kit.property.bundle-1.5.1] startup
+[24.387s] [ext: omni.kit.usdz_export-1.1.0] startup
+[24.394s] [ext: omni.kit.tool.asset_importer-6.0.1] startup
+[24.408s] [ext: omni.kit.ui.actions-1.0.5] startup
+[24.413s] [ext: omni.kit.viewport.menubar.camera-107.0.10] startup
+[24.426s] [ext: omni.kit.viewport.menubar.lighting-107.3.2] startup
+[24.433s] [ext: omni.kit.viewport.menubar.render-110.0.0] startup
+[24.440s] [ext: omni.kit.viewport.menubar.settings-110.0.1] startup
+[24.450s] [ext: omni.kit.window.console-1.1.9] startup
+[24.459s] [ext: omni.kit.window.status_bar-0.1.11] startup
+[24.465s] [ext: omni.kit.window.toolbar-3.0.3] startup
+[24.471s] [ext: omni.ocio-0.1.1] startup
+[24.474s] [ext: omni.physx.commands-110.1.13] startup
+[24.484s] [ext: omni.replicator.replicator_yaml-2.0.12] startup
+[24.513s] [ext: omni.rtx.window.settings-0.8.0] startup
+[24.525s] [ext: omni.rtx.settings.core-0.7.1] startup
+[24.534s] [ext: omni.usd.metrics.assembler.ui-110.1.1] startup
+[24.552s] [ext: semantics.schema.editor-2.0.2] startup
+[24.560s] [ext: semantics.schema.property-2.0.2] startup
+[24.564s] [ext: omni.kit.menu.common-2.0.2] startup
+[24.567s] [ext: isaacsim.exp.base-6.0.1] startup
+[24.568s] [ext: isaacsim.exp.base.python-6.0.1] startup
+[24.575s] Simulation App Starting
+[28.082s] Simulation App Startup Complete
+[28.114s] app ready
+WORK 0 568 ['comau_n220_27', 'fanuc_r2000ic_165f']
+2026-11-18T14:04:47Z [29,664ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:04:47Z [29,790ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:04:48Z [30,450ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:04:48Z [30,680ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:04:48Z [30,994ms] [Warning] [carb.tasking.plugin] carb.tasking is likely stuck. All threads are busy with same tasks for more than 1 seconds with waiting tasks. Starting an emergency helper thread.
+2026-11-18T14:04:49Z [31,423ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:04:49Z [31,847ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:04:49Z [31,994ms] [Warning] [carb.tasking.plugin] carb.tasking is likely stuck. All threads are busy with same tasks for more than 1 seconds with waiting tasks. Starting an emergency helper thread.
+2026-11-18T14:04:49Z [32,149ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+START phys_d713e09e27f208018e81000ce29bc95ff66dd3497831e0241c9dc03e7333c694 comau_n220_27 1
+SAMPLING comau_n220_27 50 trials 76
+SAMPLING comau_n220_27 100 trials 161
+SAMPLING comau_n220_27 150 trials 253
+SAMPLING comau_n220_27 200 trials 334
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 4.496872129890885 target_mm 5.7165063629574755
+ERROR_CALIBRATION comau_n220_27 2 gain 1.2712183486294026 mean_mm 5.716316783982466 target_mm 5.7165063629574755
+GENERATING phys_d713e09e27f208018e81000ce29bc95ff66dd3497831e0241c9dc03e7333c694 50 poses 500 rows 13.3 seconds
+GENERATING phys_d713e09e27f208018e81000ce29bc95ff66dd3497831e0241c9dc03e7333c694 100 poses 1020 rows 15.9 seconds
+GENERATING phys_d713e09e27f208018e81000ce29bc95ff66dd3497831e0241c9dc03e7333c694 150 poses 1510 rows 18.2 seconds
+GENERATING phys_d713e09e27f208018e81000ce29bc95ff66dd3497831e0241c9dc03e7333c694 200 poses 2035 rows 20.4 seconds
+SCENE_DONE phys_d713e09e27f208018e81000ce29bc95ff66dd3497831e0241c9dc03e7333c694 2035
+PUBLISHED phys_d713e09e27f208018e81000ce29bc95ff66dd3497831e0241c9dc03e7333c694 comau_n220_27 2035
+2026-11-18T14:05:46Z [89,041ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55562379b600:World1.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_165f dofs 6 colliders 7
+START phys_781e7d901571f1e33e9976105596581a0e666c0f5a69904f827f7437310177ce fanuc_r2000ic_165f 1
+SAMPLING fanuc_r2000ic_165f 50 trials 67
+SAMPLING fanuc_r2000ic_165f 100 trials 142
+SAMPLING fanuc_r2000ic_165f 150 trials 211
+SAMPLING fanuc_r2000ic_165f 200 trials 282
+ERROR_CALIBRATION fanuc_r2000ic_165f 1 gain 1.0 mean_mm 6.634701951960596 target_mm 7.487841146407123
+ERROR_CALIBRATION fanuc_r2000ic_165f 2 gain 1.1285874181875524 mean_mm 7.487769401625962 target_mm 7.487841146407123
+GENERATING phys_781e7d901571f1e33e9976105596581a0e666c0f5a69904f827f7437310177ce 50 poses 460 rows 12.3 seconds
+GENERATING phys_781e7d901571f1e33e9976105596581a0e666c0f5a69904f827f7437310177ce 100 poses 955 rows 14.4 seconds
+GENERATING phys_781e7d901571f1e33e9976105596581a0e666c0f5a69904f827f7437310177ce 150 poses 1470 rows 17.0 seconds
+GENERATING phys_781e7d901571f1e33e9976105596581a0e666c0f5a69904f827f7437310177ce 200 poses 1875 rows 19.4 seconds
+SCENE_DONE phys_781e7d901571f1e33e9976105596581a0e666c0f5a69904f827f7437310177ce 1875
+PUBLISHED phys_781e7d901571f1e33e9976105596581a0e666c0f5a69904f827f7437310177ce fanuc_r2000ic_165f 1875
+2026-11-18T14:06:14Z [117,058ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x5556289ad430:World2.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:06:15Z [117,451ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:06:15Z [117,477ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:06:15Z [117,521ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:06:15Z [117,532ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:06:15Z [117,586ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:06:15Z [117,630ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:06:15Z [117,661ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+START phys_071363d100991491e1e1340a3236027a89570e48d709b565820582e4a69160e8 comau_n220_27 2
+SAMPLING comau_n220_27 50 trials 94
+SAMPLING comau_n220_27 100 trials 176
+SAMPLING comau_n220_27 150 trials 250
+SAMPLING comau_n220_27 200 trials 329
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 3.7232824649255805 target_mm 6.017584286511628
+ERROR_CALIBRATION comau_n220_27 2 gain 1.6162040734752325 mean_mm 6.017624460931187 target_mm 6.017584286511628
+GENERATING phys_071363d100991491e1e1340a3236027a89570e48d709b565820582e4a69160e8 50 poses 550 rows 11.8 seconds
+GENERATING phys_071363d100991491e1e1340a3236027a89570e48d709b565820582e4a69160e8 100 poses 985 rows 14.1 seconds
+GENERATING phys_071363d100991491e1e1340a3236027a89570e48d709b565820582e4a69160e8 150 poses 1445 rows 16.5 seconds
+GENERATING phys_071363d100991491e1e1340a3236027a89570e48d709b565820582e4a69160e8 200 poses 1950 rows 18.9 seconds
+SCENE_DONE phys_071363d100991491e1e1340a3236027a89570e48d709b565820582e4a69160e8 1950
+PUBLISHED phys_071363d100991491e1e1340a3236027a89570e48d709b565820582e4a69160e8 comau_n220_27 1950
+2026-11-18T14:06:53Z [155,480ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x555627f958d0:World3.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_165f dofs 6 colliders 7
+START phys_dc024d582eaf066acc634c1f543198e1d23b949ddde7dbfa9102ab4ab1696cec fanuc_r2000ic_165f 2
+SAMPLING fanuc_r2000ic_165f 50 trials 69
+SAMPLING fanuc_r2000ic_165f 100 trials 137
+SAMPLING fanuc_r2000ic_165f 150 trials 215
+SAMPLING fanuc_r2000ic_165f 200 trials 281
+ERROR_CALIBRATION fanuc_r2000ic_165f 1 gain 1.0 mean_mm 5.8093428829691245 target_mm 7.802412860844813
+ERROR_CALIBRATION fanuc_r2000ic_165f 2 gain 1.343080106997754 mean_mm 7.8023744433849105 target_mm 7.802412860844813
+GENERATING phys_dc024d582eaf066acc634c1f543198e1d23b949ddde7dbfa9102ab4ab1696cec 50 poses 510 rows 11.2 seconds
+GENERATING phys_dc024d582eaf066acc634c1f543198e1d23b949ddde7dbfa9102ab4ab1696cec 100 poses 1015 rows 13.3 seconds
+GENERATING phys_dc024d582eaf066acc634c1f543198e1d23b949ddde7dbfa9102ab4ab1696cec 150 poses 1555 rows 15.4 seconds
+GENERATING phys_dc024d582eaf066acc634c1f543198e1d23b949ddde7dbfa9102ab4ab1696cec 200 poses 2075 rows 17.4 seconds
+SCENE_DONE phys_dc024d582eaf066acc634c1f543198e1d23b949ddde7dbfa9102ab4ab1696cec 2075
+PUBLISHED phys_dc024d582eaf066acc634c1f543198e1d23b949ddde7dbfa9102ab4ab1696cec fanuc_r2000ic_165f 2075
+2026-11-18T14:07:51Z [214,168ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x5556277a7730:World4.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:07:52Z [214,542ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:07:52Z [214,563ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:07:52Z [214,600ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:07:52Z [214,609ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:07:52Z [214,657ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:07:52Z [214,696ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:07:52Z [214,724ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+START phys_7a482af712258b43e41e8a6b81bdfa4670aae373264275c08c4b9058d0d04873 comau_n220_27 3
+SAMPLING comau_n220_27 50 trials 94
+SAMPLING comau_n220_27 100 trials 159
+SAMPLING comau_n220_27 150 trials 253
+SAMPLING comau_n220_27 200 trials 338
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 5.428767810867226 target_mm 7.00217447199757
+ERROR_CALIBRATION comau_n220_27 2 gain 1.289827584443881 mean_mm 7.002038244606055 target_mm 7.00217447199757
+GENERATING phys_7a482af712258b43e41e8a6b81bdfa4670aae373264275c08c4b9058d0d04873 50 poses 480 rows 11.9 seconds
+GENERATING phys_7a482af712258b43e41e8a6b81bdfa4670aae373264275c08c4b9058d0d04873 100 poses 955 rows 14.3 seconds
+GENERATING phys_7a482af712258b43e41e8a6b81bdfa4670aae373264275c08c4b9058d0d04873 150 poses 1515 rows 16.9 seconds
+GENERATING phys_7a482af712258b43e41e8a6b81bdfa4670aae373264275c08c4b9058d0d04873 200 poses 2035 rows 19.6 seconds
+SCENE_DONE phys_7a482af712258b43e41e8a6b81bdfa4670aae373264275c08c4b9058d0d04873 2035
+PUBLISHED phys_7a482af712258b43e41e8a6b81bdfa4670aae373264275c08c4b9058d0d04873 comau_n220_27 2035
+2026-11-18T14:08:26Z [249,066ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x7fe1201a2800:World5.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_165f dofs 6 colliders 7
+START phys_7f5b193a7009897895113a5f6293df755e98d2d7115719ea06fec46f7043a4af fanuc_r2000ic_165f 3
+SAMPLING fanuc_r2000ic_165f 50 trials 68
+SAMPLING fanuc_r2000ic_165f 100 trials 143
+SAMPLING fanuc_r2000ic_165f 150 trials 211
+SAMPLING fanuc_r2000ic_165f 200 trials 284
+ERROR_CALIBRATION fanuc_r2000ic_165f 1 gain 1.0 mean_mm 3.5187763779167414 target_mm 6.909068018654086
+ERROR_CALIBRATION fanuc_r2000ic_165f 2 gain 1.9634859612035178 mean_mm 6.907538337320436 target_mm 6.909068018654086
+GENERATING phys_7f5b193a7009897895113a5f6293df755e98d2d7115719ea06fec46f7043a4af 50 poses 485 rows 12.0 seconds
+GENERATING phys_7f5b193a7009897895113a5f6293df755e98d2d7115719ea06fec46f7043a4af 100 poses 985 rows 14.5 seconds
+GENERATING phys_7f5b193a7009897895113a5f6293df755e98d2d7115719ea06fec46f7043a4af 150 poses 1490 rows 16.8 seconds
+GENERATING phys_7f5b193a7009897895113a5f6293df755e98d2d7115719ea06fec46f7043a4af 200 poses 2000 rows 19.2 seconds
+SCENE_DONE phys_7f5b193a7009897895113a5f6293df755e98d2d7115719ea06fec46f7043a4af 2000
+PUBLISHED phys_7f5b193a7009897895113a5f6293df755e98d2d7115719ea06fec46f7043a4af fanuc_r2000ic_165f 2000
+2026-11-18T14:08:52Z [274,534ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x555628abaa80:World6.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:08:52Z [274,949ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:08:52Z [274,976ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:08:52Z [275,023ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:08:52Z [275,034ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:08:52Z [275,091ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:08:52Z [275,136ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:08:52Z [275,169ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+START phys_ed71c6229e12cf3bf08e3567e35915eb1df0efbe05ce5e5df29e18f62806108e comau_n220_27 4
+SAMPLING comau_n220_27 50 trials 81
+SAMPLING comau_n220_27 100 trials 157
+SAMPLING comau_n220_27 150 trials 229
+SAMPLING comau_n220_27 200 trials 289
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 2.2361463250865747 target_mm 6.707090289860533
+ERROR_CALIBRATION comau_n220_27 2 gain 2.9993968706859384 mean_mm 6.708743395818025 target_mm 6.707090289860533
+GENERATING phys_ed71c6229e12cf3bf08e3567e35915eb1df0efbe05ce5e5df29e18f62806108e 50 poses 465 rows 12.8 seconds
+GENERATING phys_ed71c6229e12cf3bf08e3567e35915eb1df0efbe05ce5e5df29e18f62806108e 100 poses 1000 rows 15.2 seconds
+GENERATING phys_ed71c6229e12cf3bf08e3567e35915eb1df0efbe05ce5e5df29e18f62806108e 150 poses 1470 rows 17.7 seconds
+GENERATING phys_ed71c6229e12cf3bf08e3567e35915eb1df0efbe05ce5e5df29e18f62806108e 200 poses 1940 rows 20.3 seconds
+SCENE_DONE phys_ed71c6229e12cf3bf08e3567e35915eb1df0efbe05ce5e5df29e18f62806108e 1940
+PUBLISHED phys_ed71c6229e12cf3bf08e3567e35915eb1df0efbe05ce5e5df29e18f62806108e comau_n220_27 1940
+2026-11-18T14:09:18Z [301,095ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x555627b2e7a0:World7.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_165f dofs 6 colliders 7
+START phys_412fb7cab18015159c7bf2a459c234753d070e830d4f4c3647da28148705ea2d fanuc_r2000ic_165f 4
+SAMPLING fanuc_r2000ic_165f 50 trials 65
+SAMPLING fanuc_r2000ic_165f 100 trials 132
+SAMPLING fanuc_r2000ic_165f 150 trials 201
+SAMPLING fanuc_r2000ic_165f 200 trials 277
+ERROR_CALIBRATION fanuc_r2000ic_165f 1 gain 1.0 mean_mm 3.700581715957859 target_mm 5.6111897648380396
+ERROR_CALIBRATION fanuc_r2000ic_165f 2 gain 1.5162993808895364 mean_mm 5.611507991633695 target_mm 5.6111897648380396
+FINAL_STATE_RESAMPLING fanuc_r2000ic_165f ['p090']
+ERROR_CALIBRATION fanuc_r2000ic_165f 3 gain 1.5162993808895364 mean_mm 5.61212975440704 target_mm 5.6111897648380396
+GENERATING phys_412fb7cab18015159c7bf2a459c234753d070e830d4f4c3647da28148705ea2d 50 poses 475 rows 16.9 seconds
+GENERATING phys_412fb7cab18015159c7bf2a459c234753d070e830d4f4c3647da28148705ea2d 100 poses 1005 rows 19.1 seconds
+GENERATING phys_412fb7cab18015159c7bf2a459c234753d070e830d4f4c3647da28148705ea2d 150 poses 1525 rows 21.5 seconds
+GENERATING phys_412fb7cab18015159c7bf2a459c234753d070e830d4f4c3647da28148705ea2d 200 poses 2035 rows 23.9 seconds
+SCENE_DONE phys_412fb7cab18015159c7bf2a459c234753d070e830d4f4c3647da28148705ea2d 2035
+PUBLISHED phys_412fb7cab18015159c7bf2a459c234753d070e830d4f4c3647da28148705ea2d fanuc_r2000ic_165f 2035
+2026-11-18T14:09:57Z [339,907ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x5556275cffc0:World8.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:09:57Z [340,280ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:09:57Z [340,302ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:09:58Z [340,340ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:09:58Z [340,350ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:09:58Z [340,398ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:09:58Z [340,437ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:09:58Z [340,465ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+START phys_5d1e8f07c87eee254399de8224790d2d6860614d61b625d60775dcb12ac717e0 comau_n220_27 5
+SAMPLING comau_n220_27 50 trials 70
+SAMPLING comau_n220_27 100 trials 145
+SAMPLING comau_n220_27 150 trials 217
+SAMPLING comau_n220_27 200 trials 285
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 4.201919380104728 target_mm 7.253385372759523
+ERROR_CALIBRATION comau_n220_27 2 gain 1.7262076486052764 mean_mm 7.253749865965827 target_mm 7.253385372759523
+GENERATING phys_5d1e8f07c87eee254399de8224790d2d6860614d61b625d60775dcb12ac717e0 50 poses 530 rows 12.9 seconds
+GENERATING phys_5d1e8f07c87eee254399de8224790d2d6860614d61b625d60775dcb12ac717e0 100 poses 1050 rows 15.2 seconds
+GENERATING phys_5d1e8f07c87eee254399de8224790d2d6860614d61b625d60775dcb12ac717e0 150 poses 1530 rows 17.4 seconds
+GENERATING phys_5d1e8f07c87eee254399de8224790d2d6860614d61b625d60775dcb12ac717e0 200 poses 1970 rows 19.5 seconds
+SCENE_DONE phys_5d1e8f07c87eee254399de8224790d2d6860614d61b625d60775dcb12ac717e0 1970
+PUBLISHED phys_5d1e8f07c87eee254399de8224790d2d6860614d61b625d60775dcb12ac717e0 comau_n220_27 1970
+2026-11-18T14:10:22Z [364,487ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x5556279b9a30:World9.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_165f dofs 6 colliders 7
+START phys_fa8bfc14393268e04f15cc79f5cfbb98f9e309c0d444c8d85394d2eb2a893e11 fanuc_r2000ic_165f 5
+SAMPLING fanuc_r2000ic_165f 50 trials 73
+SAMPLING fanuc_r2000ic_165f 100 trials 140
+SAMPLING fanuc_r2000ic_165f 150 trials 210
+SAMPLING fanuc_r2000ic_165f 200 trials 283
+ERROR_CALIBRATION fanuc_r2000ic_165f 1 gain 1.0 mean_mm 6.271248116614593 target_mm 7.235305973330979
+ERROR_CALIBRATION fanuc_r2000ic_165f 2 gain 1.153726632847181 mean_mm 7.235333720158804 target_mm 7.235305973330979
+FINAL_STATE_RESAMPLING fanuc_r2000ic_165f ['p101']
+ERROR_CALIBRATION fanuc_r2000ic_165f 3 gain 1.153726632847181 mean_mm 7.229062681865419 target_mm 7.235305973330979
+GENERATING phys_fa8bfc14393268e04f15cc79f5cfbb98f9e309c0d444c8d85394d2eb2a893e11 50 poses 495 rows 17.7 seconds
+GENERATING phys_fa8bfc14393268e04f15cc79f5cfbb98f9e309c0d444c8d85394d2eb2a893e11 100 poses 1000 rows 20.4 seconds
+GENERATING phys_fa8bfc14393268e04f15cc79f5cfbb98f9e309c0d444c8d85394d2eb2a893e11 150 poses 1490 rows 22.8 seconds
+GENERATING phys_fa8bfc14393268e04f15cc79f5cfbb98f9e309c0d444c8d85394d2eb2a893e11 200 poses 1995 rows 25.3 seconds
+SCENE_DONE phys_fa8bfc14393268e04f15cc79f5cfbb98f9e309c0d444c8d85394d2eb2a893e11 1995
+PUBLISHED phys_fa8bfc14393268e04f15cc79f5cfbb98f9e309c0d444c8d85394d2eb2a893e11 fanuc_r2000ic_165f 1995
+2026-11-18T14:11:08Z [410,963ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x555621839240:World10.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:11:09Z [411,379ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:11:09Z [411,406ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:11:09Z [411,453ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:11:09Z [411,516ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:11:09Z [411,573ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:11:09Z [411,618ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:11:09Z [411,650ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+START phys_9da353ea84a475437bca2644e7e20593cd03902eab67401aa7e7910d27feff2e comau_n220_27 6
+SAMPLING comau_n220_27 50 trials 68
+SAMPLING comau_n220_27 100 trials 143
+SAMPLING comau_n220_27 150 trials 228
+SAMPLING comau_n220_27 200 trials 303
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 5.14371993071576 target_mm 8.171935308615396
+ERROR_CALIBRATION comau_n220_27 2 gain 1.5887208904622947 mean_mm 8.17235690456356 target_mm 8.171935308615396
+GENERATING phys_9da353ea84a475437bca2644e7e20593cd03902eab67401aa7e7910d27feff2e 50 poses 450 rows 12.7 seconds
+GENERATING phys_9da353ea84a475437bca2644e7e20593cd03902eab67401aa7e7910d27feff2e 100 poses 960 rows 15.5 seconds
+GENERATING phys_9da353ea84a475437bca2644e7e20593cd03902eab67401aa7e7910d27feff2e 150 poses 1475 rows 18.2 seconds
+GENERATING phys_9da353ea84a475437bca2644e7e20593cd03902eab67401aa7e7910d27feff2e 200 poses 1975 rows 20.7 seconds
+SCENE_DONE phys_9da353ea84a475437bca2644e7e20593cd03902eab67401aa7e7910d27feff2e 1975
+PUBLISHED phys_9da353ea84a475437bca2644e7e20593cd03902eab67401aa7e7910d27feff2e comau_n220_27 1975
+2026-11-18T14:11:34Z [437,240ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55562193f2a0:World11.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_165f dofs 6 colliders 7
+START phys_312a7555691924580436b213389facc5e6900666f96dd6ea2ed4e433d5345f89 fanuc_r2000ic_165f 6
+SAMPLING fanuc_r2000ic_165f 50 trials 68
+SAMPLING fanuc_r2000ic_165f 100 trials 128
+SAMPLING fanuc_r2000ic_165f 150 trials 189
+SAMPLING fanuc_r2000ic_165f 200 trials 251
+ERROR_CALIBRATION fanuc_r2000ic_165f 1 gain 1.0 mean_mm 2.610362554937649 target_mm 6.8670747689033815
+ERROR_CALIBRATION fanuc_r2000ic_165f 2 gain 2.630697699794199 mean_mm 6.8671130808600545 target_mm 6.8670747689033815
+GENERATING phys_312a7555691924580436b213389facc5e6900666f96dd6ea2ed4e433d5345f89 50 poses 520 rows 13.0 seconds
+GENERATING phys_312a7555691924580436b213389facc5e6900666f96dd6ea2ed4e433d5345f89 100 poses 1035 rows 16.1 seconds
+GENERATING phys_312a7555691924580436b213389facc5e6900666f96dd6ea2ed4e433d5345f89 150 poses 1525 rows 19.3 seconds
+GENERATING phys_312a7555691924580436b213389facc5e6900666f96dd6ea2ed4e433d5345f89 200 poses 2000 rows 22.4 seconds
+SCENE_DONE phys_312a7555691924580436b213389facc5e6900666f96dd6ea2ed4e433d5345f89 2000
+PUBLISHED phys_312a7555691924580436b213389facc5e6900666f96dd6ea2ed4e433d5345f89 fanuc_r2000ic_165f 2000
+2026-11-18T14:12:02Z [465,144ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55562721b540:World12.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:12:03Z [465,590ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:12:03Z [465,617ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:12:03Z [465,664ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:12:03Z [465,675ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:12:03Z [465,733ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:12:03Z [465,778ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:12:03Z [465,812ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+START phys_a817c83104c683989b53b96ed8b1035a8f993e89e610cde4d5c4956188a23c6c comau_n220_27 7
+SAMPLING comau_n220_27 50 trials 78
+SAMPLING comau_n220_27 100 trials 147
+SAMPLING comau_n220_27 150 trials 223
+SAMPLING comau_n220_27 200 trials 307
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 3.468074169154883 target_mm 7.2077971337856725
+ERROR_CALIBRATION comau_n220_27 2 gain 2.078328427313336 mean_mm 7.207033296654602 target_mm 7.2077971337856725
+GENERATING phys_a817c83104c683989b53b96ed8b1035a8f993e89e610cde4d5c4956188a23c6c 50 poses 525 rows 13.9 seconds
+GENERATING phys_a817c83104c683989b53b96ed8b1035a8f993e89e610cde4d5c4956188a23c6c 100 poses 1045 rows 16.4 seconds
+GENERATING phys_a817c83104c683989b53b96ed8b1035a8f993e89e610cde4d5c4956188a23c6c 150 poses 1600 rows 19.0 seconds
+GENERATING phys_a817c83104c683989b53b96ed8b1035a8f993e89e610cde4d5c4956188a23c6c 200 poses 2095 rows 21.6 seconds
+SCENE_DONE phys_a817c83104c683989b53b96ed8b1035a8f993e89e610cde4d5c4956188a23c6c 2095
+PUBLISHED phys_a817c83104c683989b53b96ed8b1035a8f993e89e610cde4d5c4956188a23c6c comau_n220_27 2095
+2026-11-18T14:12:29Z [491,550ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x555627f70630:World13.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_165f dofs 6 colliders 7
+START phys_9a26962060d4e8697468de19b9c7fa3da67b33e1c3cf461d4d8f1c6db6843483 fanuc_r2000ic_165f 7
+SAMPLING fanuc_r2000ic_165f 50 trials 79
+SAMPLING fanuc_r2000ic_165f 100 trials 153
+SAMPLING fanuc_r2000ic_165f 150 trials 225
+SAMPLING fanuc_r2000ic_165f 200 trials 296
+ERROR_CALIBRATION fanuc_r2000ic_165f 1 gain 1.0 mean_mm 3.378782464464798 target_mm 6.580139935497502
+ERROR_CALIBRATION fanuc_r2000ic_165f 2 gain 1.947488482819447 mean_mm 6.580787678673596 target_mm 6.580139935497502
+FINAL_STATE_RESAMPLING fanuc_r2000ic_165f ['p189']
+ERROR_CALIBRATION fanuc_r2000ic_165f 3 gain 1.947488482819447 mean_mm 6.59730125772343 target_mm 6.580139935497502
+GENERATING phys_9a26962060d4e8697468de19b9c7fa3da67b33e1c3cf461d4d8f1c6db6843483 50 poses 500 rows 17.3 seconds
+GENERATING phys_9a26962060d4e8697468de19b9c7fa3da67b33e1c3cf461d4d8f1c6db6843483 100 poses 1035 rows 19.8 seconds
+GENERATING phys_9a26962060d4e8697468de19b9c7fa3da67b33e1c3cf461d4d8f1c6db6843483 150 poses 1475 rows 22.1 seconds
+GENERATING phys_9a26962060d4e8697468de19b9c7fa3da67b33e1c3cf461d4d8f1c6db6843483 200 poses 1990 rows 24.6 seconds
+SCENE_DONE phys_9a26962060d4e8697468de19b9c7fa3da67b33e1c3cf461d4d8f1c6db6843483 1990
+PUBLISHED phys_9a26962060d4e8697468de19b9c7fa3da67b33e1c3cf461d4d8f1c6db6843483 fanuc_r2000ic_165f 1990
+2026-11-18T14:12:58Z [521,127ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x5556289ae060:World14.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:12:59Z [521,606ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:12:59Z [521,632ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:12:59Z [521,682ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:12:59Z [521,694ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:12:59Z [521,757ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:12:59Z [521,808ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:12:59Z [521,844ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+START phys_09fff43be18d4a370f686275ce75d69d776d9c0bfc784de707112bcd3c1d2bfb comau_n220_27 8
+SAMPLING comau_n220_27 50 trials 73
+SAMPLING comau_n220_27 100 trials 158
+SAMPLING comau_n220_27 150 trials 230
+SAMPLING comau_n220_27 200 trials 304
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 5.288435252610224 target_mm 6.062938840377807
+ERROR_CALIBRATION comau_n220_27 2 gain 1.1464523154340047 mean_mm 6.062856390885759 target_mm 6.062938840377807
+GENERATING phys_09fff43be18d4a370f686275ce75d69d776d9c0bfc784de707112bcd3c1d2bfb 50 poses 475 rows 12.4 seconds
+GENERATING phys_09fff43be18d4a370f686275ce75d69d776d9c0bfc784de707112bcd3c1d2bfb 100 poses 970 rows 14.5 seconds
+GENERATING phys_09fff43be18d4a370f686275ce75d69d776d9c0bfc784de707112bcd3c1d2bfb 150 poses 1465 rows 16.5 seconds
+GENERATING phys_09fff43be18d4a370f686275ce75d69d776d9c0bfc784de707112bcd3c1d2bfb 200 poses 1980 rows 18.6 seconds
+SCENE_DONE phys_09fff43be18d4a370f686275ce75d69d776d9c0bfc784de707112bcd3c1d2bfb 1980
+PUBLISHED phys_09fff43be18d4a370f686275ce75d69d776d9c0bfc784de707112bcd3c1d2bfb comau_n220_27 1980
+2026-11-18T14:13:22Z [544,368ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55562d40f280:World15.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_165f dofs 6 colliders 7
+START phys_604d0f9f637ce2a164bf3d1860aa72d9f8791f8e379512df45b535faba1aca1b fanuc_r2000ic_165f 8
+SAMPLING fanuc_r2000ic_165f 50 trials 67
+SAMPLING fanuc_r2000ic_165f 100 trials 137
+SAMPLING fanuc_r2000ic_165f 150 trials 203
+SAMPLING fanuc_r2000ic_165f 200 trials 275
+ERROR_CALIBRATION fanuc_r2000ic_165f 1 gain 1.0 mean_mm 6.405910272410671 target_mm 8.279310813602178
+ERROR_CALIBRATION fanuc_r2000ic_165f 2 gain 1.2924487639578675 mean_mm 8.27946455488402 target_mm 8.279310813602178
+FINAL_STATE_RESAMPLING fanuc_r2000ic_165f ['p051']
+ERROR_CALIBRATION fanuc_r2000ic_165f 3 gain 1.2924487639578675 mean_mm 8.289937625668289 target_mm 8.279310813602178
+GENERATING phys_604d0f9f637ce2a164bf3d1860aa72d9f8791f8e379512df45b535faba1aca1b 50 poses 505 rows 15.0 seconds
+GENERATING phys_604d0f9f637ce2a164bf3d1860aa72d9f8791f8e379512df45b535faba1aca1b 100 poses 1025 rows 17.1 seconds
+GENERATING phys_604d0f9f637ce2a164bf3d1860aa72d9f8791f8e379512df45b535faba1aca1b 150 poses 1525 rows 19.1 seconds
+GENERATING phys_604d0f9f637ce2a164bf3d1860aa72d9f8791f8e379512df45b535faba1aca1b 200 poses 2045 rows 21.3 seconds
+2026-11-18T14:13:43Z [566,272ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T14:13:43Z [566,272ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v006/expanded.py", line 117, in run
+    output,metadata=generate(robot,rec)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:13:43Z [566,272ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v006/generate_plan.py", line 279, in run_scene
+    if not .8*model_target<=observed<=1.2*model_target:raise RuntimeError('Exported scene mean outside model interval')
+                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:13:43Z [566,272ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Exported scene mean outside model interval
+2026-11-18T14:13:44Z [566,331ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55562193f2a0:World16.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:13:44Z [566,779ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:13:44Z [566,808ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:13:44Z [566,857ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:13:44Z [566,869ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:13:44Z [566,926ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:13:44Z [566,979ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:13:44Z [567,013ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+START phys_7995fbff1aec88f6728a05d147d509236ee0673da8da18266bc803f643a87f2b comau_n220_27 9
+SAMPLING comau_n220_27 50 trials 80
+SAMPLING comau_n220_27 100 trials 158
+SAMPLING comau_n220_27 150 trials 241
+SAMPLING comau_n220_27 200 trials 321
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 2.4767808562070446 target_mm 5.679660309930478
+ERROR_CALIBRATION comau_n220_27 2 gain 2.2931622293901044 mean_mm 5.679424826347998 target_mm 5.679660309930478
+GENERATING phys_7995fbff1aec88f6728a05d147d509236ee0673da8da18266bc803f643a87f2b 50 poses 530 rows 12.2 seconds
+GENERATING phys_7995fbff1aec88f6728a05d147d509236ee0673da8da18266bc803f643a87f2b 100 poses 1015 rows 14.6 seconds
+GENERATING phys_7995fbff1aec88f6728a05d147d509236ee0673da8da18266bc803f643a87f2b 150 poses 1455 rows 16.8 seconds
+GENERATING phys_7995fbff1aec88f6728a05d147d509236ee0673da8da18266bc803f643a87f2b 200 poses 1885 rows 19.0 seconds
+SCENE_DONE phys_7995fbff1aec88f6728a05d147d509236ee0673da8da18266bc803f643a87f2b 1885
+PUBLISHED phys_7995fbff1aec88f6728a05d147d509236ee0673da8da18266bc803f643a87f2b comau_n220_27 1885
+2026-11-18T14:14:08Z [590,346ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55562091dc90:World17.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_165f dofs 6 colliders 7
+START phys_b8ae86be36e97c8d682065f53781bf1daccf16b033b7f072f5a7092f63c03718 fanuc_r2000ic_165f 9
+SAMPLING fanuc_r2000ic_165f 50 trials 63
+SAMPLING fanuc_r2000ic_165f 100 trials 139
+SAMPLING fanuc_r2000ic_165f 150 trials 200
+SAMPLING fanuc_r2000ic_165f 200 trials 272
+ERROR_CALIBRATION fanuc_r2000ic_165f 1 gain 1.0 mean_mm 4.394317168265065 target_mm 5.862451871731483
+ERROR_CALIBRATION fanuc_r2000ic_165f 2 gain 1.3340984838484147 mean_mm 5.862592886474365 target_mm 5.862451871731483
+GENERATING phys_b8ae86be36e97c8d682065f53781bf1daccf16b033b7f072f5a7092f63c03718 50 poses 490 rows 11.9 seconds
+GENERATING phys_b8ae86be36e97c8d682065f53781bf1daccf16b033b7f072f5a7092f63c03718 100 poses 1015 rows 14.6 seconds
+GENERATING phys_b8ae86be36e97c8d682065f53781bf1daccf16b033b7f072f5a7092f63c03718 150 poses 1485 rows 17.0 seconds
+GENERATING phys_b8ae86be36e97c8d682065f53781bf1daccf16b033b7f072f5a7092f63c03718 200 poses 1965 rows 19.4 seconds
+SCENE_DONE phys_b8ae86be36e97c8d682065f53781bf1daccf16b033b7f072f5a7092f63c03718 1965
+PUBLISHED phys_b8ae86be36e97c8d682065f53781bf1daccf16b033b7f072f5a7092f63c03718 fanuc_r2000ic_165f 1965
+2026-11-18T14:14:31Z [614,081ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x5556289ac800:World18.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:14:32Z [614,580ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:14:32Z [614,608ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:14:32Z [614,660ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:14:32Z [614,672ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:14:32Z [614,734ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:14:32Z [614,783ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:14:32Z [614,819ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+START phys_22d9d96c68926b913e6019e4bc214e95a34e1ac777fbb1818852753b156049b2 comau_n220_27 10
+SAMPLING comau_n220_27 50 trials 72
+SAMPLING comau_n220_27 100 trials 146
+SAMPLING comau_n220_27 150 trials 219
+SAMPLING comau_n220_27 200 trials 298
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 3.5623807786422876 target_mm 7.544466977557518
+ERROR_CALIBRATION comau_n220_27 2 gain 2.117815990583944 mean_mm 7.546422799355393 target_mm 7.544466977557518
+GENERATING phys_22d9d96c68926b913e6019e4bc214e95a34e1ac777fbb1818852753b156049b2 50 poses 465 rows 11.9 seconds
+GENERATING phys_22d9d96c68926b913e6019e4bc214e95a34e1ac777fbb1818852753b156049b2 100 poses 970 rows 14.3 seconds
+GENERATING phys_22d9d96c68926b913e6019e4bc214e95a34e1ac777fbb1818852753b156049b2 150 poses 1495 rows 16.6 seconds
+GENERATING phys_22d9d96c68926b913e6019e4bc214e95a34e1ac777fbb1818852753b156049b2 200 poses 2035 rows 19.5 seconds
+SCENE_DONE phys_22d9d96c68926b913e6019e4bc214e95a34e1ac777fbb1818852753b156049b2 2035
+PUBLISHED phys_22d9d96c68926b913e6019e4bc214e95a34e1ac777fbb1818852753b156049b2 comau_n220_27 2035
+2026-11-18T14:14:56Z [638,808ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55562091dc90:World19.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_165f dofs 6 colliders 7
+START phys_7f29fa27afe111eb47ca011f19015d8ee435527d3aabfe1abe08e67fc8556423 fanuc_r2000ic_165f 10
+SAMPLING fanuc_r2000ic_165f 50 trials 75
+SAMPLING fanuc_r2000ic_165f 100 trials 136
+SAMPLING fanuc_r2000ic_165f 150 trials 203
+SAMPLING fanuc_r2000ic_165f 200 trials 268
+ERROR_CALIBRATION fanuc_r2000ic_165f 1 gain 1.0 mean_mm 3.386945232716352 target_mm 5.772523090610005
+ERROR_CALIBRATION fanuc_r2000ic_165f 2 gain 1.704344975776418 mean_mm 5.772299544946254 target_mm 5.772523090610005
+GENERATING phys_7f29fa27afe111eb47ca011f19015d8ee435527d3aabfe1abe08e67fc8556423 50 poses 525 rows 11.8 seconds
+GENERATING phys_7f29fa27afe111eb47ca011f19015d8ee435527d3aabfe1abe08e67fc8556423 100 poses 975 rows 14.0 seconds
+GENERATING phys_7f29fa27afe111eb47ca011f19015d8ee435527d3aabfe1abe08e67fc8556423 150 poses 1455 rows 16.7 seconds
+GENERATING phys_7f29fa27afe111eb47ca011f19015d8ee435527d3aabfe1abe08e67fc8556423 200 poses 1955 rows 19.1 seconds
+SCENE_DONE phys_7f29fa27afe111eb47ca011f19015d8ee435527d3aabfe1abe08e67fc8556423 1955
+PUBLISHED phys_7f29fa27afe111eb47ca011f19015d8ee435527d3aabfe1abe08e67fc8556423 fanuc_r2000ic_165f 1955
+2026-11-18T14:15:19Z [662,252ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x555627f94cf0:World20.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:15:20Z [662,748ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:15:20Z [662,774ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:15:20Z [662,821ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:15:20Z [662,832ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:15:20Z [662,889ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:15:20Z [662,935ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:15:20Z [662,967ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+START phys_6fa152ac55006a58a682eb4890cce7da90f26b63cd4e821c23ccbd3e6872edaf comau_n220_27 11
+SAMPLING comau_n220_27 50 trials 75
+SAMPLING comau_n220_27 100 trials 146
+SAMPLING comau_n220_27 150 trials 226
+SAMPLING comau_n220_27 200 trials 308
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 2.7230769581053997 target_mm 6.9186426185698355
+ERROR_CALIBRATION comau_n220_27 2 gain 2.540744431763519 mean_mm 6.919092779713964 target_mm 6.9186426185698355
+GENERATING phys_6fa152ac55006a58a682eb4890cce7da90f26b63cd4e821c23ccbd3e6872edaf 50 poses 530 rows 11.2 seconds
+GENERATING phys_6fa152ac55006a58a682eb4890cce7da90f26b63cd4e821c23ccbd3e6872edaf 100 poses 1050 rows 13.3 seconds
+GENERATING phys_6fa152ac55006a58a682eb4890cce7da90f26b63cd4e821c23ccbd3e6872edaf 150 poses 1565 rows 15.6 seconds
+GENERATING phys_6fa152ac55006a58a682eb4890cce7da90f26b63cd4e821c23ccbd3e6872edaf 200 poses 2110 rows 17.9 seconds
+SCENE_DONE phys_6fa152ac55006a58a682eb4890cce7da90f26b63cd4e821c23ccbd3e6872edaf 2110
+PUBLISHED phys_6fa152ac55006a58a682eb4890cce7da90f26b63cd4e821c23ccbd3e6872edaf comau_n220_27 2110
+2026-11-18T14:15:42Z [684,382ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55562cc90bd0:World21.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_165f dofs 6 colliders 7
+START phys_916f08b2e9128cd2264963731adf0f41b1489d6f40995004c823b796be8b73e3 fanuc_r2000ic_165f 11
+SAMPLING fanuc_r2000ic_165f 50 trials 74
+SAMPLING fanuc_r2000ic_165f 100 trials 147
+SAMPLING fanuc_r2000ic_165f 150 trials 217
+SAMPLING fanuc_r2000ic_165f 200 trials 296
+ERROR_CALIBRATION fanuc_r2000ic_165f 1 gain 1.0 mean_mm 4.0901917297764525 target_mm 6.018459527650709
+ERROR_CALIBRATION fanuc_r2000ic_165f 2 gain 1.471437019403402 mean_mm 6.018676675523957 target_mm 6.018459527650709
+GENERATING phys_916f08b2e9128cd2264963731adf0f41b1489d6f40995004c823b796be8b73e3 50 poses 510 rows 10.0 seconds
+GENERATING phys_916f08b2e9128cd2264963731adf0f41b1489d6f40995004c823b796be8b73e3 100 poses 970 rows 12.0 seconds
+GENERATING phys_916f08b2e9128cd2264963731adf0f41b1489d6f40995004c823b796be8b73e3 150 poses 1465 rows 14.1 seconds
+GENERATING phys_916f08b2e9128cd2264963731adf0f41b1489d6f40995004c823b796be8b73e3 200 poses 2005 rows 16.2 seconds
+SCENE_DONE phys_916f08b2e9128cd2264963731adf0f41b1489d6f40995004c823b796be8b73e3 2005
+PUBLISHED phys_916f08b2e9128cd2264963731adf0f41b1489d6f40995004c823b796be8b73e3 fanuc_r2000ic_165f 2005
+2026-11-18T14:16:02Z [705,020ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x555627580410:World22.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:16:03Z [705,578ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:16:03Z [705,606ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:16:03Z [705,657ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:16:03Z [705,669ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:16:03Z [705,732ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:16:03Z [705,781ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:16:03Z [705,816ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+START phys_5ba58d9b276a576668f8015c329d49adcd11c413eb42fab61b03ca1eef4007f2 comau_n220_27 12
+SAMPLING comau_n220_27 50 trials 80
+SAMPLING comau_n220_27 100 trials 164
+SAMPLING comau_n220_27 150 trials 256
+SAMPLING comau_n220_27 200 trials 334
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 5.006616489832074 target_mm 8.101489261018438
+ERROR_CALIBRATION comau_n220_27 2 gain 1.6181565489331435 mean_mm 8.10138349071889 target_mm 8.101489261018438
+GENERATING phys_5ba58d9b276a576668f8015c329d49adcd11c413eb42fab61b03ca1eef4007f2 50 poses 510 rows 12.4 seconds
+GENERATING phys_5ba58d9b276a576668f8015c329d49adcd11c413eb42fab61b03ca1eef4007f2 100 poses 995 rows 14.9 seconds
+GENERATING phys_5ba58d9b276a576668f8015c329d49adcd11c413eb42fab61b03ca1eef4007f2 150 poses 1480 rows 17.2 seconds
+GENERATING phys_5ba58d9b276a576668f8015c329d49adcd11c413eb42fab61b03ca1eef4007f2 200 poses 1970 rows 19.2 seconds
+SCENE_DONE phys_5ba58d9b276a576668f8015c329d49adcd11c413eb42fab61b03ca1eef4007f2 1970
+PUBLISHED phys_5ba58d9b276a576668f8015c329d49adcd11c413eb42fab61b03ca1eef4007f2 comau_n220_27 1970
+2026-11-18T14:16:26Z [728,945ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x555626ea78b0:World23.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_165f dofs 6 colliders 7
+START phys_3ac45ea89a4b156b98512ff2463c5ae2d48dcbf6151a06857a0f55e7a52918ec fanuc_r2000ic_165f 12
+SAMPLING fanuc_r2000ic_165f 50 trials 67
+SAMPLING fanuc_r2000ic_165f 100 trials 130
+SAMPLING fanuc_r2000ic_165f 150 trials 188
+SAMPLING fanuc_r2000ic_165f 200 trials 252
+ERROR_CALIBRATION fanuc_r2000ic_165f 1 gain 1.0 mean_mm 3.760596712086127 target_mm 6.190989270411806
+ERROR_CALIBRATION fanuc_r2000ic_165f 2 gain 1.6462784351522395 mean_mm 6.191107732532005 target_mm 6.190989270411806
+FINAL_STATE_RESAMPLING fanuc_r2000ic_165f ['p192']
+ERROR_CALIBRATION fanuc_r2000ic_165f 3 gain 1.6462784351522395 mean_mm 6.1931337204914945 target_mm 6.190989270411806
+GENERATING phys_3ac45ea89a4b156b98512ff2463c5ae2d48dcbf6151a06857a0f55e7a52918ec 50 poses 480 rows 16.9 seconds
+GENERATING phys_3ac45ea89a4b156b98512ff2463c5ae2d48dcbf6151a06857a0f55e7a52918ec 100 poses 980 rows 19.4 seconds
+GENERATING phys_3ac45ea89a4b156b98512ff2463c5ae2d48dcbf6151a06857a0f55e7a52918ec 150 poses 1465 rows 22.2 seconds
+GENERATING phys_3ac45ea89a4b156b98512ff2463c5ae2d48dcbf6151a06857a0f55e7a52918ec 200 poses 1975 rows 24.7 seconds
+SCENE_DONE phys_3ac45ea89a4b156b98512ff2463c5ae2d48dcbf6151a06857a0f55e7a52918ec 1975
+PUBLISHED phys_3ac45ea89a4b156b98512ff2463c5ae2d48dcbf6151a06857a0f55e7a52918ec fanuc_r2000ic_165f 1975
+2026-11-18T14:16:55Z [758,048ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55562228be70:World24.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:16:56Z [758,449ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:16:56Z [758,471ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:16:56Z [758,511ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:16:56Z [758,520ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:16:56Z [758,568ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:16:56Z [758,607ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:16:56Z [758,634ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+START phys_d4f124e862e8dfcf8651543c4860e89379fa33f690c37d8268424838f589d673 comau_n220_27 13
+SAMPLING comau_n220_27 50 trials 75
+SAMPLING comau_n220_27 100 trials 155
+SAMPLING comau_n220_27 150 trials 219
+SAMPLING comau_n220_27 200 trials 301
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 6.132599692504051 target_mm 6.592476939849308
+ERROR_CALIBRATION comau_n220_27 2 gain 1.0749889558105954 mean_mm 6.592447755886213 target_mm 6.592476939849308
+FINAL_STATE_RESAMPLING comau_n220_27 ['p119']
+ERROR_CALIBRATION comau_n220_27 3 gain 1.0749889558105954 mean_mm 6.595387194999024 target_mm 6.592476939849308
+GENERATING phys_d4f124e862e8dfcf8651543c4860e89379fa33f690c37d8268424838f589d673 50 poses 505 rows 15.3 seconds
+GENERATING phys_d4f124e862e8dfcf8651543c4860e89379fa33f690c37d8268424838f589d673 100 poses 1015 rows 18.0 seconds
+GENERATING phys_d4f124e862e8dfcf8651543c4860e89379fa33f690c37d8268424838f589d673 150 poses 1550 rows 20.4 seconds
+GENERATING phys_d4f124e862e8dfcf8651543c4860e89379fa33f690c37d8268424838f589d673 200 poses 2065 rows 22.9 seconds
+SCENE_DONE phys_d4f124e862e8dfcf8651543c4860e89379fa33f690c37d8268424838f589d673 2065
+PUBLISHED phys_d4f124e862e8dfcf8651543c4860e89379fa33f690c37d8268424838f589d673 comau_n220_27 2065
+2026-11-18T14:17:23Z [785,482ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x5556276e0140:World25.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_165f dofs 6 colliders 7
+START phys_bd98c6411414bf0904ecc72b7dce6dccf14fc7dd399eedba392221fe30858c57 fanuc_r2000ic_165f 13
+SAMPLING fanuc_r2000ic_165f 50 trials 75
+SAMPLING fanuc_r2000ic_165f 100 trials 151
+SAMPLING fanuc_r2000ic_165f 150 trials 224
+SAMPLING fanuc_r2000ic_165f 200 trials 293
+ERROR_CALIBRATION fanuc_r2000ic_165f 1 gain 1.0 mean_mm 4.757377107560419 target_mm 5.721954514482907
+ERROR_CALIBRATION fanuc_r2000ic_165f 2 gain 1.202754035493546 mean_mm 5.721728537720219 target_mm 5.721954514482907
+GENERATING phys_bd98c6411414bf0904ecc72b7dce6dccf14fc7dd399eedba392221fe30858c57 50 poses 485 rows 10.1 seconds
+GENERATING phys_bd98c6411414bf0904ecc72b7dce6dccf14fc7dd399eedba392221fe30858c57 100 poses 1010 rows 12.2 seconds
+GENERATING phys_bd98c6411414bf0904ecc72b7dce6dccf14fc7dd399eedba392221fe30858c57 150 poses 1510 rows 14.2 seconds
+GENERATING phys_bd98c6411414bf0904ecc72b7dce6dccf14fc7dd399eedba392221fe30858c57 200 poses 1965 rows 16.4 seconds
+SCENE_DONE phys_bd98c6411414bf0904ecc72b7dce6dccf14fc7dd399eedba392221fe30858c57 1965
+PUBLISHED phys_bd98c6411414bf0904ecc72b7dce6dccf14fc7dd399eedba392221fe30858c57 fanuc_r2000ic_165f 1965
+2026-11-18T14:17:43Z [805,979ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x5556272110f0:World26.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:17:44Z [806,433ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:17:44Z [806,455ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:17:44Z [806,494ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:17:44Z [806,503ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:17:44Z [806,552ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:17:44Z [806,590ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:17:44Z [806,617ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+START phys_f01c4a5350f9804e1197931888a55cf80645b15756e7bcc6a91416e348fd128f comau_n220_27 14
+SAMPLING comau_n220_27 50 trials 76
+SAMPLING comau_n220_27 100 trials 151
+SAMPLING comau_n220_27 150 trials 221
+SAMPLING comau_n220_27 200 trials 285
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 3.938993634027661 target_mm 6.293139162938415
+ERROR_CALIBRATION comau_n220_27 2 gain 1.5976515190514833 mean_mm 6.293126983457485 target_mm 6.293139162938415
+FINAL_STATE_RESAMPLING comau_n220_27 ['p052', 'p147']
+ERROR_CALIBRATION comau_n220_27 3 gain 1.5976515190514833 mean_mm 6.279546153517497 target_mm 6.293139162938415
+GENERATING phys_f01c4a5350f9804e1197931888a55cf80645b15756e7bcc6a91416e348fd128f 50 poses 475 rows 16.0 seconds
+GENERATING phys_f01c4a5350f9804e1197931888a55cf80645b15756e7bcc6a91416e348fd128f 100 poses 1030 rows 18.5 seconds
+GENERATING phys_f01c4a5350f9804e1197931888a55cf80645b15756e7bcc6a91416e348fd128f 150 poses 1500 rows 20.8 seconds
+GENERATING phys_f01c4a5350f9804e1197931888a55cf80645b15756e7bcc6a91416e348fd128f 200 poses 1985 rows 23.1 seconds
+SCENE_DONE phys_f01c4a5350f9804e1197931888a55cf80645b15756e7bcc6a91416e348fd128f 1985
+PUBLISHED phys_f01c4a5350f9804e1197931888a55cf80645b15756e7bcc6a91416e348fd128f comau_n220_27 1985
+2026-11-18T14:18:11Z [833,570ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x5556278a6e10:World27.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_165f dofs 6 colliders 7
+START phys_6fadce026f23034032df61bff4e90bd651b46178cfc9670328e08a0895d4ef38 fanuc_r2000ic_165f 14
+SAMPLING fanuc_r2000ic_165f 50 trials 63
+SAMPLING fanuc_r2000ic_165f 100 trials 133
+SAMPLING fanuc_r2000ic_165f 150 trials 202
+SAMPLING fanuc_r2000ic_165f 200 trials 275
+ERROR_CALIBRATION fanuc_r2000ic_165f 1 gain 1.0 mean_mm 4.340818244831662 target_mm 7.835766405615396
+ERROR_CALIBRATION fanuc_r2000ic_165f 2 gain 1.8051357978291185 mean_mm 7.83633642549831 target_mm 7.835766405615396
+FINAL_STATE_RESAMPLING fanuc_r2000ic_165f ['p094']
+ERROR_CALIBRATION fanuc_r2000ic_165f 3 gain 1.8051357978291185 mean_mm 7.83446637503066 target_mm 7.835766405615396
+GENERATING phys_6fadce026f23034032df61bff4e90bd651b46178cfc9670328e08a0895d4ef38 50 poses 525 rows 15.4 seconds
+GENERATING phys_6fadce026f23034032df61bff4e90bd651b46178cfc9670328e08a0895d4ef38 100 poses 990 rows 17.8 seconds
+GENERATING phys_6fadce026f23034032df61bff4e90bd651b46178cfc9670328e08a0895d4ef38 150 poses 1510 rows 20.2 seconds
+GENERATING phys_6fadce026f23034032df61bff4e90bd651b46178cfc9670328e08a0895d4ef38 200 poses 2005 rows 22.3 seconds
+SCENE_DONE phys_6fadce026f23034032df61bff4e90bd651b46178cfc9670328e08a0895d4ef38 2005
+PUBLISHED phys_6fadce026f23034032df61bff4e90bd651b46178cfc9670328e08a0895d4ef38 fanuc_r2000ic_165f 2005
+2026-11-18T14:18:37Z [859,602ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x5556290754a0:World28.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:18:37Z [859,988ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:18:37Z [860,009ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:18:37Z [860,048ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:18:37Z [860,057ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:18:37Z [860,106ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:18:37Z [860,144ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:18:37Z [860,172ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+START phys_43d8ea54141a48bc3826403fcdb6ea04c2a49e4c4db09e39b7f558bea59cf3d1 comau_n220_27 15
+SAMPLING comau_n220_27 50 trials 87
+SAMPLING comau_n220_27 100 trials 164
+SAMPLING comau_n220_27 150 trials 257
+SAMPLING comau_n220_27 200 trials 332
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 2.900463349566232 target_mm 6.064331737943241
+ERROR_CALIBRATION comau_n220_27 2 gain 2.090814813726286 mean_mm 6.064917415420018 target_mm 6.064331737943241
+GENERATING phys_43d8ea54141a48bc3826403fcdb6ea04c2a49e4c4db09e39b7f558bea59cf3d1 50 poses 525 rows 10.8 seconds
+GENERATING phys_43d8ea54141a48bc3826403fcdb6ea04c2a49e4c4db09e39b7f558bea59cf3d1 100 poses 1040 rows 13.2 seconds
+GENERATING phys_43d8ea54141a48bc3826403fcdb6ea04c2a49e4c4db09e39b7f558bea59cf3d1 150 poses 1550 rows 15.8 seconds
+GENERATING phys_43d8ea54141a48bc3826403fcdb6ea04c2a49e4c4db09e39b7f558bea59cf3d1 200 poses 2105 rows 18.4 seconds
+SCENE_DONE phys_43d8ea54141a48bc3826403fcdb6ea04c2a49e4c4db09e39b7f558bea59cf3d1 2105
+PUBLISHED phys_43d8ea54141a48bc3826403fcdb6ea04c2a49e4c4db09e39b7f558bea59cf3d1 comau_n220_27 2105
+2026-11-18T14:18:59Z [882,092ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55562728a800:World29.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_165f dofs 6 colliders 7
+START phys_510c7ff052e1d68f00dad0cdc64ccb1f34cdb88177f8edd82d71579d9e54f323 fanuc_r2000ic_165f 15
+SAMPLING fanuc_r2000ic_165f 50 trials 60
+SAMPLING fanuc_r2000ic_165f 100 trials 133
+SAMPLING fanuc_r2000ic_165f 150 trials 204
+SAMPLING fanuc_r2000ic_165f 200 trials 269
+ERROR_CALIBRATION fanuc_r2000ic_165f 1 gain 1.0 mean_mm 5.161295661623712 target_mm 6.898835539445605
+ERROR_CALIBRATION fanuc_r2000ic_165f 2 gain 1.336648003085968 mean_mm 6.899017902807546 target_mm 6.898835539445605
+FINAL_STATE_RESAMPLING fanuc_r2000ic_165f ['p163']
+ERROR_CALIBRATION fanuc_r2000ic_165f 3 gain 1.336648003085968 mean_mm 6.904892399919096 target_mm 6.898835539445605
+GENERATING phys_510c7ff052e1d68f00dad0cdc64ccb1f34cdb88177f8edd82d71579d9e54f323 50 poses 455 rows 14.2 seconds
+GENERATING phys_510c7ff052e1d68f00dad0cdc64ccb1f34cdb88177f8edd82d71579d9e54f323 100 poses 945 rows 16.2 seconds
+GENERATING phys_510c7ff052e1d68f00dad0cdc64ccb1f34cdb88177f8edd82d71579d9e54f323 150 poses 1380 rows 18.1 seconds
+GENERATING phys_510c7ff052e1d68f00dad0cdc64ccb1f34cdb88177f8edd82d71579d9e54f323 200 poses 1865 rows 20.1 seconds
+SCENE_DONE phys_510c7ff052e1d68f00dad0cdc64ccb1f34cdb88177f8edd82d71579d9e54f323 1865
+PUBLISHED phys_510c7ff052e1d68f00dad0cdc64ccb1f34cdb88177f8edd82d71579d9e54f323 fanuc_r2000ic_165f 1865
+2026-11-18T14:19:24Z [906,553ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x555627af3bd0:World30.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:19:24Z [907,006ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:19:24Z [907,028ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:19:24Z [907,067ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:19:24Z [907,077ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:19:24Z [907,125ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:19:24Z [907,163ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:19:24Z [907,190ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+START phys_2753309c05c6d06079fa479b963c3c82a86b0200d99f0f4a986e874cb78d5cac comau_n220_27 16
+SAMPLING comau_n220_27 50 trials 82
+SAMPLING comau_n220_27 100 trials 168
+SAMPLING comau_n220_27 150 trials 238
+SAMPLING comau_n220_27 200 trials 317
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 3.88921989848463 target_mm 6.138409856471953
+ERROR_CALIBRATION comau_n220_27 2 gain 1.5783139078517219 mean_mm 6.138419451078838 target_mm 6.138409856471953
+FINAL_STATE_RESAMPLING comau_n220_27 ['p144', 'p169']
+ERROR_CALIBRATION comau_n220_27 3 gain 1.5783139078517219 mean_mm 6.1446085533928825 target_mm 6.138409856471953
+GENERATING phys_2753309c05c6d06079fa479b963c3c82a86b0200d99f0f4a986e874cb78d5cac 50 poses 525 rows 13.6 seconds
+GENERATING phys_2753309c05c6d06079fa479b963c3c82a86b0200d99f0f4a986e874cb78d5cac 100 poses 975 rows 15.4 seconds
+GENERATING phys_2753309c05c6d06079fa479b963c3c82a86b0200d99f0f4a986e874cb78d5cac 150 poses 1490 rows 17.4 seconds
+GENERATING phys_2753309c05c6d06079fa479b963c3c82a86b0200d99f0f4a986e874cb78d5cac 200 poses 2005 rows 19.3 seconds
+SCENE_DONE phys_2753309c05c6d06079fa479b963c3c82a86b0200d99f0f4a986e874cb78d5cac 2005
+PUBLISHED phys_2753309c05c6d06079fa479b963c3c82a86b0200d99f0f4a986e874cb78d5cac comau_n220_27 2005
+2026-11-18T14:19:48Z [930,401ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x5556280270c0:World31.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_165f dofs 6 colliders 7
+START phys_dea52b83c42eada0a99fd537b5c3ddb58505e558a94ebc35a6804ae6f6ee60aa fanuc_r2000ic_165f 16
+SAMPLING fanuc_r2000ic_165f 50 trials 66
+SAMPLING fanuc_r2000ic_165f 100 trials 137
+SAMPLING fanuc_r2000ic_165f 150 trials 198
+SAMPLING fanuc_r2000ic_165f 200 trials 265
+ERROR_CALIBRATION fanuc_r2000ic_165f 1 gain 1.0 mean_mm 6.168659572316493 target_mm 8.12072246294355
+ERROR_CALIBRATION fanuc_r2000ic_165f 2 gain 1.3164484711374675 mean_mm 8.120848078729304 target_mm 8.12072246294355
+FINAL_STATE_RESAMPLING fanuc_r2000ic_165f ['p083', 'p120', 'p139']
+ERROR_CALIBRATION fanuc_r2000ic_165f 3 gain 1.3164484711374675 mean_mm 8.131740247438655 target_mm 8.12072246294355
+GENERATING phys_dea52b83c42eada0a99fd537b5c3ddb58505e558a94ebc35a6804ae6f6ee60aa 50 poses 540 rows 16.4 seconds
+GENERATING phys_dea52b83c42eada0a99fd537b5c3ddb58505e558a94ebc35a6804ae6f6ee60aa 100 poses 1035 rows 18.5 seconds
+GENERATING phys_dea52b83c42eada0a99fd537b5c3ddb58505e558a94ebc35a6804ae6f6ee60aa 150 poses 1540 rows 20.8 seconds
+GENERATING phys_dea52b83c42eada0a99fd537b5c3ddb58505e558a94ebc35a6804ae6f6ee60aa 200 poses 2060 rows 23.6 seconds
+SCENE_DONE phys_dea52b83c42eada0a99fd537b5c3ddb58505e558a94ebc35a6804ae6f6ee60aa 2060
+PUBLISHED phys_dea52b83c42eada0a99fd537b5c3ddb58505e558a94ebc35a6804ae6f6ee60aa fanuc_r2000ic_165f 2060
+2026-11-18T14:20:15Z [957,952ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x5556290754a0:World32.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:20:16Z [958,356ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:20:16Z [958,378ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:20:16Z [958,418ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:20:16Z [958,428ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:20:16Z [958,477ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:20:16Z [958,516ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:20:16Z [958,543ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+START phys_f6d253e24d7269e76764f13a98882aef96b5040a152cfd8b37e3cb83d65793e0 comau_n220_27 17
+SAMPLING comau_n220_27 50 trials 81
+SAMPLING comau_n220_27 100 trials 159
+SAMPLING comau_n220_27 150 trials 235
+SAMPLING comau_n220_27 200 trials 314
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 3.0678156223977697 target_mm 7.108600869853134
+ERROR_CALIBRATION comau_n220_27 2 gain 2.317153879116481 mean_mm 7.108575090654762 target_mm 7.108600869853134
+FINAL_STATE_RESAMPLING comau_n220_27 ['p025']
+ERROR_CALIBRATION comau_n220_27 3 gain 2.317153879116481 mean_mm 7.099933102249756 target_mm 7.108600869853134
+GENERATING phys_f6d253e24d7269e76764f13a98882aef96b5040a152cfd8b37e3cb83d65793e0 50 poses 545 rows 18.5 seconds
+GENERATING phys_f6d253e24d7269e76764f13a98882aef96b5040a152cfd8b37e3cb83d65793e0 100 poses 1030 rows 21.1 seconds
+GENERATING phys_f6d253e24d7269e76764f13a98882aef96b5040a152cfd8b37e3cb83d65793e0 150 poses 1510 rows 23.3 seconds
+GENERATING phys_f6d253e24d7269e76764f13a98882aef96b5040a152cfd8b37e3cb83d65793e0 200 poses 2060 rows 25.8 seconds
+SCENE_DONE phys_f6d253e24d7269e76764f13a98882aef96b5040a152cfd8b37e3cb83d65793e0 2060
+PUBLISHED phys_f6d253e24d7269e76764f13a98882aef96b5040a152cfd8b37e3cb83d65793e0 comau_n220_27 2060
+2026-11-18T14:20:46Z [988,666ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x555620a0ec20:World33.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_165f dofs 6 colliders 7
+START phys_d701873ef663675dabe4f6203a8a50283248dd78ab2afb311ca2ace186243824 fanuc_r2000ic_165f 17
+SAMPLING fanuc_r2000ic_165f 50 trials 67
+SAMPLING fanuc_r2000ic_165f 100 trials 144
+SAMPLING fanuc_r2000ic_165f 150 trials 224
+SAMPLING fanuc_r2000ic_165f 200 trials 294
+ERROR_CALIBRATION fanuc_r2000ic_165f 1 gain 1.0 mean_mm 4.543649364441785 target_mm 5.816507881273347
+ERROR_CALIBRATION fanuc_r2000ic_165f 2 gain 1.280140128503939 mean_mm 5.816512894522422 target_mm 5.816507881273347
+FINAL_STATE_RESAMPLING fanuc_r2000ic_165f ['p126', 'p148']
+ERROR_CALIBRATION fanuc_r2000ic_165f 3 gain 1.280140128503939 mean_mm 5.81448717301152 target_mm 5.816507881273347
+GENERATING phys_d701873ef663675dabe4f6203a8a50283248dd78ab2afb311ca2ace186243824 50 poses 520 rows 15.7 seconds
+GENERATING phys_d701873ef663675dabe4f6203a8a50283248dd78ab2afb311ca2ace186243824 100 poses 990 rows 18.0 seconds
+GENERATING phys_d701873ef663675dabe4f6203a8a50283248dd78ab2afb311ca2ace186243824 150 poses 1500 rows 20.3 seconds
+GENERATING phys_d701873ef663675dabe4f6203a8a50283248dd78ab2afb311ca2ace186243824 200 poses 2015 rows 23.0 seconds
+SCENE_DONE phys_d701873ef663675dabe4f6203a8a50283248dd78ab2afb311ca2ace186243824 2015
+PUBLISHED phys_d701873ef663675dabe4f6203a8a50283248dd78ab2afb311ca2ace186243824 fanuc_r2000ic_165f 2015
+2026-11-18T14:21:14Z [1,016,449ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55562d428e80:World34.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:21:14Z [1,016,922ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:21:14Z [1,016,948ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:21:14Z [1,016,994ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:21:14Z [1,017,005ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:21:14Z [1,017,062ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:21:14Z [1,017,106ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:21:14Z [1,017,138ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+START phys_0e9d34bc4dc7de47e42b1eab5d0a4313eff7040589929de2293d482b8ac09ddd comau_n220_27 18
+SAMPLING comau_n220_27 50 trials 72
+SAMPLING comau_n220_27 100 trials 153
+SAMPLING comau_n220_27 150 trials 217
+SAMPLING comau_n220_27 200 trials 298
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 3.4080862413010053 target_mm 7.425905511525023
+ERROR_CALIBRATION comau_n220_27 2 gain 2.178907746386797 mean_mm 7.426915971201204 target_mm 7.425905511525023
+GENERATING phys_0e9d34bc4dc7de47e42b1eab5d0a4313eff7040589929de2293d482b8ac09ddd 50 poses 480 rows 12.7 seconds
+GENERATING phys_0e9d34bc4dc7de47e42b1eab5d0a4313eff7040589929de2293d482b8ac09ddd 100 poses 995 rows 16.4 seconds
+GENERATING phys_0e9d34bc4dc7de47e42b1eab5d0a4313eff7040589929de2293d482b8ac09ddd 150 poses 1500 rows 19.0 seconds
+GENERATING phys_0e9d34bc4dc7de47e42b1eab5d0a4313eff7040589929de2293d482b8ac09ddd 200 poses 1990 rows 23.6 seconds
+SCENE_DONE phys_0e9d34bc4dc7de47e42b1eab5d0a4313eff7040589929de2293d482b8ac09ddd 1990
+PUBLISHED phys_0e9d34bc4dc7de47e42b1eab5d0a4313eff7040589929de2293d482b8ac09ddd comau_n220_27 1990
+2026-11-18T14:21:42Z [1,045,025ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x7fe13811e700:World35.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_165f dofs 6 colliders 7
+START phys_af7c90adf1454cde6f1b596cd1a4aebd7a77d66de89449e802efd54659775d95 fanuc_r2000ic_165f 18
+SAMPLING fanuc_r2000ic_165f 50 trials 58
+SAMPLING fanuc_r2000ic_165f 100 trials 117
+SAMPLING fanuc_r2000ic_165f 150 trials 187
+SAMPLING fanuc_r2000ic_165f 200 trials 251
+ERROR_CALIBRATION fanuc_r2000ic_165f 1 gain 1.0 mean_mm 4.201957147063222 target_mm 6.894909802990292
+ERROR_CALIBRATION fanuc_r2000ic_165f 2 gain 1.6408805615281425 mean_mm 6.89502497445863 target_mm 6.894909802990292
+GENERATING phys_af7c90adf1454cde6f1b596cd1a4aebd7a77d66de89449e802efd54659775d95 50 poses 485 rows 11.4 seconds
+GENERATING phys_af7c90adf1454cde6f1b596cd1a4aebd7a77d66de89449e802efd54659775d95 100 poses 970 rows 13.4 seconds
+GENERATING phys_af7c90adf1454cde6f1b596cd1a4aebd7a77d66de89449e802efd54659775d95 150 poses 1460 rows 17.1 seconds
+GENERATING phys_af7c90adf1454cde6f1b596cd1a4aebd7a77d66de89449e802efd54659775d95 200 poses 2020 rows 19.3 seconds
+SCENE_DONE phys_af7c90adf1454cde6f1b596cd1a4aebd7a77d66de89449e802efd54659775d95 2020
+PUBLISHED phys_af7c90adf1454cde6f1b596cd1a4aebd7a77d66de89449e802efd54659775d95 fanuc_r2000ic_165f 2020
+2026-11-18T14:22:06Z [1,068,646ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x555628b7b7e0:World36.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:22:06Z [1,069,030ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:22:06Z [1,069,052ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:22:06Z [1,069,091ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:22:06Z [1,069,100ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:22:06Z [1,069,148ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:22:06Z [1,069,185ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:22:06Z [1,069,212ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+START phys_bbf549136bfc8eae0ff00184ada9caff3e1aac8d01e018a27412b9f1be6c1bce comau_n220_27 19
+SAMPLING comau_n220_27 50 trials 78
+SAMPLING comau_n220_27 100 trials 157
+SAMPLING comau_n220_27 150 trials 238
+SAMPLING comau_n220_27 200 trials 325
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 5.532159969438599 target_mm 7.156760592326164
+ERROR_CALIBRATION comau_n220_27 2 gain 1.2936647949195925 mean_mm 7.156887077116347 target_mm 7.156760592326164
+FINAL_STATE_RESAMPLING comau_n220_27 ['p001']
+ERROR_CALIBRATION comau_n220_27 3 gain 1.2936647949195925 mean_mm 7.161331286767988 target_mm 7.156760592326164
+GENERATING phys_bbf549136bfc8eae0ff00184ada9caff3e1aac8d01e018a27412b9f1be6c1bce 50 poses 460 rows 19.1 seconds
+GENERATING phys_bbf549136bfc8eae0ff00184ada9caff3e1aac8d01e018a27412b9f1be6c1bce 100 poses 930 rows 21.7 seconds
+GENERATING phys_bbf549136bfc8eae0ff00184ada9caff3e1aac8d01e018a27412b9f1be6c1bce 150 poses 1450 rows 24.3 seconds
+GENERATING phys_bbf549136bfc8eae0ff00184ada9caff3e1aac8d01e018a27412b9f1be6c1bce 200 poses 1940 rows 28.8 seconds
+SCENE_DONE phys_bbf549136bfc8eae0ff00184ada9caff3e1aac8d01e018a27412b9f1be6c1bce 1940
+PUBLISHED phys_bbf549136bfc8eae0ff00184ada9caff3e1aac8d01e018a27412b9f1be6c1bce comau_n220_27 1940
+2026-11-18T14:22:40Z [1,102,324ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x7fe1381a1ae0:World37.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_165f dofs 6 colliders 7
+START phys_02e467b97ae39768bfc165f83b9a5a596bfef4cc3a273d3915f03cae823b2c1f fanuc_r2000ic_165f 19
+SAMPLING fanuc_r2000ic_165f 50 trials 67
+SAMPLING fanuc_r2000ic_165f 100 trials 137
+SAMPLING fanuc_r2000ic_165f 150 trials 206
+SAMPLING fanuc_r2000ic_165f 200 trials 275
+ERROR_CALIBRATION fanuc_r2000ic_165f 1 gain 1.0 mean_mm 5.116392925220037 target_mm 5.569984957679844
+ERROR_CALIBRATION fanuc_r2000ic_165f 2 gain 1.088654651644117 mean_mm 5.570062468165574 target_mm 5.569984957679844
+GENERATING phys_02e467b97ae39768bfc165f83b9a5a596bfef4cc3a273d3915f03cae823b2c1f 50 poses 475 rows 10.9 seconds
+GENERATING phys_02e467b97ae39768bfc165f83b9a5a596bfef4cc3a273d3915f03cae823b2c1f 100 poses 975 rows 13.2 seconds
+GENERATING phys_02e467b97ae39768bfc165f83b9a5a596bfef4cc3a273d3915f03cae823b2c1f 150 poses 1490 rows 15.6 seconds
+GENERATING phys_02e467b97ae39768bfc165f83b9a5a596bfef4cc3a273d3915f03cae823b2c1f 200 poses 1980 rows 18.0 seconds
+SCENE_DONE phys_02e467b97ae39768bfc165f83b9a5a596bfef4cc3a273d3915f03cae823b2c1f 1980
+PUBLISHED phys_02e467b97ae39768bfc165f83b9a5a596bfef4cc3a273d3915f03cae823b2c1f fanuc_r2000ic_165f 1980
+2026-11-18T14:23:03Z [1,125,430ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x7fe134554da0:World38.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:23:03Z [1,125,876ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:23:03Z [1,125,901ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:23:03Z [1,125,945ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:23:03Z [1,125,955ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:23:03Z [1,126,009ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:23:03Z [1,126,052ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:23:03Z [1,126,082ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+START phys_4c3c95d9bed12ada94e94df87d24aa3ef027270973c91af1a77c41f09e29b9c7 comau_n220_27 20
+SAMPLING comau_n220_27 50 trials 77
+SAMPLING comau_n220_27 100 trials 146
+SAMPLING comau_n220_27 150 trials 227
+SAMPLING comau_n220_27 200 trials 304
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 2.4642475019940937 target_mm 6.248615166116636
+ERROR_CALIBRATION comau_n220_27 2 gain 2.535709242298184 mean_mm 6.248802429287834 target_mm 6.248615166116636
+FINAL_STATE_RESAMPLING comau_n220_27 ['p077', 'p158', 'p196']
+ERROR_CALIBRATION comau_n220_27 3 gain 2.535709242298184 mean_mm 6.254042572901433 target_mm 6.248615166116636
+GENERATING phys_4c3c95d9bed12ada94e94df87d24aa3ef027270973c91af1a77c41f09e29b9c7 50 poses 500 rows 17.7 seconds
+GENERATING phys_4c3c95d9bed12ada94e94df87d24aa3ef027270973c91af1a77c41f09e29b9c7 100 poses 1030 rows 20.4 seconds
+GENERATING phys_4c3c95d9bed12ada94e94df87d24aa3ef027270973c91af1a77c41f09e29b9c7 150 poses 1515 rows 22.7 seconds
+GENERATING phys_4c3c95d9bed12ada94e94df87d24aa3ef027270973c91af1a77c41f09e29b9c7 200 poses 2030 rows 24.8 seconds
+SCENE_DONE phys_4c3c95d9bed12ada94e94df87d24aa3ef027270973c91af1a77c41f09e29b9c7 2030
+PUBLISHED phys_4c3c95d9bed12ada94e94df87d24aa3ef027270973c91af1a77c41f09e29b9c7 comau_n220_27 2030
+2026-11-18T14:23:31Z [1,154,295ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55562afeed80:World39.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_165f dofs 6 colliders 7
+START phys_8ce70d29e7fd8a676a4bf2095c367348081dc85c5e2eb97ee4bd2e324750c561 fanuc_r2000ic_165f 20
+SAMPLING fanuc_r2000ic_165f 50 trials 64
+SAMPLING fanuc_r2000ic_165f 100 trials 136
+SAMPLING fanuc_r2000ic_165f 150 trials 210
+SAMPLING fanuc_r2000ic_165f 200 trials 278
+ERROR_CALIBRATION fanuc_r2000ic_165f 1 gain 1.0 mean_mm 3.91975860541207 target_mm 7.791962387708984
+ERROR_CALIBRATION fanuc_r2000ic_165f 2 gain 1.9878679204761496 mean_mm 7.790776317131119 target_mm 7.791962387708984
+GENERATING phys_8ce70d29e7fd8a676a4bf2095c367348081dc85c5e2eb97ee4bd2e324750c561 50 poses 500 rows 10.9 seconds
+GENERATING phys_8ce70d29e7fd8a676a4bf2095c367348081dc85c5e2eb97ee4bd2e324750c561 100 poses 965 rows 13.3 seconds
+GENERATING phys_8ce70d29e7fd8a676a4bf2095c367348081dc85c5e2eb97ee4bd2e324750c561 150 poses 1470 rows 15.6 seconds
+GENERATING phys_8ce70d29e7fd8a676a4bf2095c367348081dc85c5e2eb97ee4bd2e324750c561 200 poses 1940 rows 17.5 seconds
+SCENE_DONE phys_8ce70d29e7fd8a676a4bf2095c367348081dc85c5e2eb97ee4bd2e324750c561 1940
+PUBLISHED phys_8ce70d29e7fd8a676a4bf2095c367348081dc85c5e2eb97ee4bd2e324750c561 fanuc_r2000ic_165f 1940
+2026-11-18T14:23:53Z [1,175,680ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x7fdf580026f0:World40.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:23:53Z [1,176,082ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:23:53Z [1,176,104ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:23:53Z [1,176,142ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:23:53Z [1,176,151ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:23:53Z [1,176,199ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:23:53Z [1,176,237ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:23:53Z [1,176,263ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+START phys_0b1d040ce3242b3d987b2678f40ce3ee1de710a6449ad56501da86f9a82277cc comau_n220_27 21
+SAMPLING comau_n220_27 50 trials 85
+SAMPLING comau_n220_27 100 trials 164
+SAMPLING comau_n220_27 150 trials 249
+SAMPLING comau_n220_27 200 trials 323
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 5.0371622084431085 target_mm 6.766245665124835
+ERROR_CALIBRATION comau_n220_27 2 gain 1.3432653913315515 mean_mm 6.766459873113531 target_mm 6.766245665124835
+GENERATING phys_0b1d040ce3242b3d987b2678f40ce3ee1de710a6449ad56501da86f9a82277cc 50 poses 510 rows 10.6 seconds
+GENERATING phys_0b1d040ce3242b3d987b2678f40ce3ee1de710a6449ad56501da86f9a82277cc 100 poses 1010 rows 13.3 seconds
+GENERATING phys_0b1d040ce3242b3d987b2678f40ce3ee1de710a6449ad56501da86f9a82277cc 150 poses 1485 rows 15.8 seconds
+GENERATING phys_0b1d040ce3242b3d987b2678f40ce3ee1de710a6449ad56501da86f9a82277cc 200 poses 2010 rows 18.4 seconds
+SCENE_DONE phys_0b1d040ce3242b3d987b2678f40ce3ee1de710a6449ad56501da86f9a82277cc 2010
+PUBLISHED phys_0b1d040ce3242b3d987b2678f40ce3ee1de710a6449ad56501da86f9a82277cc comau_n220_27 2010
+2026-11-18T14:24:17Z [1,199,427ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x7fe134576e70:World41.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_165f dofs 6 colliders 7
+START phys_72ef65620ea37d97ec3204d11e9d4dac8c10d9053529c62a77e83c0a65f03835 fanuc_r2000ic_165f 21
+SAMPLING fanuc_r2000ic_165f 50 trials 61
+SAMPLING fanuc_r2000ic_165f 100 trials 130
+SAMPLING fanuc_r2000ic_165f 150 trials 201
+SAMPLING fanuc_r2000ic_165f 200 trials 265
+ERROR_CALIBRATION fanuc_r2000ic_165f 1 gain 1.0 mean_mm 5.186471025511583 target_mm 6.946566487358796
+ERROR_CALIBRATION fanuc_r2000ic_165f 2 gain 1.339362825549305 mean_mm 6.946771078763817 target_mm 6.946566487358796
+GENERATING phys_72ef65620ea37d97ec3204d11e9d4dac8c10d9053529c62a77e83c0a65f03835 50 poses 505 rows 12.9 seconds
+GENERATING phys_72ef65620ea37d97ec3204d11e9d4dac8c10d9053529c62a77e83c0a65f03835 100 poses 1010 rows 15.7 seconds
+GENERATING phys_72ef65620ea37d97ec3204d11e9d4dac8c10d9053529c62a77e83c0a65f03835 150 poses 1470 rows 17.8 seconds
+GENERATING phys_72ef65620ea37d97ec3204d11e9d4dac8c10d9053529c62a77e83c0a65f03835 200 poses 1920 rows 22.5 seconds
+SCENE_DONE phys_72ef65620ea37d97ec3204d11e9d4dac8c10d9053529c62a77e83c0a65f03835 1920
+PUBLISHED phys_72ef65620ea37d97ec3204d11e9d4dac8c10d9053529c62a77e83c0a65f03835 fanuc_r2000ic_165f 1920
+2026-11-18T14:24:43Z [1,225,925ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x7fdf580026f0:World42.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:24:44Z [1,226,374ms] [Warning] [omni.physx.plugin] Prim (/World/robot/base_link/collisions/base_link/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:24:44Z [1,226,400ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_1/collisions/Link1/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:24:44Z [1,226,446ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_2/collisions/Link2/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:24:44Z [1,226,457ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_3/collisions/Link3/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:24:44Z [1,226,513ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_4/collisions/Link4/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:24:44Z [1,226,557ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_5/collisions/Link5/mesh) belongs to a mesh merge collision and also standalone collision.
+2026-11-18T14:24:44Z [1,226,589ms] [Warning] [omni.physx.plugin] Prim (/World/robot/link_6/collisions/Link6/mesh) belongs to a mesh merge collision and also standalone collision.
+NATIVE_READY comau_n220_27 dofs 6 colliders 7
+START phys_459b20b7c75d6feb1ff22707018a96810abadb384a92bd311d5397a3262b11ab comau_n220_27 22
+SAMPLING comau_n220_27 50 trials 69
+SAMPLING comau_n220_27 100 trials 150
+SAMPLING comau_n220_27 150 trials 232
+SAMPLING comau_n220_27 200 trials 300
+ERROR_CALIBRATION comau_n220_27 1 gain 1.0 mean_mm 4.554914675456973 target_mm 5.575212621615039
+ERROR_CALIBRATION comau_n220_27 2 gain 1.2239993542921206 mean_mm 5.575148004944866 target_mm 5.575212621615039
+FINAL_STATE_RESAMPLING comau_n220_27 ['p182', 'p195']
+ERROR_CALIBRATION comau_n220_27 3 gain 1.2239993542921206 mean_mm 5.572641659001204 target_mm 5.575212621615039
+GENERATING phys_459b20b7c75d6feb1ff22707018a96810abadb384a92bd311d5397a3262b11ab 50 poses 465 rows 20.6 seconds
+GENERATING phys_459b20b7c75d6feb1ff22707018a96810abadb384a92bd311d5397a3262b11ab 100 poses 970 rows 23.7 seconds
+GENERATING phys_459b20b7c75d6feb1ff22707018a96810abadb384a92bd311d5397a3262b11ab 150 poses 1485 rows 25.9 seconds
+GENERATING phys_459b20b7c75d6feb1ff22707018a96810abadb384a92bd311d5397a3262b11ab 200 poses 2000 rows 28.3 seconds
+SCENE_DONE phys_459b20b7c75d6feb1ff22707018a96810abadb384a92bd311d5397a3262b11ab 2000
+PUBLISHED phys_459b20b7c75d6feb1ff22707018a96810abadb384a92bd311d5397a3262b11ab comau_n220_27 2000
+2026-11-18T14:25:16Z [1,258,742ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x5556279da1b0:World43.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_165f dofs 6 colliders 7
+START phys_8b66a1db5d7e63037a1192ec378945efe0d109ed7d33836c80a87ce42801eae1 fanuc_r2000ic_165f 22
+SAMPLING fanuc_r2000ic_165f 50 trials 61
+SAMPLING fanuc_r2000ic_165f 100 trials 130
+SAMPLING fanuc_r2000ic_165f 150 trials 197
+SAMPLING fanuc_r2000ic_165f 200 trials 263
+ERROR_CALIBRATION fanuc_r2000ic_165f 1 gain 1.0 mean_mm 6.2052388201476205 target_mm 7.33551169822428
+ERROR_CALIBRATION fanuc_r2000ic_165f 2 gain 1.1821481671916974 mean_mm 7.335300711564039 target_mm 7.33551169822428
+GENERATING phys_8b66a1db5d7e63037a1192ec378945efe0d109ed7d33836c80a87ce42801eae1 50 poses 460 rows 11.6 seconds
+GENERATING phys_8b66a1db5d7e63037a1192ec378945efe0d109ed7d33836c80a87ce42801eae1 100 poses 965 rows 13.7 seconds
+GENERATING phys_8b66a1db5d7e63037a1192ec378945efe0d109ed7d33836c80a87ce42801eae1 150 poses 1485 rows 16.1 seconds
+GENERATING phys_8b66a1db5d7e63037a1192ec378945efe0d109ed7d33836c80a87ce42801eae1 200 poses 2025 rows 18.6 seconds
+SCENE_DONE phys_8b66a1db5d7e63037a1192ec378945efe0d109ed7d33836c80a87ce42801eae1 2025
+Terminated
+There was an error running python
