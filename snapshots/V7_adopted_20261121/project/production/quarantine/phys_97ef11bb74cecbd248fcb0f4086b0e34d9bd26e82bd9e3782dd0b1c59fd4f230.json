@@ -1,0 +1,32 @@
+{
+  "plan": {
+    "scene_id": "native3_fanuc_r1000ia_130f_i000001",
+    "physical_instance_id": "phys_97ef11bb74cecbd248fcb0f4086b0e34d9bd26e82bd9e3782dd0b1c59fd4f230",
+    "physical_spec_sha256": "a1a69dcf1f5103f246c31084918f206eb8c38da96d51c0b262abd8cf91750f60",
+    "model_key": "fanuc_r1000ia_130f",
+    "brand": "FANUC",
+    "family": "fanuc_r1000",
+    "kinematic_group": "d2d35181da64be09d4a2d56fea70c4172b0906c96f56c5f0564d145a6c969d56",
+    "instance_index": 1,
+    "scene_seed": 7547834994542014324,
+    "repeat_seed": 8203942394904144721,
+    "noise_seed": 3572215892223948690,
+    "target_seed": 6287480848307975560,
+    "asset_relative_path": "Fanuc/r1000ia_130f/r1000ia_130f.usd",
+    "reference_payload_kg": 130,
+    "production_ready": false,
+    "admission_missing": [
+      "full_generation_qualification",
+      "synthetic_error_magnitude_and_repeat_noise_policy"
+    ],
+    "evaluation_splits": {
+      "seen_model_scene_holdout": "train",
+      "unseen_model_holdout": "train",
+      "unseen_family_holdout": "train"
+    },
+    "batch_id": 1,
+    "original_admission_plan_id": "phys_6174746c120ea30a052aa2567ecaa6111502ad0b75ffad760266ed283c51bcc9"
+  },
+  "error": "RuntimeError('Perturbation exceeds hard joint limits')",
+  "traceback": "Traceback (most recent call last):\n  File \"/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v003/expanded.py\", line 112, in run\n    output,metadata=generate(robot,rec)\n                    ^^^^^^^^^^^^^^^^^^^\n  File \"/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v003/generate_plan.py\", line 190, in run_scene\n    actual,translation,euler,bias,compliance,final_states,calibration=calibrate_total_error(\n                                                                      ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v003/generate_plan.py\", line 125, in calibrate_total_error\n    current=[static_state(robot,q,gain*bias,gain*compliance,m,actual) for m in masses];states.append(current)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v003/generate_plan.py\", line 100, in static_state\n    if np.any(next_q<robot.limits[:,0]) or np.any(next_q>robot.limits[:,1]):raise RuntimeError('Perturbation exceeds hard joint limits')\n                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nRuntimeError: Perturbation exceeds hard joint limits\n"
+}

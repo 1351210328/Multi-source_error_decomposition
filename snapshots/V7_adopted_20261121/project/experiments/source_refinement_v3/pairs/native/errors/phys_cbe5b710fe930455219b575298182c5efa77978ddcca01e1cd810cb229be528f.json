@@ -1,0 +1,69 @@
+{
+  "plan": {
+    "admission_missing": [],
+    "asset_relative_path": "Kuka/KR210_L150/kr210_l150.usd",
+    "batch_id": 70000,
+    "brand": "KUKA",
+    "collision_contract": "native_cooked_FCL_v1",
+    "delta_euler_deg": [
+      0,
+      0,
+      0
+    ],
+    "delta_joint_deg": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "delta_translation_mm": [
+      0,
+      0,
+      0
+    ],
+    "e2_alpha": 0.0,
+    "e2_com_flange_mm": [
+      28.0,
+      -14.0,
+      76.25
+    ],
+    "evaluation_splits": {
+      "seen_model_scene_holdout": "test",
+      "unseen_family_holdout": "test",
+      "unseen_model_holdout": "test"
+    },
+    "family": "kuka_kr210",
+    "field_gain": 1,
+    "instance_index": 700006,
+    "kinematic_group": "e322d148ab040333e5145deb9b87f3f80a4652ec08c37c3aaa6c629d5631270b",
+    "mechanism": "com",
+    "model_key": "kuka_kr210_l150",
+    "noise_seed": 858373739451190531,
+    "paired_parent_id": "phys_32f2ce32b41df4bf0855e8f5b965701ee18f9ec0bd77e128bd17671a79ddc897",
+    "parent_data_root": "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/experiments/source_refinement_v3/pairs/fresh",
+    "parent_fixed_scene_id": "phys_1bdfcff9e2ef2fcd66a5d4f59c2522cbd83e360a324e3d53c0041e7e1c9123ba",
+    "parent_physical_spec_sha256": "5721edf3a2b076918974425bb81c93834ebeb6a544f8a9d6d8a2398cd297a499",
+    "parent_plan_sha256": "e61f52ec22e0564c745c567f92220b7eab5af3506d7dd33cd0107e8fefb3563d",
+    "parent_splits": {
+      "seen_model_scene_holdout": "test",
+      "unseen_family_holdout": "train",
+      "unseen_model_holdout": "train"
+    },
+    "physical_instance_id": "phys_cbe5b710fe930455219b575298182c5efa77978ddcca01e1cd810cb229be528f",
+    "physical_spec_sha256": "cbe5b710fe930455219b575298182c5efa77978ddcca01e1cd810cb229be528f",
+    "production_ready": true,
+    "reference_payload_kg": 150,
+    "repeat_seed": 832459346257005163,
+    "role": "blind",
+    "scene_id": "phys_cbe5b710fe930455219b575298182c5efa77978ddcca01e1cd810cb229be528f",
+    "scene_seed": 799781261037931510,
+    "strength": 1.05,
+    "target_seed": 408406103526627296,
+    "paired_parent_sha256": "b0416fd36220cf681348c41e2a1c6d1b466a4639d4778a761b144ca633585dd7",
+    "paired_parent_scene_sha256": "34e229ed252ebef07f1a4d3708d82991f9f5f2bd70b2669af96ec32ddd1e727a"
+  },
+  "error": "ValueError('E2 unsafe nominal condition at p170')",
+  "traceback": "Traceback (most recent call last):\n  File \"/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/experiments/source_refinement_v3/pairs/code/variant/e2_run.py\", line 40, in run\n    report,metadata=generate(robot,row);native=verify(robot,report,metadata)\n                    ^^^^^^^^^^^^^^^^^^^\n  File \"/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/experiments/source_refinement_v3/pairs/code/variant/generate_plan.py\", line 213, in run_scene\n    env=prepare(robot,plan,nominal,static_state,field_at,check_native,MODEL_MEAN_TARGET_MM[robot.key],args.output.parent)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/experiments/source_refinement_v3/pairs/code/variant/e2_parent.py\", line 23, in prepare\n    if robot.collision_pairs() or t[2,3]<.03 or np.min(robot.view.get_link_transforms()[0,:,2])<.015:raise ValueError(f'E2 unsafe nominal condition at p{pose+1:03d}')\n                                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: E2 unsafe nominal condition at p170\n"
+}

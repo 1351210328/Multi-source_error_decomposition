@@ -1,0 +1,36 @@
+{
+  "plan": {
+    "scene_id": "strict1_exp_23fc65629c2b_kawasaki_rs013n_i000023",
+    "physical_instance_id": "phys_8c54d310da8aa8972871f3b3c869a641aa474f896932d7faa97cce35d458b27c",
+    "physical_spec_sha256": "bec3eb566f5dd6b356d76dbd178fcd036f9664b770538b7bba9f5d4ad72e7d29",
+    "model_key": "kawasaki_rs013n",
+    "brand": "Kawasaki",
+    "family": "kawasaki_rs",
+    "kinematic_group": "d87a6aa331a3955de9faed1733246169085fde3885e16bfeaf7cf7d7a30b985a",
+    "instance_index": 23,
+    "scene_seed": 8926880934057951082,
+    "repeat_seed": 5101683228775110346,
+    "noise_seed": 6171937792254453182,
+    "target_seed": 429322011872665356,
+    "asset_relative_path": "Kawasaki/RS013N/rs013n_onrobot_rg2.usd",
+    "reference_payload_kg": 13,
+    "production_ready": true,
+    "admission_missing": [],
+    "evaluation_splits": {
+      "seen_model_scene_holdout": "test",
+      "unseen_model_holdout": "test",
+      "unseen_family_holdout": "development"
+    },
+    "batch_id": 18,
+    "parent_fixed_scene_id": "phys_fc90b759f4341b5ae99a2f8bc85ce0bf6de204485580576fa4a9385e71e96b96",
+    "parent_physical_spec_sha256": "7557f4f143682e2dabed1922034e3e6ee5b75bc093b933d72fe3fbaca58e5f9c",
+    "collision_contract": "native_cooked_FCL_v1",
+    "parent_splits": {
+      "seen_model_scene_holdout": "test",
+      "unseen_model_holdout": "test",
+      "unseen_family_holdout": "development"
+    }
+  },
+  "error": "RuntimeError('Insufficient collision-free samples: kawasaki_rs013n 0/24001')",
+  "traceback": "Traceback (most recent call last):\n  File \"/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py\", line 47, in run\n    report,metadata=generate(robot,row);native=verify(robot,report,metadata)\n                    ^^^^^^^^^^^^^^^^^^^\n  File \"/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py\", line 212, in run_scene\n    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)\n                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py\", line 41, in sample_poses\n    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')\n                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nRuntimeError: Insufficient collision-free samples: kawasaki_rs013n 0/24001\n"
+}

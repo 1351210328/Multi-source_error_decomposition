@@ -1,0 +1,36 @@
+{
+  "plan": {
+    "scene_id": "strict1_exp_23fc65629c2b_fanuc_cr_50f_16b_i000012",
+    "physical_instance_id": "phys_575868d98f52624149193d7d874f803d90c0067dbc38be6460da4f9487f16a56",
+    "physical_spec_sha256": "518012b0c764d59122159a9490ad0ea488e109cc27f9150736929517c1a57a3c",
+    "model_key": "fanuc_cr_50f_16b",
+    "brand": "FANUC",
+    "family": "fanuc_cr",
+    "kinematic_group": "8463eabf3c65568574c08983bc542c7068b63b1853592f5c085f00b0ef8d4fea",
+    "instance_index": 12,
+    "scene_seed": 7403595067642228682,
+    "repeat_seed": 1219186411910798403,
+    "noise_seed": 2627661659806164760,
+    "target_seed": 3905208328824965538,
+    "asset_relative_path": "Fanuc/cr_50f_16b/cr_50f_16b.usd",
+    "reference_payload_kg": 50,
+    "production_ready": true,
+    "admission_missing": [],
+    "evaluation_splits": {
+      "seen_model_scene_holdout": "train",
+      "unseen_model_holdout": "train",
+      "unseen_family_holdout": "train"
+    },
+    "batch_id": 15,
+    "parent_fixed_scene_id": "phys_4195ff3bb00a556f76ec8bc49aad1178774429bb2baf327c03c94b04e1fc4b49",
+    "parent_physical_spec_sha256": "f9de510090c5d9181e3295a03c9139baa49b440d561bdcea8d8771eab21e216e",
+    "collision_contract": "native_cooked_FCL_v1",
+    "parent_splits": {
+      "seen_model_scene_holdout": "train",
+      "unseen_model_holdout": "train",
+      "unseen_family_holdout": "train"
+    }
+  },
+  "error": "RuntimeError('Insufficient collision-free samples: fanuc_cr_50f_16b 97/24001')",
+  "traceback": "Traceback (most recent call last):\n  File \"/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/scaled.py\", line 47, in run\n    report,metadata=generate(robot,row);native=verify(robot,report,metadata)\n                    ^^^^^^^^^^^^^^^^^^^\n  File \"/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py\", line 212, in run_scene\n    metadata=robot.metadata();qs,ideal,screening=sample_poses(robot,rng,args.poses,nominal)\n                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v018_strict/generate_plan.py\", line 41, in sample_poses\n    if trials>max(count*120,500):raise RuntimeError(f'Insufficient collision-free samples: {robot.key} {len(poses)}/{trials}')\n                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nRuntimeError: Insufficient collision-free samples: fanuc_cr_50f_16b 97/24001\n"
+}

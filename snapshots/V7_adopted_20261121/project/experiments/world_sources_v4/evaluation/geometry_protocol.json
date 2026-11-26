@@ -1,0 +1,25 @@
+{
+  "purpose": "Secondary capability diagnostic on procedurally constructed six-revolute chains. No measured robot data, no claim about newly deployed real machines. Report all outcomes; never use this panel to choose a checkpoint.",
+  "frozen_before": "score computation",
+  "geometry_seed": 531706,
+  "geometry_count": 8,
+  "installations_per_geometry": 2,
+  "train_use": false,
+  "coordinates": "fixed world, identity nominal mount, externally fixed XYZ",
+  "nominal_template": "Independent modified-DH six-axis arm, length factors and axis angles continuously varied; no manufacturer name supplied to predictor.",
+  "positions": "160 fixed distinct commanded poses per installation, 3 masses each; support pool 96 poses, query pool 64 poses; all 192 queries retained unchanged at every budget.",
+  "budgets": [
+    8,
+    16,
+    32,
+    64,
+    128,
+    256
+  ],
+  "support_order": "First one independent observation per pose at rotating mass, then one more mass per pose, then last mass",
+  "support_measured_orientation": "unobserved, explicit null+mask; commanded TCP orientation always supplied.",
+  "truth": "Exact simulated world responses from 8 on/off installation, joint zero error and mass/compliance combinations averaged over 6 Shapley orders plus an independent smooth pose/load field. Report RMS in world XYZ mm and rotvec degrees separately.",
+  "observation": "Fixed 0.01 mm standard deviation per position axis for measured support records. Query comparison uses conditional means.",
+  "reference": "published frozen v3, no-correction zero prediction and mean measured support error for total only. If dev selects a candidate, evaluate it on identical data with identical selection prohibition; no tuning on these results.",
+  "purpose_boundary": "A synthetic geometry panel probes a different forward implementation and perturbed mechanical dimensions. The sample does not estimate real-world deployment failure rates."
+}

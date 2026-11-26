@@ -1,0 +1,1646 @@
+Starting kit application with the following args:  ['/mnt/sda/ubuntu/isaac-sim-development/isaac-sim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py', '/mnt/sda/ubuntu/isaac-sim-development/isaac-sim/apps/isaacsim.exp.base.python.kit', '--/app/tokens/exe-path=/mnt/sda/ubuntu/isaac-sim-development/isaac-sim/kit', '--/persistent/app/viewport/displayOptions=3094', '--/rtx/materialDb/syncLoads=True', '--/rtx/hydra/materialSyncLoads=True', '--/omni/kit/plugin/syncUsdLoads=True', '--/app/renderer/resolution/width=64', '--/app/renderer/resolution/height=64', '--/app/window/width=1440', '--/app/window/height=900', '--/renderer/multiGpu/enabled=False', '--/app/fastShutdown=True', '--/app/installSignalHandlers=0', '--ext-folder', '/mnt/sda/ubuntu/isaac-sim-development/isaac-sim/exts', '--ext-folder', '/mnt/sda/ubuntu/isaac-sim-development/isaac-sim/apps', '--/app/asyncRendering=false', '--/exts/omni.kit.registry.nucleus/registries/0/enabled=false', '--/app/extensions/registryEnabled=false', '--/app/enableTelemetry=false', '--/renderer/activeGpu=3', '--/physics/cudaDevice=3', '--/plugins/carb.tasking.plugin/threadCount=32', '--/plugins/omni.tbb.globalcontrol/maxThreadCount=32', '--no-window', '--/app/window/hideUi=1']
+Passing the following args to the base kit application:  ['--portable-root', '/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/portable_expanded_1', '--shard', '1', '--shards', '4', '--output', '/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/staging_expanded_1', '--plan', '/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/sources/03_数据与实验/机械臂资产扩展/plans/pilot_430/scenes.jsonl']
+2026-11-18T13:53:37Z [Info] [carb] Logging to file: /mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/portable_expanded_1/logs/Kit/Isaac-Sim Python/6.0/kit_20261118_215337.log
+[3.910s] [ext: omni.assets.plugins-0.0.0] startup
+[3.997s] [ext: omni.blobkey-1.1.2] startup
+[4.035s] [ext: omni.kit.async_engine-0.0.3] startup
+[4.994s] [ext: omni.client.lib-1.1.1] startup
+[5.114s] [ext: omni.client-1.3.0] startup
+[5.121s] [ext: omni.protobuf.lib-1.0.0] startup
+[5.175s] [ext: omni.grpc.lib-1.0.0] startup
+[5.299s] [ext: omni.metrics.core-0.0.3] startup
+[5.299s] [ext: omni.datastore-0.0.0] startup
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+E0000 00:00:1795010019.254916 1425948 descriptor_database.cc:633] File already exists in database: grpc/health/v1/health.proto
+W0000 00:00:1795010019.254960 1425948 message.cc:301] Protobuf GeneratedMessageFactory: File is already registered: grpc/health/v1/health.proto
+[5.300s] [ext: omni.gpu_foundation.shadercache.vulkan-1.0.0] startup
+[5.305s] [ext: omni.hsscclient-1.1.4] startup
+[5.306s] [ext: omni.stats-1.0.1] startup
+[5.308s] [ext: omni.ujitso.default-1.0.0] startup
+[5.314s] [ext: omni.gpu_foundation-0.0.0] startup
+[5.735s] [ext: carb.windowing.plugins-1.0.1] startup
+[5.736s] [ext: omni.kit.renderer.init-1.0.1] startup
+2026-11-18T13:53:39Z [2,499ms] [Warning] [omni.platforminfo.plugin] failed to open the default display.  Can't verify X Server version.
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 595.84        | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA RTX A6000                 |        |     | 49386   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2230      | 7064a7eb.. |
+|     |                                  |        |     |            | 31        |            |
+|---------------------------------------------------------------------------------------------|
+| 1   | NVIDIA RTX A6000                 |        |     | 49386   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2230      | 5a65a6c0.. |
+|     |                                  |        |     |            | 4b        |            |
+|---------------------------------------------------------------------------------------------|
+| 2   | NVIDIA RTX A6000                 |        |     | 49386   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2230      | 90abf0b0.. |
+|     |                                  |        |     |            | b1        |            |
+|---------------------------------------------------------------------------------------------|
+| 3   | NVIDIA RTX A6000                 | Yes: 0 |     | 49386   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2230      | 9a6c31c5.. |
+|     |                                  |        |     |            | ca        |            |
+|=============================================================================================|
+| OS: 22.04.5 LTS (Jammy Jellyfish) ubuntu, Version: 22.04.5, Kernel: 5.15.0-119-generic
+| Processor: Intel(R) Xeon(R) Platinum 8352V CPU @ 2.10GHz
+| Cores: 72 | Logical Cores: 144
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 515553 | Free Memory: 452718
+| Total Page/Swap (MB): 2047 | Free Page/Swap: 0
+|---------------------------------------------------------------------------------------------|
+[7.830s] [ext: omni.kit.pipapi-0.0.0] startup
+[7.835s] [ext: omni.kit.pip_archive-0.0.0] startup
+[7.836s] [ext: isaacsim.pip.newton-0.6.1] startup
+[7.837s] [ext: omni.pip.compute-1.9.2] startup
+[7.837s] [ext: omni.isaac.core_archive-5.3.1] startup
+[7.838s] [ext: omni.kit.telemetry-0.5.2] startup
+[7.894s] [ext: omni.kit.loop-isaac-1.6.0] startup
+[7.996s] [ext: omni.kit.test-2.0.7] startup
+[8.146s] [ext: omni.materialx.libs-1.0.9] startup
+[8.163s] [ext: omni.gpucompute.plugins-0.0.0] startup
+[8.164s] [ext: omni.usd.config-1.0.7] startup
+[8.173s] [ext: omni.usd.libs-1.0.3] startup
+[8.336s] [ext: omni.iray.libs-0.0.1] startup
+[8.344s] [ext: omni.mdl-57.0.3] startup
+[8.485s] [ext: omni.mdl.neuraylib-0.2.20] startup
+[8.489s] [ext: omni.kit.usd.mdl-1.1.9] startup
+[8.706s] [ext: omni.appwindow-1.2.2] startup
+[8.710s] [ext: omni.kit.renderer.core-1.2.2] startup
+2026-11-18T13:53:43Z [5,975ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-11-18T13:53:43Z [5,975ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+[9.442s] [ext: omni.kit.renderer.capture-2.0.1] startup
+[9.448s] [ext: omni.kit.renderer.imgui-2.0.6] startup
+2026-11-18T13:53:43Z [6,102ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-11-18T13:53:43Z [6,102ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+2026-11-18T13:53:43Z [6,109ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-11-18T13:53:43Z [6,109ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+[9.634s] [ext: omni.ui-3.2.0] startup
+[9.655s] [ext: omni.kit.mainwindow-1.0.3] startup
+[9.658s] [ext: carb.audio-0.1.0] startup
+[9.666s] [ext: omni.uiaudio-1.0.0] startup
+[9.668s] [ext: omni.kit.uiapp-0.0.0] startup
+[9.668s] [ext: omni.usd.schema.metrics.assembler-110.1.0] startup
+[9.675s] [ext: omni.usd.schema.audio-0.0.1] startup
+[9.681s] [ext: omni.usd_resolver-1.0.0] startup
+[9.690s] [ext: omni.usd.core-1.8.3] startup
+[9.696s] [ext: omni.metropolis.schema-0.0.3] startup
+[9.698s] [ext: isaacsim.anim.robot.schema-0.1.1] startup
+[9.699s] [ext: omni.usd.schema.anim-0.0.1] startup
+[9.737s] [ext: omni.usd.schema.geospatial-0.0.1] startup
+[9.741s] [ext: omni.usd.schema.omnigraph-1.0.1] startup
+[9.753s] [ext: omni.usd.schema.semantics-0.0.0] startup
+[9.757s] [ext: omni.activity.core-1.0.3] startup
+[9.759s] [ext: omni.cubric-0.1.0] startup
+[9.760s] [ext: omni.graph.exec-0.9.6] startup
+[9.761s] [ext: omni.hydra.scene_delegate-0.3.5] startup
+[9.768s] [ext: usdrt.scenegraph-7.6.3] startup
+[9.827s] [ext: omni.hydra.usdrt_delegate-7.5.2] startup
+[9.838s] [ext: omni.inspect-1.0.2] startup
+[9.841s] [ext: omni.kit.actions.core-1.0.0] startup
+[9.845s] [ext: omni.kit.audiodeviceenum-1.0.2] startup
+[9.847s] [ext: omni.kit.commands-1.5.0] startup
+[9.854s] [ext: omni.kit.exec.core-0.13.5] startup
+[9.857s] [ext: omni.kit.usd_undo-0.1.8] startup
+[9.858s] [ext: omni.kit.window.popup_dialog-2.0.25] startup
+[9.866s] [ext: omni.kit.widget.nucleus_connector-2.3.1] startup
+[9.873s] [ext: omni.timeline-1.1.0] startup
+[9.876s] [ext: omni.usd-1.16.0] startup
+[9.961s] [ext: omni.graph.core-3.1.2] startup
+[9.966s] [ext: omni.kit.notification_manager-1.0.11] startup
+[9.970s] [ext: isaacsim.core.deprecation_manager-0.4.2] startup
+[9.971s] [ext: isaacsim.replicator.agent.schema-0.1.1] startup
+[9.973s] [ext: isaacsim.robot.schema-6.3.7] startup
+[9.983s] [ext: isaacsim.robot_motion.schema-0.2.1] startup
+[9.985s] [ext: omni.anim.behavior.schema-110.1.0] startup
+[9.992s] [ext: omni.anim.graph.schema-110.1.1] startup
+[10.005s] [ext: omni.anim.navigation.schema-110.1.0] startup
+[10.011s] [ext: omni.behavior.tree.schema-110.1.0] startup
+[10.012s] [ext: omni.isaac.ml_archive-3.3.0] startup
+[10.013s] [ext: omni.kit.asset_converter-6.0.1] startup
+[10.035s] [ext: omni.pip.cloud-1.5.4] startup
+[10.041s] [ext: omni.usd.schema.flow-110.0.0] startup
+[10.042s] [ext: omni.usd.schema.mujoco-1.1.1] startup
+[10.043s] [ext: omni.usd.schema.newton-1.2.1] startup
+[10.044s] [ext: omni.usd.schema.omni_lens_distortion-1.0.0] startup
+[10.046s] [ext: omni.usd.schema.omni_projectors-1.0.0] startup
+[10.047s] [ext: omni.usd.schema.omni_sensors-0.0.0] startup
+[10.065s] [ext: omni.usd.schema.omniscripting-1.0.1] startup
+[10.073s] [ext: omni.usd.schema.physical_lighting-0.1.0] startup
+[10.080s] [ext: omni.usd.schema.physx-110.1.13] startup
+[10.148s] [ext: omni.usd.schema.render_settings.rtx-1.0.2] startup
+[10.155s] [ext: omni.usd.schema.usd_particle_field-1.0.0] startup
+[10.157s] [ext: isaacsim.core.version-2.1.1] startup
+[10.158s] [ext: omni.kit.menu.core-1.2.0] startup
+[10.159s] [ext: omni.kit.menu.utils-2.2.4] startup
+[10.177s] [ext: isaacsim.app.about-2.3.1] startup
+[10.188s] [ext: isaacsim.asset.transformer-1.2.5] startup
+[10.197s] [ext: omni.scene.optimizer.core-110.1.0] startup
+[10.304s] [ext: isaacsim.asset.importer.utils-1.8.1] startup
+[10.310s] [ext: omni.convexdecomposition-110.1.13] startup
+[10.315s] [ext: omni.physics-110.1.13] startup
+[10.322s] [ext: omni.physx.gpu-110.1.13] startup
+[10.322s] [ext: omni.physx.foundation-110.1.13] startup
+[10.325s] [ext: omni.usdphysics-110.1.13] startup
+[10.329s] [ext: omni.physx.cooking-110.1.13] startup
+[10.333s] [ext: omni.physx-110.1.13] startup
+[10.360s] [ext: omni.physics.physx-110.1.13] startup
+[10.364s] [ext: isaacsim.asset.exporter.urdf-2.0.5] startup
+[10.385s] [ext: omni.kit.clipboard-1.1.1] startup
+[10.387s] [ext: omni.kit.usd.layers-2.6.1] startup
+[10.404s] [ext: omni.kit.widget.context_menu-1.4.0] startup
+[10.407s] [ext: omni.kit.context_menu-1.9.0] startup
+[10.411s] [ext: omni.kit.helper.file_utils-0.1.10] startup
+[10.414s] [ext: omni.kit.widget.nucleus_info-2.0.2] startup
+[10.415s] [ext: omni.kit.search_core-1.0.8] startup
+[10.417s] [ext: omni.kit.widget.path_field-2.0.13] startup
+[10.419s] [ext: omni.kit.widget.browser_bar-2.0.10] startup
+[10.420s] [ext: omni.kit.widget.filebrowser-2.13.4] startup
+[10.432s] [ext: omni.kit.widget.options_menu-1.1.6] startup
+[10.439s] [ext: omni.kit.widget.options_button-1.0.3] startup
+[10.441s] [ext: omni.kit.widget.search_delegate-1.0.9] startup
+[10.443s] [ext: omni.ui.scene-2.0.3] startup
+[10.453s] [ext: omni.kit.window.filepicker-2.15.5] startup
+[10.485s] [ext: omni.kit.window.file_importer-1.1.21] startup
+[10.489s] [ext: omni.kit.material.library-3.1.2] startup
+[10.501s] [ext: isaacsim.asset.transformer.rules-1.7.10] startup
+[10.527s] [ext: omni.usdex.libs-2.2.2] startup
+[10.545s] [ext: isaacsim.asset.importer.mjcf-3.10.1] startup
+[10.550s] [ext: isaacsim.asset.importer.urdf-3.11.2] startup
+[10.560s] [ext: omni.kit.primitive.mesh-1.1.0] startup
+[10.566s] [ext: omni.kit.stage_template.core-1.1.22] startup
+[10.568s] [ext: omni.kit.stage_templates-2.0.2] startup
+[10.572s] [ext: omni.usd.metrics.assembler-110.1.2] startup
+[10.578s] [ext: omni.warp.core-1.13.0] startup
+[11.220s] [ext: isaacsim.core.experimental.utils-0.17.2] startup
+[11.223s] [ext: omni.physics.stageupdate-110.1.13] startup
+[11.317s] [ext: omni.physics.tensors-110.1.13] startup
+[11.357s] [ext: omni.physx.tensors-110.1.13] startup
+[11.590s] [ext: isaacsim.core.simulation_manager-1.15.6] startup
+[11.837s] [ext: isaacsim.storage.native-1.9.3] startup
+[11.841s] [ext: omni.usd.metrics.assembler.physics-110.1.13] startup
+[11.845s] [ext: isaacsim.core.utils-4.1.7] startup
+[12.033s] [ext: isaacsim.core.prims-0.11.7] startup
+[32.497s] [ext: isaacsim.core.api-5.2.13] startup
+[32.522s] [ext: isaacsim.core.cloner-1.7.3] startup
+[32.525s] [ext: isaacsim.test.docstring-1.3.2] startup
+[32.535s] [ext: isaacsim.core.experimental.prims-1.8.9] startup
+[32.596s] [ext: isaacsim.core.experimental.primdata-0.3.2] startup
+[32.600s] [ext: omni.graph.tools-1.81.0] startup
+[32.662s] [ext: omni.graph-1.142.5] startup
+[32.769s] [ext: isaacsim.core.experimental.actuators-0.1.2] startup
+[32.811s] [ext: isaacsim.core.experimental.materials-0.7.1] startup
+[32.820s] [ext: isaacsim.core.experimental.objects-0.8.1] startup
+[32.994s] [ext: omni.hydra.engine.stats-1.0.5] startup
+[33.000s] [ext: omni.hydra.rtx.shadercache.vulkan-1.0.0] startup
+[33.003s] [ext: omni.index.libs-387500.4413.0] startup
+[33.003s] [ext: omni.index-1.0.1] startup
+[33.004s] [ext: omni.ujitso.client-0.0.0] startup
+[33.005s] [ext: omni.usd.schema.playback-1.0.0] startup
+[33.012s] [ext: omni.volume-0.5.2] startup
+[33.021s] [ext: omni.hydra.rtx-1.0.4] startup
+2026-11-18T13:54:07Z [29,695ms] [Warning] [omni.log] Source: omni.hydra was already registered.
+[33.087s] [ext: omni.kit.hydra_texture-1.6.0] startup
+[33.095s] [ext: omni.kit.raycast.query-1.2.0] startup
+[33.105s] [ext: omni.kit.viewport.legacy_gizmos-1.0.24] startup
+[33.111s] [ext: omni.kit.viewport.registry-104.0.6] startup
+[33.112s] [ext: omni.kit.viewport.scene_camera_model-1.0.7] startup
+[33.121s] [ext: omni.kit.widget.viewport-109.2.0] startup
+[33.130s] [ext: omni.kit.window.drop_support-1.0.8] startup
+[33.132s] [ext: omni.kit.viewport.window-109.0.2] startup
+[33.174s] [ext: omni.kit.viewport.utility-2.0.1] startup
+[33.176s] [ext: isaacsim.core.rendering_manager-0.4.3] startup
+[33.241s] [ext: omni.graph.action_core-1.1.9] startup
+[33.246s] [ext: omni.graph.action_nodes_core-2.11.0] startup
+[33.251s] [ext: omni.graph.action_nodes-2.11.0] startup
+[33.573s] [ext: omni.graph.action-2.10.2] startup
+[33.577s] [ext: omni.graph.image.core-0.6.1] startup
+[33.578s] [ext: omni.graph.image.nodes-1.3.1] startup
+[33.581s] [ext: omni.graph.nodes_core-2.11.0] startup
+[33.593s] [ext: omni.graph.nodes-2.12.0] startup
+[33.605s] [ext: omni.kit.hotkeys.core-1.3.12] startup
+[33.607s] [ext: omni.kit.property.adapter.core-1.1.1] startup
+[33.613s] [ext: omni.kit.property.adapter.usd-1.0.5] startup
+[33.616s] [ext: omni.kit.widget.filter-1.1.5] startup
+[33.619s] [ext: omni.kit.widget.highlight_label-1.0.3] startup
+[33.621s] [ext: omni.kit.widget.searchfield-1.1.8] startup
+[33.624s] [ext: omni.kit.window.file_exporter-1.0.36] startup
+[33.627s] [ext: omni.kit.widget.stage-4.4.0] startup
+[33.648s] [ext: omni.kit.window.content_browser_registry-0.0.6] startup
+[33.651s] [ext: omni.kit.window.file-2.0.10] startup
+[33.659s] [ext: omni.kit.window.content_browser-3.1.8] startup
+[33.685s] [ext: omni.kit.window.property-1.15.1] startup
+[33.714s] [ext: omni.kit.property.usd-4.9.4] startup
+[33.740s] [ext: omni.graph.scriptnode-2.10.2] startup
+[33.763s] [ext: omni.kit.widget.searchable_combobox-1.0.7] startup
+[33.766s] [ext: omni.kit.widget.settings-2.0.0] startup
+[33.771s] [ext: omni.kit.window.preferences-1.8.3] startup
+[33.784s] [ext: omni.kit.viewport.menubar.core-107.2.2] startup
+[33.815s] [ext: omni.syntheticdata-0.6.15] startup
+[33.887s] [ext: omni.replicator.nv-1.1.1] startup
+[33.900s] [ext: omni.videoencoding-0.2.1] startup
+[33.904s] [ext: omni.replicator.core-1.13.27] startup
+2026-11-18T13:54:07Z [30,571ms] [Warning] [pxr.Semantics] pxr.Semantics is deprecated - please use Semantics instead
+Warp 1.13.0 initialized:
+   CUDA Toolkit 12.9, Driver 13.2
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA RTX A6000" (47 GiB, sm_86, mempool enabled)
+     "cuda:1"   : "NVIDIA RTX A6000" (47 GiB, sm_86, mempool enabled)
+     "cuda:2"   : "NVIDIA RTX A6000" (47 GiB, sm_86, mempool enabled)
+     "cuda:3"   : "NVIDIA RTX A6000" (47 GiB, sm_86, mempool enabled)
+   CUDA peer access:
+     Supported fully (all-directional)
+   Kernel cache:
+     /mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/cache_expanded_1/warp/1.13.0
+2026-11-18T13:54:08Z [30,810ms] [Warning] [omni.replicator.core.scripts.extension] No material configuration file, adding configuration to material settings directly.
+[34.657s] [ext: isaacsim.core.nodes-5.10.5] startup
+[34.742s] [ext: isaacsim.core.throttling-2.3.5] startup
+[34.745s] [ext: omni.kit.manipulator.viewport-107.0.1] startup
+[34.748s] [ext: omni.graph.visualization.nodes-2.1.4] startup
+[34.990s] [ext: omni.kit.window.extensions-1.5.10] startup
+[35.004s] [ext: isaacsim.gui.components-1.8.5] startup
+[35.016s] [ext: isaacsim.robot.surface_gripper-3.6.2] startup
+[35.046s] [ext: isaacsim.robot.manipulators-3.4.4] startup
+[35.076s] [ext: isaacsim.robot_motion.lula-4.1.3] startup
+[35.090s] [ext: isaacsim.robot_motion.motion_generation-8.2.9] startup
+[35.105s] [ext: isaacsim.cortex.framework-1.0.18] startup
+[35.110s] [ext: isaacsim.cortex.behaviors-2.0.17] startup
+[35.114s] [ext: isaacsim.examples.base-1.3.2] startup
+[35.118s] [ext: omni.kit.widget.zoombar-1.0.7] startup
+[35.120s] [ext: omni.kit.browser.core-2.3.18] startup
+[35.129s] [ext: omni.kit.browser.folder.core-2.0.2] startup
+[35.140s] [ext: omni.kit.widget.stage_icons-1.0.8] startup
+[35.142s] [ext: omni.kit.window.stage-2.6.1] startup
+[35.151s] [ext: omni.kit.menu.stage-1.2.7] startup
+[35.154s] [ext: omni.kit.usd.collect-3.0.6] startup
+[35.160s] [ext: omni.kit.widget.prompt-1.0.7] startup
+[35.162s] [ext: omni.kit.tool.collect-2.2.19] startup
+[35.167s] [ext: isaacsim.examples.browser-0.3.2] startup
+[35.173s] [ext: omni.kit.search.files-1.0.4] startup
+[35.175s] [ext: omni.kit.widget.calendar-1.0.9] startup
+[35.178s] [ext: omni.kit.widget.extended_searchfield-1.0.31] startup
+[35.198s] [ext: omni.simready.content.browser-0.3.7] startup
+[35.465s] [ext: isaacsim.gui.content_browser-0.4.3] startup
+[35.471s] [ext: omni.kit.selection-0.1.6] startup
+[35.474s] [ext: isaacsim.gui.menu-2.10.5] startup
+[35.497s] [ext: isaacsim.gui.property-1.6.4] startup
+[35.515s] [ext: omni.kit.viewport.actions-110.0.0] startup
+[35.527s] [ext: omni.kit.viewport.menubar.display-107.1.3] startup
+[35.531s] [ext: isaacsim.gui.sensors.icon-2.2.1] startup
+[35.539s] [ext: omni.behavior.scripting.core-110.1.0] startup
+[35.546s] [ext: isaacsim.replicator.behavior-1.5.4] startup
+[35.548s] [ext: isaacsim.replicator.experimental.domain_randomization-1.2.5] startup
+[35.591s] [ext: isaacsim.replicator.domain_randomization-1.2.2] startup
+[35.811s] [ext: isaacsim.replicator.writers-1.5.4] startup
+[35.881s] [ext: isaacsim.robot.experimental.wheeled_robots-0.2.11] startup
+[35.946s] [ext: isaacsim.robot.policy.examples-5.2.12] startup
+[36.005s] [ext: isaacsim.robot.wheeled_robots-5.2.4] startup
+[36.015s] [ext: isaacsim.robot.wheeled_robots.nodes-0.1.5] startup
+[36.154s] [ext: isaacsim.robot_motion.experimental.motion_generation-6.1.3] startup
+[36.189s] [ext: isaacsim.robot_motion.cumotion-1.3.1] startup
+[36.226s] [ext: omni.kit.numpy.common-0.1.3] startup
+[36.230s] [ext: isaacsim.sensors.camera-1.7.9] startup
+[36.321s] [ext: isaacsim.sensors.experimental.physics-3.0.2] startup
+[36.341s] [ext: omni.sensors.net-1.0.1] startup
+[36.348s] [ext: omni.sensors.nv.common-3.0.0] startup
+[36.370s] [ext: omni.sensors.nv.materials-2.0.0] startup
+[36.377s] [ext: omni.sensors.nv.acoustic-3.0.0] startup
+[36.383s] [ext: omni.sensors.nv.ids-2.0.1] startup
+[36.387s] [ext: omni.sensors.nv.lidar-3.0.0] startup
+[36.396s] [ext: omni.sensors.nv.radar-3.0.0] startup
+[36.402s] [ext: isaacsim.sensors.experimental.rtx-1.4.6] startup
+[40.818s] [ext: isaacsim.sensors.physics.nodes-1.5.3] startup
+[40.833s] [ext: isaacsim.util.debug_draw-3.2.3] startup
+[40.845s] [ext: isaacsim.sensors.physx-2.5.5] startup
+[40.861s] [ext: isaacsim.sensors.rtx-15.17.1] startup
+[40.885s] [ext: isaacsim.simulation_app-2.18.4] startup
+[40.886s] [ext: omni.anim.curve.core-1.6.0] startup
+[40.908s] [ext: omni.graph.ui_nodes-2.11.1] startup
+[41.159s] [ext: omni.hydra.scene_api-0.1.3] startup
+[41.168s] [ext: omni.kit.manipulator.camera-110.0.0] startup
+[41.177s] [ext: omni.kit.manipulator.selector-1.1.4] startup
+[41.181s] [ext: omni.kit.manipulator.transform-107.0.0] startup
+[41.193s] [ext: omni.kit.widget.toolbar-2.1.0] startup
+[41.208s] [ext: omni.kit.manipulator.tool.snap-1.5.14] startup
+[41.217s] [ext: omni.kit.viewport.manipulator.transform-107.0.4] startup
+[41.222s] [ext: omni.kit.manipulator.prim.core-108.0.2] startup
+[41.235s] [ext: omni.kit.manipulator.prim.usd-107.0.3] startup
+[41.238s] [ext: omni.kit.manipulator.prim-108.0.0] startup
+[41.238s] [ext: omni.kit.manipulator.selection-109.0.1] startup
+[41.241s] [ext: omni.kit.menu.create-2.0.2] startup
+[41.245s] [ext: omni.kit.property.audio-1.0.16] startup
+[41.252s] [ext: omni.kit.property.camera-1.0.14] startup
+[41.255s] [ext: omni.kit.property.geometry-2.1.2] startup
+[41.263s] [ext: omni.kit.property.light-1.0.14] startup
+2026-11-18T13:54:15Z [37,964ms] [Warning] [omni.usd] Encountered USD Warnings but USD Diagnostics are currently muted. To view USD Warnings, please set the '/persistent/app/usd/muteUsdDiagnostics' setting to false in Preferences page.
+[41.346s] [ext: omni.kit.property.material-1.14.6] startup
+[41.359s] [ext: omni.kit.property.render-1.2.2] startup
+[41.363s] [ext: omni.kit.property.transform-1.6.9] startup
+[41.370s] [ext: omni.kit.property.bundle-1.5.1] startup
+[41.373s] [ext: omni.kit.usdz_export-1.1.0] startup
+[41.379s] [ext: omni.kit.tool.asset_importer-6.0.1] startup
+[41.391s] [ext: omni.kit.ui.actions-1.0.5] startup
+[41.395s] [ext: omni.kit.viewport.menubar.camera-107.0.10] startup
+[41.406s] [ext: omni.kit.viewport.menubar.lighting-107.3.2] startup
+[41.412s] [ext: omni.kit.viewport.menubar.render-110.0.0] startup
+[41.418s] [ext: omni.kit.viewport.menubar.settings-110.0.1] startup
+[41.425s] [ext: omni.kit.window.console-1.1.9] startup
+[41.433s] [ext: omni.kit.window.status_bar-0.1.11] startup
+[41.438s] [ext: omni.kit.window.toolbar-3.0.3] startup
+[41.442s] [ext: omni.ocio-0.1.1] startup
+[41.445s] [ext: omni.physx.commands-110.1.13] startup
+[41.452s] [ext: omni.replicator.replicator_yaml-2.0.12] startup
+[41.478s] [ext: omni.rtx.window.settings-0.8.0] startup
+[41.488s] [ext: omni.rtx.settings.core-0.7.1] startup
+[41.495s] [ext: omni.usd.metrics.assembler.ui-110.1.1] startup
+[41.510s] [ext: semantics.schema.editor-2.0.2] startup
+[41.516s] [ext: semantics.schema.property-2.0.2] startup
+[41.519s] [ext: omni.kit.menu.common-2.0.2] startup
+[41.522s] [ext: isaacsim.exp.base-6.0.1] startup
+[41.522s] [ext: isaacsim.exp.base.python-6.0.1] startup
+[41.528s] Simulation App Starting
+[44.640s] Simulation App Startup Complete
+[44.642s] app ready
+WORK 1 671 ['ur10', 'kawasaki_rs007l', 'denso_cobotta_pro900', 'yaskawa_nex10', 'fanuc_crx5ia', 'fanuc_cr_50f_16b', 'fanuc_m10_8_20d', 'fanuc_m710ic_70', 'fanuc_r2000ic_210l']
+2026-11-18T13:54:20Z [43,402ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T13:54:20Z [43,437ms] [Warning] [omni.physx.plugin] Detected an articulation at /World/robot with more than 4 velocity iterations being added to a TGS scene.The related behavior changed recently, please consult the changelog. This warning will only print once.
+NATIVE_READY denso_cobotta_pro900 dofs 12 colliders 14
+START phys_cc1e12b0928b6b392a9f9572f1b5976acaff1765c69705c5799598bee5fba422 denso_cobotta_pro900 1
+SAMPLING denso_cobotta_pro900 50 trials 53
+SAMPLING denso_cobotta_pro900 100 trials 109
+SAMPLING denso_cobotta_pro900 150 trials 166
+SAMPLING denso_cobotta_pro900 200 trials 219
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 2.1186331195403465 target_mm 3.08409341237526
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 1.4556996130808988 mean_mm 3.0841686203405607 target_mm 3.08409341237526
+GENERATING phys_cc1e12b0928b6b392a9f9572f1b5976acaff1765c69705c5799598bee5fba422 50 poses 505 rows 20.6 seconds
+GENERATING phys_cc1e12b0928b6b392a9f9572f1b5976acaff1765c69705c5799598bee5fba422 100 poses 1015 rows 23.8 seconds
+GENERATING phys_cc1e12b0928b6b392a9f9572f1b5976acaff1765c69705c5799598bee5fba422 150 poses 1505 rows 27.1 seconds
+GENERATING phys_cc1e12b0928b6b392a9f9572f1b5976acaff1765c69705c5799598bee5fba422 200 poses 1990 rows 30.5 seconds
+SCENE_DONE phys_cc1e12b0928b6b392a9f9572f1b5976acaff1765c69705c5799598bee5fba422 1990
+PUBLISHED phys_cc1e12b0928b6b392a9f9572f1b5976acaff1765c69705c5799598bee5fba422 denso_cobotta_pro900 1990
+2026-11-18T13:55:04Z [87,424ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c105380:World1.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_cr_50f_16b dofs 6 colliders 7
+START phys_f8af8f88814ba7a43c7b2b7ec427a92b0a58bdb32480800da6d8a6fa44fddf89 fanuc_cr_50f_16b 1
+SAMPLING fanuc_cr_50f_16b 50 trials 62
+SAMPLING fanuc_cr_50f_16b 100 trials 119
+SAMPLING fanuc_cr_50f_16b 150 trials 184
+SAMPLING fanuc_cr_50f_16b 200 trials 237
+ERROR_CALIBRATION fanuc_cr_50f_16b 1 gain 1.0 mean_mm 3.7658079452180746 target_mm 5.450963673953097
+ERROR_CALIBRATION fanuc_cr_50f_16b 2 gain 1.4474884947000228 mean_mm 5.450846048830663 target_mm 5.450963673953097
+FINAL_STATE_RESAMPLING fanuc_cr_50f_16b ['p132']
+ERROR_CALIBRATION fanuc_cr_50f_16b 3 gain 1.4474884947000228 mean_mm 5.4534452740847295 target_mm 5.450963673953097
+FINAL_STATE_RESAMPLING fanuc_cr_50f_16b ['p132']
+ERROR_CALIBRATION fanuc_cr_50f_16b 4 gain 1.4474884947000228 mean_mm 5.446352972934713 target_mm 5.450963673953097
+GENERATING phys_f8af8f88814ba7a43c7b2b7ec427a92b0a58bdb32480800da6d8a6fa44fddf89 50 poses 475 rows 29.7 seconds
+GENERATING phys_f8af8f88814ba7a43c7b2b7ec427a92b0a58bdb32480800da6d8a6fa44fddf89 100 poses 1060 rows 32.7 seconds
+GENERATING phys_f8af8f88814ba7a43c7b2b7ec427a92b0a58bdb32480800da6d8a6fa44fddf89 150 poses 1575 rows 35.8 seconds
+GENERATING phys_f8af8f88814ba7a43c7b2b7ec427a92b0a58bdb32480800da6d8a6fa44fddf89 200 poses 2080 rows 38.3 seconds
+SCENE_DONE phys_f8af8f88814ba7a43c7b2b7ec427a92b0a58bdb32480800da6d8a6fa44fddf89 2080
+PUBLISHED phys_f8af8f88814ba7a43c7b2b7ec427a92b0a58bdb32480800da6d8a6fa44fddf89 fanuc_cr_50f_16b 2080
+2026-11-18T13:55:53Z [136,552ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59d294c30:World2.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_crx5ia dofs 6 colliders 7
+START phys_8dd04abefcb9fb4dd0c84986bfa698794c19021c9927b0f9096b5dfe0b9b73bd fanuc_crx5ia 1
+SAMPLING fanuc_crx5ia 50 trials 52
+SAMPLING fanuc_crx5ia 100 trials 105
+SAMPLING fanuc_crx5ia 150 trials 157
+SAMPLING fanuc_crx5ia 200 trials 209
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 1.5204122086624656 target_mm 2.592498450283585
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 1.7051286720226044 mean_mm 2.592557076575632 target_mm 2.592498450283585
+GENERATING phys_8dd04abefcb9fb4dd0c84986bfa698794c19021c9927b0f9096b5dfe0b9b73bd 50 poses 560 rows 10.3 seconds
+GENERATING phys_8dd04abefcb9fb4dd0c84986bfa698794c19021c9927b0f9096b5dfe0b9b73bd 100 poses 1055 rows 12.9 seconds
+GENERATING phys_8dd04abefcb9fb4dd0c84986bfa698794c19021c9927b0f9096b5dfe0b9b73bd 150 poses 1580 rows 15.6 seconds
+GENERATING phys_8dd04abefcb9fb4dd0c84986bfa698794c19021c9927b0f9096b5dfe0b9b73bd 200 poses 2005 rows 17.8 seconds
+SCENE_DONE phys_8dd04abefcb9fb4dd0c84986bfa698794c19021c9927b0f9096b5dfe0b9b73bd 2005
+PUBLISHED phys_8dd04abefcb9fb4dd0c84986bfa698794c19021c9927b0f9096b5dfe0b9b73bd fanuc_crx5ia 2005
+2026-11-18T13:56:17Z [160,095ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c0805a0:World3.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_m10_8_20d dofs 6 colliders 7
+START phys_4dd7f90f2a6fcd0264f7022f1175777edb04a6bf18bd7dcca156b605e49ca577 fanuc_m10_8_20d 1
+SAMPLING fanuc_m10_8_20d 50 trials 65
+SAMPLING fanuc_m10_8_20d 100 trials 131
+SAMPLING fanuc_m10_8_20d 150 trials 197
+SAMPLING fanuc_m10_8_20d 200 trials 262
+ERROR_CALIBRATION fanuc_m10_8_20d 1 gain 1.0 mean_mm 3.8145972826143497 target_mm 4.753875213327959
+ERROR_CALIBRATION fanuc_m10_8_20d 2 gain 1.2462325276103252 mean_mm 4.754132830466827 target_mm 4.753875213327959
+FINAL_STATE_RESAMPLING fanuc_m10_8_20d ['p140', 'p167']
+ERROR_CALIBRATION fanuc_m10_8_20d 3 gain 1.2462325276103252 mean_mm 4.740002982619854 target_mm 4.753875213327959
+GENERATING phys_4dd7f90f2a6fcd0264f7022f1175777edb04a6bf18bd7dcca156b605e49ca577 50 poses 460 rows 15.3 seconds
+GENERATING phys_4dd7f90f2a6fcd0264f7022f1175777edb04a6bf18bd7dcca156b605e49ca577 100 poses 910 rows 17.7 seconds
+GENERATING phys_4dd7f90f2a6fcd0264f7022f1175777edb04a6bf18bd7dcca156b605e49ca577 150 poses 1450 rows 20.6 seconds
+GENERATING phys_4dd7f90f2a6fcd0264f7022f1175777edb04a6bf18bd7dcca156b605e49ca577 200 poses 1945 rows 23.0 seconds
+SCENE_DONE phys_4dd7f90f2a6fcd0264f7022f1175777edb04a6bf18bd7dcca156b605e49ca577 1945
+PUBLISHED phys_4dd7f90f2a6fcd0264f7022f1175777edb04a6bf18bd7dcca156b605e49ca577 fanuc_m10_8_20d 1945
+2026-11-18T13:56:45Z [187,792ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59f5cc510:World4.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_m710ic_70 dofs 6 colliders 7
+START phys_c1af0948f28278909af9fc11e27ec7b419d07847a32defd6e469e25d0492348f fanuc_m710ic_70 1
+SAMPLING fanuc_m710ic_70 50 trials 71
+SAMPLING fanuc_m710ic_70 100 trials 137
+SAMPLING fanuc_m710ic_70 150 trials 206
+SAMPLING fanuc_m710ic_70 200 trials 284
+ERROR_CALIBRATION fanuc_m710ic_70 1 gain 1.0 mean_mm 2.7701581875699395 target_mm 4.945674689695647
+ERROR_CALIBRATION fanuc_m710ic_70 2 gain 1.785340170062321 mean_mm 4.945947749612701 target_mm 4.945674689695647
+GENERATING phys_c1af0948f28278909af9fc11e27ec7b419d07847a32defd6e469e25d0492348f 50 poses 490 rows 10.4 seconds
+GENERATING phys_c1af0948f28278909af9fc11e27ec7b419d07847a32defd6e469e25d0492348f 100 poses 980 rows 12.8 seconds
+GENERATING phys_c1af0948f28278909af9fc11e27ec7b419d07847a32defd6e469e25d0492348f 150 poses 1495 rows 15.5 seconds
+GENERATING phys_c1af0948f28278909af9fc11e27ec7b419d07847a32defd6e469e25d0492348f 200 poses 2035 rows 17.8 seconds
+SCENE_DONE phys_c1af0948f28278909af9fc11e27ec7b419d07847a32defd6e469e25d0492348f 2035
+PUBLISHED phys_c1af0948f28278909af9fc11e27ec7b419d07847a32defd6e469e25d0492348f fanuc_m710ic_70 2035
+2026-11-18T13:57:08Z [210,997ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59f5cabb0:World5.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_210l dofs 6 colliders 7
+START phys_d12813656ccb431a7478ea2df1516b5f09df086a47667a86d3cec7a2d3f53858 fanuc_r2000ic_210l 1
+SAMPLING fanuc_r2000ic_210l 50 trials 67
+SAMPLING fanuc_r2000ic_210l 100 trials 130
+SAMPLING fanuc_r2000ic_210l 150 trials 193
+SAMPLING fanuc_r2000ic_210l 200 trials 260
+ERROR_CALIBRATION fanuc_r2000ic_210l 1 gain 1.0 mean_mm 3.73098155356788 target_mm 7.838292563461589
+ERROR_CALIBRATION fanuc_r2000ic_210l 2 gain 2.100866072619939 mean_mm 7.840455125892709 target_mm 7.838292563461589
+GENERATING phys_d12813656ccb431a7478ea2df1516b5f09df086a47667a86d3cec7a2d3f53858 50 poses 500 rows 10.3 seconds
+GENERATING phys_d12813656ccb431a7478ea2df1516b5f09df086a47667a86d3cec7a2d3f53858 100 poses 1020 rows 13.1 seconds
+GENERATING phys_d12813656ccb431a7478ea2df1516b5f09df086a47667a86d3cec7a2d3f53858 150 poses 1585 rows 15.7 seconds
+GENERATING phys_d12813656ccb431a7478ea2df1516b5f09df086a47667a86d3cec7a2d3f53858 200 poses 2050 rows 18.0 seconds
+SCENE_DONE phys_d12813656ccb431a7478ea2df1516b5f09df086a47667a86d3cec7a2d3f53858 2050
+PUBLISHED phys_d12813656ccb431a7478ea2df1516b5f09df086a47667a86d3cec7a2d3f53858 fanuc_r2000ic_210l 2050
+2026-11-18T13:57:33Z [236,373ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59ece5ca0:World6.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T13:57:34Z [236,918ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/gripper_center has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T13:57:34Z [236,918ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kawasaki_rs007l dofs 12 colliders 14
+START phys_d69ef04b387d843e2b9bebe71130cf58cf487fc281c06db3566ac780fcd15014 kawasaki_rs007l 1
+SAMPLING kawasaki_rs007l 50 trials 50
+SAMPLING kawasaki_rs007l 100 trials 100
+SAMPLING kawasaki_rs007l 150 trials 150
+SAMPLING kawasaki_rs007l 200 trials 200
+ERROR_CALIBRATION kawasaki_rs007l 1 gain 1.0 mean_mm 1.5275372893703223 target_mm 3.0030556118499145
+ERROR_CALIBRATION kawasaki_rs007l 2 gain 1.9659458611893048 mean_mm 3.003302220555844 target_mm 3.0030556118499145
+GENERATING phys_d69ef04b387d843e2b9bebe71130cf58cf487fc281c06db3566ac780fcd15014 50 poses 500 rows 12.7 seconds
+GENERATING phys_d69ef04b387d843e2b9bebe71130cf58cf487fc281c06db3566ac780fcd15014 100 poses 985 rows 14.7 seconds
+GENERATING phys_d69ef04b387d843e2b9bebe71130cf58cf487fc281c06db3566ac780fcd15014 150 poses 1505 rows 16.7 seconds
+GENERATING phys_d69ef04b387d843e2b9bebe71130cf58cf487fc281c06db3566ac780fcd15014 200 poses 2025 rows 19.0 seconds
+SCENE_DONE phys_d69ef04b387d843e2b9bebe71130cf58cf487fc281c06db3566ac780fcd15014 2025
+PUBLISHED phys_d69ef04b387d843e2b9bebe71130cf58cf487fc281c06db3566ac780fcd15014 kawasaki_rs007l 2025
+2026-11-18T13:57:59Z [261,982ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d596ce7bf0:World7.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY ur10 dofs 6 colliders 14
+START phys_5b44c230ece00d85ad139c8bf4376879b67ff70c83760b96c3033091aa7d2117 ur10 1
+SAMPLING ur10 50 trials 57
+SAMPLING ur10 100 trials 118
+SAMPLING ur10 150 trials 175
+SAMPLING ur10 200 trials 233
+ERROR_CALIBRATION ur10 1 gain 1.0 mean_mm 1.685687063597301 target_mm 2.4295791270961216
+ERROR_CALIBRATION ur10 2 gain 1.4412990284871352 mean_mm 2.429474925907194 target_mm 2.4295791270961216
+GENERATING phys_5b44c230ece00d85ad139c8bf4376879b67ff70c83760b96c3033091aa7d2117 50 poses 535 rows 11.0 seconds
+GENERATING phys_5b44c230ece00d85ad139c8bf4376879b67ff70c83760b96c3033091aa7d2117 100 poses 1045 rows 13.3 seconds
+GENERATING phys_5b44c230ece00d85ad139c8bf4376879b67ff70c83760b96c3033091aa7d2117 150 poses 1495 rows 15.4 seconds
+GENERATING phys_5b44c230ece00d85ad139c8bf4376879b67ff70c83760b96c3033091aa7d2117 200 poses 2010 rows 18.0 seconds
+SCENE_DONE phys_5b44c230ece00d85ad139c8bf4376879b67ff70c83760b96c3033091aa7d2117 2010
+PUBLISHED phys_5b44c230ece00d85ad139c8bf4376879b67ff70c83760b96c3033091aa7d2117 ur10 2010
+2026-11-18T13:58:23Z [286,149ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59d2d4850:World8.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY yaskawa_nex10 dofs 6 colliders 7
+START phys_6442e4a48077efe901d4f04633fa5807c84e0080f576367e94fcb872fab2c119 yaskawa_nex10 1
+SAMPLING yaskawa_nex10 50 trials 50
+SAMPLING yaskawa_nex10 100 trials 100
+SAMPLING yaskawa_nex10 150 trials 150
+SAMPLING yaskawa_nex10 200 trials 200
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 1.5865976642284523 target_mm 2.5680907225903327
+ERROR_CALIBRATION yaskawa_nex10 2 gain 1.6186149648967063 mean_mm 2.568145831810218 target_mm 2.5680907225903327
+GENERATING phys_6442e4a48077efe901d4f04633fa5807c84e0080f576367e94fcb872fab2c119 50 poses 540 rows 9.3 seconds
+GENERATING phys_6442e4a48077efe901d4f04633fa5807c84e0080f576367e94fcb872fab2c119 100 poses 1015 rows 11.4 seconds
+GENERATING phys_6442e4a48077efe901d4f04633fa5807c84e0080f576367e94fcb872fab2c119 150 poses 1590 rows 13.6 seconds
+GENERATING phys_6442e4a48077efe901d4f04633fa5807c84e0080f576367e94fcb872fab2c119 200 poses 2075 rows 15.6 seconds
+SCENE_DONE phys_6442e4a48077efe901d4f04633fa5807c84e0080f576367e94fcb872fab2c119 2075
+PUBLISHED phys_6442e4a48077efe901d4f04633fa5807c84e0080f576367e94fcb872fab2c119 yaskawa_nex10 2075
+2026-11-18T13:58:44Z [306,892ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c40cdc0:World9.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T13:58:44Z [307,642ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY denso_cobotta_pro900 dofs 12 colliders 14
+START phys_336e4c562d4af3478516b68ed3f6c0e0bf0d7a59fe52bb06ab897d04122a8233 denso_cobotta_pro900 2
+SAMPLING denso_cobotta_pro900 50 trials 55
+SAMPLING denso_cobotta_pro900 100 trials 109
+SAMPLING denso_cobotta_pro900 150 trials 164
+SAMPLING denso_cobotta_pro900 200 trials 221
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 1.6071398153859002 target_mm 2.5794563369173145
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 1.6049980917795539 mean_mm 2.579448059114019 target_mm 2.5794563369173145
+GENERATING phys_336e4c562d4af3478516b68ed3f6c0e0bf0d7a59fe52bb06ab897d04122a8233 50 poses 475 rows 12.1 seconds
+GENERATING phys_336e4c562d4af3478516b68ed3f6c0e0bf0d7a59fe52bb06ab897d04122a8233 100 poses 1005 rows 14.8 seconds
+GENERATING phys_336e4c562d4af3478516b68ed3f6c0e0bf0d7a59fe52bb06ab897d04122a8233 150 poses 1470 rows 17.2 seconds
+GENERATING phys_336e4c562d4af3478516b68ed3f6c0e0bf0d7a59fe52bb06ab897d04122a8233 200 poses 1980 rows 19.8 seconds
+SCENE_DONE phys_336e4c562d4af3478516b68ed3f6c0e0bf0d7a59fe52bb06ab897d04122a8233 1980
+PUBLISHED phys_336e4c562d4af3478516b68ed3f6c0e0bf0d7a59fe52bb06ab897d04122a8233 denso_cobotta_pro900 1980
+2026-11-18T13:59:10Z [333,613ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c8c84d0:World10.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_cr_50f_16b dofs 6 colliders 7
+START phys_8dd0a2e610b1cb4ae4c6e2175fdef6ced1a7c5ea4bb915cfb82bef844e27d2c1 fanuc_cr_50f_16b 2
+SAMPLING fanuc_cr_50f_16b 50 trials 56
+SAMPLING fanuc_cr_50f_16b 100 trials 111
+SAMPLING fanuc_cr_50f_16b 150 trials 170
+SAMPLING fanuc_cr_50f_16b 200 trials 222
+ERROR_CALIBRATION fanuc_cr_50f_16b 1 gain 1.0 mean_mm 2.7518016741156615 target_mm 4.889119298417354
+ERROR_CALIBRATION fanuc_cr_50f_16b 2 gain 1.77669755215501 mean_mm 4.888803241547737 target_mm 4.889119298417354
+GENERATING phys_8dd0a2e610b1cb4ae4c6e2175fdef6ced1a7c5ea4bb915cfb82bef844e27d2c1 50 poses 490 rows 10.1 seconds
+GENERATING phys_8dd0a2e610b1cb4ae4c6e2175fdef6ced1a7c5ea4bb915cfb82bef844e27d2c1 100 poses 995 rows 13.0 seconds
+GENERATING phys_8dd0a2e610b1cb4ae4c6e2175fdef6ced1a7c5ea4bb915cfb82bef844e27d2c1 150 poses 1450 rows 15.7 seconds
+GENERATING phys_8dd0a2e610b1cb4ae4c6e2175fdef6ced1a7c5ea4bb915cfb82bef844e27d2c1 200 poses 1945 rows 18.1 seconds
+SCENE_DONE phys_8dd0a2e610b1cb4ae4c6e2175fdef6ced1a7c5ea4bb915cfb82bef844e27d2c1 1945
+PUBLISHED phys_8dd0a2e610b1cb4ae4c6e2175fdef6ced1a7c5ea4bb915cfb82bef844e27d2c1 fanuc_cr_50f_16b 1945
+2026-11-18T13:59:33Z [356,076ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c6e90f0:World11.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_crx5ia dofs 6 colliders 7
+START phys_6813c412c7bfdc7e0b3946107dd9547393452e5385b237909d5123c14a1c91c5 fanuc_crx5ia 2
+SAMPLING fanuc_crx5ia 50 trials 52
+SAMPLING fanuc_crx5ia 100 trials 102
+SAMPLING fanuc_crx5ia 150 trials 153
+SAMPLING fanuc_crx5ia 200 trials 204
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 1.3563201769095479 target_mm 2.4099341569735744
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 1.776818038986005 mean_mm 2.410214406407741 target_mm 2.4099341569735744
+GENERATING phys_6813c412c7bfdc7e0b3946107dd9547393452e5385b237909d5123c14a1c91c5 50 poses 515 rows 9.5 seconds
+GENERATING phys_6813c412c7bfdc7e0b3946107dd9547393452e5385b237909d5123c14a1c91c5 100 poses 1000 rows 11.6 seconds
+GENERATING phys_6813c412c7bfdc7e0b3946107dd9547393452e5385b237909d5123c14a1c91c5 150 poses 1450 rows 13.6 seconds
+GENERATING phys_6813c412c7bfdc7e0b3946107dd9547393452e5385b237909d5123c14a1c91c5 200 poses 1960 rows 15.7 seconds
+SCENE_DONE phys_6813c412c7bfdc7e0b3946107dd9547393452e5385b237909d5123c14a1c91c5 1960
+PUBLISHED phys_6813c412c7bfdc7e0b3946107dd9547393452e5385b237909d5123c14a1c91c5 fanuc_crx5ia 1960
+2026-11-18T13:59:52Z [375,577ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59592e790:World12.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_m10_8_20d dofs 6 colliders 7
+START phys_94cc60285817d09edbf9a64fe276f357b47920e6453c2375466c62aadeddc2cd fanuc_m10_8_20d 2
+SAMPLING fanuc_m10_8_20d 50 trials 59
+SAMPLING fanuc_m10_8_20d 100 trials 115
+SAMPLING fanuc_m10_8_20d 150 trials 168
+SAMPLING fanuc_m10_8_20d 200 trials 225
+ERROR_CALIBRATION fanuc_m10_8_20d 1 gain 1.0 mean_mm 1.607007965641913 target_mm 4.680969785803282
+ERROR_CALIBRATION fanuc_m10_8_20d 2 gain 2.9128479048537184 mean_mm 4.680934978985998 target_mm 4.680969785803282
+GENERATING phys_94cc60285817d09edbf9a64fe276f357b47920e6453c2375466c62aadeddc2cd 50 poses 510 rows 8.6 seconds
+GENERATING phys_94cc60285817d09edbf9a64fe276f357b47920e6453c2375466c62aadeddc2cd 100 poses 1025 rows 10.9 seconds
+GENERATING phys_94cc60285817d09edbf9a64fe276f357b47920e6453c2375466c62aadeddc2cd 150 poses 1515 rows 13.6 seconds
+GENERATING phys_94cc60285817d09edbf9a64fe276f357b47920e6453c2375466c62aadeddc2cd 200 poses 2025 rows 16.1 seconds
+SCENE_DONE phys_94cc60285817d09edbf9a64fe276f357b47920e6453c2375466c62aadeddc2cd 2025
+PUBLISHED phys_94cc60285817d09edbf9a64fe276f357b47920e6453c2375466c62aadeddc2cd fanuc_m10_8_20d 2025
+2026-11-18T14:00:13Z [396,354ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d596cdc5a0:World13.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_m710ic_70 dofs 6 colliders 7
+START phys_27176f05443987d6ec73ef19ac14485a8c73228f772526a3ca4b12aa71ed23ca fanuc_m710ic_70 2
+SAMPLING fanuc_m710ic_70 50 trials 60
+SAMPLING fanuc_m710ic_70 100 trials 113
+SAMPLING fanuc_m710ic_70 150 trials 173
+SAMPLING fanuc_m710ic_70 200 trials 231
+ERROR_CALIBRATION fanuc_m710ic_70 1 gain 1.0 mean_mm 3.1305057776343608 target_mm 4.914401948172464
+ERROR_CALIBRATION fanuc_m710ic_70 2 gain 1.5698427976983789 mean_mm 4.914635657880858 target_mm 4.914401948172464
+GENERATING phys_27176f05443987d6ec73ef19ac14485a8c73228f772526a3ca4b12aa71ed23ca 50 poses 475 rows 8.7 seconds
+GENERATING phys_27176f05443987d6ec73ef19ac14485a8c73228f772526a3ca4b12aa71ed23ca 100 poses 1005 rows 10.6 seconds
+GENERATING phys_27176f05443987d6ec73ef19ac14485a8c73228f772526a3ca4b12aa71ed23ca 150 poses 1530 rows 12.6 seconds
+GENERATING phys_27176f05443987d6ec73ef19ac14485a8c73228f772526a3ca4b12aa71ed23ca 200 poses 2020 rows 14.8 seconds
+SCENE_DONE phys_27176f05443987d6ec73ef19ac14485a8c73228f772526a3ca4b12aa71ed23ca 2020
+PUBLISHED phys_27176f05443987d6ec73ef19ac14485a8c73228f772526a3ca4b12aa71ed23ca fanuc_m710ic_70 2020
+2026-11-18T14:00:33Z [415,813ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c747110:World14.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_210l dofs 6 colliders 7
+START phys_790ce697df05748c9fb77c55681dcc3ed4464dad9c6b79733841204fed53e896 fanuc_r2000ic_210l 2
+SAMPLING fanuc_r2000ic_210l 50 trials 70
+SAMPLING fanuc_r2000ic_210l 100 trials 144
+SAMPLING fanuc_r2000ic_210l 150 trials 216
+SAMPLING fanuc_r2000ic_210l 200 trials 290
+ERROR_CALIBRATION fanuc_r2000ic_210l 1 gain 1.0 mean_mm 5.066904157587936 target_mm 7.6276154018195355
+ERROR_CALIBRATION fanuc_r2000ic_210l 2 gain 1.5053798462709838 mean_mm 7.627886853109093 target_mm 7.6276154018195355
+GENERATING phys_790ce697df05748c9fb77c55681dcc3ed4464dad9c6b79733841204fed53e896 50 poses 515 rows 9.9 seconds
+GENERATING phys_790ce697df05748c9fb77c55681dcc3ed4464dad9c6b79733841204fed53e896 100 poses 1015 rows 12.0 seconds
+GENERATING phys_790ce697df05748c9fb77c55681dcc3ed4464dad9c6b79733841204fed53e896 150 poses 1570 rows 14.2 seconds
+GENERATING phys_790ce697df05748c9fb77c55681dcc3ed4464dad9c6b79733841204fed53e896 200 poses 2060 rows 16.2 seconds
+SCENE_DONE phys_790ce697df05748c9fb77c55681dcc3ed4464dad9c6b79733841204fed53e896 2060
+PUBLISHED phys_790ce697df05748c9fb77c55681dcc3ed4464dad9c6b79733841204fed53e896 fanuc_r2000ic_210l 2060
+2026-11-18T14:00:53Z [436,077ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d595f9fc40:World15.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:00:53Z [436,451ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/gripper_center has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:00:53Z [436,452ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kawasaki_rs007l dofs 12 colliders 14
+START phys_177f6ef07aa82545447c4316aea01e2679659718067790bb681c89f4f3beb1e9 kawasaki_rs007l 2
+SAMPLING kawasaki_rs007l 50 trials 50
+SAMPLING kawasaki_rs007l 100 trials 100
+SAMPLING kawasaki_rs007l 150 trials 150
+SAMPLING kawasaki_rs007l 200 trials 200
+ERROR_CALIBRATION kawasaki_rs007l 1 gain 1.0 mean_mm 1.1285246516986434 target_mm 2.3398251116155855
+ERROR_CALIBRATION kawasaki_rs007l 2 gain 2.0733486929981595 mean_mm 2.339689484409947 target_mm 2.3398251116155855
+GENERATING phys_177f6ef07aa82545447c4316aea01e2679659718067790bb681c89f4f3beb1e9 50 poses 470 rows 11.2 seconds
+GENERATING phys_177f6ef07aa82545447c4316aea01e2679659718067790bb681c89f4f3beb1e9 100 poses 955 rows 13.1 seconds
+GENERATING phys_177f6ef07aa82545447c4316aea01e2679659718067790bb681c89f4f3beb1e9 150 poses 1430 rows 15.1 seconds
+GENERATING phys_177f6ef07aa82545447c4316aea01e2679659718067790bb681c89f4f3beb1e9 200 poses 1960 rows 17.1 seconds
+SCENE_DONE phys_177f6ef07aa82545447c4316aea01e2679659718067790bb681c89f4f3beb1e9 1960
+PUBLISHED phys_177f6ef07aa82545447c4316aea01e2679659718067790bb681c89f4f3beb1e9 kawasaki_rs007l 1960
+2026-11-18T14:01:15Z [458,444ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c62df00:World16.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY ur10 dofs 6 colliders 14
+START phys_5667982c2aeafe48392ef038d8639e4e8f3e4538b89f342f7d581a325f74b2f4 ur10 2
+SAMPLING ur10 50 trials 60
+SAMPLING ur10 100 trials 117
+SAMPLING ur10 150 trials 176
+SAMPLING ur10 200 trials 231
+ERROR_CALIBRATION ur10 1 gain 1.0 mean_mm 1.3907763566267128 target_mm 2.8120183238686365
+ERROR_CALIBRATION ur10 2 gain 2.02190547061722 mean_mm 2.81187992909353 target_mm 2.8120183238686365
+GENERATING phys_5667982c2aeafe48392ef038d8639e4e8f3e4538b89f342f7d581a325f74b2f4 50 poses 490 rows 10.3 seconds
+GENERATING phys_5667982c2aeafe48392ef038d8639e4e8f3e4538b89f342f7d581a325f74b2f4 100 poses 1000 rows 12.8 seconds
+GENERATING phys_5667982c2aeafe48392ef038d8639e4e8f3e4538b89f342f7d581a325f74b2f4 150 poses 1505 rows 15.3 seconds
+GENERATING phys_5667982c2aeafe48392ef038d8639e4e8f3e4538b89f342f7d581a325f74b2f4 200 poses 2015 rows 17.5 seconds
+SCENE_DONE phys_5667982c2aeafe48392ef038d8639e4e8f3e4538b89f342f7d581a325f74b2f4 2015
+PUBLISHED phys_5667982c2aeafe48392ef038d8639e4e8f3e4538b89f342f7d581a325f74b2f4 ur10 2015
+2026-11-18T14:01:37Z [479,940ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c3f97e0:World17.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY yaskawa_nex10 dofs 6 colliders 7
+START phys_bd028b3e78cad21817c07443f467ead8046f6863aafab402444d1473d99dfa82 yaskawa_nex10 2
+SAMPLING yaskawa_nex10 50 trials 50
+SAMPLING yaskawa_nex10 100 trials 100
+SAMPLING yaskawa_nex10 150 trials 151
+SAMPLING yaskawa_nex10 200 trials 201
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 2.093477320183913 target_mm 3.2814557010432366
+ERROR_CALIBRATION yaskawa_nex10 2 gain 1.5674665636000102 mean_mm 3.2814754839804845 target_mm 3.2814557010432366
+GENERATING phys_bd028b3e78cad21817c07443f467ead8046f6863aafab402444d1473d99dfa82 50 poses 495 rows 9.1 seconds
+GENERATING phys_bd028b3e78cad21817c07443f467ead8046f6863aafab402444d1473d99dfa82 100 poses 1020 rows 11.5 seconds
+GENERATING phys_bd028b3e78cad21817c07443f467ead8046f6863aafab402444d1473d99dfa82 150 poses 1505 rows 13.5 seconds
+GENERATING phys_bd028b3e78cad21817c07443f467ead8046f6863aafab402444d1473d99dfa82 200 poses 2055 rows 16.3 seconds
+SCENE_DONE phys_bd028b3e78cad21817c07443f467ead8046f6863aafab402444d1473d99dfa82 2055
+PUBLISHED phys_bd028b3e78cad21817c07443f467ead8046f6863aafab402444d1473d99dfa82 yaskawa_nex10 2055
+2026-11-18T14:01:58Z [501,083ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d5a6c23d50:World18.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:01:58Z [501,508ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY denso_cobotta_pro900 dofs 12 colliders 14
+START phys_0734cf07e103a9be6c401b5caabaedcac2357596edf703343d2f54d677eced58 denso_cobotta_pro900 3
+SAMPLING denso_cobotta_pro900 50 trials 53
+SAMPLING denso_cobotta_pro900 100 trials 105
+SAMPLING denso_cobotta_pro900 150 trials 160
+SAMPLING denso_cobotta_pro900 200 trials 214
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 2.0436228447057636 target_mm 3.022187247383828
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 1.4788380621273374 mean_mm 3.021994133873387 target_mm 3.022187247383828
+GENERATING phys_0734cf07e103a9be6c401b5caabaedcac2357596edf703343d2f54d677eced58 50 poses 500 rows 12.4 seconds
+GENERATING phys_0734cf07e103a9be6c401b5caabaedcac2357596edf703343d2f54d677eced58 100 poses 990 rows 15.1 seconds
+GENERATING phys_0734cf07e103a9be6c401b5caabaedcac2357596edf703343d2f54d677eced58 150 poses 1450 rows 17.5 seconds
+GENERATING phys_0734cf07e103a9be6c401b5caabaedcac2357596edf703343d2f54d677eced58 200 poses 1955 rows 19.7 seconds
+SCENE_DONE phys_0734cf07e103a9be6c401b5caabaedcac2357596edf703343d2f54d677eced58 1955
+PUBLISHED phys_0734cf07e103a9be6c401b5caabaedcac2357596edf703343d2f54d677eced58 denso_cobotta_pro900 1955
+2026-11-18T14:02:23Z [526,260ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c0074f0:World19.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_cr_50f_16b dofs 6 colliders 7
+START phys_d05927c8bea882f5c2667bc9eb3bc36c7458fd8eb76b359203efcec2e77c0e1e fanuc_cr_50f_16b 3
+SAMPLING fanuc_cr_50f_16b 50 trials 60
+SAMPLING fanuc_cr_50f_16b 100 trials 124
+SAMPLING fanuc_cr_50f_16b 150 trials 185
+SAMPLING fanuc_cr_50f_16b 200 trials 249
+ERROR_CALIBRATION fanuc_cr_50f_16b 1 gain 1.0 mean_mm 3.819041924058332 target_mm 5.018929360082642
+ERROR_CALIBRATION fanuc_cr_50f_16b 2 gain 1.3141854579981256 mean_mm 5.0190716885921365 target_mm 5.018929360082642
+GENERATING phys_d05927c8bea882f5c2667bc9eb3bc36c7458fd8eb76b359203efcec2e77c0e1e 50 poses 490 rows 9.4 seconds
+GENERATING phys_d05927c8bea882f5c2667bc9eb3bc36c7458fd8eb76b359203efcec2e77c0e1e 100 poses 995 rows 11.9 seconds
+GENERATING phys_d05927c8bea882f5c2667bc9eb3bc36c7458fd8eb76b359203efcec2e77c0e1e 150 poses 1460 rows 14.3 seconds
+GENERATING phys_d05927c8bea882f5c2667bc9eb3bc36c7458fd8eb76b359203efcec2e77c0e1e 200 poses 1950 rows 16.9 seconds
+SCENE_DONE phys_d05927c8bea882f5c2667bc9eb3bc36c7458fd8eb76b359203efcec2e77c0e1e 1950
+PUBLISHED phys_d05927c8bea882f5c2667bc9eb3bc36c7458fd8eb76b359203efcec2e77c0e1e fanuc_cr_50f_16b 1950
+2026-11-18T14:02:44Z [547,595ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59d2e7ca0:World20.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_crx5ia dofs 6 colliders 7
+START phys_81683b790345b00caae94acc9332b23ca9b3c36d7b8326173cee798dc3d98f52 fanuc_crx5ia 3
+SAMPLING fanuc_crx5ia 50 trials 53
+SAMPLING fanuc_crx5ia 100 trials 107
+SAMPLING fanuc_crx5ia 150 trials 160
+SAMPLING fanuc_crx5ia 200 trials 212
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 1.0175195537842048 target_mm 1.9184990077308364
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 1.885466476389417 mean_mm 1.9184989265895682 target_mm 1.9184990077308364
+GENERATING phys_81683b790345b00caae94acc9332b23ca9b3c36d7b8326173cee798dc3d98f52 50 poses 515 rows 8.6 seconds
+GENERATING phys_81683b790345b00caae94acc9332b23ca9b3c36d7b8326173cee798dc3d98f52 100 poses 1005 rows 10.8 seconds
+GENERATING phys_81683b790345b00caae94acc9332b23ca9b3c36d7b8326173cee798dc3d98f52 150 poses 1505 rows 13.2 seconds
+GENERATING phys_81683b790345b00caae94acc9332b23ca9b3c36d7b8326173cee798dc3d98f52 200 poses 2015 rows 15.5 seconds
+SCENE_DONE phys_81683b790345b00caae94acc9332b23ca9b3c36d7b8326173cee798dc3d98f52 2015
+PUBLISHED phys_81683b790345b00caae94acc9332b23ca9b3c36d7b8326173cee798dc3d98f52 fanuc_crx5ia 2015
+2026-11-18T14:03:04Z [567,401ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c9bdd00:World21.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_m10_8_20d dofs 6 colliders 7
+START phys_2f73af9b68928af1673343f4404c0027b541a837889cfc1936d0d5d3f7842084 fanuc_m10_8_20d 3
+SAMPLING fanuc_m10_8_20d 50 trials 73
+SAMPLING fanuc_m10_8_20d 100 trials 150
+SAMPLING fanuc_m10_8_20d 150 trials 228
+SAMPLING fanuc_m10_8_20d 200 trials 299
+ERROR_CALIBRATION fanuc_m10_8_20d 1 gain 1.0 mean_mm 3.1324867894367197 target_mm 6.333458337590463
+ERROR_CALIBRATION fanuc_m10_8_20d 2 gain 2.021862744624484 mean_mm 6.333589932728863 target_mm 6.333458337590463
+GENERATING phys_2f73af9b68928af1673343f4404c0027b541a837889cfc1936d0d5d3f7842084 50 poses 490 rows 10.7 seconds
+GENERATING phys_2f73af9b68928af1673343f4404c0027b541a837889cfc1936d0d5d3f7842084 100 poses 1005 rows 13.7 seconds
+GENERATING phys_2f73af9b68928af1673343f4404c0027b541a837889cfc1936d0d5d3f7842084 150 poses 1480 rows 16.2 seconds
+GENERATING phys_2f73af9b68928af1673343f4404c0027b541a837889cfc1936d0d5d3f7842084 200 poses 2045 rows 18.8 seconds
+SCENE_DONE phys_2f73af9b68928af1673343f4404c0027b541a837889cfc1936d0d5d3f7842084 2045
+PUBLISHED phys_2f73af9b68928af1673343f4404c0027b541a837889cfc1936d0d5d3f7842084 fanuc_m10_8_20d 2045
+2026-11-18T14:03:27Z [590,602ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59d33b670:World22.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_m710ic_70 dofs 6 colliders 7
+START phys_37f22ee6b2500f98e07165c18b53eb82e1d04980329d73e967b61d2e826ca693 fanuc_m710ic_70 3
+SAMPLING fanuc_m710ic_70 50 trials 66
+SAMPLING fanuc_m710ic_70 100 trials 137
+SAMPLING fanuc_m710ic_70 150 trials 214
+SAMPLING fanuc_m710ic_70 200 trials 288
+ERROR_CALIBRATION fanuc_m710ic_70 1 gain 1.0 mean_mm 2.784004471828088 target_mm 5.153935719628844
+ERROR_CALIBRATION fanuc_m710ic_70 2 gain 1.851267040618137 mean_mm 5.153896625931783 target_mm 5.153935719628844
+FINAL_STATE_RESAMPLING fanuc_m710ic_70 ['p193']
+ERROR_CALIBRATION fanuc_m710ic_70 3 gain 1.851267040618137 mean_mm 5.154534908354701 target_mm 5.153935719628844
+GENERATING phys_37f22ee6b2500f98e07165c18b53eb82e1d04980329d73e967b61d2e826ca693 50 poses 530 rows 15.4 seconds
+GENERATING phys_37f22ee6b2500f98e07165c18b53eb82e1d04980329d73e967b61d2e826ca693 100 poses 1015 rows 18.1 seconds
+GENERATING phys_37f22ee6b2500f98e07165c18b53eb82e1d04980329d73e967b61d2e826ca693 150 poses 1505 rows 20.9 seconds
+GENERATING phys_37f22ee6b2500f98e07165c18b53eb82e1d04980329d73e967b61d2e826ca693 200 poses 2010 rows 23.7 seconds
+SCENE_DONE phys_37f22ee6b2500f98e07165c18b53eb82e1d04980329d73e967b61d2e826ca693 2010
+PUBLISHED phys_37f22ee6b2500f98e07165c18b53eb82e1d04980329d73e967b61d2e826ca693 fanuc_m710ic_70 2010
+2026-11-18T14:03:56Z [619,098ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59cc4d4c0:World23.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_210l dofs 6 colliders 7
+START phys_e0e57f675f5ea587f3055f630db897fe80e7ce6724478e441cf0831c6bb76813 fanuc_r2000ic_210l 3
+SAMPLING fanuc_r2000ic_210l 50 trials 63
+SAMPLING fanuc_r2000ic_210l 100 trials 126
+SAMPLING fanuc_r2000ic_210l 150 trials 183
+SAMPLING fanuc_r2000ic_210l 200 trials 243
+ERROR_CALIBRATION fanuc_r2000ic_210l 1 gain 1.0 mean_mm 4.473638547512541 target_mm 7.009229778315405
+ERROR_CALIBRATION fanuc_r2000ic_210l 2 gain 1.5667850014867022 mean_mm 7.008775666502224 target_mm 7.009229778315405
+GENERATING phys_e0e57f675f5ea587f3055f630db897fe80e7ce6724478e441cf0831c6bb76813 50 poses 475 rows 10.2 seconds
+GENERATING phys_e0e57f675f5ea587f3055f630db897fe80e7ce6724478e441cf0831c6bb76813 100 poses 985 rows 13.1 seconds
+GENERATING phys_e0e57f675f5ea587f3055f630db897fe80e7ce6724478e441cf0831c6bb76813 150 poses 1545 rows 16.1 seconds
+GENERATING phys_e0e57f675f5ea587f3055f630db897fe80e7ce6724478e441cf0831c6bb76813 200 poses 2060 rows 18.7 seconds
+SCENE_DONE phys_e0e57f675f5ea587f3055f630db897fe80e7ce6724478e441cf0831c6bb76813 2060
+PUBLISHED phys_e0e57f675f5ea587f3055f630db897fe80e7ce6724478e441cf0831c6bb76813 fanuc_r2000ic_210l 2060
+2026-11-18T14:04:20Z [643,609ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c6ec9d0:World24.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:04:21Z [644,269ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/gripper_center has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:04:21Z [644,270ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kawasaki_rs007l dofs 12 colliders 14
+START phys_6e5fe11c3eb9bf8775e5b04c196de414c3e8ff3762a3493efcdad6b114da7fa4 kawasaki_rs007l 3
+SAMPLING kawasaki_rs007l 50 trials 51
+SAMPLING kawasaki_rs007l 100 trials 101
+SAMPLING kawasaki_rs007l 150 trials 151
+SAMPLING kawasaki_rs007l 200 trials 202
+ERROR_CALIBRATION kawasaki_rs007l 1 gain 1.0 mean_mm 1.3193580760083865 target_mm 2.811125292305472
+ERROR_CALIBRATION kawasaki_rs007l 2 gain 2.1306765338567595 mean_mm 2.8114708525236334 target_mm 2.811125292305472
+GENERATING phys_6e5fe11c3eb9bf8775e5b04c196de414c3e8ff3762a3493efcdad6b114da7fa4 50 poses 465 rows 14.3 seconds
+GENERATING phys_6e5fe11c3eb9bf8775e5b04c196de414c3e8ff3762a3493efcdad6b114da7fa4 100 poses 925 rows 16.5 seconds
+GENERATING phys_6e5fe11c3eb9bf8775e5b04c196de414c3e8ff3762a3493efcdad6b114da7fa4 150 poses 1405 rows 19.3 seconds
+GENERATING phys_6e5fe11c3eb9bf8775e5b04c196de414c3e8ff3762a3493efcdad6b114da7fa4 200 poses 1940 rows 22.1 seconds
+SCENE_DONE phys_6e5fe11c3eb9bf8775e5b04c196de414c3e8ff3762a3493efcdad6b114da7fa4 1940
+PUBLISHED phys_6e5fe11c3eb9bf8775e5b04c196de414c3e8ff3762a3493efcdad6b114da7fa4 kawasaki_rs007l 1940
+2026-11-18T14:04:49Z [672,655ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d5a6c0e2d0:World25.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY ur10 dofs 6 colliders 14
+START phys_cd9443bf6ae4feb83cd3b2986f3ba27fcedf704156d9b56612b7d7e8cc84b174 ur10 3
+SAMPLING ur10 50 trials 57
+SAMPLING ur10 100 trials 112
+SAMPLING ur10 150 trials 165
+SAMPLING ur10 200 trials 229
+ERROR_CALIBRATION ur10 1 gain 1.0 mean_mm 1.053389174552846 target_mm 2.6816058850784814
+ERROR_CALIBRATION ur10 2 gain 2.5456934149876735 mean_mm 2.681525091812929 target_mm 2.6816058850784814
+GENERATING phys_cd9443bf6ae4feb83cd3b2986f3ba27fcedf704156d9b56612b7d7e8cc84b174 50 poses 455 rows 11.4 seconds
+GENERATING phys_cd9443bf6ae4feb83cd3b2986f3ba27fcedf704156d9b56612b7d7e8cc84b174 100 poses 915 rows 13.9 seconds
+GENERATING phys_cd9443bf6ae4feb83cd3b2986f3ba27fcedf704156d9b56612b7d7e8cc84b174 150 poses 1475 rows 16.8 seconds
+GENERATING phys_cd9443bf6ae4feb83cd3b2986f3ba27fcedf704156d9b56612b7d7e8cc84b174 200 poses 1945 rows 19.7 seconds
+SCENE_DONE phys_cd9443bf6ae4feb83cd3b2986f3ba27fcedf704156d9b56612b7d7e8cc84b174 1945
+PUBLISHED phys_cd9443bf6ae4feb83cd3b2986f3ba27fcedf704156d9b56612b7d7e8cc84b174 ur10 1945
+2026-11-18T14:05:14Z [697,395ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59d3ab630:World26.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY yaskawa_nex10 dofs 6 colliders 7
+START phys_738ec4e932ac3b6ee22dff94c216474dc3b0941b797e2e97e88d6da3a44b668b yaskawa_nex10 3
+SAMPLING yaskawa_nex10 50 trials 51
+SAMPLING yaskawa_nex10 100 trials 103
+SAMPLING yaskawa_nex10 150 trials 154
+SAMPLING yaskawa_nex10 200 trials 205
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 2.3495040522872 target_mm 3.4846098470976203
+ERROR_CALIBRATION yaskawa_nex10 2 gain 1.4831257020839845 mean_mm 3.4848295548139046 target_mm 3.4846098470976203
+GENERATING phys_738ec4e932ac3b6ee22dff94c216474dc3b0941b797e2e97e88d6da3a44b668b 50 poses 525 rows 10.3 seconds
+GENERATING phys_738ec4e932ac3b6ee22dff94c216474dc3b0941b797e2e97e88d6da3a44b668b 100 poses 1060 rows 13.1 seconds
+GENERATING phys_738ec4e932ac3b6ee22dff94c216474dc3b0941b797e2e97e88d6da3a44b668b 150 poses 1590 rows 16.1 seconds
+GENERATING phys_738ec4e932ac3b6ee22dff94c216474dc3b0941b797e2e97e88d6da3a44b668b 200 poses 2070 rows 18.7 seconds
+SCENE_DONE phys_738ec4e932ac3b6ee22dff94c216474dc3b0941b797e2e97e88d6da3a44b668b 2070
+PUBLISHED phys_738ec4e932ac3b6ee22dff94c216474dc3b0941b797e2e97e88d6da3a44b668b yaskawa_nex10 2070
+2026-11-18T14:05:37Z [720,539ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d5973d1b20:World27.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:05:38Z [720,935ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY denso_cobotta_pro900 dofs 12 colliders 14
+START phys_4cce8e8ed4310ae9dd514262c2059307d6976ab6bff0fbd5bb1409d2ac4d7fc9 denso_cobotta_pro900 4
+SAMPLING denso_cobotta_pro900 50 trials 58
+SAMPLING denso_cobotta_pro900 100 trials 111
+SAMPLING denso_cobotta_pro900 150 trials 168
+SAMPLING denso_cobotta_pro900 200 trials 220
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 1.5478537057445352 target_mm 2.9975747338943055
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 1.9366008058574489 mean_mm 2.9973981710994337 target_mm 2.9975747338943055
+GENERATING phys_4cce8e8ed4310ae9dd514262c2059307d6976ab6bff0fbd5bb1409d2ac4d7fc9 50 poses 465 rows 11.9 seconds
+GENERATING phys_4cce8e8ed4310ae9dd514262c2059307d6976ab6bff0fbd5bb1409d2ac4d7fc9 100 poses 985 rows 14.6 seconds
+GENERATING phys_4cce8e8ed4310ae9dd514262c2059307d6976ab6bff0fbd5bb1409d2ac4d7fc9 150 poses 1445 rows 17.2 seconds
+GENERATING phys_4cce8e8ed4310ae9dd514262c2059307d6976ab6bff0fbd5bb1409d2ac4d7fc9 200 poses 1965 rows 19.5 seconds
+SCENE_DONE phys_4cce8e8ed4310ae9dd514262c2059307d6976ab6bff0fbd5bb1409d2ac4d7fc9 1965
+PUBLISHED phys_4cce8e8ed4310ae9dd514262c2059307d6976ab6bff0fbd5bb1409d2ac4d7fc9 denso_cobotta_pro900 1965
+2026-11-18T14:06:02Z [745,403ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d598be73e0:World28.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_cr_50f_16b dofs 6 colliders 7
+START phys_999a04549d4daaead6b4d31c96d0c605450cb04158aaaf2f1f127d9f7a673ef0 fanuc_cr_50f_16b 4
+SAMPLING fanuc_cr_50f_16b 50 trials 55
+SAMPLING fanuc_cr_50f_16b 100 trials 112
+SAMPLING fanuc_cr_50f_16b 150 trials 169
+SAMPLING fanuc_cr_50f_16b 200 trials 225
+ERROR_CALIBRATION fanuc_cr_50f_16b 1 gain 1.0 mean_mm 3.0622592527470385 target_mm 6.094917300148089
+ERROR_CALIBRATION fanuc_cr_50f_16b 2 gain 1.9903335404017692 mean_mm 6.095926072020459 target_mm 6.094917300148089
+GENERATING phys_999a04549d4daaead6b4d31c96d0c605450cb04158aaaf2f1f127d9f7a673ef0 50 poses 555 rows 9.4 seconds
+GENERATING phys_999a04549d4daaead6b4d31c96d0c605450cb04158aaaf2f1f127d9f7a673ef0 100 poses 1060 rows 11.6 seconds
+GENERATING phys_999a04549d4daaead6b4d31c96d0c605450cb04158aaaf2f1f127d9f7a673ef0 150 poses 1595 rows 13.8 seconds
+GENERATING phys_999a04549d4daaead6b4d31c96d0c605450cb04158aaaf2f1f127d9f7a673ef0 200 poses 2120 rows 16.0 seconds
+SCENE_DONE phys_999a04549d4daaead6b4d31c96d0c605450cb04158aaaf2f1f127d9f7a673ef0 2120
+PUBLISHED phys_999a04549d4daaead6b4d31c96d0c605450cb04158aaaf2f1f127d9f7a673ef0 fanuc_cr_50f_16b 2120
+2026-11-18T14:06:23Z [765,737ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59d382640:World29.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_crx5ia dofs 6 colliders 7
+START phys_d06ee314a14c2b52ff1cba2045d99260aff2e95f9c1453710609436e10c3f137 fanuc_crx5ia 4
+SAMPLING fanuc_crx5ia 50 trials 53
+SAMPLING fanuc_crx5ia 100 trials 107
+SAMPLING fanuc_crx5ia 150 trials 162
+SAMPLING fanuc_crx5ia 200 trials 214
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 0.9300580989808055 target_mm 2.323086487252621
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 2.497786417642458 mean_mm 2.3231439356632406 target_mm 2.323086487252621
+GENERATING phys_d06ee314a14c2b52ff1cba2045d99260aff2e95f9c1453710609436e10c3f137 50 poses 470 rows 9.3 seconds
+GENERATING phys_d06ee314a14c2b52ff1cba2045d99260aff2e95f9c1453710609436e10c3f137 100 poses 1010 rows 11.6 seconds
+GENERATING phys_d06ee314a14c2b52ff1cba2045d99260aff2e95f9c1453710609436e10c3f137 150 poses 1520 rows 13.7 seconds
+GENERATING phys_d06ee314a14c2b52ff1cba2045d99260aff2e95f9c1453710609436e10c3f137 200 poses 2040 rows 16.0 seconds
+SCENE_DONE phys_d06ee314a14c2b52ff1cba2045d99260aff2e95f9c1453710609436e10c3f137 2040
+PUBLISHED phys_d06ee314a14c2b52ff1cba2045d99260aff2e95f9c1453710609436e10c3f137 fanuc_crx5ia 2040
+2026-11-18T14:06:42Z [785,566ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59ed834a0:World30.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_m10_8_20d dofs 6 colliders 7
+START phys_fe8a3faf15aea3608dd47c439ad9f3c32ba2958b09528a42b44bc26e68c1d84e fanuc_m10_8_20d 4
+SAMPLING fanuc_m10_8_20d 50 trials 60
+SAMPLING fanuc_m10_8_20d 100 trials 125
+SAMPLING fanuc_m10_8_20d 150 trials 178
+SAMPLING fanuc_m10_8_20d 200 trials 235
+ERROR_CALIBRATION fanuc_m10_8_20d 1 gain 1.0 mean_mm 4.4824673423636465 target_mm 6.442111902379331
+ERROR_CALIBRATION fanuc_m10_8_20d 2 gain 1.4371798856168232 mean_mm 6.442064115486847 target_mm 6.442111902379331
+GENERATING phys_fe8a3faf15aea3608dd47c439ad9f3c32ba2958b09528a42b44bc26e68c1d84e 50 poses 500 rows 9.0 seconds
+GENERATING phys_fe8a3faf15aea3608dd47c439ad9f3c32ba2958b09528a42b44bc26e68c1d84e 100 poses 1000 rows 11.1 seconds
+GENERATING phys_fe8a3faf15aea3608dd47c439ad9f3c32ba2958b09528a42b44bc26e68c1d84e 150 poses 1530 rows 13.2 seconds
+GENERATING phys_fe8a3faf15aea3608dd47c439ad9f3c32ba2958b09528a42b44bc26e68c1d84e 200 poses 1995 rows 15.3 seconds
+SCENE_DONE phys_fe8a3faf15aea3608dd47c439ad9f3c32ba2958b09528a42b44bc26e68c1d84e 1995
+PUBLISHED phys_fe8a3faf15aea3608dd47c439ad9f3c32ba2958b09528a42b44bc26e68c1d84e fanuc_m10_8_20d 1995
+2026-11-18T14:07:02Z [804,790ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59d3aec00:World31.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_m710ic_70 dofs 6 colliders 7
+START phys_f8a6e5558969aa16d7c6df8f532b41f26390706f0fdfc8babf3cf87d23a32572 fanuc_m710ic_70 4
+SAMPLING fanuc_m710ic_70 50 trials 62
+SAMPLING fanuc_m710ic_70 100 trials 122
+SAMPLING fanuc_m710ic_70 150 trials 185
+SAMPLING fanuc_m710ic_70 200 trials 250
+ERROR_CALIBRATION fanuc_m710ic_70 1 gain 1.0 mean_mm 6.343370155892831 target_mm 7.151051248705399
+ERROR_CALIBRATION fanuc_m710ic_70 2 gain 1.1273268109795316 mean_mm 7.151107620754467 target_mm 7.151051248705399
+GENERATING phys_f8a6e5558969aa16d7c6df8f532b41f26390706f0fdfc8babf3cf87d23a32572 50 poses 465 rows 9.0 seconds
+GENERATING phys_f8a6e5558969aa16d7c6df8f532b41f26390706f0fdfc8babf3cf87d23a32572 100 poses 895 rows 11.2 seconds
+GENERATING phys_f8a6e5558969aa16d7c6df8f532b41f26390706f0fdfc8babf3cf87d23a32572 150 poses 1380 rows 13.5 seconds
+GENERATING phys_f8a6e5558969aa16d7c6df8f532b41f26390706f0fdfc8babf3cf87d23a32572 200 poses 1855 rows 15.9 seconds
+SCENE_DONE phys_f8a6e5558969aa16d7c6df8f532b41f26390706f0fdfc8babf3cf87d23a32572 1855
+PUBLISHED phys_f8a6e5558969aa16d7c6df8f532b41f26390706f0fdfc8babf3cf87d23a32572 fanuc_m710ic_70 1855
+2026-11-18T14:07:22Z [825,124ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59d31c7a0:World32.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_210l dofs 6 colliders 7
+START phys_4227f9e6937d33959b028579eaa5febf550f2530fdacbd5847562bbb871d15fd fanuc_r2000ic_210l 4
+SAMPLING fanuc_r2000ic_210l 50 trials 65
+SAMPLING fanuc_r2000ic_210l 100 trials 124
+SAMPLING fanuc_r2000ic_210l 150 trials 190
+SAMPLING fanuc_r2000ic_210l 200 trials 249
+ERROR_CALIBRATION fanuc_r2000ic_210l 1 gain 1.0 mean_mm 3.0913554499234173 target_mm 8.456355874456065
+ERROR_CALIBRATION fanuc_r2000ic_210l 2 gain 2.735484809637648 mean_mm 8.455942901997847 target_mm 8.456355874456065
+GENERATING phys_4227f9e6937d33959b028579eaa5febf550f2530fdacbd5847562bbb871d15fd 50 poses 475 rows 11.2 seconds
+GENERATING phys_4227f9e6937d33959b028579eaa5febf550f2530fdacbd5847562bbb871d15fd 100 poses 975 rows 13.4 seconds
+GENERATING phys_4227f9e6937d33959b028579eaa5febf550f2530fdacbd5847562bbb871d15fd 150 poses 1440 rows 15.6 seconds
+GENERATING phys_4227f9e6937d33959b028579eaa5febf550f2530fdacbd5847562bbb871d15fd 200 poses 1940 rows 17.8 seconds
+SCENE_DONE phys_4227f9e6937d33959b028579eaa5febf550f2530fdacbd5847562bbb871d15fd 1940
+PUBLISHED phys_4227f9e6937d33959b028579eaa5febf550f2530fdacbd5847562bbb871d15fd fanuc_r2000ic_210l 1940
+2026-11-18T14:07:44Z [846,930ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59d3b7910:World33.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:07:44Z [847,327ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/gripper_center has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:07:44Z [847,327ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kawasaki_rs007l dofs 12 colliders 14
+START phys_6ff544716da52cb2588e89824dcd77196eea7b7aaf7897a248ca01773723c008 kawasaki_rs007l 4
+SAMPLING kawasaki_rs007l 50 trials 51
+SAMPLING kawasaki_rs007l 100 trials 101
+SAMPLING kawasaki_rs007l 150 trials 151
+SAMPLING kawasaki_rs007l 200 trials 201
+ERROR_CALIBRATION kawasaki_rs007l 1 gain 1.0 mean_mm 1.6223356324071578 target_mm 2.5264515711377116
+ERROR_CALIBRATION kawasaki_rs007l 2 gain 1.5572927824984415 mean_mm 2.526525873957972 target_mm 2.5264515711377116
+GENERATING phys_6ff544716da52cb2588e89824dcd77196eea7b7aaf7897a248ca01773723c008 50 poses 500 rows 11.3 seconds
+GENERATING phys_6ff544716da52cb2588e89824dcd77196eea7b7aaf7897a248ca01773723c008 100 poses 995 rows 13.8 seconds
+GENERATING phys_6ff544716da52cb2588e89824dcd77196eea7b7aaf7897a248ca01773723c008 150 poses 1535 rows 16.3 seconds
+GENERATING phys_6ff544716da52cb2588e89824dcd77196eea7b7aaf7897a248ca01773723c008 200 poses 2050 rows 18.5 seconds
+SCENE_DONE phys_6ff544716da52cb2588e89824dcd77196eea7b7aaf7897a248ca01773723c008 2050
+PUBLISHED phys_6ff544716da52cb2588e89824dcd77196eea7b7aaf7897a248ca01773723c008 kawasaki_rs007l 2050
+2026-11-18T14:08:08Z [871,014ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d5a1b7c4c0:World34.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY ur10 dofs 6 colliders 14
+START phys_5c5f5f2df830829baa403354388b4c0ddafface2d3f6e4ad8b3be19e6435ef37 ur10 4
+SAMPLING ur10 50 trials 61
+SAMPLING ur10 100 trials 120
+SAMPLING ur10 150 trials 175
+SAMPLING ur10 200 trials 234
+ERROR_CALIBRATION ur10 1 gain 1.0 mean_mm 1.0971650178771104 target_mm 2.44843493907942
+ERROR_CALIBRATION ur10 2 gain 2.2316013536567754 mean_mm 2.448518941930492 target_mm 2.44843493907942
+FINAL_STATE_RESAMPLING ur10 ['p184']
+ERROR_CALIBRATION ur10 3 gain 2.2316013536567754 mean_mm 2.441977718636767 target_mm 2.44843493907942
+GENERATING phys_5c5f5f2df830829baa403354388b4c0ddafface2d3f6e4ad8b3be19e6435ef37 50 poses 505 rows 13.7 seconds
+GENERATING phys_5c5f5f2df830829baa403354388b4c0ddafface2d3f6e4ad8b3be19e6435ef37 100 poses 1000 rows 15.8 seconds
+GENERATING phys_5c5f5f2df830829baa403354388b4c0ddafface2d3f6e4ad8b3be19e6435ef37 150 poses 1480 rows 18.2 seconds
+GENERATING phys_5c5f5f2df830829baa403354388b4c0ddafface2d3f6e4ad8b3be19e6435ef37 200 poses 1995 rows 20.7 seconds
+SCENE_DONE phys_5c5f5f2df830829baa403354388b4c0ddafface2d3f6e4ad8b3be19e6435ef37 1995
+PUBLISHED phys_5c5f5f2df830829baa403354388b4c0ddafface2d3f6e4ad8b3be19e6435ef37 ur10 1995
+2026-11-18T14:08:34Z [896,857ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c74c150:World35.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY yaskawa_nex10 dofs 6 colliders 7
+START phys_39b74c5784a9e08d05e951ade296fb93e1de81cdce81fbac9653b5ce8b3115f9 yaskawa_nex10 4
+SAMPLING yaskawa_nex10 50 trials 51
+SAMPLING yaskawa_nex10 100 trials 101
+SAMPLING yaskawa_nex10 150 trials 151
+SAMPLING yaskawa_nex10 200 trials 201
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 1.4904253789922446 target_mm 3.0974271862072573
+2026-11-18T14:08:39Z [902,120ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T14:08:39Z [902,121ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v003/expanded.py", line 112, in run
+    output,metadata=generate(robot,rec)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:08:39Z [902,121ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v003/generate_plan.py", line 190, in run_scene
+    actual,translation,euler,bias,compliance,final_states,calibration=calibrate_total_error(
+                                                                      ^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:08:39Z [902,121ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v003/generate_plan.py", line 125, in calibrate_total_error
+    current=[static_state(robot,q,gain*bias,gain*compliance,m,actual) for m in masses];states.append(current)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:08:39Z [902,121ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v003/generate_plan.py", line 100, in static_state
+    if np.any(next_q<robot.limits[:,0]) or np.any(next_q>robot.limits[:,1]):raise RuntimeError('Perturbation exceeds hard joint limits')
+                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:08:39Z [902,121ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Perturbation exceeds hard joint limits
+2026-11-18T14:08:39Z [902,180ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d595f87990:World36.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:08:40Z [902,704ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY denso_cobotta_pro900 dofs 12 colliders 14
+START phys_be367ed59e60c42d340fe73364cfbc31ca29cb263f82b0038585893806ca85f5 denso_cobotta_pro900 5
+SAMPLING denso_cobotta_pro900 50 trials 55
+SAMPLING denso_cobotta_pro900 100 trials 109
+SAMPLING denso_cobotta_pro900 150 trials 163
+SAMPLING denso_cobotta_pro900 200 trials 215
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 1.1351605166507266 target_mm 2.3267234629026694
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 2.0496867436577433 mean_mm 2.3270646897457246 target_mm 2.3267234629026694
+GENERATING phys_be367ed59e60c42d340fe73364cfbc31ca29cb263f82b0038585893806ca85f5 50 poses 460 rows 11.1 seconds
+GENERATING phys_be367ed59e60c42d340fe73364cfbc31ca29cb263f82b0038585893806ca85f5 100 poses 930 rows 13.2 seconds
+GENERATING phys_be367ed59e60c42d340fe73364cfbc31ca29cb263f82b0038585893806ca85f5 150 poses 1470 rows 15.4 seconds
+GENERATING phys_be367ed59e60c42d340fe73364cfbc31ca29cb263f82b0038585893806ca85f5 200 poses 1955 rows 17.5 seconds
+SCENE_DONE phys_be367ed59e60c42d340fe73364cfbc31ca29cb263f82b0038585893806ca85f5 1955
+PUBLISHED phys_be367ed59e60c42d340fe73364cfbc31ca29cb263f82b0038585893806ca85f5 denso_cobotta_pro900 1955
+2026-11-18T14:09:03Z [926,030ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c64d060:World37.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_cr_50f_16b dofs 6 colliders 7
+START phys_df23116b0d6609912dd7eaeb72a5d28bd82be35d31b198093913154bd780fe13 fanuc_cr_50f_16b 5
+SAMPLING fanuc_cr_50f_16b 50 trials 56
+SAMPLING fanuc_cr_50f_16b 100 trials 109
+SAMPLING fanuc_cr_50f_16b 150 trials 164
+SAMPLING fanuc_cr_50f_16b 200 trials 219
+ERROR_CALIBRATION fanuc_cr_50f_16b 1 gain 1.0 mean_mm 3.0689591246822183 target_mm 6.238978659515797
+ERROR_CALIBRATION fanuc_cr_50f_16b 2 gain 2.0329298651580525 mean_mm 6.241583344822608 target_mm 6.238978659515797
+FINAL_STATE_RESAMPLING fanuc_cr_50f_16b ['p017', 'p126']
+ERROR_CALIBRATION fanuc_cr_50f_16b 3 gain 2.0329298651580525 mean_mm 6.216041512837563 target_mm 6.238978659515797
+GENERATING phys_df23116b0d6609912dd7eaeb72a5d28bd82be35d31b198093913154bd780fe13 50 poses 520 rows 13.9 seconds
+GENERATING phys_df23116b0d6609912dd7eaeb72a5d28bd82be35d31b198093913154bd780fe13 100 poses 1015 rows 16.0 seconds
+GENERATING phys_df23116b0d6609912dd7eaeb72a5d28bd82be35d31b198093913154bd780fe13 150 poses 1535 rows 18.3 seconds
+GENERATING phys_df23116b0d6609912dd7eaeb72a5d28bd82be35d31b198093913154bd780fe13 200 poses 2035 rows 20.5 seconds
+SCENE_DONE phys_df23116b0d6609912dd7eaeb72a5d28bd82be35d31b198093913154bd780fe13 2035
+PUBLISHED phys_df23116b0d6609912dd7eaeb72a5d28bd82be35d31b198093913154bd780fe13 fanuc_cr_50f_16b 2035
+2026-11-18T14:09:28Z [950,866ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c825ea0:World38.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_crx5ia dofs 6 colliders 7
+START phys_c74de5ec52ff5dc64ff2407dc1a3d7eab29af52ae464a3bcfd9a05800254cb9f fanuc_crx5ia 5
+SAMPLING fanuc_crx5ia 50 trials 51
+SAMPLING fanuc_crx5ia 100 trials 102
+SAMPLING fanuc_crx5ia 150 trials 157
+SAMPLING fanuc_crx5ia 200 trials 209
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 0.993942841140043 target_mm 2.650275952409835
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 2.66642692387622 mean_mm 2.6500813901553597 target_mm 2.650275952409835
+GENERATING phys_c74de5ec52ff5dc64ff2407dc1a3d7eab29af52ae464a3bcfd9a05800254cb9f 50 poses 545 rows 10.5 seconds
+GENERATING phys_c74de5ec52ff5dc64ff2407dc1a3d7eab29af52ae464a3bcfd9a05800254cb9f 100 poses 1065 rows 12.9 seconds
+GENERATING phys_c74de5ec52ff5dc64ff2407dc1a3d7eab29af52ae464a3bcfd9a05800254cb9f 150 poses 1575 rows 15.6 seconds
+GENERATING phys_c74de5ec52ff5dc64ff2407dc1a3d7eab29af52ae464a3bcfd9a05800254cb9f 200 poses 2080 rows 18.3 seconds
+SCENE_DONE phys_c74de5ec52ff5dc64ff2407dc1a3d7eab29af52ae464a3bcfd9a05800254cb9f 2080
+PUBLISHED phys_c74de5ec52ff5dc64ff2407dc1a3d7eab29af52ae464a3bcfd9a05800254cb9f fanuc_crx5ia 2080
+2026-11-18T14:09:51Z [974,373ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c3d5960:World39.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_m10_8_20d dofs 6 colliders 7
+START phys_56818ef39a40777e76339ca3bcf49ecebddc4923051971545fc341406a3e07b1 fanuc_m10_8_20d 5
+SAMPLING fanuc_m10_8_20d 50 trials 59
+SAMPLING fanuc_m10_8_20d 100 trials 117
+SAMPLING fanuc_m10_8_20d 150 trials 174
+SAMPLING fanuc_m10_8_20d 200 trials 229
+ERROR_CALIBRATION fanuc_m10_8_20d 1 gain 1.0 mean_mm 2.281850229896558 target_mm 5.008903739667491
+ERROR_CALIBRATION fanuc_m10_8_20d 2 gain 2.1951062668537 mean_mm 5.008710445901192 target_mm 5.008903739667491
+GENERATING phys_56818ef39a40777e76339ca3bcf49ecebddc4923051971545fc341406a3e07b1 50 poses 500 rows 10.3 seconds
+GENERATING phys_56818ef39a40777e76339ca3bcf49ecebddc4923051971545fc341406a3e07b1 100 poses 1020 rows 12.6 seconds
+GENERATING phys_56818ef39a40777e76339ca3bcf49ecebddc4923051971545fc341406a3e07b1 150 poses 1560 rows 14.7 seconds
+GENERATING phys_56818ef39a40777e76339ca3bcf49ecebddc4923051971545fc341406a3e07b1 200 poses 2030 rows 16.7 seconds
+SCENE_DONE phys_56818ef39a40777e76339ca3bcf49ecebddc4923051971545fc341406a3e07b1 2030
+PUBLISHED phys_56818ef39a40777e76339ca3bcf49ecebddc4923051971545fc341406a3e07b1 fanuc_m10_8_20d 2030
+2026-11-18T14:10:12Z [995,157ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59d38b850:World40.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_m710ic_70 dofs 6 colliders 7
+START phys_5684d5cb10d42155517bc3de9761c00f1c5bef79d48315058318f4a05b621216 fanuc_m710ic_70 5
+SAMPLING fanuc_m710ic_70 50 trials 61
+SAMPLING fanuc_m710ic_70 100 trials 125
+SAMPLING fanuc_m710ic_70 150 trials 185
+SAMPLING fanuc_m710ic_70 200 trials 247
+ERROR_CALIBRATION fanuc_m710ic_70 1 gain 1.0 mean_mm 3.9783438799366153 target_mm 5.747479510522856
+ERROR_CALIBRATION fanuc_m710ic_70 2 gain 1.4446914806707025 mean_mm 5.747864408769869 target_mm 5.747479510522856
+GENERATING phys_5684d5cb10d42155517bc3de9761c00f1c5bef79d48315058318f4a05b621216 50 poses 465 rows 10.1 seconds
+GENERATING phys_5684d5cb10d42155517bc3de9761c00f1c5bef79d48315058318f4a05b621216 100 poses 975 rows 12.9 seconds
+GENERATING phys_5684d5cb10d42155517bc3de9761c00f1c5bef79d48315058318f4a05b621216 150 poses 1495 rows 15.1 seconds
+GENERATING phys_5684d5cb10d42155517bc3de9761c00f1c5bef79d48315058318f4a05b621216 200 poses 2015 rows 17.3 seconds
+SCENE_DONE phys_5684d5cb10d42155517bc3de9761c00f1c5bef79d48315058318f4a05b621216 2015
+PUBLISHED phys_5684d5cb10d42155517bc3de9761c00f1c5bef79d48315058318f4a05b621216 fanuc_m710ic_70 2015
+2026-11-18T14:10:33Z [1,016,687ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59d3267e0:World41.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_210l dofs 6 colliders 7
+START phys_656609683ac1b83fb428e210bbfbc9bf666e75985abe928d6c8f2d3a53815263 fanuc_r2000ic_210l 5
+SAMPLING fanuc_r2000ic_210l 50 trials 70
+SAMPLING fanuc_r2000ic_210l 100 trials 139
+SAMPLING fanuc_r2000ic_210l 150 trials 213
+SAMPLING fanuc_r2000ic_210l 200 trials 292
+ERROR_CALIBRATION fanuc_r2000ic_210l 1 gain 1.0 mean_mm 5.930103307020033 target_mm 8.235855173096546
+ERROR_CALIBRATION fanuc_r2000ic_210l 2 gain 1.3888215342466248 mean_mm 8.236065397977868 target_mm 8.235855173096546
+FINAL_STATE_RESAMPLING fanuc_r2000ic_210l ['p180', 'p197']
+ERROR_CALIBRATION fanuc_r2000ic_210l 3 gain 1.3888215342466248 mean_mm 8.226236907116867 target_mm 8.235855173096546
+GENERATING phys_656609683ac1b83fb428e210bbfbc9bf666e75985abe928d6c8f2d3a53815263 50 poses 480 rows 13.7 seconds
+GENERATING phys_656609683ac1b83fb428e210bbfbc9bf666e75985abe928d6c8f2d3a53815263 100 poses 945 rows 16.2 seconds
+GENERATING phys_656609683ac1b83fb428e210bbfbc9bf666e75985abe928d6c8f2d3a53815263 150 poses 1500 rows 18.5 seconds
+GENERATING phys_656609683ac1b83fb428e210bbfbc9bf666e75985abe928d6c8f2d3a53815263 200 poses 1975 rows 21.1 seconds
+SCENE_DONE phys_656609683ac1b83fb428e210bbfbc9bf666e75985abe928d6c8f2d3a53815263 1975
+PUBLISHED phys_656609683ac1b83fb428e210bbfbc9bf666e75985abe928d6c8f2d3a53815263 fanuc_r2000ic_210l 1975
+2026-11-18T14:11:00Z [1,042,800ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c982620:World42.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:11:00Z [1,043,266ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/gripper_center has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:11:00Z [1,043,266ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kawasaki_rs007l dofs 12 colliders 14
+START phys_c23eb5c43e2d4cf1c987c5ca175fde8aa416875edcd43ba0ba4ea44784ca0b6c kawasaki_rs007l 5
+SAMPLING kawasaki_rs007l 50 trials 50
+SAMPLING kawasaki_rs007l 100 trials 100
+SAMPLING kawasaki_rs007l 150 trials 150
+SAMPLING kawasaki_rs007l 200 trials 200
+ERROR_CALIBRATION kawasaki_rs007l 1 gain 1.0 mean_mm 3.334856050080487 target_mm 3.2531048222593943
+ERROR_CALIBRATION kawasaki_rs007l 2 gain 0.9754858300947893 mean_mm 3.2530599645551828 target_mm 3.2531048222593943
+GENERATING phys_c23eb5c43e2d4cf1c987c5ca175fde8aa416875edcd43ba0ba4ea44784ca0b6c 50 poses 515 rows 12.3 seconds
+GENERATING phys_c23eb5c43e2d4cf1c987c5ca175fde8aa416875edcd43ba0ba4ea44784ca0b6c 100 poses 1035 rows 14.5 seconds
+GENERATING phys_c23eb5c43e2d4cf1c987c5ca175fde8aa416875edcd43ba0ba4ea44784ca0b6c 150 poses 1555 rows 16.8 seconds
+GENERATING phys_c23eb5c43e2d4cf1c987c5ca175fde8aa416875edcd43ba0ba4ea44784ca0b6c 200 poses 2060 rows 19.2 seconds
+SCENE_DONE phys_c23eb5c43e2d4cf1c987c5ca175fde8aa416875edcd43ba0ba4ea44784ca0b6c 2060
+PUBLISHED phys_c23eb5c43e2d4cf1c987c5ca175fde8aa416875edcd43ba0ba4ea44784ca0b6c kawasaki_rs007l 2060
+2026-11-18T14:11:25Z [1,068,335ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c6cabd0:World43.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY ur10 dofs 6 colliders 14
+START phys_71f6d78bc9d400286b31a8e4b072e68785b03ce73e4f53719ccc479957260a51 ur10 5
+SAMPLING ur10 50 trials 58
+SAMPLING ur10 100 trials 114
+SAMPLING ur10 150 trials 173
+SAMPLING ur10 200 trials 230
+ERROR_CALIBRATION ur10 1 gain 1.0 mean_mm 1.3980935958849603 target_mm 2.907616610941715
+ERROR_CALIBRATION ur10 2 gain 2.0797009724526077 mean_mm 2.9078313330802494 target_mm 2.907616610941715
+GENERATING phys_71f6d78bc9d400286b31a8e4b072e68785b03ce73e4f53719ccc479957260a51 50 poses 515 rows 11.1 seconds
+GENERATING phys_71f6d78bc9d400286b31a8e4b072e68785b03ce73e4f53719ccc479957260a51 100 poses 1015 rows 13.2 seconds
+GENERATING phys_71f6d78bc9d400286b31a8e4b072e68785b03ce73e4f53719ccc479957260a51 150 poses 1505 rows 15.7 seconds
+GENERATING phys_71f6d78bc9d400286b31a8e4b072e68785b03ce73e4f53719ccc479957260a51 200 poses 1985 rows 17.9 seconds
+SCENE_DONE phys_71f6d78bc9d400286b31a8e4b072e68785b03ce73e4f53719ccc479957260a51 1985
+PUBLISHED phys_71f6d78bc9d400286b31a8e4b072e68785b03ce73e4f53719ccc479957260a51 ur10 1985
+2026-11-18T14:11:48Z [1,090,730ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59be91e20:World44.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY yaskawa_nex10 dofs 6 colliders 7
+START phys_5f0ce836d0b8e02065515b2bbc64f7b437bc8ab9b975f62657e7a62102a9c90b yaskawa_nex10 5
+SAMPLING yaskawa_nex10 50 trials 51
+SAMPLING yaskawa_nex10 100 trials 101
+SAMPLING yaskawa_nex10 150 trials 151
+SAMPLING yaskawa_nex10 200 trials 201
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 1.8200717215371325 target_mm 3.501838867424093
+ERROR_CALIBRATION yaskawa_nex10 2 gain 1.9240114694307937 mean_mm 3.502488608695779 target_mm 3.501838867424093
+GENERATING phys_5f0ce836d0b8e02065515b2bbc64f7b437bc8ab9b975f62657e7a62102a9c90b 50 poses 475 rows 9.3 seconds
+GENERATING phys_5f0ce836d0b8e02065515b2bbc64f7b437bc8ab9b975f62657e7a62102a9c90b 100 poses 975 rows 11.8 seconds
+GENERATING phys_5f0ce836d0b8e02065515b2bbc64f7b437bc8ab9b975f62657e7a62102a9c90b 150 poses 1465 rows 14.7 seconds
+GENERATING phys_5f0ce836d0b8e02065515b2bbc64f7b437bc8ab9b975f62657e7a62102a9c90b 200 poses 1960 rows 17.0 seconds
+SCENE_DONE phys_5f0ce836d0b8e02065515b2bbc64f7b437bc8ab9b975f62657e7a62102a9c90b 1960
+PUBLISHED phys_5f0ce836d0b8e02065515b2bbc64f7b437bc8ab9b975f62657e7a62102a9c90b yaskawa_nex10 1960
+2026-11-18T14:12:09Z [1,112,180ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c7de1a0:World45.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:12:09Z [1,112,610ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY denso_cobotta_pro900 dofs 12 colliders 14
+START phys_df42eab1449f7f8d41815e3217e264136a3a143f19f80a52f9b0e794ab7314e0 denso_cobotta_pro900 6
+SAMPLING denso_cobotta_pro900 50 trials 52
+SAMPLING denso_cobotta_pro900 100 trials 107
+SAMPLING denso_cobotta_pro900 150 trials 162
+SAMPLING denso_cobotta_pro900 200 trials 224
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 1.564462956592157 target_mm 2.323670777392139
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 1.4852833476183747 mean_mm 2.323640712128496 target_mm 2.323670777392139
+GENERATING phys_df42eab1449f7f8d41815e3217e264136a3a143f19f80a52f9b0e794ab7314e0 50 poses 465 rows 10.7 seconds
+GENERATING phys_df42eab1449f7f8d41815e3217e264136a3a143f19f80a52f9b0e794ab7314e0 100 poses 940 rows 12.6 seconds
+GENERATING phys_df42eab1449f7f8d41815e3217e264136a3a143f19f80a52f9b0e794ab7314e0 150 poses 1495 rows 14.8 seconds
+GENERATING phys_df42eab1449f7f8d41815e3217e264136a3a143f19f80a52f9b0e794ab7314e0 200 poses 1990 rows 16.8 seconds
+SCENE_DONE phys_df42eab1449f7f8d41815e3217e264136a3a143f19f80a52f9b0e794ab7314e0 1990
+PUBLISHED phys_df42eab1449f7f8d41815e3217e264136a3a143f19f80a52f9b0e794ab7314e0 denso_cobotta_pro900 1990
+2026-11-18T14:12:32Z [1,135,009ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59ca04280:World46.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_cr_50f_16b dofs 6 colliders 7
+START phys_3e33c52fcd6e8211f2a11af39a596391daa36c13e7938018683f1f6e7168e370 fanuc_cr_50f_16b 6
+SAMPLING fanuc_cr_50f_16b 50 trials 57
+SAMPLING fanuc_cr_50f_16b 100 trials 114
+SAMPLING fanuc_cr_50f_16b 150 trials 170
+SAMPLING fanuc_cr_50f_16b 200 trials 222
+ERROR_CALIBRATION fanuc_cr_50f_16b 1 gain 1.0 mean_mm 5.8841453167277775 target_mm 5.431190213331809
+ERROR_CALIBRATION fanuc_cr_50f_16b 2 gain 0.9230210881929986 mean_mm 5.431283418833938 target_mm 5.431190213331809
+GENERATING phys_3e33c52fcd6e8211f2a11af39a596391daa36c13e7938018683f1f6e7168e370 50 poses 495 rows 9.4 seconds
+GENERATING phys_3e33c52fcd6e8211f2a11af39a596391daa36c13e7938018683f1f6e7168e370 100 poses 985 rows 11.9 seconds
+GENERATING phys_3e33c52fcd6e8211f2a11af39a596391daa36c13e7938018683f1f6e7168e370 150 poses 1465 rows 14.2 seconds
+GENERATING phys_3e33c52fcd6e8211f2a11af39a596391daa36c13e7938018683f1f6e7168e370 200 poses 1985 rows 16.4 seconds
+SCENE_DONE phys_3e33c52fcd6e8211f2a11af39a596391daa36c13e7938018683f1f6e7168e370 1985
+PUBLISHED phys_3e33c52fcd6e8211f2a11af39a596391daa36c13e7938018683f1f6e7168e370 fanuc_cr_50f_16b 1985
+2026-11-18T14:12:53Z [1,155,862ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c41aac0:World47.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_crx5ia dofs 6 colliders 7
+START phys_6312c6116deb29061ca7289be80f73909dfd620d1d30abc706539364805350e9 fanuc_crx5ia 6
+SAMPLING fanuc_crx5ia 50 trials 52
+SAMPLING fanuc_crx5ia 100 trials 103
+SAMPLING fanuc_crx5ia 150 trials 156
+SAMPLING fanuc_crx5ia 200 trials 208
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 0.8294250230442948 target_mm 2.508519028889673
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 3.0244072208992274 mean_mm 2.5087641090792365 target_mm 2.508519028889673
+GENERATING phys_6312c6116deb29061ca7289be80f73909dfd620d1d30abc706539364805350e9 50 poses 470 rows 9.0 seconds
+GENERATING phys_6312c6116deb29061ca7289be80f73909dfd620d1d30abc706539364805350e9 100 poses 995 rows 11.2 seconds
+GENERATING phys_6312c6116deb29061ca7289be80f73909dfd620d1d30abc706539364805350e9 150 poses 1430 rows 13.1 seconds
+GENERATING phys_6312c6116deb29061ca7289be80f73909dfd620d1d30abc706539364805350e9 200 poses 1870 rows 15.4 seconds
+SCENE_DONE phys_6312c6116deb29061ca7289be80f73909dfd620d1d30abc706539364805350e9 1870
+PUBLISHED phys_6312c6116deb29061ca7289be80f73909dfd620d1d30abc706539364805350e9 fanuc_crx5ia 1870
+2026-11-18T14:13:12Z [1,175,322ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c3cacd0:World48.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_m10_8_20d dofs 6 colliders 7
+START phys_e720921b4fb6139801275f9d22a0cbff73860232c29e47cd0ebdd66b984cdb59 fanuc_m10_8_20d 6
+SAMPLING fanuc_m10_8_20d 50 trials 62
+SAMPLING fanuc_m10_8_20d 100 trials 122
+SAMPLING fanuc_m10_8_20d 150 trials 184
+SAMPLING fanuc_m10_8_20d 200 trials 245
+ERROR_CALIBRATION fanuc_m10_8_20d 1 gain 1.0 mean_mm 3.494350736126585 target_mm 5.460784750356288
+ERROR_CALIBRATION fanuc_m10_8_20d 2 gain 1.562746605227572 mean_mm 5.460625342141679 target_mm 5.460784750356288
+FINAL_STATE_RESAMPLING fanuc_m10_8_20d ['p093']
+ERROR_CALIBRATION fanuc_m10_8_20d 3 gain 1.562746605227572 mean_mm 5.468123890980568 target_mm 5.460784750356288
+GENERATING phys_e720921b4fb6139801275f9d22a0cbff73860232c29e47cd0ebdd66b984cdb59 50 poses 465 rows 12.3 seconds
+GENERATING phys_e720921b4fb6139801275f9d22a0cbff73860232c29e47cd0ebdd66b984cdb59 100 poses 1015 rows 14.4 seconds
+GENERATING phys_e720921b4fb6139801275f9d22a0cbff73860232c29e47cd0ebdd66b984cdb59 150 poses 1500 rows 16.8 seconds
+GENERATING phys_e720921b4fb6139801275f9d22a0cbff73860232c29e47cd0ebdd66b984cdb59 200 poses 2025 rows 19.1 seconds
+SCENE_DONE phys_e720921b4fb6139801275f9d22a0cbff73860232c29e47cd0ebdd66b984cdb59 2025
+PUBLISHED phys_e720921b4fb6139801275f9d22a0cbff73860232c29e47cd0ebdd66b984cdb59 fanuc_m10_8_20d 2025
+2026-11-18T14:13:36Z [1,199,136ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c9582d0:World49.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_m710ic_70 dofs 6 colliders 7
+START phys_34f93f560be5c14a80e32cdfa68c03e5c1419fbbbf4982dbc1d33a928733ff17 fanuc_m710ic_70 6
+SAMPLING fanuc_m710ic_70 50 trials 61
+SAMPLING fanuc_m710ic_70 100 trials 124
+SAMPLING fanuc_m710ic_70 150 trials 188
+SAMPLING fanuc_m710ic_70 200 trials 252
+ERROR_CALIBRATION fanuc_m710ic_70 1 gain 1.0 mean_mm 3.161666242348298 target_mm 4.998469169984854
+ERROR_CALIBRATION fanuc_m710ic_70 2 gain 1.5809604135420339 mean_mm 4.9989691298785415 target_mm 4.998469169984854
+GENERATING phys_34f93f560be5c14a80e32cdfa68c03e5c1419fbbbf4982dbc1d33a928733ff17 50 poses 495 rows 10.6 seconds
+GENERATING phys_34f93f560be5c14a80e32cdfa68c03e5c1419fbbbf4982dbc1d33a928733ff17 100 poses 1015 rows 13.0 seconds
+GENERATING phys_34f93f560be5c14a80e32cdfa68c03e5c1419fbbbf4982dbc1d33a928733ff17 150 poses 1550 rows 15.4 seconds
+GENERATING phys_34f93f560be5c14a80e32cdfa68c03e5c1419fbbbf4982dbc1d33a928733ff17 200 poses 2030 rows 18.2 seconds
+SCENE_DONE phys_34f93f560be5c14a80e32cdfa68c03e5c1419fbbbf4982dbc1d33a928733ff17 2030
+PUBLISHED phys_34f93f560be5c14a80e32cdfa68c03e5c1419fbbbf4982dbc1d33a928733ff17 fanuc_m710ic_70 2030
+2026-11-18T14:13:59Z [1,222,002ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d596c40140:World50.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_210l dofs 6 colliders 7
+START phys_41ae2874c42e0c57947ad51309fbb0958dbcbca6d15bda93676d401c8a167ece fanuc_r2000ic_210l 6
+SAMPLING fanuc_r2000ic_210l 50 trials 55
+SAMPLING fanuc_r2000ic_210l 100 trials 116
+SAMPLING fanuc_r2000ic_210l 150 trials 181
+SAMPLING fanuc_r2000ic_210l 200 trials 241
+ERROR_CALIBRATION fanuc_r2000ic_210l 1 gain 1.0 mean_mm 4.3341764241250305 target_mm 6.131153192145057
+ERROR_CALIBRATION fanuc_r2000ic_210l 2 gain 1.4146062809113253 mean_mm 6.131012729485373 target_mm 6.131153192145057
+GENERATING phys_41ae2874c42e0c57947ad51309fbb0958dbcbca6d15bda93676d401c8a167ece 50 poses 495 rows 10.0 seconds
+GENERATING phys_41ae2874c42e0c57947ad51309fbb0958dbcbca6d15bda93676d401c8a167ece 100 poses 1010 rows 12.5 seconds
+GENERATING phys_41ae2874c42e0c57947ad51309fbb0958dbcbca6d15bda93676d401c8a167ece 150 poses 1530 rows 15.0 seconds
+GENERATING phys_41ae2874c42e0c57947ad51309fbb0958dbcbca6d15bda93676d401c8a167ece 200 poses 2020 rows 17.4 seconds
+SCENE_DONE phys_41ae2874c42e0c57947ad51309fbb0958dbcbca6d15bda93676d401c8a167ece 2020
+PUBLISHED phys_41ae2874c42e0c57947ad51309fbb0958dbcbca6d15bda93676d401c8a167ece fanuc_r2000ic_210l 2020
+2026-11-18T14:14:21Z [1,244,149ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c079180:World51.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:14:21Z [1,244,631ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/gripper_center has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:14:21Z [1,244,632ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kawasaki_rs007l dofs 12 colliders 14
+START phys_95a301c3678d3522a44edada13d8d16878f04cd5a4dcc51587da1a3ab0e22a54 kawasaki_rs007l 6
+SAMPLING kawasaki_rs007l 50 trials 50
+SAMPLING kawasaki_rs007l 100 trials 100
+SAMPLING kawasaki_rs007l 150 trials 150
+SAMPLING kawasaki_rs007l 200 trials 201
+ERROR_CALIBRATION kawasaki_rs007l 1 gain 1.0 mean_mm 1.1021353193162111 target_mm 2.386635986707636
+ERROR_CALIBRATION kawasaki_rs007l 2 gain 2.1654654785842062 mean_mm 2.386572681652603 target_mm 2.386635986707636
+GENERATING phys_95a301c3678d3522a44edada13d8d16878f04cd5a4dcc51587da1a3ab0e22a54 50 poses 475 rows 12.3 seconds
+GENERATING phys_95a301c3678d3522a44edada13d8d16878f04cd5a4dcc51587da1a3ab0e22a54 100 poses 935 rows 14.7 seconds
+GENERATING phys_95a301c3678d3522a44edada13d8d16878f04cd5a4dcc51587da1a3ab0e22a54 150 poses 1445 rows 16.7 seconds
+GENERATING phys_95a301c3678d3522a44edada13d8d16878f04cd5a4dcc51587da1a3ab0e22a54 200 poses 2035 rows 19.0 seconds
+SCENE_DONE phys_95a301c3678d3522a44edada13d8d16878f04cd5a4dcc51587da1a3ab0e22a54 2035
+PUBLISHED phys_95a301c3678d3522a44edada13d8d16878f04cd5a4dcc51587da1a3ab0e22a54 kawasaki_rs007l 2035
+2026-11-18T14:14:46Z [1,268,850ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d5a1b79d80:World52.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY ur10 dofs 6 colliders 14
+START phys_850eb6f3e1b82d4c57e077c0336c00d21eedf8bf302be299876edeeeef670589 ur10 6
+SAMPLING ur10 50 trials 63
+SAMPLING ur10 100 trials 115
+SAMPLING ur10 150 trials 182
+SAMPLING ur10 200 trials 239
+ERROR_CALIBRATION ur10 1 gain 1.0 mean_mm 1.0553189705535357 target_mm 2.6061097608349626
+ERROR_CALIBRATION ur10 2 gain 2.469499585957416 mean_mm 2.6062941623243394 target_mm 2.6061097608349626
+GENERATING phys_850eb6f3e1b82d4c57e077c0336c00d21eedf8bf302be299876edeeeef670589 50 poses 470 rows 10.4 seconds
+GENERATING phys_850eb6f3e1b82d4c57e077c0336c00d21eedf8bf302be299876edeeeef670589 100 poses 940 rows 13.0 seconds
+GENERATING phys_850eb6f3e1b82d4c57e077c0336c00d21eedf8bf302be299876edeeeef670589 150 poses 1465 rows 15.5 seconds
+GENERATING phys_850eb6f3e1b82d4c57e077c0336c00d21eedf8bf302be299876edeeeef670589 200 poses 1920 rows 17.9 seconds
+SCENE_DONE phys_850eb6f3e1b82d4c57e077c0336c00d21eedf8bf302be299876edeeeef670589 1920
+PUBLISHED phys_850eb6f3e1b82d4c57e077c0336c00d21eedf8bf302be299876edeeeef670589 ur10 1920
+2026-11-18T14:15:08Z [1,291,427ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d596c4f580:World53.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY yaskawa_nex10 dofs 6 colliders 7
+START phys_fa122722bb5f67c4966c5808a3b358ebf14c8bbbe76df49e89e304bb155fa73a yaskawa_nex10 6
+SAMPLING yaskawa_nex10 50 trials 50
+SAMPLING yaskawa_nex10 100 trials 100
+SAMPLING yaskawa_nex10 150 trials 151
+SAMPLING yaskawa_nex10 200 trials 201
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 1.9259594966741866 target_mm 3.291310546913037
+ERROR_CALIBRATION yaskawa_nex10 2 gain 1.7089199189269482 mean_mm 3.2915984609619042 target_mm 3.291310546913037
+GENERATING phys_fa122722bb5f67c4966c5808a3b358ebf14c8bbbe76df49e89e304bb155fa73a 50 poses 485 rows 10.2 seconds
+GENERATING phys_fa122722bb5f67c4966c5808a3b358ebf14c8bbbe76df49e89e304bb155fa73a 100 poses 980 rows 12.8 seconds
+GENERATING phys_fa122722bb5f67c4966c5808a3b358ebf14c8bbbe76df49e89e304bb155fa73a 150 poses 1425 rows 15.2 seconds
+GENERATING phys_fa122722bb5f67c4966c5808a3b358ebf14c8bbbe76df49e89e304bb155fa73a 200 poses 1910 rows 17.5 seconds
+SCENE_DONE phys_fa122722bb5f67c4966c5808a3b358ebf14c8bbbe76df49e89e304bb155fa73a 1910
+PUBLISHED phys_fa122722bb5f67c4966c5808a3b358ebf14c8bbbe76df49e89e304bb155fa73a yaskawa_nex10 1910
+2026-11-18T14:15:30Z [1,313,542ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c8ac280:World54.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:15:31Z [1,314,072ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY denso_cobotta_pro900 dofs 12 colliders 14
+START phys_ddb2060739c0d6429e9b6c8b8692a7a9202aba5678301d07e22605b76b003674 denso_cobotta_pro900 7
+SAMPLING denso_cobotta_pro900 50 trials 56
+SAMPLING denso_cobotta_pro900 100 trials 111
+SAMPLING denso_cobotta_pro900 150 trials 171
+SAMPLING denso_cobotta_pro900 200 trials 226
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 1.40623907898294 target_mm 2.1757072272810345
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 1.5471815993441251 mean_mm 2.17562975424026 target_mm 2.1757072272810345
+GENERATING phys_ddb2060739c0d6429e9b6c8b8692a7a9202aba5678301d07e22605b76b003674 50 poses 600 rows 11.9 seconds
+GENERATING phys_ddb2060739c0d6429e9b6c8b8692a7a9202aba5678301d07e22605b76b003674 100 poses 1115 rows 14.5 seconds
+GENERATING phys_ddb2060739c0d6429e9b6c8b8692a7a9202aba5678301d07e22605b76b003674 150 poses 1590 rows 16.6 seconds
+GENERATING phys_ddb2060739c0d6429e9b6c8b8692a7a9202aba5678301d07e22605b76b003674 200 poses 2070 rows 18.5 seconds
+SCENE_DONE phys_ddb2060739c0d6429e9b6c8b8692a7a9202aba5678301d07e22605b76b003674 2070
+PUBLISHED phys_ddb2060739c0d6429e9b6c8b8692a7a9202aba5678301d07e22605b76b003674 denso_cobotta_pro900 2070
+2026-11-18T14:15:54Z [1,337,338ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d5951f9e40:World55.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_cr_50f_16b dofs 6 colliders 7
+START phys_08d917dcd2ef4d7f1c7aae9779ae0a3e4b05aa04014675d83a798df51d8067e2 fanuc_cr_50f_16b 7
+SAMPLING fanuc_cr_50f_16b 50 trials 54
+SAMPLING fanuc_cr_50f_16b 100 trials 114
+SAMPLING fanuc_cr_50f_16b 150 trials 171
+SAMPLING fanuc_cr_50f_16b 200 trials 224
+ERROR_CALIBRATION fanuc_cr_50f_16b 1 gain 1.0 mean_mm 2.210346114410904 target_mm 4.868918327604141
+ERROR_CALIBRATION fanuc_cr_50f_16b 2 gain 2.2027854804548532 mean_mm 4.869659446178449 target_mm 4.868918327604141
+FINAL_STATE_RESAMPLING fanuc_cr_50f_16b ['p188']
+ERROR_CALIBRATION fanuc_cr_50f_16b 3 gain 2.2027854804548532 mean_mm 4.8751372223838025 target_mm 4.868918327604141
+GENERATING phys_08d917dcd2ef4d7f1c7aae9779ae0a3e4b05aa04014675d83a798df51d8067e2 50 poses 490 rows 13.2 seconds
+GENERATING phys_08d917dcd2ef4d7f1c7aae9779ae0a3e4b05aa04014675d83a798df51d8067e2 100 poses 990 rows 15.2 seconds
+GENERATING phys_08d917dcd2ef4d7f1c7aae9779ae0a3e4b05aa04014675d83a798df51d8067e2 150 poses 1540 rows 17.3 seconds
+GENERATING phys_08d917dcd2ef4d7f1c7aae9779ae0a3e4b05aa04014675d83a798df51d8067e2 200 poses 2065 rows 19.5 seconds
+SCENE_DONE phys_08d917dcd2ef4d7f1c7aae9779ae0a3e4b05aa04014675d83a798df51d8067e2 2065
+PUBLISHED phys_08d917dcd2ef4d7f1c7aae9779ae0a3e4b05aa04014675d83a798df51d8067e2 fanuc_cr_50f_16b 2065
+2026-11-18T14:16:18Z [1,361,214ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c968ee0:World56.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_crx5ia dofs 6 colliders 7
+START phys_3b3e801a7b24a42a16829cc434d1e63610cc53263589198916f551a2cc859ae0 fanuc_crx5ia 7
+SAMPLING fanuc_crx5ia 50 trials 51
+SAMPLING fanuc_crx5ia 100 trials 107
+SAMPLING fanuc_crx5ia 150 trials 158
+SAMPLING fanuc_crx5ia 200 trials 209
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 0.8416562923164432 target_mm 2.16489929445301
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 2.57218928227184 mean_mm 2.1646912123307267 target_mm 2.16489929445301
+GENERATING phys_3b3e801a7b24a42a16829cc434d1e63610cc53263589198916f551a2cc859ae0 50 poses 540 rows 10.5 seconds
+GENERATING phys_3b3e801a7b24a42a16829cc434d1e63610cc53263589198916f551a2cc859ae0 100 poses 1005 rows 13.0 seconds
+GENERATING phys_3b3e801a7b24a42a16829cc434d1e63610cc53263589198916f551a2cc859ae0 150 poses 1540 rows 15.2 seconds
+GENERATING phys_3b3e801a7b24a42a16829cc434d1e63610cc53263589198916f551a2cc859ae0 200 poses 2025 rows 17.8 seconds
+SCENE_DONE phys_3b3e801a7b24a42a16829cc434d1e63610cc53263589198916f551a2cc859ae0 2025
+PUBLISHED phys_3b3e801a7b24a42a16829cc434d1e63610cc53263589198916f551a2cc859ae0 fanuc_crx5ia 2025
+2026-11-18T14:16:41Z [1,383,893ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59d2cd560:World57.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_m10_8_20d dofs 6 colliders 7
+START phys_c43b573e951e1f753e7501cdb8fdb3c4619e1d6e54a9719be56ccb44550dfad9 fanuc_m10_8_20d 7
+SAMPLING fanuc_m10_8_20d 50 trials 63
+SAMPLING fanuc_m10_8_20d 100 trials 121
+SAMPLING fanuc_m10_8_20d 150 trials 182
+SAMPLING fanuc_m10_8_20d 200 trials 248
+ERROR_CALIBRATION fanuc_m10_8_20d 1 gain 1.0 mean_mm 1.854518118096012 target_mm 4.635055977615191
+ERROR_CALIBRATION fanuc_m10_8_20d 2 gain 2.499331730645958 mean_mm 4.635451125018963 target_mm 4.635055977615191
+FINAL_STATE_RESAMPLING fanuc_m10_8_20d ['p069']
+ERROR_CALIBRATION fanuc_m10_8_20d 3 gain 2.499331730645958 mean_mm 4.621543240554986 target_mm 4.635055977615191
+GENERATING phys_c43b573e951e1f753e7501cdb8fdb3c4619e1d6e54a9719be56ccb44550dfad9 50 poses 485 rows 14.0 seconds
+GENERATING phys_c43b573e951e1f753e7501cdb8fdb3c4619e1d6e54a9719be56ccb44550dfad9 100 poses 930 rows 16.4 seconds
+GENERATING phys_c43b573e951e1f753e7501cdb8fdb3c4619e1d6e54a9719be56ccb44550dfad9 150 poses 1405 rows 18.7 seconds
+GENERATING phys_c43b573e951e1f753e7501cdb8fdb3c4619e1d6e54a9719be56ccb44550dfad9 200 poses 1835 rows 20.6 seconds
+SCENE_DONE phys_c43b573e951e1f753e7501cdb8fdb3c4619e1d6e54a9719be56ccb44550dfad9 1835
+PUBLISHED phys_c43b573e951e1f753e7501cdb8fdb3c4619e1d6e54a9719be56ccb44550dfad9 fanuc_m10_8_20d 1835
+2026-11-18T14:17:05Z [1,408,678ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c3d6470:World58.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_m710ic_70 dofs 6 colliders 7
+START phys_e090cd44b1e116f613ff8fe5f34111f2a79b3263590c50d0b52a3affce8073bf fanuc_m710ic_70 7
+SAMPLING fanuc_m710ic_70 50 trials 72
+SAMPLING fanuc_m710ic_70 100 trials 137
+SAMPLING fanuc_m710ic_70 150 trials 208
+SAMPLING fanuc_m710ic_70 200 trials 283
+ERROR_CALIBRATION fanuc_m710ic_70 1 gain 1.0 mean_mm 5.187259791311206 target_mm 7.186046105374414
+ERROR_CALIBRATION fanuc_m710ic_70 2 gain 1.3853260477547755 mean_mm 7.1864669396942364 target_mm 7.186046105374414
+FINAL_STATE_RESAMPLING fanuc_m710ic_70 ['p024']
+ERROR_CALIBRATION fanuc_m710ic_70 3 gain 1.3853260477547755 mean_mm 7.226715480371464 target_mm 7.186046105374414
+GENERATING phys_e090cd44b1e116f613ff8fe5f34111f2a79b3263590c50d0b52a3affce8073bf 50 poses 490 rows 12.5 seconds
+GENERATING phys_e090cd44b1e116f613ff8fe5f34111f2a79b3263590c50d0b52a3affce8073bf 100 poses 950 rows 14.7 seconds
+GENERATING phys_e090cd44b1e116f613ff8fe5f34111f2a79b3263590c50d0b52a3affce8073bf 150 poses 1455 rows 17.1 seconds
+GENERATING phys_e090cd44b1e116f613ff8fe5f34111f2a79b3263590c50d0b52a3affce8073bf 200 poses 1970 rows 19.9 seconds
+2026-11-18T14:17:26Z [1,429,051ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-11-18T14:17:26Z [1,429,051ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v003/expanded.py", line 112, in run
+    output,metadata=generate(robot,rec)
+                    ^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:17:26Z [1,429,052ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/production/v003/generate_plan.py", line 261, in run_scene
+    if not .8*model_target<=observed<=1.2*model_target:raise RuntimeError('Exported scene mean outside model interval')
+                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-11-18T14:17:26Z [1,429,052ms] [Error] [omni.kit.app._impl] [py stderr]: RuntimeError: Exported scene mean outside model interval
+2026-11-18T14:17:26Z [1,429,117ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c0804c0:World59.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_210l dofs 6 colliders 7
+START phys_d713d9361eaf1716358cba2c10034002b07439caf878334f38d143615d8c3550 fanuc_r2000ic_210l 7
+SAMPLING fanuc_r2000ic_210l 50 trials 66
+SAMPLING fanuc_r2000ic_210l 100 trials 135
+SAMPLING fanuc_r2000ic_210l 150 trials 210
+SAMPLING fanuc_r2000ic_210l 200 trials 275
+ERROR_CALIBRATION fanuc_r2000ic_210l 1 gain 1.0 mean_mm 6.6902742266950135 target_mm 6.476881269347563
+ERROR_CALIBRATION fanuc_r2000ic_210l 2 gain 0.9681040043925274 mean_mm 6.476947017434984 target_mm 6.476881269347563
+FINAL_STATE_RESAMPLING fanuc_r2000ic_210l ['p044']
+ERROR_CALIBRATION fanuc_r2000ic_210l 3 gain 0.9681040043925274 mean_mm 6.46264061018286 target_mm 6.476881269347563
+GENERATING phys_d713d9361eaf1716358cba2c10034002b07439caf878334f38d143615d8c3550 50 poses 495 rows 14.2 seconds
+GENERATING phys_d713d9361eaf1716358cba2c10034002b07439caf878334f38d143615d8c3550 100 poses 990 rows 16.6 seconds
+GENERATING phys_d713d9361eaf1716358cba2c10034002b07439caf878334f38d143615d8c3550 150 poses 1525 rows 19.0 seconds
+GENERATING phys_d713d9361eaf1716358cba2c10034002b07439caf878334f38d143615d8c3550 200 poses 2005 rows 21.3 seconds
+SCENE_DONE phys_d713d9361eaf1716358cba2c10034002b07439caf878334f38d143615d8c3550 2005
+PUBLISHED phys_d713d9361eaf1716358cba2c10034002b07439caf878334f38d143615d8c3550 fanuc_r2000ic_210l 2005
+2026-11-18T14:17:52Z [1,455,308ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c93b070:World60.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:17:53Z [1,455,833ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/gripper_center has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:17:53Z [1,455,833ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kawasaki_rs007l dofs 12 colliders 14
+START phys_2d80beda23f61f3bb7b461c9cb10010441d51c18bf8972e917e30e8f199f9951 kawasaki_rs007l 7
+SAMPLING kawasaki_rs007l 50 trials 50
+SAMPLING kawasaki_rs007l 100 trials 100
+SAMPLING kawasaki_rs007l 150 trials 150
+SAMPLING kawasaki_rs007l 200 trials 201
+ERROR_CALIBRATION kawasaki_rs007l 1 gain 1.0 mean_mm 2.3535264610956714 target_mm 3.145407860181428
+ERROR_CALIBRATION kawasaki_rs007l 2 gain 1.3364659000762202 mean_mm 3.145262194246768 target_mm 3.145407860181428
+GENERATING phys_2d80beda23f61f3bb7b461c9cb10010441d51c18bf8972e917e30e8f199f9951 50 poses 515 rows 12.1 seconds
+GENERATING phys_2d80beda23f61f3bb7b461c9cb10010441d51c18bf8972e917e30e8f199f9951 100 poses 1060 rows 14.6 seconds
+GENERATING phys_2d80beda23f61f3bb7b461c9cb10010441d51c18bf8972e917e30e8f199f9951 150 poses 1525 rows 17.2 seconds
+GENERATING phys_2d80beda23f61f3bb7b461c9cb10010441d51c18bf8972e917e30e8f199f9951 200 poses 2010 rows 19.3 seconds
+SCENE_DONE phys_2d80beda23f61f3bb7b461c9cb10010441d51c18bf8972e917e30e8f199f9951 2010
+PUBLISHED phys_2d80beda23f61f3bb7b461c9cb10010441d51c18bf8972e917e30e8f199f9951 kawasaki_rs007l 2010
+2026-11-18T14:18:17Z [1,479,943ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d5975a1780:World61.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY ur10 dofs 6 colliders 14
+START phys_2d7511a01ce09796b22e197a03e75f9aa7aaedb0a86dae2038f17abfd202b815 ur10 7
+SAMPLING ur10 50 trials 57
+SAMPLING ur10 100 trials 121
+SAMPLING ur10 150 trials 176
+SAMPLING ur10 200 trials 237
+ERROR_CALIBRATION ur10 1 gain 1.0 mean_mm 2.811726496896356 target_mm 3.161846767828362
+ERROR_CALIBRATION ur10 2 gain 1.1245214537468264 mean_mm 3.161884087536159 target_mm 3.161846767828362
+GENERATING phys_2d7511a01ce09796b22e197a03e75f9aa7aaedb0a86dae2038f17abfd202b815 50 poses 440 rows 10.0 seconds
+GENERATING phys_2d7511a01ce09796b22e197a03e75f9aa7aaedb0a86dae2038f17abfd202b815 100 poses 900 rows 12.0 seconds
+GENERATING phys_2d7511a01ce09796b22e197a03e75f9aa7aaedb0a86dae2038f17abfd202b815 150 poses 1380 rows 14.0 seconds
+GENERATING phys_2d7511a01ce09796b22e197a03e75f9aa7aaedb0a86dae2038f17abfd202b815 200 poses 1870 rows 16.4 seconds
+SCENE_DONE phys_2d7511a01ce09796b22e197a03e75f9aa7aaedb0a86dae2038f17abfd202b815 1870
+PUBLISHED phys_2d7511a01ce09796b22e197a03e75f9aa7aaedb0a86dae2038f17abfd202b815 ur10 1870
+2026-11-18T14:18:38Z [1,501,085ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c9a78d0:World62.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY yaskawa_nex10 dofs 6 colliders 7
+START phys_52967aa94adaf34aa395cf667e92ec019c441b4170f3b36e3f769b05eb29f217 yaskawa_nex10 7
+SAMPLING yaskawa_nex10 50 trials 53
+SAMPLING yaskawa_nex10 100 trials 103
+SAMPLING yaskawa_nex10 150 trials 153
+SAMPLING yaskawa_nex10 200 trials 203
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 2.3514773697830686 target_mm 3.3816506398697364
+ERROR_CALIBRATION yaskawa_nex10 2 gain 1.4380961872415148 mean_mm 3.3818725121072135 target_mm 3.3816506398697364
+GENERATING phys_52967aa94adaf34aa395cf667e92ec019c441b4170f3b36e3f769b05eb29f217 50 poses 480 rows 8.4 seconds
+GENERATING phys_52967aa94adaf34aa395cf667e92ec019c441b4170f3b36e3f769b05eb29f217 100 poses 945 rows 10.3 seconds
+GENERATING phys_52967aa94adaf34aa395cf667e92ec019c441b4170f3b36e3f769b05eb29f217 150 poses 1465 rows 12.4 seconds
+GENERATING phys_52967aa94adaf34aa395cf667e92ec019c441b4170f3b36e3f769b05eb29f217 200 poses 1960 rows 14.4 seconds
+SCENE_DONE phys_52967aa94adaf34aa395cf667e92ec019c441b4170f3b36e3f769b05eb29f217 1960
+PUBLISHED phys_52967aa94adaf34aa395cf667e92ec019c441b4170f3b36e3f769b05eb29f217 yaskawa_nex10 1960
+2026-11-18T14:18:56Z [1,519,221ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c6bf3a0:World63.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:18:56Z [1,519,685ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY denso_cobotta_pro900 dofs 12 colliders 14
+START phys_0e08aa22c601c0122dcddca71b3ea79850ea6f8f435a35f5ec124f785884c057 denso_cobotta_pro900 8
+SAMPLING denso_cobotta_pro900 50 trials 56
+SAMPLING denso_cobotta_pro900 100 trials 112
+SAMPLING denso_cobotta_pro900 150 trials 168
+SAMPLING denso_cobotta_pro900 200 trials 222
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 1.5327249408711174 target_mm 2.150400526770466
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 1.4029918020047976 mean_mm 2.150468729438099 target_mm 2.150400526770466
+GENERATING phys_0e08aa22c601c0122dcddca71b3ea79850ea6f8f435a35f5ec124f785884c057 50 poses 570 rows 10.5 seconds
+GENERATING phys_0e08aa22c601c0122dcddca71b3ea79850ea6f8f435a35f5ec124f785884c057 100 poses 1090 rows 13.0 seconds
+GENERATING phys_0e08aa22c601c0122dcddca71b3ea79850ea6f8f435a35f5ec124f785884c057 150 poses 1605 rows 15.3 seconds
+GENERATING phys_0e08aa22c601c0122dcddca71b3ea79850ea6f8f435a35f5ec124f785884c057 200 poses 2065 rows 17.6 seconds
+SCENE_DONE phys_0e08aa22c601c0122dcddca71b3ea79850ea6f8f435a35f5ec124f785884c057 2065
+PUBLISHED phys_0e08aa22c601c0122dcddca71b3ea79850ea6f8f435a35f5ec124f785884c057 denso_cobotta_pro900 2065
+2026-11-18T14:19:19Z [1,542,004ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d597393a30:World64.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_cr_50f_16b dofs 6 colliders 7
+START phys_c7bd416ad9996873d0908624da89dc57122eb00dc15d4c358e8d3879571cc0d7 fanuc_cr_50f_16b 8
+SAMPLING fanuc_cr_50f_16b 50 trials 52
+SAMPLING fanuc_cr_50f_16b 100 trials 107
+SAMPLING fanuc_cr_50f_16b 150 trials 164
+SAMPLING fanuc_cr_50f_16b 200 trials 219
+ERROR_CALIBRATION fanuc_cr_50f_16b 1 gain 1.0 mean_mm 4.211317870804259 target_mm 5.551762204977172
+ERROR_CALIBRATION fanuc_cr_50f_16b 2 gain 1.318295691585238 mean_mm 5.551459814550505 target_mm 5.551762204977172
+GENERATING phys_c7bd416ad9996873d0908624da89dc57122eb00dc15d4c358e8d3879571cc0d7 50 poses 525 rows 9.3 seconds
+GENERATING phys_c7bd416ad9996873d0908624da89dc57122eb00dc15d4c358e8d3879571cc0d7 100 poses 1015 rows 11.8 seconds
+GENERATING phys_c7bd416ad9996873d0908624da89dc57122eb00dc15d4c358e8d3879571cc0d7 150 poses 1475 rows 14.1 seconds
+GENERATING phys_c7bd416ad9996873d0908624da89dc57122eb00dc15d4c358e8d3879571cc0d7 200 poses 1940 rows 16.5 seconds
+SCENE_DONE phys_c7bd416ad9996873d0908624da89dc57122eb00dc15d4c358e8d3879571cc0d7 1940
+PUBLISHED phys_c7bd416ad9996873d0908624da89dc57122eb00dc15d4c358e8d3879571cc0d7 fanuc_cr_50f_16b 1940
+2026-11-18T14:19:39Z [1,562,462ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c4717d0:World65.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_crx5ia dofs 6 colliders 7
+START phys_bfb1d4bcec1a5a0c6edcace28c9295a345dabb6f55ac136c65c8c9c565e22152 fanuc_crx5ia 8
+SAMPLING fanuc_crx5ia 50 trials 52
+SAMPLING fanuc_crx5ia 100 trials 103
+SAMPLING fanuc_crx5ia 150 trials 153
+SAMPLING fanuc_crx5ia 200 trials 206
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 1.7866849656530581 target_mm 2.658533171866787
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 1.4879697445123214 mean_mm 2.658559110814924 target_mm 2.658533171866787
+GENERATING phys_bfb1d4bcec1a5a0c6edcace28c9295a345dabb6f55ac136c65c8c9c565e22152 50 poses 530 rows 8.6 seconds
+GENERATING phys_bfb1d4bcec1a5a0c6edcace28c9295a345dabb6f55ac136c65c8c9c565e22152 100 poses 1050 rows 11.0 seconds
+GENERATING phys_bfb1d4bcec1a5a0c6edcace28c9295a345dabb6f55ac136c65c8c9c565e22152 150 poses 1575 rows 13.5 seconds
+GENERATING phys_bfb1d4bcec1a5a0c6edcace28c9295a345dabb6f55ac136c65c8c9c565e22152 200 poses 2090 rows 15.5 seconds
+SCENE_DONE phys_bfb1d4bcec1a5a0c6edcace28c9295a345dabb6f55ac136c65c8c9c565e22152 2090
+PUBLISHED phys_bfb1d4bcec1a5a0c6edcace28c9295a345dabb6f55ac136c65c8c9c565e22152 fanuc_crx5ia 2090
+2026-11-18T14:19:59Z [1,582,393ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59ec7ee30:World66.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_m10_8_20d dofs 6 colliders 7
+START phys_555814787bc471a330a922844d0721bcc555da10d6959749505107ca6f324ca9 fanuc_m10_8_20d 8
+SAMPLING fanuc_m10_8_20d 50 trials 52
+SAMPLING fanuc_m10_8_20d 100 trials 111
+SAMPLING fanuc_m10_8_20d 150 trials 169
+SAMPLING fanuc_m10_8_20d 200 trials 232
+ERROR_CALIBRATION fanuc_m10_8_20d 1 gain 1.0 mean_mm 3.3483044124903496 target_mm 6.373266701611902
+ERROR_CALIBRATION fanuc_m10_8_20d 2 gain 1.9034310852494123 mean_mm 6.373641901888164 target_mm 6.373266701611902
+GENERATING phys_555814787bc471a330a922844d0721bcc555da10d6959749505107ca6f324ca9 50 poses 500 rows 10.7 seconds
+GENERATING phys_555814787bc471a330a922844d0721bcc555da10d6959749505107ca6f324ca9 100 poses 970 rows 13.1 seconds
+GENERATING phys_555814787bc471a330a922844d0721bcc555da10d6959749505107ca6f324ca9 150 poses 1470 rows 15.5 seconds
+GENERATING phys_555814787bc471a330a922844d0721bcc555da10d6959749505107ca6f324ca9 200 poses 1980 rows 17.9 seconds
+SCENE_DONE phys_555814787bc471a330a922844d0721bcc555da10d6959749505107ca6f324ca9 1980
+PUBLISHED phys_555814787bc471a330a922844d0721bcc555da10d6959749505107ca6f324ca9 fanuc_m10_8_20d 1980
+2026-11-18T14:20:23Z [1,605,901ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d5940e4970:World67.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_m710ic_70 dofs 6 colliders 7
+START phys_50727ff037af43ed0ab5d78e0bd49800c869c968a0d1b6182001c100c9ac3747 fanuc_m710ic_70 8
+SAMPLING fanuc_m710ic_70 50 trials 60
+SAMPLING fanuc_m710ic_70 100 trials 117
+SAMPLING fanuc_m710ic_70 150 trials 174
+SAMPLING fanuc_m710ic_70 200 trials 233
+ERROR_CALIBRATION fanuc_m710ic_70 1 gain 1.0 mean_mm 3.690807995580295 target_mm 6.183368417128339
+ERROR_CALIBRATION fanuc_m710ic_70 2 gain 1.6753427500246179 mean_mm 6.184116309313066 target_mm 6.183368417128339
+GENERATING phys_50727ff037af43ed0ab5d78e0bd49800c869c968a0d1b6182001c100c9ac3747 50 poses 480 rows 11.0 seconds
+GENERATING phys_50727ff037af43ed0ab5d78e0bd49800c869c968a0d1b6182001c100c9ac3747 100 poses 1005 rows 13.6 seconds
+GENERATING phys_50727ff037af43ed0ab5d78e0bd49800c869c968a0d1b6182001c100c9ac3747 150 poses 1545 rows 16.2 seconds
+GENERATING phys_50727ff037af43ed0ab5d78e0bd49800c869c968a0d1b6182001c100c9ac3747 200 poses 2065 rows 18.8 seconds
+SCENE_DONE phys_50727ff037af43ed0ab5d78e0bd49800c869c968a0d1b6182001c100c9ac3747 2065
+PUBLISHED phys_50727ff037af43ed0ab5d78e0bd49800c869c968a0d1b6182001c100c9ac3747 fanuc_m710ic_70 2065
+2026-11-18T14:20:46Z [1,629,115ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c8e6ef0:World68.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_210l dofs 6 colliders 7
+START phys_0ad1f182a54532c1d6066204573e47bcc911342f8a672df8c90f81d7ab6d84f2 fanuc_r2000ic_210l 8
+SAMPLING fanuc_r2000ic_210l 50 trials 65
+SAMPLING fanuc_r2000ic_210l 100 trials 131
+SAMPLING fanuc_r2000ic_210l 150 trials 204
+SAMPLING fanuc_r2000ic_210l 200 trials 266
+ERROR_CALIBRATION fanuc_r2000ic_210l 1 gain 1.0 mean_mm 8.07305166199075 target_mm 7.901493433489449
+ERROR_CALIBRATION fanuc_r2000ic_210l 2 gain 0.9787492715661632 mean_mm 7.901440626705814 target_mm 7.901493433489449
+GENERATING phys_0ad1f182a54532c1d6066204573e47bcc911342f8a672df8c90f81d7ab6d84f2 50 poses 455 rows 9.2 seconds
+GENERATING phys_0ad1f182a54532c1d6066204573e47bcc911342f8a672df8c90f81d7ab6d84f2 100 poses 955 rows 11.2 seconds
+GENERATING phys_0ad1f182a54532c1d6066204573e47bcc911342f8a672df8c90f81d7ab6d84f2 150 poses 1495 rows 13.5 seconds
+GENERATING phys_0ad1f182a54532c1d6066204573e47bcc911342f8a672df8c90f81d7ab6d84f2 200 poses 1965 rows 15.5 seconds
+SCENE_DONE phys_0ad1f182a54532c1d6066204573e47bcc911342f8a672df8c90f81d7ab6d84f2 1965
+PUBLISHED phys_0ad1f182a54532c1d6066204573e47bcc911342f8a672df8c90f81d7ab6d84f2 fanuc_r2000ic_210l 1965
+2026-11-18T14:21:05Z [1,648,475ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c7b32a0:World69.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:21:06Z [1,648,938ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/gripper_center has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:21:06Z [1,648,938ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kawasaki_rs007l dofs 12 colliders 14
+START phys_360d2a2584fa7394229807d9e1ba4a572e395d45798b68c46b928a96961f5981 kawasaki_rs007l 8
+SAMPLING kawasaki_rs007l 50 trials 50
+SAMPLING kawasaki_rs007l 100 trials 100
+SAMPLING kawasaki_rs007l 150 trials 150
+SAMPLING kawasaki_rs007l 200 trials 200
+ERROR_CALIBRATION kawasaki_rs007l 1 gain 1.0 mean_mm 1.9048809776641586 target_mm 2.2147535081661935
+ERROR_CALIBRATION kawasaki_rs007l 2 gain 1.1626729092974686 mean_mm 2.214743361396874 target_mm 2.2147535081661935
+GENERATING phys_360d2a2584fa7394229807d9e1ba4a572e395d45798b68c46b928a96961f5981 50 poses 470 rows 10.3 seconds
+GENERATING phys_360d2a2584fa7394229807d9e1ba4a572e395d45798b68c46b928a96961f5981 100 poses 970 rows 13.2 seconds
+GENERATING phys_360d2a2584fa7394229807d9e1ba4a572e395d45798b68c46b928a96961f5981 150 poses 1500 rows 15.6 seconds
+GENERATING phys_360d2a2584fa7394229807d9e1ba4a572e395d45798b68c46b928a96961f5981 200 poses 2005 rows 19.8 seconds
+SCENE_DONE phys_360d2a2584fa7394229807d9e1ba4a572e395d45798b68c46b928a96961f5981 2005
+PUBLISHED phys_360d2a2584fa7394229807d9e1ba4a572e395d45798b68c46b928a96961f5981 kawasaki_rs007l 2005
+2026-11-18T14:21:31Z [1,674,223ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d598bf4710:World70.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY ur10 dofs 6 colliders 14
+START phys_3688e5894c6d893abb83b680fe6caa807461bee6c12395c78bda37e7c874eb92 ur10 8
+SAMPLING ur10 50 trials 59
+SAMPLING ur10 100 trials 116
+SAMPLING ur10 150 trials 177
+SAMPLING ur10 200 trials 240
+ERROR_CALIBRATION ur10 1 gain 1.0 mean_mm 0.8811170488559847 target_mm 2.502361309818115
+ERROR_CALIBRATION ur10 2 gain 2.8399873922166234 mean_mm 2.5024394407940993 target_mm 2.502361309818115
+GENERATING phys_3688e5894c6d893abb83b680fe6caa807461bee6c12395c78bda37e7c874eb92 50 poses 490 rows 11.4 seconds
+GENERATING phys_3688e5894c6d893abb83b680fe6caa807461bee6c12395c78bda37e7c874eb92 100 poses 1020 rows 13.7 seconds
+GENERATING phys_3688e5894c6d893abb83b680fe6caa807461bee6c12395c78bda37e7c874eb92 150 poses 1540 rows 16.6 seconds
+GENERATING phys_3688e5894c6d893abb83b680fe6caa807461bee6c12395c78bda37e7c874eb92 200 poses 2000 rows 18.5 seconds
+SCENE_DONE phys_3688e5894c6d893abb83b680fe6caa807461bee6c12395c78bda37e7c874eb92 2000
+PUBLISHED phys_3688e5894c6d893abb83b680fe6caa807461bee6c12395c78bda37e7c874eb92 ur10 2000
+2026-11-18T14:21:54Z [1,696,733ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c757900:World71.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY yaskawa_nex10 dofs 6 colliders 7
+START phys_e1e748337c63315f4465dfe75975a6c8d50a01bbdb06ab599495c9d327d7657d yaskawa_nex10 8
+SAMPLING yaskawa_nex10 50 trials 50
+SAMPLING yaskawa_nex10 100 trials 100
+SAMPLING yaskawa_nex10 150 trials 150
+SAMPLING yaskawa_nex10 200 trials 201
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 1.2905304080622 target_mm 2.775900230197412
+ERROR_CALIBRATION yaskawa_nex10 2 gain 2.1509762287318543 mean_mm 2.7753800365293144 target_mm 2.775900230197412
+GENERATING phys_e1e748337c63315f4465dfe75975a6c8d50a01bbdb06ab599495c9d327d7657d 50 poses 475 rows 9.5 seconds
+GENERATING phys_e1e748337c63315f4465dfe75975a6c8d50a01bbdb06ab599495c9d327d7657d 100 poses 990 rows 11.7 seconds
+GENERATING phys_e1e748337c63315f4465dfe75975a6c8d50a01bbdb06ab599495c9d327d7657d 150 poses 1490 rows 13.8 seconds
+GENERATING phys_e1e748337c63315f4465dfe75975a6c8d50a01bbdb06ab599495c9d327d7657d 200 poses 1960 rows 15.9 seconds
+SCENE_DONE phys_e1e748337c63315f4465dfe75975a6c8d50a01bbdb06ab599495c9d327d7657d 1960
+PUBLISHED phys_e1e748337c63315f4465dfe75975a6c8d50a01bbdb06ab599495c9d327d7657d yaskawa_nex10 1960
+2026-11-18T14:22:13Z [1,716,328ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d5936ffb90:World72.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:22:14Z [1,716,778ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY denso_cobotta_pro900 dofs 12 colliders 14
+START phys_45509b609b99dfd7ea4deb96ed9c3682b29667a5ad24809e78ac7fd904f99d7a denso_cobotta_pro900 9
+SAMPLING denso_cobotta_pro900 50 trials 54
+SAMPLING denso_cobotta_pro900 100 trials 111
+SAMPLING denso_cobotta_pro900 150 trials 166
+SAMPLING denso_cobotta_pro900 200 trials 221
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 1.4551866427417708 target_mm 2.737445411639587
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 1.8811644714398046 mean_mm 2.7375589212663365 target_mm 2.737445411639587
+GENERATING phys_45509b609b99dfd7ea4deb96ed9c3682b29667a5ad24809e78ac7fd904f99d7a 50 poses 490 rows 11.5 seconds
+GENERATING phys_45509b609b99dfd7ea4deb96ed9c3682b29667a5ad24809e78ac7fd904f99d7a 100 poses 985 rows 14.2 seconds
+GENERATING phys_45509b609b99dfd7ea4deb96ed9c3682b29667a5ad24809e78ac7fd904f99d7a 150 poses 1495 rows 16.8 seconds
+GENERATING phys_45509b609b99dfd7ea4deb96ed9c3682b29667a5ad24809e78ac7fd904f99d7a 200 poses 1985 rows 19.5 seconds
+SCENE_DONE phys_45509b609b99dfd7ea4deb96ed9c3682b29667a5ad24809e78ac7fd904f99d7a 1985
+PUBLISHED phys_45509b609b99dfd7ea4deb96ed9c3682b29667a5ad24809e78ac7fd904f99d7a denso_cobotta_pro900 1985
+2026-11-18T14:22:38Z [1,741,277ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c659260:World73.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_cr_50f_16b dofs 6 colliders 7
+START phys_568103cb8e66ab5dd4d7946139a7087ab86e8c6d7c57b35674ab20fed8dde908 fanuc_cr_50f_16b 9
+SAMPLING fanuc_cr_50f_16b 50 trials 60
+SAMPLING fanuc_cr_50f_16b 100 trials 121
+SAMPLING fanuc_cr_50f_16b 150 trials 186
+SAMPLING fanuc_cr_50f_16b 200 trials 243
+ERROR_CALIBRATION fanuc_cr_50f_16b 1 gain 1.0 mean_mm 2.6283666849183938 target_mm 6.557942943188672
+ERROR_CALIBRATION fanuc_cr_50f_16b 2 gain 2.495063942492592 mean_mm 6.559257687318748 target_mm 6.557942943188672
+GENERATING phys_568103cb8e66ab5dd4d7946139a7087ab86e8c6d7c57b35674ab20fed8dde908 50 poses 460 rows 9.2 seconds
+GENERATING phys_568103cb8e66ab5dd4d7946139a7087ab86e8c6d7c57b35674ab20fed8dde908 100 poses 955 rows 11.4 seconds
+GENERATING phys_568103cb8e66ab5dd4d7946139a7087ab86e8c6d7c57b35674ab20fed8dde908 150 poses 1520 rows 14.5 seconds
+GENERATING phys_568103cb8e66ab5dd4d7946139a7087ab86e8c6d7c57b35674ab20fed8dde908 200 poses 1995 rows 17.4 seconds
+SCENE_DONE phys_568103cb8e66ab5dd4d7946139a7087ab86e8c6d7c57b35674ab20fed8dde908 1995
+PUBLISHED phys_568103cb8e66ab5dd4d7946139a7087ab86e8c6d7c57b35674ab20fed8dde908 fanuc_cr_50f_16b 1995
+2026-11-18T14:23:02Z [1,765,669ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d593752920:World74.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_crx5ia dofs 6 colliders 7
+START phys_2b561859b46523f5678e3fb86ccca9a816afe2dda11f8ccb73cce5762ce55cf0 fanuc_crx5ia 9
+SAMPLING fanuc_crx5ia 50 trials 52
+SAMPLING fanuc_crx5ia 100 trials 103
+SAMPLING fanuc_crx5ia 150 trials 154
+SAMPLING fanuc_crx5ia 200 trials 207
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 1.8121927225937267 target_mm 2.7311424950074445
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 1.5070927396168206 mean_mm 2.7310559507391146 target_mm 2.7311424950074445
+GENERATING phys_2b561859b46523f5678e3fb86ccca9a816afe2dda11f8ccb73cce5762ce55cf0 50 poses 535 rows 11.5 seconds
+GENERATING phys_2b561859b46523f5678e3fb86ccca9a816afe2dda11f8ccb73cce5762ce55cf0 100 poses 1045 rows 16.5 seconds
+GENERATING phys_2b561859b46523f5678e3fb86ccca9a816afe2dda11f8ccb73cce5762ce55cf0 150 poses 1575 rows 19.7 seconds
+GENERATING phys_2b561859b46523f5678e3fb86ccca9a816afe2dda11f8ccb73cce5762ce55cf0 200 poses 2035 rows 22.4 seconds
+SCENE_DONE phys_2b561859b46523f5678e3fb86ccca9a816afe2dda11f8ccb73cce5762ce55cf0 2035
+PUBLISHED phys_2b561859b46523f5678e3fb86ccca9a816afe2dda11f8ccb73cce5762ce55cf0 fanuc_crx5ia 2035
+2026-11-18T14:23:30Z [1,793,032ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59ece4420:World75.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_m10_8_20d dofs 6 colliders 7
+START phys_c2757bcc5528246f3c9a5ddd78b6f1e89b1ec415b88113a4e79f9e339d6c012f fanuc_m10_8_20d 9
+SAMPLING fanuc_m10_8_20d 50 trials 67
+SAMPLING fanuc_m10_8_20d 100 trials 135
+SAMPLING fanuc_m10_8_20d 150 trials 206
+SAMPLING fanuc_m10_8_20d 200 trials 277
+ERROR_CALIBRATION fanuc_m10_8_20d 1 gain 1.0 mean_mm 2.8476311538509043 target_mm 5.046259507527196
+ERROR_CALIBRATION fanuc_m10_8_20d 2 gain 1.7720902865889236 mean_mm 5.046720085775281 target_mm 5.046259507527196
+GENERATING phys_c2757bcc5528246f3c9a5ddd78b6f1e89b1ec415b88113a4e79f9e339d6c012f 50 poses 525 rows 11.2 seconds
+GENERATING phys_c2757bcc5528246f3c9a5ddd78b6f1e89b1ec415b88113a4e79f9e339d6c012f 100 poses 1035 rows 13.8 seconds
+GENERATING phys_c2757bcc5528246f3c9a5ddd78b6f1e89b1ec415b88113a4e79f9e339d6c012f 150 poses 1565 rows 16.5 seconds
+GENERATING phys_c2757bcc5528246f3c9a5ddd78b6f1e89b1ec415b88113a4e79f9e339d6c012f 200 poses 2075 rows 18.6 seconds
+SCENE_DONE phys_c2757bcc5528246f3c9a5ddd78b6f1e89b1ec415b88113a4e79f9e339d6c012f 2075
+PUBLISHED phys_c2757bcc5528246f3c9a5ddd78b6f1e89b1ec415b88113a4e79f9e339d6c012f fanuc_m10_8_20d 2075
+2026-11-18T14:23:52Z [1,815,502ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d596c41880:World76.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_m710ic_70 dofs 6 colliders 7
+START phys_75027c3cee402ff70a5c8d20b1d5026424e2d4ae20f5d19592610f8b3b2c99f1 fanuc_m710ic_70 9
+SAMPLING fanuc_m710ic_70 50 trials 74
+SAMPLING fanuc_m710ic_70 100 trials 151
+SAMPLING fanuc_m710ic_70 150 trials 225
+SAMPLING fanuc_m710ic_70 200 trials 303
+ERROR_CALIBRATION fanuc_m710ic_70 1 gain 1.0 mean_mm 6.561126415771327 target_mm 7.130593336658881
+ERROR_CALIBRATION fanuc_m710ic_70 2 gain 1.086794078455598 mean_mm 7.130595450320665 target_mm 7.130593336658881
+GENERATING phys_75027c3cee402ff70a5c8d20b1d5026424e2d4ae20f5d19592610f8b3b2c99f1 50 poses 500 rows 10.3 seconds
+GENERATING phys_75027c3cee402ff70a5c8d20b1d5026424e2d4ae20f5d19592610f8b3b2c99f1 100 poses 1020 rows 12.5 seconds
+GENERATING phys_75027c3cee402ff70a5c8d20b1d5026424e2d4ae20f5d19592610f8b3b2c99f1 150 poses 1545 rows 14.5 seconds
+GENERATING phys_75027c3cee402ff70a5c8d20b1d5026424e2d4ae20f5d19592610f8b3b2c99f1 200 poses 2060 rows 16.6 seconds
+SCENE_DONE phys_75027c3cee402ff70a5c8d20b1d5026424e2d4ae20f5d19592610f8b3b2c99f1 2060
+PUBLISHED phys_75027c3cee402ff70a5c8d20b1d5026424e2d4ae20f5d19592610f8b3b2c99f1 fanuc_m710ic_70 2060
+2026-11-18T14:24:14Z [1,836,696ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59d2ff7d0:World77.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r2000ic_210l dofs 6 colliders 7
+START phys_340bff568ba4ab19eb1180534f000bca27a6040691b152902b5fe03732663c74 fanuc_r2000ic_210l 9
+SAMPLING fanuc_r2000ic_210l 50 trials 61
+SAMPLING fanuc_r2000ic_210l 100 trials 117
+SAMPLING fanuc_r2000ic_210l 150 trials 173
+SAMPLING fanuc_r2000ic_210l 200 trials 229
+ERROR_CALIBRATION fanuc_r2000ic_210l 1 gain 1.0 mean_mm 6.815677234195891 target_mm 8.047389885867139
+ERROR_CALIBRATION fanuc_r2000ic_210l 2 gain 1.1807175735217403 mean_mm 8.047490124448034 target_mm 8.047389885867139
+FINAL_STATE_RESAMPLING fanuc_r2000ic_210l ['p001', 'p177']
+ERROR_CALIBRATION fanuc_r2000ic_210l 3 gain 1.1807175735217403 mean_mm 8.04862474107635 target_mm 8.047389885867139
+GENERATING phys_340bff568ba4ab19eb1180534f000bca27a6040691b152902b5fe03732663c74 50 poses 450 rows 13.6 seconds
+GENERATING phys_340bff568ba4ab19eb1180534f000bca27a6040691b152902b5fe03732663c74 100 poses 955 rows 16.0 seconds
+GENERATING phys_340bff568ba4ab19eb1180534f000bca27a6040691b152902b5fe03732663c74 150 poses 1430 rows 18.2 seconds
+GENERATING phys_340bff568ba4ab19eb1180534f000bca27a6040691b152902b5fe03732663c74 200 poses 1890 rows 20.4 seconds
+SCENE_DONE phys_340bff568ba4ab19eb1180534f000bca27a6040691b152902b5fe03732663c74 1890
+PUBLISHED phys_340bff568ba4ab19eb1180534f000bca27a6040691b152902b5fe03732663c74 fanuc_r2000ic_210l 1890
+2026-11-18T14:24:39Z [1,861,828ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59e8bd200:World78.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-18T14:24:40Z [1,862,925ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/gripper_center has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-18T14:24:40Z [1,862,926ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kawasaki_rs007l dofs 12 colliders 14
+START phys_426ed027107546b4668edd9bed7f2c30d0437e67f415c50025d3506d31eac1a8 kawasaki_rs007l 9
+SAMPLING kawasaki_rs007l 50 trials 50
+SAMPLING kawasaki_rs007l 100 trials 100
+SAMPLING kawasaki_rs007l 150 trials 150
+SAMPLING kawasaki_rs007l 200 trials 201
+ERROR_CALIBRATION kawasaki_rs007l 1 gain 1.0 mean_mm 1.55206171140296 target_mm 2.9588908455310703
+ERROR_CALIBRATION kawasaki_rs007l 2 gain 1.9064260291921193 mean_mm 2.958457629779505 target_mm 2.9588908455310703
+GENERATING phys_426ed027107546b4668edd9bed7f2c30d0437e67f415c50025d3506d31eac1a8 50 poses 545 rows 11.0 seconds
+GENERATING phys_426ed027107546b4668edd9bed7f2c30d0437e67f415c50025d3506d31eac1a8 100 poses 1065 rows 14.8 seconds
+GENERATING phys_426ed027107546b4668edd9bed7f2c30d0437e67f415c50025d3506d31eac1a8 150 poses 1575 rows 17.0 seconds
+GENERATING phys_426ed027107546b4668edd9bed7f2c30d0437e67f415c50025d3506d31eac1a8 200 poses 2115 rows 19.2 seconds
+SCENE_DONE phys_426ed027107546b4668edd9bed7f2c30d0437e67f415c50025d3506d31eac1a8 2115
+PUBLISHED phys_426ed027107546b4668edd9bed7f2c30d0437e67f415c50025d3506d31eac1a8 kawasaki_rs007l 2115
+2026-11-18T14:25:04Z [1,887,351ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59c0b4470:World79.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY ur10 dofs 6 colliders 14
+START phys_f036c4f4052629e65c36277398d0c3c723e429679f26ad047b3fa87ac7aaa7f9 ur10 9
+SAMPLING ur10 50 trials 61
+SAMPLING ur10 100 trials 119
+SAMPLING ur10 150 trials 175
+SAMPLING ur10 200 trials 234
+ERROR_CALIBRATION ur10 1 gain 1.0 mean_mm 2.4853029125965826 target_mm 3.302467971837921
+ERROR_CALIBRATION ur10 2 gain 1.3287989786273515 mean_mm 3.3024589949178353 target_mm 3.302467971837921
+GENERATING phys_f036c4f4052629e65c36277398d0c3c723e429679f26ad047b3fa87ac7aaa7f9 50 poses 510 rows 9.2 seconds
+GENERATING phys_f036c4f4052629e65c36277398d0c3c723e429679f26ad047b3fa87ac7aaa7f9 100 poses 1005 rows 11.1 seconds
+GENERATING phys_f036c4f4052629e65c36277398d0c3c723e429679f26ad047b3fa87ac7aaa7f9 150 poses 1495 rows 13.4 seconds
+GENERATING phys_f036c4f4052629e65c36277398d0c3c723e429679f26ad047b3fa87ac7aaa7f9 200 poses 1970 rows 15.7 seconds
+SCENE_DONE phys_f036c4f4052629e65c36277398d0c3c723e429679f26ad047b3fa87ac7aaa7f9 1970
+PUBLISHED phys_f036c4f4052629e65c36277398d0c3c723e429679f26ad047b3fa87ac7aaa7f9 ur10 1970
+2026-11-18T14:25:25Z [1,908,527ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d59ec8fce0:World80.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY yaskawa_nex10 dofs 6 colliders 7
+START phys_e8c24946cb4dd58ea9b12f21206b585185268ee56bfb0b4741f0c83b3ea28d91 yaskawa_nex10 9
+SAMPLING yaskawa_nex10 50 trials 52
+SAMPLING yaskawa_nex10 100 trials 102
+SAMPLING yaskawa_nex10 150 trials 152
+SAMPLING yaskawa_nex10 200 trials 204
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 2.140433376845208 target_mm 2.711577374601779
+ERROR_CALIBRATION yaskawa_nex10 2 gain 1.2668356810051158 mean_mm 2.7115330484747684 target_mm 2.711577374601779
+GENERATING phys_e8c24946cb4dd58ea9b12f21206b585185268ee56bfb0b4741f0c83b3ea28d91 50 poses 545 rows 9.5 seconds
+Terminated
+There was an error running python
