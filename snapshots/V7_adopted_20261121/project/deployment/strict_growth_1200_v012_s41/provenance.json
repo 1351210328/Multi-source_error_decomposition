@@ -1,0 +1,90 @@
+{
+  "run": "strict_growth_1200_v012_s41",
+  "training_audit": {
+    "run": "strict_growth_1200_v012_s41",
+    "optimizer_steps": 4200,
+    "scheduled_steps": 4200,
+    "declared_train_scenes": 839,
+    "visited_train_scenes": 839,
+    "development_scenes": 20,
+    "selection_step": 4200,
+    "cohort_sha256": "8c55721ff0991b77858f3dfc58b22b67f519462b238178dd9a8d1d6b98594f34",
+    "training_pool_sha256": "8cb64f0d23973e64e6b9ca20edab3183590a467b6a9db1ac028799946bb948af",
+    "events_sha256": "f3ed2633af6b7e6599828b133950c48b801ce4080b77ccdf5250c9f5db352521",
+    "config_sha256": "1565bc2840b077408473f1e266b9c787493c537b64671d7766982524e45d208b",
+    "weights_sha256": {
+      "best.pt": "4c5a39579fbc41e3cde23fe669b25611dff612d71a115e5e158d14dc82f734a7",
+      "last.pt": "48f9aebb224bc0b761b99dc851edac25b2f966a3510afb6b8c516f4a77260de4"
+    },
+    "guard_sha256": "b1899f7870b957d69ff28efcfe7382bb7e5c49bde1d1ee5f7d825e10a0221a44",
+    "parent": null
+  },
+  "raw_output_units": [
+    "mm",
+    "degree rotvec"
+  ],
+  "weights_sha256": "4c5a39579fbc41e3cde23fe669b25611dff612d71a115e5e158d14dc82f734a7",
+  "source_during_training": {
+    "completion.py": "b72085f60cf921d68eb14c11a288cb3724936a1d6019ddb44f2194d100560ac6",
+    "direct_geometry.py": "cf5feaf3a0c105585ee9d371a3ef71abd2e716316f5cb724daebf28fbe6e4a13",
+    "geometry.py": "32b6fe9e269ae10594859eba70ac3b7d97adba34beaaa3e98da2b638ad05f406",
+    "model.py": "7ebad4280f90e4c8d5700f2e475755a6605460b5c84d4e1600cf25a133687505",
+    "paired_load.py": "e6281c8b59b057ddaf2b11662e4f6a3277a1d8e0b32bf6f9acb2f3427a2687f9",
+    "physical_model.py": "f0eaf60bc5144f5bd172793b3ce5a3d04a6f1ab5f3e97fb04e1e8f808fc31b6e",
+    "pose_kernel.py": "73cfafe1224687341156173bb84582e38b9e01b482e324fd0396a1c0100d686b",
+    "residual_risk.py": "b47a7e3564164efa0996f5d79c587d951163682dc765c73c1ff22bf1e10c2abf",
+    "robust_connection.py": "9d944957fe6a8642d48cf6ce4853f19fe9558ac103667119369b2c498f22b286",
+    "support_layout.py": "94e77d50e48fb583a7e4a0555b88f5fd6ee38f069e3aed7ae64e0c857de94a3e",
+    "tangent.py": "822307e8b724fec61cda1ccf769202dbfff3bd28fa064bdf04fb0733b6aeab1d"
+  },
+  "runtime_contract": {
+    "type": "explicit acquisition metadata and repeat-estimated relative variances",
+    "learned_parameters_added": 0,
+    "training_files_before": {
+      "physical_model.py": "f0eaf60bc5144f5bd172793b3ce5a3d04a6f1ab5f3e97fb04e1e8f808fc31b6e",
+      "residual_risk.py": "b47a7e3564164efa0996f5d79c587d951163682dc765c73c1ff22bf1e10c2abf"
+    },
+    "files_after": {
+      "physical_model.py": "addb5e3a3d646fb7ece37c3ff16fe3988800fe9b6ea5ff71ee0775ec109e2915",
+      "residual_risk.py": "5e9b5624bae40376a3ebca88da019c764db88bd4ead3254ff5f95f908d2de7d2",
+      "acquisition_evidence.py": "ce2821f0e50408521a190bb579fb715cc16c6e635a772288725d9a1d2e466af2"
+    },
+    "builder_sha256": "3aace04927f88690584b13a148f21b19bd901bd2fb2c0b9685ff9d0e9a973b23",
+    "reference_domain": "One synthetic measurement category mixed with absent labels, or only absent categories; no supplied quality or batch. Original feature values are zero in this domain and the additional covariance is exactly zero.",
+    "entrypoint_trained_domain_sha256": "cd5be9580a142c190328deec83ee40b9da1fd7830d5fbf3d3ad1290869126a79",
+    "entrypoint_release_sha256": "dd10fcafd28970eb924dca46807d2feae60e976406c603f92f4fd962ac019a6f",
+    "entrypoint_builder_sha256": "1c8dd1e2ce4f7a785bb2e569e29c7fde715a5db9e51096b1c34f068a20a9e2f7"
+  },
+  "runtime_feedback_contract": {
+    "kind": "Measured feedback is encoded by repeated within-condition evidence",
+    "rule": "When feedback and acquisition metadata explain the same XYZ observations, use the larger per-row excess variance without assuming independent noise sources.",
+    "learned_parameters_added": 0,
+    "files_before": {
+      "physical_model.py": "addb5e3a3d646fb7ece37c3ff16fe3988800fe9b6ea5ff71ee0775ec109e2915",
+      "residual_risk.py": "5e9b5624bae40376a3ebca88da019c764db88bd4ead3254ff5f95f908d2de7d2"
+    },
+    "files_after": {
+      "physical_model.py": "98f3c6bc84188b7397541be596a5d650101a4a5eedec377e730b4cac6d68950c",
+      "residual_risk.py": "f6f4c0f0c3d0dad4fa155cabe68eb0d1b7ef35df51ff754abfa7dbefba2f635d",
+      "feedback_evidence.py": "76a31534e07aed17dc75df34b734a0f0ee29209b8b19e7a8e40bf8e8980c503a",
+      "support_dispersion.py": "a72581b61989033f66a7415b6d0f42002074cfd25b95bf6d16916a2eb1dce762"
+    },
+    "builder_sha256": "d48e9492d4e41a17f8720394d7c9924f47a0b984dee2ad4486e08c0678041520"
+  },
+  "source": {
+    "acquisition_evidence.py": "ce2821f0e50408521a190bb579fb715cc16c6e635a772288725d9a1d2e466af2",
+    "completion.py": "b72085f60cf921d68eb14c11a288cb3724936a1d6019ddb44f2194d100560ac6",
+    "direct_geometry.py": "cf5feaf3a0c105585ee9d371a3ef71abd2e716316f5cb724daebf28fbe6e4a13",
+    "feedback_evidence.py": "76a31534e07aed17dc75df34b734a0f0ee29209b8b19e7a8e40bf8e8980c503a",
+    "geometry.py": "32b6fe9e269ae10594859eba70ac3b7d97adba34beaaa3e98da2b638ad05f406",
+    "model.py": "7ebad4280f90e4c8d5700f2e475755a6605460b5c84d4e1600cf25a133687505",
+    "paired_load.py": "e6281c8b59b057ddaf2b11662e4f6a3277a1d8e0b32bf6f9acb2f3427a2687f9",
+    "physical_model.py": "98f3c6bc84188b7397541be596a5d650101a4a5eedec377e730b4cac6d68950c",
+    "pose_kernel.py": "73cfafe1224687341156173bb84582e38b9e01b482e324fd0396a1c0100d686b",
+    "residual_risk.py": "f6f4c0f0c3d0dad4fa155cabe68eb0d1b7ef35df51ff754abfa7dbefba2f635d",
+    "robust_connection.py": "9d944957fe6a8642d48cf6ce4853f19fe9558ac103667119369b2c498f22b286",
+    "support_dispersion.py": "a72581b61989033f66a7415b6d0f42002074cfd25b95bf6d16916a2eb1dce762",
+    "support_layout.py": "94e77d50e48fb583a7e4a0555b88f5fd6ee38f069e3aed7ae64e0c857de94a3e",
+    "tangent.py": "822307e8b724fec61cda1ccf769202dbfff3bd28fa064bdf04fb0733b6aeab1d"
+  }
+}

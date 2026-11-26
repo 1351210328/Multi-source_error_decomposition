@@ -1,0 +1,2197 @@
+Warning: running in conda env, please deactivate before executing this script
+Starting kit application with the following args:  ['/mnt/sda/ubuntu/isaac-sim-development/isaac-sim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py', '/mnt/sda/ubuntu/isaac-sim-development/isaac-sim/apps/isaacsim.exp.base.python.kit', '--/app/tokens/exe-path=/mnt/sda/ubuntu/isaac-sim-development/isaac-sim/kit', '--/persistent/app/viewport/displayOptions=3094', '--/rtx/materialDb/syncLoads=True', '--/rtx/hydra/materialSyncLoads=True', '--/omni/kit/plugin/syncUsdLoads=True', '--/app/renderer/resolution/width=64', '--/app/renderer/resolution/height=64', '--/app/window/width=1440', '--/app/window/height=900', '--/renderer/multiGpu/enabled=False', '--/app/fastShutdown=True', '--/app/installSignalHandlers=0', '--ext-folder', '/mnt/sda/ubuntu/isaac-sim-development/isaac-sim/exts', '--ext-folder', '/mnt/sda/ubuntu/isaac-sim-development/isaac-sim/apps', '--/app/asyncRendering=false', '--/exts/omni.kit.registry.nucleus/registries/0/enabled=false', '--/app/extensions/registryEnabled=false', '--/app/enableTelemetry=false', '--/renderer/activeGpu=2', '--/physics/cudaDevice=2', '--/plugins/carb.tasking.plugin/threadCount=5', '--/plugins/omni.tbb.globalcontrol/maxThreadCount=5', '--no-window', '--/app/window/hideUi=1']
+Passing the following args to the base kit application:  ['--portable-root', '/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/rebuild_v7_20261121/generation/runtime/11/portable', '--shard', '11', '--shards', '24', '--output', '/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/rebuild_v7_20261121/generation', '--plan', '/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/rebuild_v7_20261121/generation/plan.jsonl']
+2026-11-20T17:43:27Z [Info] [carb] Logging to file: /mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/rebuild_v7_20261121/generation/runtime/11/portable/logs/Kit/Isaac-Sim Python/6.0/kit_20261121_014327.log
+[0.175s] [ext: omni.assets.plugins-0.0.0] startup
+[0.177s] [ext: omni.blobkey-1.1.2] startup
+[0.178s] [ext: omni.kit.async_engine-0.0.3] startup
+[1.160s] [ext: omni.client.lib-1.1.1] startup
+[1.185s] [ext: omni.client-1.3.0] startup
+[1.195s] [ext: omni.protobuf.lib-1.0.0] startup
+[1.197s] [ext: omni.grpc.lib-1.0.0] startup
+[1.206s] [ext: omni.metrics.core-0.0.3] startup
+[1.206s] [ext: omni.datastore-0.0.0] startup
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+E0000 00:00:1795196609.121483 3907442 descriptor_database.cc:633] File already exists in database: grpc/health/v1/health.proto
+W0000 00:00:1795196609.121531 3907442 message.cc:301] Protobuf GeneratedMessageFactory: File is already registered: grpc/health/v1/health.proto
+[1.208s] [ext: omni.gpu_foundation.shadercache.vulkan-1.0.0] startup
+[1.213s] [ext: omni.hsscclient-1.1.4] startup
+[1.214s] [ext: omni.stats-1.0.1] startup
+[1.216s] [ext: omni.ujitso.default-1.0.0] startup
+[1.245s] [ext: omni.gpu_foundation-0.0.0] startup
+[1.699s] [ext: carb.windowing.plugins-1.0.1] startup
+[1.700s] [ext: omni.kit.renderer.init-1.0.1] startup
+2026-11-20T17:43:29Z [1,714ms] [Warning] [omni.platforminfo.plugin] failed to open the default display.  Can't verify X Server version.
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 595.84        | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA RTX A6000                 |        |     | 49386   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2230      | 7064a7eb.. |
+|     |                                  |        |     |            | 31        |            |
+|---------------------------------------------------------------------------------------------|
+| 1   | NVIDIA RTX A6000                 |        |     | 49386   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2230      | 5a65a6c0.. |
+|     |                                  |        |     |            | 4b        |            |
+|---------------------------------------------------------------------------------------------|
+| 2   | NVIDIA RTX A6000                 | Yes: 0 |     | 49386   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2230      | 90abf0b0.. |
+|     |                                  |        |     |            | b1        |            |
+|---------------------------------------------------------------------------------------------|
+| 3   | NVIDIA RTX A6000                 |        |     | 49386   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2230      | 9a6c31c5.. |
+|     |                                  |        |     |            | ca        |            |
+|=============================================================================================|
+| OS: 22.04.5 LTS (Jammy Jellyfish) ubuntu, Version: 22.04.5, Kernel: 5.15.0-119-generic
+| Processor: Intel(R) Xeon(R) Platinum 8352V CPU @ 2.10GHz
+| Cores: 72 | Logical Cores: 144
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 515553 | Free Memory: 402220
+| Total Page/Swap (MB): 2047 | Free Page/Swap: 0
+|---------------------------------------------------------------------------------------------|
+[4.363s] [ext: omni.kit.pipapi-0.0.0] startup
+[4.366s] [ext: omni.kit.pip_archive-0.0.0] startup
+[4.367s] [ext: isaacsim.pip.newton-0.6.1] startup
+[4.367s] [ext: omni.pip.compute-1.9.2] startup
+[4.368s] [ext: omni.isaac.core_archive-5.3.1] startup
+[4.369s] [ext: omni.kit.telemetry-0.5.2] startup
+[4.409s] [ext: omni.kit.loop-isaac-1.6.0] startup
+[4.494s] [ext: omni.kit.test-2.0.7] startup
+[4.654s] [ext: omni.materialx.libs-1.0.9] startup
+[4.673s] [ext: omni.gpucompute.plugins-0.0.0] startup
+[4.674s] [ext: omni.usd.config-1.0.7] startup
+[4.684s] [ext: omni.usd.libs-1.0.3] startup
+[4.863s] [ext: omni.iray.libs-0.0.1] startup
+[4.871s] [ext: omni.mdl-57.0.3] startup
+[5.082s] [ext: omni.mdl.neuraylib-0.2.20] startup
+[5.087s] [ext: omni.kit.usd.mdl-1.1.9] startup
+[5.344s] [ext: omni.appwindow-1.2.2] startup
+[5.349s] [ext: omni.kit.renderer.core-1.2.2] startup
+2026-11-20T17:43:33Z [5,665ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-11-20T17:43:33Z [5,665ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+[5.758s] [ext: omni.kit.renderer.capture-2.0.1] startup
+[5.764s] [ext: omni.kit.renderer.imgui-2.0.6] startup
+2026-11-20T17:43:33Z [5,711ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-11-20T17:43:33Z [5,711ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+2026-11-20T17:43:33Z [5,717ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-11-20T17:43:33Z [5,717ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+[5.975s] [ext: omni.ui-3.2.0] startup
+[6.000s] [ext: omni.kit.mainwindow-1.0.3] startup
+[6.003s] [ext: carb.audio-0.1.0] startup
+[6.011s] [ext: omni.uiaudio-1.0.0] startup
+[6.013s] [ext: omni.kit.uiapp-0.0.0] startup
+[6.013s] [ext: omni.usd.schema.metrics.assembler-110.1.0] startup
+[6.020s] [ext: omni.usd.schema.audio-0.0.1] startup
+[6.029s] [ext: omni.usd_resolver-1.0.0] startup
+[6.036s] [ext: omni.usd.core-1.8.3] startup
+[6.043s] [ext: omni.metropolis.schema-0.0.3] startup
+[6.045s] [ext: isaacsim.anim.robot.schema-0.1.1] startup
+[6.047s] [ext: omni.usd.schema.anim-0.0.1] startup
+[6.091s] [ext: omni.usd.schema.geospatial-0.0.1] startup
+[6.097s] [ext: omni.usd.schema.omnigraph-1.0.1] startup
+[6.111s] [ext: omni.usd.schema.semantics-0.0.0] startup
+[6.117s] [ext: omni.activity.core-1.0.3] startup
+[6.120s] [ext: omni.cubric-0.1.0] startup
+[6.120s] [ext: omni.graph.exec-0.9.6] startup
+[6.121s] [ext: omni.hydra.scene_delegate-0.3.5] startup
+[6.129s] [ext: usdrt.scenegraph-7.6.3] startup
+[6.199s] [ext: omni.hydra.usdrt_delegate-7.5.2] startup
+[6.212s] [ext: omni.inspect-1.0.2] startup
+[6.215s] [ext: omni.kit.actions.core-1.0.0] startup
+[6.220s] [ext: omni.kit.audiodeviceenum-1.0.2] startup
+[6.223s] [ext: omni.kit.commands-1.5.0] startup
+[6.232s] [ext: omni.kit.exec.core-0.13.5] startup
+[6.235s] [ext: omni.kit.usd_undo-0.1.8] startup
+[6.236s] [ext: omni.kit.window.popup_dialog-2.0.25] startup
+[6.246s] [ext: omni.kit.widget.nucleus_connector-2.3.1] startup
+[6.254s] [ext: omni.timeline-1.1.0] startup
+[6.259s] [ext: omni.usd-1.16.0] startup
+[6.360s] [ext: omni.graph.core-3.1.2] startup
+[6.366s] [ext: omni.kit.notification_manager-1.0.11] startup
+[6.370s] [ext: isaacsim.core.deprecation_manager-0.4.2] startup
+[6.372s] [ext: isaacsim.replicator.agent.schema-0.1.1] startup
+[6.375s] [ext: isaacsim.robot.schema-6.3.7] startup
+[6.388s] [ext: isaacsim.robot_motion.schema-0.2.1] startup
+[6.390s] [ext: omni.anim.behavior.schema-110.1.0] startup
+[6.399s] [ext: omni.anim.graph.schema-110.1.1] startup
+[6.413s] [ext: omni.anim.navigation.schema-110.1.0] startup
+[6.421s] [ext: omni.behavior.tree.schema-110.1.0] startup
+[6.423s] [ext: omni.isaac.ml_archive-3.3.0] startup
+[6.424s] [ext: omni.kit.asset_converter-6.0.1] startup
+[6.450s] [ext: omni.pip.cloud-1.5.4] startup
+[6.457s] [ext: omni.usd.schema.flow-110.0.0] startup
+[6.459s] [ext: omni.usd.schema.mujoco-1.1.1] startup
+[6.460s] [ext: omni.usd.schema.newton-1.2.1] startup
+[6.462s] [ext: omni.usd.schema.omni_lens_distortion-1.0.0] startup
+[6.464s] [ext: omni.usd.schema.omni_projectors-1.0.0] startup
+[6.465s] [ext: omni.usd.schema.omni_sensors-0.0.0] startup
+[6.485s] [ext: omni.usd.schema.omniscripting-1.0.1] startup
+[6.495s] [ext: omni.usd.schema.physical_lighting-0.1.0] startup
+[6.504s] [ext: omni.usd.schema.physx-110.1.13] startup
+[6.580s] [ext: omni.usd.schema.render_settings.rtx-1.0.2] startup
+[6.590s] [ext: omni.usd.schema.usd_particle_field-1.0.0] startup
+[6.592s] [ext: isaacsim.core.version-2.1.1] startup
+[6.593s] [ext: omni.kit.menu.core-1.2.0] startup
+[6.595s] [ext: omni.kit.menu.utils-2.2.4] startup
+[6.615s] [ext: isaacsim.app.about-2.3.1] startup
+[6.629s] [ext: isaacsim.asset.transformer-1.2.5] startup
+[6.638s] [ext: omni.scene.optimizer.core-110.1.0] startup
+[6.750s] [ext: isaacsim.asset.importer.utils-1.8.1] startup
+[6.756s] [ext: omni.convexdecomposition-110.1.13] startup
+[6.763s] [ext: omni.physics-110.1.13] startup
+[6.771s] [ext: omni.physx.gpu-110.1.13] startup
+[6.772s] [ext: omni.physx.foundation-110.1.13] startup
+[6.776s] [ext: omni.usdphysics-110.1.13] startup
+[6.780s] [ext: omni.physx.cooking-110.1.13] startup
+[6.786s] [ext: omni.physx-110.1.13] startup
+[6.819s] [ext: omni.physics.physx-110.1.13] startup
+[6.824s] [ext: isaacsim.asset.exporter.urdf-2.0.5] startup
+[6.848s] [ext: omni.kit.clipboard-1.1.1] startup
+[6.850s] [ext: omni.kit.usd.layers-2.6.1] startup
+[6.871s] [ext: omni.kit.widget.context_menu-1.4.0] startup
+[6.875s] [ext: omni.kit.context_menu-1.9.0] startup
+[6.880s] [ext: omni.kit.helper.file_utils-0.1.10] startup
+[6.883s] [ext: omni.kit.widget.nucleus_info-2.0.2] startup
+[6.885s] [ext: omni.kit.search_core-1.0.8] startup
+[6.887s] [ext: omni.kit.widget.path_field-2.0.13] startup
+[6.889s] [ext: omni.kit.widget.browser_bar-2.0.10] startup
+[6.891s] [ext: omni.kit.widget.filebrowser-2.13.4] startup
+[6.904s] [ext: omni.kit.widget.options_menu-1.1.6] startup
+[6.912s] [ext: omni.kit.widget.options_button-1.0.3] startup
+[6.914s] [ext: omni.kit.widget.search_delegate-1.0.9] startup
+[6.917s] [ext: omni.ui.scene-2.0.3] startup
+[6.928s] [ext: omni.kit.window.filepicker-2.15.5] startup
+[6.967s] [ext: omni.kit.window.file_importer-1.1.21] startup
+[6.972s] [ext: omni.kit.material.library-3.1.2] startup
+[6.986s] [ext: isaacsim.asset.transformer.rules-1.7.10] startup
+[7.014s] [ext: omni.usdex.libs-2.2.2] startup
+[7.035s] [ext: isaacsim.asset.importer.mjcf-3.10.1] startup
+[7.040s] [ext: isaacsim.asset.importer.urdf-3.11.2] startup
+[7.052s] [ext: omni.kit.primitive.mesh-1.1.0] startup
+[7.059s] [ext: omni.kit.stage_template.core-1.1.22] startup
+[7.061s] [ext: omni.kit.stage_templates-2.0.2] startup
+[7.065s] [ext: omni.usd.metrics.assembler-110.1.2] startup
+[7.073s] [ext: omni.warp.core-1.13.0] startup
+[7.716s] [ext: isaacsim.core.experimental.utils-0.17.2] startup
+[7.720s] [ext: omni.physics.stageupdate-110.1.13] startup
+[7.726s] [ext: omni.physics.tensors-110.1.13] startup
+[7.737s] [ext: omni.physx.tensors-110.1.13] startup
+[7.748s] [ext: isaacsim.core.simulation_manager-1.15.6] startup
+[7.782s] [ext: isaacsim.storage.native-1.9.3] startup
+[7.785s] [ext: omni.usd.metrics.assembler.physics-110.1.13] startup
+[7.788s] [ext: isaacsim.core.utils-4.1.7] startup
+[7.794s] [ext: isaacsim.core.prims-0.11.7] startup
+[10.789s] [ext: isaacsim.core.api-5.2.13] startup
+[10.818s] [ext: isaacsim.core.cloner-1.7.3] startup
+[10.821s] [ext: isaacsim.test.docstring-1.3.2] startup
+[10.833s] [ext: isaacsim.core.experimental.prims-1.8.9] startup
+[10.901s] [ext: isaacsim.core.experimental.primdata-0.3.2] startup
+[10.906s] [ext: omni.graph.tools-1.81.0] startup
+[10.974s] [ext: omni.graph-1.142.5] startup
+[11.090s] [ext: isaacsim.core.experimental.actuators-0.1.2] startup
+[11.137s] [ext: isaacsim.core.experimental.materials-0.7.1] startup
+[11.148s] [ext: isaacsim.core.experimental.objects-0.8.1] startup
+[11.342s] [ext: omni.hydra.engine.stats-1.0.5] startup
+[11.349s] [ext: omni.hydra.rtx.shadercache.vulkan-1.0.0] startup
+[11.352s] [ext: omni.index.libs-387500.4413.0] startup
+[11.353s] [ext: omni.index-1.0.1] startup
+[11.354s] [ext: omni.ujitso.client-0.0.0] startup
+[11.355s] [ext: omni.usd.schema.playback-1.0.0] startup
+[11.364s] [ext: omni.volume-0.5.2] startup
+[11.376s] [ext: omni.hydra.rtx-1.0.4] startup
+2026-11-20T17:43:39Z [11,354ms] [Warning] [omni.log] Source: omni.hydra was already registered.
+[11.450s] [ext: omni.kit.hydra_texture-1.6.0] startup
+[11.461s] [ext: omni.kit.raycast.query-1.2.0] startup
+[11.473s] [ext: omni.kit.viewport.legacy_gizmos-1.0.24] startup
+[11.481s] [ext: omni.kit.viewport.registry-104.0.6] startup
+[11.483s] [ext: omni.kit.viewport.scene_camera_model-1.0.7] startup
+[11.494s] [ext: omni.kit.widget.viewport-109.2.0] startup
+[11.506s] [ext: omni.kit.window.drop_support-1.0.8] startup
+[11.509s] [ext: omni.kit.viewport.window-109.0.2] startup
+[11.562s] [ext: omni.kit.viewport.utility-2.0.1] startup
+[11.565s] [ext: isaacsim.core.rendering_manager-0.4.3] startup
+[11.636s] [ext: omni.graph.action_core-1.1.9] startup
+[11.643s] [ext: omni.graph.action_nodes_core-2.11.0] startup
+[11.650s] [ext: omni.graph.action_nodes-2.11.0] startup
+[11.918s] [ext: omni.graph.action-2.10.2] startup
+[11.927s] [ext: omni.graph.image.core-0.6.1] startup
+[11.929s] [ext: omni.graph.image.nodes-1.3.1] startup
+[11.932s] [ext: omni.graph.nodes_core-2.11.0] startup
+[11.947s] [ext: omni.graph.nodes-2.12.0] startup
+[11.962s] [ext: omni.kit.hotkeys.core-1.3.12] startup
+[11.965s] [ext: omni.kit.property.adapter.core-1.1.1] startup
+[11.973s] [ext: omni.kit.property.adapter.usd-1.0.5] startup
+[11.978s] [ext: omni.kit.widget.filter-1.1.5] startup
+[11.981s] [ext: omni.kit.widget.highlight_label-1.0.3] startup
+[11.984s] [ext: omni.kit.widget.searchfield-1.1.8] startup
+[11.989s] [ext: omni.kit.window.file_exporter-1.0.36] startup
+[11.993s] [ext: omni.kit.widget.stage-4.4.0] startup
+[12.019s] [ext: omni.kit.window.content_browser_registry-0.0.6] startup
+[12.023s] [ext: omni.kit.window.file-2.0.10] startup
+[12.034s] [ext: omni.kit.window.content_browser-3.1.8] startup
+[12.065s] [ext: omni.kit.window.property-1.15.1] startup
+[12.101s] [ext: omni.kit.property.usd-4.9.4] startup
+[12.132s] [ext: omni.graph.scriptnode-2.10.2] startup
+[12.161s] [ext: omni.kit.widget.searchable_combobox-1.0.7] startup
+[12.165s] [ext: omni.kit.widget.settings-2.0.0] startup
+[12.171s] [ext: omni.kit.window.preferences-1.8.3] startup
+[12.186s] [ext: omni.kit.viewport.menubar.core-107.2.2] startup
+[12.223s] [ext: omni.syntheticdata-0.6.15] startup
+[12.302s] [ext: omni.replicator.nv-1.1.1] startup
+[12.316s] [ext: omni.videoencoding-0.2.1] startup
+[12.321s] [ext: omni.replicator.core-1.13.27] startup
+2026-11-20T17:43:40Z [12,285ms] [Warning] [pxr.Semantics] pxr.Semantics is deprecated - please use Semantics instead
+Warp 1.13.0 initialized:
+   CUDA Toolkit 12.9, Driver 13.2
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA RTX A6000" (47 GiB, sm_86, mempool enabled)
+     "cuda:1"   : "NVIDIA RTX A6000" (47 GiB, sm_86, mempool enabled)
+     "cuda:2"   : "NVIDIA RTX A6000" (47 GiB, sm_86, mempool enabled)
+     "cuda:3"   : "NVIDIA RTX A6000" (47 GiB, sm_86, mempool enabled)
+   CUDA peer access:
+     Supported fully (all-directional)
+   Kernel cache:
+     /mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/rebuild_v7_20261121/generation/runtime/11/cache/warp/1.13.0
+2026-11-20T17:43:40Z [12,497ms] [Warning] [omni.replicator.core.scripts.extension] No material configuration file, adding configuration to material settings directly.
+[13.053s] [ext: isaacsim.core.nodes-5.10.5] startup
+[13.148s] [ext: isaacsim.core.throttling-2.3.5] startup
+[13.153s] [ext: omni.kit.manipulator.viewport-107.0.1] startup
+[13.156s] [ext: omni.graph.visualization.nodes-2.1.4] startup
+[13.275s] [ext: omni.kit.window.extensions-1.5.10] startup
+[13.294s] [ext: isaacsim.gui.components-1.8.5] startup
+[13.308s] [ext: isaacsim.robot.surface_gripper-3.6.2] startup
+[13.344s] [ext: isaacsim.robot.manipulators-3.4.4] startup
+[13.378s] [ext: isaacsim.robot_motion.lula-4.1.3] startup
+[13.396s] [ext: isaacsim.robot_motion.motion_generation-8.2.9] startup
+[13.414s] [ext: isaacsim.cortex.framework-1.0.18] startup
+[13.419s] [ext: isaacsim.cortex.behaviors-2.0.17] startup
+[13.425s] [ext: isaacsim.examples.base-1.3.2] startup
+[13.431s] [ext: omni.kit.widget.zoombar-1.0.7] startup
+[13.434s] [ext: omni.kit.browser.core-2.3.18] startup
+[13.445s] [ext: omni.kit.browser.folder.core-2.0.2] startup
+[13.457s] [ext: omni.kit.widget.stage_icons-1.0.8] startup
+[13.461s] [ext: omni.kit.window.stage-2.6.1] startup
+[13.471s] [ext: omni.kit.menu.stage-1.2.7] startup
+[13.476s] [ext: omni.kit.usd.collect-3.0.6] startup
+[13.484s] [ext: omni.kit.widget.prompt-1.0.7] startup
+[13.487s] [ext: omni.kit.tool.collect-2.2.19] startup
+[13.493s] [ext: isaacsim.examples.browser-0.3.2] startup
+[13.501s] [ext: omni.kit.search.files-1.0.4] startup
+[13.504s] [ext: omni.kit.widget.calendar-1.0.9] startup
+[13.508s] [ext: omni.kit.widget.extended_searchfield-1.0.31] startup
+[13.532s] [ext: omni.simready.content.browser-0.3.7] startup
+[13.851s] [ext: isaacsim.gui.content_browser-0.4.3] startup
+[13.859s] [ext: omni.kit.selection-0.1.6] startup
+[13.863s] [ext: isaacsim.gui.menu-2.10.5] startup
+[13.889s] [ext: isaacsim.gui.property-1.6.4] startup
+[13.912s] [ext: omni.kit.viewport.actions-110.0.0] startup
+[13.928s] [ext: omni.kit.viewport.menubar.display-107.1.3] startup
+[13.934s] [ext: isaacsim.gui.sensors.icon-2.2.1] startup
+[13.943s] [ext: omni.behavior.scripting.core-110.1.0] startup
+[13.953s] [ext: isaacsim.replicator.behavior-1.5.4] startup
+[13.956s] [ext: isaacsim.replicator.experimental.domain_randomization-1.2.5] startup
+[14.005s] [ext: isaacsim.replicator.domain_randomization-1.2.2] startup
+[14.262s] [ext: isaacsim.replicator.writers-1.5.4] startup
+[14.340s] [ext: isaacsim.robot.experimental.wheeled_robots-0.2.11] startup
+[14.412s] [ext: isaacsim.robot.policy.examples-5.2.12] startup
+[14.479s] [ext: isaacsim.robot.wheeled_robots-5.2.4] startup
+[14.492s] [ext: isaacsim.robot.wheeled_robots.nodes-0.1.5] startup
+[14.716s] [ext: isaacsim.robot_motion.experimental.motion_generation-6.1.3] startup
+[14.753s] [ext: isaacsim.robot_motion.cumotion-1.3.1] startup
+[14.794s] [ext: omni.kit.numpy.common-0.1.3] startup
+[14.800s] [ext: isaacsim.sensors.camera-1.7.9] startup
+[14.909s] [ext: isaacsim.sensors.experimental.physics-3.0.2] startup
+[14.933s] [ext: omni.sensors.net-1.0.1] startup
+[14.943s] [ext: omni.sensors.nv.common-3.0.0] startup
+[14.972s] [ext: omni.sensors.nv.materials-2.0.0] startup
+[14.981s] [ext: omni.sensors.nv.acoustic-3.0.0] startup
+[14.989s] [ext: omni.sensors.nv.ids-2.0.1] startup
+[14.995s] [ext: omni.sensors.nv.lidar-3.0.0] startup
+[15.007s] [ext: omni.sensors.nv.radar-3.0.0] startup
+[15.016s] [ext: isaacsim.sensors.experimental.rtx-1.4.6] startup
+[19.662s] [ext: isaacsim.sensors.physics.nodes-1.5.3] startup
+[19.681s] [ext: isaacsim.util.debug_draw-3.2.3] startup
+[19.697s] [ext: isaacsim.sensors.physx-2.5.5] startup
+[19.719s] [ext: isaacsim.sensors.rtx-15.17.1] startup
+[19.750s] [ext: isaacsim.simulation_app-2.18.4] startup
+[19.752s] [ext: omni.anim.curve.core-1.6.0] startup
+[19.779s] [ext: omni.graph.ui_nodes-2.11.1] startup
+[20.020s] [ext: omni.hydra.scene_api-0.1.3] startup
+[20.030s] [ext: omni.kit.manipulator.camera-110.0.0] startup
+[20.041s] [ext: omni.kit.manipulator.selector-1.1.4] startup
+[20.045s] [ext: omni.kit.manipulator.transform-107.0.0] startup
+[20.056s] [ext: omni.kit.widget.toolbar-2.1.0] startup
+[20.072s] [ext: omni.kit.manipulator.tool.snap-1.5.14] startup
+[20.083s] [ext: omni.kit.viewport.manipulator.transform-107.0.4] startup
+[20.089s] [ext: omni.kit.manipulator.prim.core-108.0.2] startup
+[20.105s] [ext: omni.kit.manipulator.prim.usd-107.0.3] startup
+[20.109s] [ext: omni.kit.manipulator.prim-108.0.0] startup
+[20.109s] [ext: omni.kit.manipulator.selection-109.0.1] startup
+[20.113s] [ext: omni.kit.menu.create-2.0.2] startup
+[20.118s] [ext: omni.kit.property.audio-1.0.16] startup
+[20.127s] [ext: omni.kit.property.camera-1.0.14] startup
+[20.130s] [ext: omni.kit.property.geometry-2.1.2] startup
+[20.139s] [ext: omni.kit.property.light-1.0.14] startup
+2026-11-20T17:43:48Z [20,151ms] [Warning] [omni.usd] Encountered USD Warnings but USD Diagnostics are currently muted. To view USD Warnings, please set the '/persistent/app/usd/muteUsdDiagnostics' setting to false in Preferences page.
+[20.232s] [ext: omni.kit.property.material-1.14.6] startup
+[20.249s] [ext: omni.kit.property.render-1.2.2] startup
+[20.254s] [ext: omni.kit.property.transform-1.6.9] startup
+[20.264s] [ext: omni.kit.property.bundle-1.5.1] startup
+[20.269s] [ext: omni.kit.usdz_export-1.1.0] startup
+[20.277s] [ext: omni.kit.tool.asset_importer-6.0.1] startup
+[20.294s] [ext: omni.kit.ui.actions-1.0.5] startup
+[20.299s] [ext: omni.kit.viewport.menubar.camera-107.0.10] startup
+[20.315s] [ext: omni.kit.viewport.menubar.lighting-107.3.2] startup
+[20.324s] [ext: omni.kit.viewport.menubar.render-110.0.0] startup
+[20.332s] [ext: omni.kit.viewport.menubar.settings-110.0.1] startup
+[20.343s] [ext: omni.kit.window.console-1.1.9] startup
+[20.354s] [ext: omni.kit.window.status_bar-0.1.11] startup
+[20.362s] [ext: omni.kit.window.toolbar-3.0.3] startup
+[20.369s] [ext: omni.ocio-0.1.1] startup
+[20.373s] [ext: omni.physx.commands-110.1.13] startup
+[20.383s] [ext: omni.replicator.replicator_yaml-2.0.12] startup
+[20.415s] [ext: omni.rtx.window.settings-0.8.0] startup
+[20.429s] [ext: omni.rtx.settings.core-0.7.1] startup
+[20.439s] [ext: omni.usd.metrics.assembler.ui-110.1.1] startup
+[20.461s] [ext: semantics.schema.editor-2.0.2] startup
+[20.470s] [ext: semantics.schema.property-2.0.2] startup
+[20.475s] [ext: omni.kit.menu.common-2.0.2] startup
+[20.480s] [ext: isaacsim.exp.base-6.0.1] startup
+[20.480s] [ext: isaacsim.exp.base.python-6.0.1] startup
+[20.488s] Simulation App Starting
+[24.087s] Simulation App Startup Complete
+[24.091s] app ready
+2026-11-20T17:43:55Z [27,987ms] [Warning] [carb.tasking.plugin] carb.tasking is likely stuck. All threads are busy with same tasks for more than 1 seconds with waiting tasks. Starting an emergency helper thread.
+2026-11-20T17:43:56Z [28,987ms] [Warning] [carb.tasking.plugin] carb.tasking is likely stuck. All threads are busy with same tasks for more than 1 seconds with waiting tasks. Starting an emergency helper thread.
+2026-11-20T17:43:58Z [30,987ms] [Warning] [carb.tasking.plugin] carb.tasking is likely stuck. All threads are busy with same tasks for more than 1 seconds with waiting tasks. Starting an emergency helper thread.
+2026-11-20T17:44:11Z [43,081ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-20T17:44:11Z [43,110ms] [Warning] [omni.physx.plugin] Detected an articulation at /World/robot with more than 4 velocity iterations being added to a TGS scene.The related behavior changed recently, please consult the changelog. This warning will only print once.
+NATIVE_READY denso_cobotta_pro900 dofs 12 colliders 14
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 0.640400678756154 target_mm 2.1633800793274935
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 3.378623118732429 mean_mm 2.163804366117194 target_mm 2.1633800793274935
+GENERATING w7r_5f399ef7fdbf758a60f3f9e2 50 poses 475 rows 12.2 seconds
+GENERATING w7r_5f399ef7fdbf758a60f3f9e2 100 poses 935 rows 14.8 seconds
+GENERATING w7r_5f399ef7fdbf758a60f3f9e2 150 poses 1460 rows 18.0 seconds
+GENERATING w7r_5f399ef7fdbf758a60f3f9e2 200 poses 1970 rows 20.9 seconds
+SCENE_DONE w7r_5f399ef7fdbf758a60f3f9e2 1970
+ACCEPTED w7r_5f399ef7fdbf758a60f3f9e2 denso_cobotta_pro900 heldout_model 1970 41.49
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 1.804386817656638 target_mm 2.73981699493664
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 1.5185119202926196 mean_mm 2.739949157837584 target_mm 2.73981699493664
+GENERATING w7r_9313e7569444e76b40a5ed00 50 poses 525 rows 14.8 seconds
+GENERATING w7r_9313e7569444e76b40a5ed00 100 poses 985 rows 18.7 seconds
+GENERATING w7r_9313e7569444e76b40a5ed00 150 poses 1510 rows 22.8 seconds
+GENERATING w7r_9313e7569444e76b40a5ed00 200 poses 2040 rows 26.1 seconds
+SCENE_DONE w7r_9313e7569444e76b40a5ed00 2040
+ACCEPTED w7r_9313e7569444e76b40a5ed00 denso_cobotta_pro900 heldout_model 2040 28.73
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 1.4647665568761892 target_mm 2.5262945882947863
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 1.7244374850277915 mean_mm 2.525909584489803 target_mm 2.5262945882947863
+GENERATING w7r_d7b6c1de94ba0768fa45bb1b 50 poses 495 rows 13.0 seconds
+GENERATING w7r_d7b6c1de94ba0768fa45bb1b 100 poses 995 rows 15.6 seconds
+GENERATING w7r_d7b6c1de94ba0768fa45bb1b 150 poses 1540 rows 18.6 seconds
+GENERATING w7r_d7b6c1de94ba0768fa45bb1b 200 poses 2050 rows 21.4 seconds
+SCENE_DONE w7r_d7b6c1de94ba0768fa45bb1b 2050
+ACCEPTED w7r_d7b6c1de94ba0768fa45bb1b denso_cobotta_pro900 heldout_model 2050 24.06
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 1.6105382758556217 target_mm 2.772431029650905
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 1.721451947977263 mean_mm 2.7724483839732144 target_mm 2.772431029650905
+GENERATING w7r_4fda21c180187128e3907698 50 poses 475 rows 11.5 seconds
+GENERATING w7r_4fda21c180187128e3907698 100 poses 960 rows 14.0 seconds
+GENERATING w7r_4fda21c180187128e3907698 150 poses 1515 rows 16.6 seconds
+GENERATING w7r_4fda21c180187128e3907698 200 poses 2010 rows 19.1 seconds
+SCENE_DONE w7r_4fda21c180187128e3907698 2010
+ACCEPTED w7r_4fda21c180187128e3907698 denso_cobotta_pro900 heldout_model 2010 21.64
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 1.4617599446708673 target_mm 2.8414170766400435
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 1.9437632245315206 mean_mm 2.8412444127102567 target_mm 2.8414170766400435
+GENERATING w7r_6cf7f6c8a9262abcc76bae7e 50 poses 515 rows 11.9 seconds
+GENERATING w7r_6cf7f6c8a9262abcc76bae7e 100 poses 1015 rows 14.7 seconds
+GENERATING w7r_6cf7f6c8a9262abcc76bae7e 150 poses 1495 rows 17.4 seconds
+GENERATING w7r_6cf7f6c8a9262abcc76bae7e 200 poses 1985 rows 20.2 seconds
+SCENE_DONE w7r_6cf7f6c8a9262abcc76bae7e 1985
+ACCEPTED w7r_6cf7f6c8a9262abcc76bae7e denso_cobotta_pro900 heldout_model 1985 22.85
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 1.3465617490076822 target_mm 3.0329079744929497
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 2.2527453486751146 mean_mm 3.033466513798932 target_mm 3.0329079744929497
+GENERATING w7r_c788bdff28c7b3e0a94e8f30 50 poses 445 rows 11.3 seconds
+GENERATING w7r_c788bdff28c7b3e0a94e8f30 100 poses 935 rows 13.5 seconds
+GENERATING w7r_c788bdff28c7b3e0a94e8f30 150 poses 1400 rows 16.0 seconds
+GENERATING w7r_c788bdff28c7b3e0a94e8f30 200 poses 1880 rows 18.6 seconds
+SCENE_DONE w7r_c788bdff28c7b3e0a94e8f30 1880
+ACCEPTED w7r_c788bdff28c7b3e0a94e8f30 denso_cobotta_pro900 heldout_model 1880 21.57
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 1.2374673650024157 target_mm 2.170933378753029
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 1.7545639499598802 mean_mm 2.1712600865902343 target_mm 2.170933378753029
+GENERATING w7r_bb8c0ac8687e8cc7abe12b34 50 poses 515 rows 11.3 seconds
+GENERATING w7r_bb8c0ac8687e8cc7abe12b34 100 poses 970 rows 13.8 seconds
+GENERATING w7r_bb8c0ac8687e8cc7abe12b34 150 poses 1445 rows 16.4 seconds
+GENERATING w7r_bb8c0ac8687e8cc7abe12b34 200 poses 1980 rows 19.2 seconds
+SCENE_DONE w7r_bb8c0ac8687e8cc7abe12b34 1980
+ACCEPTED w7r_bb8c0ac8687e8cc7abe12b34 denso_cobotta_pro900 heldout_model 1980 21.85
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 1.1480085171214522 target_mm 2.0993860281744197
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 1.8282760522782069 mean_mm 2.0988519454269716 target_mm 2.0993860281744197
+GENERATING w7r_893ec44d23e2700a6c56f9f4 50 poses 495 rows 11.0 seconds
+GENERATING w7r_893ec44d23e2700a6c56f9f4 100 poses 960 rows 13.4 seconds
+GENERATING w7r_893ec44d23e2700a6c56f9f4 150 poses 1505 rows 16.0 seconds
+GENERATING w7r_893ec44d23e2700a6c56f9f4 200 poses 2025 rows 18.5 seconds
+SCENE_DONE w7r_893ec44d23e2700a6c56f9f4 2025
+ACCEPTED w7r_893ec44d23e2700a6c56f9f4 denso_cobotta_pro900 heldout_model 2025 21.11
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 1.2129888730624432 target_mm 2.404788849369554
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 1.9826730352374822 mean_mm 2.4050032476954932 target_mm 2.404788849369554
+GENERATING w7r_6fb2d64d57f85d86764c32f4 50 poses 495 rows 11.2 seconds
+GENERATING w7r_6fb2d64d57f85d86764c32f4 100 poses 955 rows 14.0 seconds
+GENERATING w7r_6fb2d64d57f85d86764c32f4 150 poses 1470 rows 16.9 seconds
+GENERATING w7r_6fb2d64d57f85d86764c32f4 200 poses 1955 rows 19.7 seconds
+SCENE_DONE w7r_6fb2d64d57f85d86764c32f4 1955
+ACCEPTED w7r_6fb2d64d57f85d86764c32f4 denso_cobotta_pro900 heldout_model 1955 22.22
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 1.4437751959080043 target_mm 2.7128543193808827
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 1.8789170679234262 mean_mm 2.7127796753456503 target_mm 2.7128543193808827
+GENERATING w7r_5be395730c83a71cf839e677 50 poses 530 rows 12.6 seconds
+GENERATING w7r_5be395730c83a71cf839e677 100 poses 1020 rows 15.5 seconds
+GENERATING w7r_5be395730c83a71cf839e677 150 poses 1490 rows 18.3 seconds
+GENERATING w7r_5be395730c83a71cf839e677 200 poses 2000 rows 21.3 seconds
+SCENE_DONE w7r_5be395730c83a71cf839e677 2000
+ACCEPTED w7r_5be395730c83a71cf839e677 denso_cobotta_pro900 heldout_model 2000 24.05
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 1.8574761561967856 target_mm 2.454195467487217
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 1.3213927231147142 mean_mm 2.4544689571883613 target_mm 2.454195467487217
+GENERATING w7r_0f6a32ed6ab507fa8fc7519e 50 poses 510 rows 11.9 seconds
+GENERATING w7r_0f6a32ed6ab507fa8fc7519e 100 poses 1040 rows 14.6 seconds
+GENERATING w7r_0f6a32ed6ab507fa8fc7519e 150 poses 1500 rows 17.2 seconds
+GENERATING w7r_0f6a32ed6ab507fa8fc7519e 200 poses 2010 rows 19.9 seconds
+SCENE_DONE w7r_0f6a32ed6ab507fa8fc7519e 2010
+ACCEPTED w7r_0f6a32ed6ab507fa8fc7519e denso_cobotta_pro900 heldout_model 2010 22.53
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 1.7020835210838203 target_mm 2.345252822214513
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 1.3779052885889143 mean_mm 2.3453264559478697 target_mm 2.345252822214513
+GENERATING w7r_592e793ea7f55eb010a77138 50 poses 485 rows 11.1 seconds
+GENERATING w7r_592e793ea7f55eb010a77138 100 poses 1040 rows 13.9 seconds
+GENERATING w7r_592e793ea7f55eb010a77138 150 poses 1505 rows 16.5 seconds
+GENERATING w7r_592e793ea7f55eb010a77138 200 poses 1980 rows 19.1 seconds
+SCENE_DONE w7r_592e793ea7f55eb010a77138 1980
+ACCEPTED w7r_592e793ea7f55eb010a77138 denso_cobotta_pro900 heldout_model 1980 21.68
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 0.8596961046724014 target_mm 2.123011705519683
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 2.469066622691222 mean_mm 2.122603994022424 target_mm 2.123011705519683
+GENERATING w7r_3c87e4c48ca2152012984a19 50 poses 500 rows 11.8 seconds
+GENERATING w7r_3c87e4c48ca2152012984a19 100 poses 985 rows 14.6 seconds
+GENERATING w7r_3c87e4c48ca2152012984a19 150 poses 1480 rows 17.5 seconds
+GENERATING w7r_3c87e4c48ca2152012984a19 200 poses 2040 rows 20.6 seconds
+SCENE_DONE w7r_3c87e4c48ca2152012984a19 2040
+ACCEPTED w7r_3c87e4c48ca2152012984a19 denso_cobotta_pro900 heldout_model 2040 23.27
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 1.5257010907132555 target_mm 2.878361073146661
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 1.8864666236331058 mean_mm 2.8782449740763956 target_mm 2.878361073146661
+GENERATING w7r_f0f056ab9704ba4332f5cdb3 50 poses 475 rows 10.0 seconds
+GENERATING w7r_f0f056ab9704ba4332f5cdb3 100 poses 1020 rows 12.6 seconds
+GENERATING w7r_f0f056ab9704ba4332f5cdb3 150 poses 1570 rows 15.4 seconds
+GENERATING w7r_f0f056ab9704ba4332f5cdb3 200 poses 2035 rows 17.8 seconds
+SCENE_DONE w7r_f0f056ab9704ba4332f5cdb3 2035
+ACCEPTED w7r_f0f056ab9704ba4332f5cdb3 denso_cobotta_pro900 heldout_model 2035 20.22
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 1.7379354480141598 target_mm 2.9886347301128287
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 1.7196462014417286 mean_mm 2.988647499186214 target_mm 2.9886347301128287
+GENERATING w7r_2639c6d2206a9a932d325172 50 poses 530 rows 11.8 seconds
+GENERATING w7r_2639c6d2206a9a932d325172 100 poses 1035 rows 14.6 seconds
+GENERATING w7r_2639c6d2206a9a932d325172 150 poses 1550 rows 17.4 seconds
+GENERATING w7r_2639c6d2206a9a932d325172 200 poses 2040 rows 20.1 seconds
+SCENE_DONE w7r_2639c6d2206a9a932d325172 2040
+ACCEPTED w7r_2639c6d2206a9a932d325172 denso_cobotta_pro900 heldout_model 2040 22.72
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 1.0321855476016328 target_mm 2.111574072737252
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 2.045365640800328 mean_mm 2.1112582177118653 target_mm 2.111574072737252
+FINAL_STATE_RESAMPLING denso_cobotta_pro900 ['p051']
+ERROR_CALIBRATION denso_cobotta_pro900 3 gain 2.045365640800328 mean_mm 2.1096056335079743 target_mm 2.111574072737252
+GENERATING w7r_d14a1f73deb141dca1c2ad07 50 poses 515 rows 17.4 seconds
+GENERATING w7r_d14a1f73deb141dca1c2ad07 100 poses 955 rows 20.1 seconds
+GENERATING w7r_d14a1f73deb141dca1c2ad07 150 poses 1450 rows 22.9 seconds
+GENERATING w7r_d14a1f73deb141dca1c2ad07 200 poses 1920 rows 25.7 seconds
+SCENE_DONE w7r_d14a1f73deb141dca1c2ad07 1920
+ACCEPTED w7r_d14a1f73deb141dca1c2ad07 denso_cobotta_pro900 heldout_model 1920 28.4
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 2.7152322001032956 target_mm 2.9946541480932587
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 1.102858391236359 mean_mm 2.9945352781155523 target_mm 2.9946541480932587
+GENERATING w7r_f69683d20665c06c748aa16d 50 poses 495 rows 8.5 seconds
+GENERATING w7r_f69683d20665c06c748aa16d 100 poses 990 rows 10.3 seconds
+GENERATING w7r_f69683d20665c06c748aa16d 150 poses 1470 rows 12.7 seconds
+GENERATING w7r_f69683d20665c06c748aa16d 200 poses 1925 rows 14.5 seconds
+SCENE_DONE w7r_f69683d20665c06c748aa16d 1925
+ACCEPTED w7r_f69683d20665c06c748aa16d denso_cobotta_pro900 heldout_model 1925 16.23
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 0.9024409246604057 target_mm 2.2879054624082724
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 2.535023694709905 mean_mm 2.2878261106371958 target_mm 2.2879054624082724
+GENERATING w7r_7351618fb6f992b365cf5b35 50 poses 470 rows 10.4 seconds
+GENERATING w7r_7351618fb6f992b365cf5b35 100 poses 985 rows 12.9 seconds
+GENERATING w7r_7351618fb6f992b365cf5b35 150 poses 1535 rows 15.4 seconds
+GENERATING w7r_7351618fb6f992b365cf5b35 200 poses 2040 rows 17.2 seconds
+SCENE_DONE w7r_7351618fb6f992b365cf5b35 2040
+ACCEPTED w7r_7351618fb6f992b365cf5b35 denso_cobotta_pro900 heldout_model 2040 18.98
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 1.0925232112072938 target_mm 2.7697826246877644
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 2.5349511302387064 mean_mm 2.769476136036762 target_mm 2.7697826246877644
+GENERATING w7r_f52d73e30a757dedc55916dc 50 poses 535 rows 8.1 seconds
+GENERATING w7r_f52d73e30a757dedc55916dc 100 poses 1005 rows 10.1 seconds
+GENERATING w7r_f52d73e30a757dedc55916dc 150 poses 1475 rows 12.7 seconds
+GENERATING w7r_f52d73e30a757dedc55916dc 200 poses 2025 rows 15.5 seconds
+SCENE_DONE w7r_f52d73e30a757dedc55916dc 2025
+ACCEPTED w7r_f52d73e30a757dedc55916dc denso_cobotta_pro900 heldout_model 2025 18.15
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 0.9267898838811516 target_mm 2.6858165251370134
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 2.8976565088767674 mean_mm 2.6858297840661223 target_mm 2.6858165251370134
+GENERATING w7r_244642156583006c731ac29b 50 poses 465 rows 12.4 seconds
+GENERATING w7r_244642156583006c731ac29b 100 poses 1015 rows 15.3 seconds
+GENERATING w7r_244642156583006c731ac29b 150 poses 1460 rows 18.1 seconds
+GENERATING w7r_244642156583006c731ac29b 200 poses 1935 rows 20.8 seconds
+SCENE_DONE w7r_244642156583006c731ac29b 1935
+ACCEPTED w7r_244642156583006c731ac29b denso_cobotta_pro900 heldout_model 1935 23.39
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 1.4408714171064556 target_mm 2.844097062931408
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 1.9737729170211633 mean_mm 2.8440223124100026 target_mm 2.844097062931408
+GENERATING w7r_5bd605f1e5408eb0f21abdbd 50 poses 515 rows 12.8 seconds
+GENERATING w7r_5bd605f1e5408eb0f21abdbd 100 poses 990 rows 15.5 seconds
+GENERATING w7r_5bd605f1e5408eb0f21abdbd 150 poses 1450 rows 18.2 seconds
+GENERATING w7r_5bd605f1e5408eb0f21abdbd 200 poses 1995 rows 21.1 seconds
+SCENE_DONE w7r_5bd605f1e5408eb0f21abdbd 1995
+ACCEPTED w7r_5bd605f1e5408eb0f21abdbd denso_cobotta_pro900 heldout_model 1995 23.66
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 1.666175327063921 target_mm 2.550028272293365
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 1.5306471031122508 mean_mm 2.550337574334066 target_mm 2.550028272293365
+GENERATING w7r_ccb12fde126a63bb1a280fe6 50 poses 465 rows 8.2 seconds
+GENERATING w7r_ccb12fde126a63bb1a280fe6 100 poses 965 rows 10.1 seconds
+GENERATING w7r_ccb12fde126a63bb1a280fe6 150 poses 1430 rows 12.0 seconds
+GENERATING w7r_ccb12fde126a63bb1a280fe6 200 poses 1920 rows 14.3 seconds
+SCENE_DONE w7r_ccb12fde126a63bb1a280fe6 1920
+ACCEPTED w7r_ccb12fde126a63bb1a280fe6 denso_cobotta_pro900 heldout_model 1920 16.7
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 1.1939170924026676 target_mm 2.404396433195969
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 2.013926084081102 mean_mm 2.40451003023027 target_mm 2.404396433195969
+GENERATING w7r_b479a826aed78512e0431a7c 50 poses 475 rows 8.9 seconds
+GENERATING w7r_b479a826aed78512e0431a7c 100 poses 925 rows 11.1 seconds
+GENERATING w7r_b479a826aed78512e0431a7c 150 poses 1425 rows 13.6 seconds
+GENERATING w7r_b479a826aed78512e0431a7c 200 poses 1920 rows 16.3 seconds
+SCENE_DONE w7r_b479a826aed78512e0431a7c 1920
+ACCEPTED w7r_b479a826aed78512e0431a7c denso_cobotta_pro900 heldout_model 1920 18.86
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 2.403145519736992 target_mm 2.961852973512498
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 1.2325587061352858 mean_mm 2.9620133673327946 target_mm 2.961852973512498
+GENERATING w7r_4d798edd6f6197970e8386aa 50 poses 535 rows 11.4 seconds
+GENERATING w7r_4d798edd6f6197970e8386aa 100 poses 1040 rows 14.1 seconds
+GENERATING w7r_4d798edd6f6197970e8386aa 150 poses 1485 rows 16.6 seconds
+GENERATING w7r_4d798edd6f6197970e8386aa 200 poses 1985 rows 19.4 seconds
+SCENE_DONE w7r_4d798edd6f6197970e8386aa 1985
+ACCEPTED w7r_4d798edd6f6197970e8386aa denso_cobotta_pro900 heldout_model 1985 22.05
+Warning: running in conda env, please deactivate before executing this script
+Starting kit application with the following args:  ['/mnt/sda/ubuntu/isaac-sim-development/isaac-sim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py', '/mnt/sda/ubuntu/isaac-sim-development/isaac-sim/apps/isaacsim.exp.base.python.kit', '--/app/tokens/exe-path=/mnt/sda/ubuntu/isaac-sim-development/isaac-sim/kit', '--/persistent/app/viewport/displayOptions=3094', '--/rtx/materialDb/syncLoads=True', '--/rtx/hydra/materialSyncLoads=True', '--/omni/kit/plugin/syncUsdLoads=True', '--/app/renderer/resolution/width=64', '--/app/renderer/resolution/height=64', '--/app/window/width=1440', '--/app/window/height=900', '--/renderer/multiGpu/enabled=False', '--/app/fastShutdown=True', '--/app/installSignalHandlers=0', '--ext-folder', '/mnt/sda/ubuntu/isaac-sim-development/isaac-sim/exts', '--ext-folder', '/mnt/sda/ubuntu/isaac-sim-development/isaac-sim/apps', '--/app/asyncRendering=false', '--/exts/omni.kit.registry.nucleus/registries/0/enabled=false', '--/app/extensions/registryEnabled=false', '--/app/enableTelemetry=false', '--/renderer/activeGpu=2', '--/physics/cudaDevice=2', '--/plugins/carb.tasking.plugin/threadCount=5', '--/plugins/omni.tbb.globalcontrol/maxThreadCount=5', '--no-window', '--/app/window/hideUi=1']
+Passing the following args to the base kit application:  ['--portable-root', '/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/rebuild_v7_20261121/generation/runtime/11/portable', '--shard', '11', '--shards', '24', '--output', '/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/rebuild_v7_20261121/generation', '--plan', '/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/rebuild_v7_20261121/generation/plan.jsonl']
+2026-11-20T17:55:11Z [Info] [carb] Logging to file: /mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/rebuild_v7_20261121/generation/runtime/11/portable/logs/Kit/Isaac-Sim Python/6.0/kit_20261121_015511.log
+[0.145s] [ext: omni.assets.plugins-0.0.0] startup
+[0.146s] [ext: omni.blobkey-1.1.2] startup
+[0.147s] [ext: omni.kit.async_engine-0.0.3] startup
+[1.094s] [ext: omni.client.lib-1.1.1] startup
+[1.117s] [ext: omni.client-1.3.0] startup
+[1.122s] [ext: omni.protobuf.lib-1.0.0] startup
+[1.124s] [ext: omni.grpc.lib-1.0.0] startup
+[1.132s] [ext: omni.metrics.core-0.0.3] startup
+[1.132s] [ext: omni.datastore-0.0.0] startup
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+E0000 00:00:1795197312.810340 3971860 descriptor_database.cc:633] File already exists in database: grpc/health/v1/health.proto
+W0000 00:00:1795197312.810378 3971860 message.cc:301] Protobuf GeneratedMessageFactory: File is already registered: grpc/health/v1/health.proto
+[1.133s] [ext: omni.gpu_foundation.shadercache.vulkan-1.0.0] startup
+[1.138s] [ext: omni.hsscclient-1.1.4] startup
+[1.139s] [ext: omni.stats-1.0.1] startup
+[1.141s] [ext: omni.ujitso.default-1.0.0] startup
+[1.146s] [ext: omni.gpu_foundation-0.0.0] startup
+[1.526s] [ext: carb.windowing.plugins-1.0.1] startup
+[1.527s] [ext: omni.kit.renderer.init-1.0.1] startup
+2026-11-20T17:55:13Z [1,562ms] [Warning] [omni.platforminfo.plugin] failed to open the default display.  Can't verify X Server version.
+2026-11-20T17:55:13Z [1,576ms] [Warning] [omni.rtx] CUDA_VISIBLE_DEVICES environment variable is set.
+2026-11-20T17:55:13Z [1,576ms] [Warning] [omni.rtx] Note CUDA device enumeration and Omniverse device enumeration are different.
+2026-11-20T17:55:13Z [1,576ms] [Warning] [omni.rtx] Setting CUDA_VISIBLE_DEVICES can lead to undesired behavior or crashes.
+2026-11-20T17:55:14Z [2,931ms] [Warning] [omni.rtx] Skipping NVIDIA graphics device because the matching CUDA device could not be found: NVIDIA RTX A6000
+2026-11-20T17:55:14Z [2,931ms] [Warning] [omni.rtx] Please restart your system if CUDA is known to work in your system, check if the NVIDIA driver is installed and working correctly, or check the MIG instance configuration if MIG is enabled.
+2026-11-20T17:55:14Z [2,933ms] [Warning] [omni.rtx] Skipping NVIDIA graphics device because the matching CUDA device could not be found: NVIDIA RTX A6000
+2026-11-20T17:55:14Z [2,933ms] [Warning] [omni.rtx] Please restart your system if CUDA is known to work in your system, check if the NVIDIA driver is installed and working correctly, or check the MIG instance configuration if MIG is enabled.
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 595.84        | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA RTX A6000                 |        |     | 49386   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2230      | 7064a7eb.. |
+|     |                                  |        |     |            | 31        |            |
+|---------------------------------------------------------------------------------------------|
+| 1   | NVIDIA RTX A6000                 |        |     | 49386   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2230      | 5a65a6c0.. |
+|     |                                  |        |     |            | 4b        |            |
+|---------------------------------------------------------------------------------------------|
+| 2   | NVIDIA RTX A6000                 | Yes: 0 |     | 49386   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2230      | 90abf0b0.. |
+|     |                                  |        |     |            | b1        |            |
+|---------------------------------------------------------------------------------------------|
+| 3   | NVIDIA RTX A6000                 |        |     | 49386   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2230      | 9a6c31c5.. |
+|     |                                  |        |     |            | ca        |            |
+|=============================================================================================|
+| OS: 22.04.5 LTS (Jammy Jellyfish) ubuntu, Version: 22.04.5, Kernel: 5.15.0-119-generic
+| Processor: Intel(R) Xeon(R) Platinum 8352V CPU @ 2.10GHz
+| Cores: 72 | Logical Cores: 144
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 515553 | Free Memory: 365916
+| Total Page/Swap (MB): 2047 | Free Page/Swap: 0
+|---------------------------------------------------------------------------------------------|
+[3.706s] [ext: omni.kit.pipapi-0.0.0] startup
+[3.708s] [ext: omni.kit.pip_archive-0.0.0] startup
+[3.708s] [ext: isaacsim.pip.newton-0.6.1] startup
+[3.709s] [ext: omni.pip.compute-1.9.2] startup
+[3.710s] [ext: omni.isaac.core_archive-5.3.1] startup
+[3.710s] [ext: omni.kit.telemetry-0.5.2] startup
+[3.747s] [ext: omni.kit.loop-isaac-1.6.0] startup
+[3.752s] [ext: omni.kit.test-2.0.7] startup
+[3.907s] [ext: omni.materialx.libs-1.0.9] startup
+[3.925s] [ext: omni.gpucompute.plugins-0.0.0] startup
+[3.925s] [ext: omni.usd.config-1.0.7] startup
+[3.935s] [ext: omni.usd.libs-1.0.3] startup
+[4.105s] [ext: omni.iray.libs-0.0.1] startup
+[4.112s] [ext: omni.mdl-57.0.3] startup
+[4.304s] [ext: omni.mdl.neuraylib-0.2.20] startup
+[4.308s] [ext: omni.kit.usd.mdl-1.1.9] startup
+[4.502s] [ext: omni.appwindow-1.2.2] startup
+[4.505s] [ext: omni.kit.renderer.core-1.2.2] startup
+2026-11-20T17:55:16Z [4,486ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-11-20T17:55:16Z [4,486ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+[4.551s] [ext: omni.kit.renderer.capture-2.0.1] startup
+[4.554s] [ext: omni.kit.renderer.imgui-2.0.6] startup
+2026-11-20T17:55:16Z [4,518ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-11-20T17:55:16Z [4,518ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+2026-11-20T17:55:16Z [4,520ms] [Warning] [carb.windowing-glfw.plugin] GLFW initialization failed.
+2026-11-20T17:55:16Z [4,520ms] [Warning] [carb] Failed to startup plugin carb.windowing-glfw.plugin (interfaces: [carb::windowing::IGLContext v1.0],[carb::windowing::IWindowing v1.5]) (impl: carb.windowing-glfw.plugin)
+[4.696s] [ext: omni.ui-3.2.0] startup
+[4.756s] [ext: omni.kit.mainwindow-1.0.3] startup
+[4.758s] [ext: carb.audio-0.1.0] startup
+[4.765s] [ext: omni.uiaudio-1.0.0] startup
+[4.766s] [ext: omni.kit.uiapp-0.0.0] startup
+[4.766s] [ext: omni.usd.schema.metrics.assembler-110.1.0] startup
+[4.772s] [ext: omni.usd.schema.audio-0.0.1] startup
+[4.778s] [ext: omni.usd_resolver-1.0.0] startup
+[4.783s] [ext: omni.usd.core-1.8.3] startup
+[4.789s] [ext: omni.metropolis.schema-0.0.3] startup
+[4.790s] [ext: isaacsim.anim.robot.schema-0.1.1] startup
+[4.791s] [ext: omni.usd.schema.anim-0.0.1] startup
+[4.824s] [ext: omni.usd.schema.geospatial-0.0.1] startup
+[4.829s] [ext: omni.usd.schema.omnigraph-1.0.1] startup
+[4.839s] [ext: omni.usd.schema.semantics-0.0.0] startup
+[4.843s] [ext: omni.activity.core-1.0.3] startup
+[4.846s] [ext: omni.cubric-0.1.0] startup
+[4.846s] [ext: omni.graph.exec-0.9.6] startup
+[4.847s] [ext: omni.hydra.scene_delegate-0.3.5] startup
+[4.852s] [ext: usdrt.scenegraph-7.6.3] startup
+[4.903s] [ext: omni.hydra.usdrt_delegate-7.5.2] startup
+[4.913s] [ext: omni.inspect-1.0.2] startup
+[4.916s] [ext: omni.kit.actions.core-1.0.0] startup
+[4.919s] [ext: omni.kit.audiodeviceenum-1.0.2] startup
+[4.921s] [ext: omni.kit.commands-1.5.0] startup
+[4.927s] [ext: omni.kit.exec.core-0.13.5] startup
+[4.930s] [ext: omni.kit.usd_undo-0.1.8] startup
+[4.931s] [ext: omni.kit.window.popup_dialog-2.0.25] startup
+[4.938s] [ext: omni.kit.widget.nucleus_connector-2.3.1] startup
+[4.944s] [ext: omni.timeline-1.1.0] startup
+[4.948s] [ext: omni.usd-1.16.0] startup
+[5.033s] [ext: omni.graph.core-3.1.2] startup
+[5.037s] [ext: omni.kit.notification_manager-1.0.11] startup
+[5.041s] [ext: isaacsim.core.deprecation_manager-0.4.2] startup
+[5.043s] [ext: isaacsim.replicator.agent.schema-0.1.1] startup
+[5.044s] [ext: isaacsim.robot.schema-6.3.7] startup
+[5.055s] [ext: isaacsim.robot_motion.schema-0.2.1] startup
+[5.056s] [ext: omni.anim.behavior.schema-110.1.0] startup
+[5.063s] [ext: omni.anim.graph.schema-110.1.1] startup
+[5.074s] [ext: omni.anim.navigation.schema-110.1.0] startup
+[5.079s] [ext: omni.behavior.tree.schema-110.1.0] startup
+[5.081s] [ext: omni.isaac.ml_archive-3.3.0] startup
+[5.081s] [ext: omni.kit.asset_converter-6.0.1] startup
+[5.101s] [ext: omni.pip.cloud-1.5.4] startup
+[5.106s] [ext: omni.usd.schema.flow-110.0.0] startup
+[5.107s] [ext: omni.usd.schema.mujoco-1.1.1] startup
+[5.108s] [ext: omni.usd.schema.newton-1.2.1] startup
+[5.110s] [ext: omni.usd.schema.omni_lens_distortion-1.0.0] startup
+[5.111s] [ext: omni.usd.schema.omni_projectors-1.0.0] startup
+[5.112s] [ext: omni.usd.schema.omni_sensors-0.0.0] startup
+[5.128s] [ext: omni.usd.schema.omniscripting-1.0.1] startup
+[5.135s] [ext: omni.usd.schema.physical_lighting-0.1.0] startup
+[5.142s] [ext: omni.usd.schema.physx-110.1.13] startup
+[5.200s] [ext: omni.usd.schema.render_settings.rtx-1.0.2] startup
+[5.207s] [ext: omni.usd.schema.usd_particle_field-1.0.0] startup
+[5.208s] [ext: isaacsim.core.version-2.1.1] startup
+[5.210s] [ext: omni.kit.menu.core-1.2.0] startup
+[5.211s] [ext: omni.kit.menu.utils-2.2.4] startup
+[5.225s] [ext: isaacsim.app.about-2.3.1] startup
+[5.235s] [ext: isaacsim.asset.transformer-1.2.5] startup
+[5.242s] [ext: omni.scene.optimizer.core-110.1.0] startup
+[5.333s] [ext: isaacsim.asset.importer.utils-1.8.1] startup
+[5.339s] [ext: omni.convexdecomposition-110.1.13] startup
+[5.343s] [ext: omni.physics-110.1.13] startup
+[5.349s] [ext: omni.physx.gpu-110.1.13] startup
+[5.350s] [ext: omni.physx.foundation-110.1.13] startup
+[5.352s] [ext: omni.usdphysics-110.1.13] startup
+[5.355s] [ext: omni.physx.cooking-110.1.13] startup
+[5.360s] [ext: omni.physx-110.1.13] startup
+[5.385s] [ext: omni.physics.physx-110.1.13] startup
+[5.388s] [ext: isaacsim.asset.exporter.urdf-2.0.5] startup
+[5.407s] [ext: omni.kit.clipboard-1.1.1] startup
+[5.409s] [ext: omni.kit.usd.layers-2.6.1] startup
+[5.424s] [ext: omni.kit.widget.context_menu-1.4.0] startup
+[5.427s] [ext: omni.kit.context_menu-1.9.0] startup
+[5.430s] [ext: omni.kit.helper.file_utils-0.1.10] startup
+[5.433s] [ext: omni.kit.widget.nucleus_info-2.0.2] startup
+[5.435s] [ext: omni.kit.search_core-1.0.8] startup
+[5.436s] [ext: omni.kit.widget.path_field-2.0.13] startup
+[5.438s] [ext: omni.kit.widget.browser_bar-2.0.10] startup
+[5.439s] [ext: omni.kit.widget.filebrowser-2.13.4] startup
+[5.450s] [ext: omni.kit.widget.options_menu-1.1.6] startup
+[5.456s] [ext: omni.kit.widget.options_button-1.0.3] startup
+[5.457s] [ext: omni.kit.widget.search_delegate-1.0.9] startup
+[5.460s] [ext: omni.ui.scene-2.0.3] startup
+[5.469s] [ext: omni.kit.window.filepicker-2.15.5] startup
+[5.499s] [ext: omni.kit.window.file_importer-1.1.21] startup
+[5.502s] [ext: omni.kit.material.library-3.1.2] startup
+[5.513s] [ext: isaacsim.asset.transformer.rules-1.7.10] startup
+[5.536s] [ext: omni.usdex.libs-2.2.2] startup
+[5.551s] [ext: isaacsim.asset.importer.mjcf-3.10.1] startup
+[5.555s] [ext: isaacsim.asset.importer.urdf-3.11.2] startup
+[5.564s] [ext: omni.kit.primitive.mesh-1.1.0] startup
+[5.570s] [ext: omni.kit.stage_template.core-1.1.22] startup
+[5.571s] [ext: omni.kit.stage_templates-2.0.2] startup
+[5.575s] [ext: omni.usd.metrics.assembler-110.1.2] startup
+[5.580s] [ext: omni.warp.core-1.13.0] startup
+[6.132s] [ext: isaacsim.core.experimental.utils-0.17.2] startup
+[6.134s] [ext: omni.physics.stageupdate-110.1.13] startup
+[6.138s] [ext: omni.physics.tensors-110.1.13] startup
+[6.147s] [ext: omni.physx.tensors-110.1.13] startup
+[6.155s] [ext: isaacsim.core.simulation_manager-1.15.6] startup
+[6.183s] [ext: isaacsim.storage.native-1.9.3] startup
+[6.186s] [ext: omni.usd.metrics.assembler.physics-110.1.13] startup
+[6.189s] [ext: isaacsim.core.utils-4.1.7] startup
+[6.194s] [ext: isaacsim.core.prims-0.11.7] startup
+[8.933s] [ext: isaacsim.core.api-5.2.13] startup
+[8.959s] [ext: isaacsim.core.cloner-1.7.3] startup
+[8.962s] [ext: isaacsim.test.docstring-1.3.2] startup
+[8.971s] [ext: isaacsim.core.experimental.prims-1.8.9] startup
+[9.032s] [ext: isaacsim.core.experimental.primdata-0.3.2] startup
+[9.037s] [ext: omni.graph.tools-1.81.0] startup
+[9.100s] [ext: omni.graph-1.142.5] startup
+[9.206s] [ext: isaacsim.core.experimental.actuators-0.1.2] startup
+[9.247s] [ext: isaacsim.core.experimental.materials-0.7.1] startup
+[9.256s] [ext: isaacsim.core.experimental.objects-0.8.1] startup
+[9.431s] [ext: omni.hydra.engine.stats-1.0.5] startup
+[9.438s] [ext: omni.hydra.rtx.shadercache.vulkan-1.0.0] startup
+[9.440s] [ext: omni.index.libs-387500.4413.0] startup
+[9.441s] [ext: omni.index-1.0.1] startup
+[9.442s] [ext: omni.ujitso.client-0.0.0] startup
+[9.442s] [ext: omni.usd.schema.playback-1.0.0] startup
+[9.450s] [ext: omni.volume-0.5.2] startup
+[9.459s] [ext: omni.hydra.rtx-1.0.4] startup
+2026-11-20T17:55:21Z [9,447ms] [Warning] [omni.log] Source: omni.hydra was already registered.
+[9.522s] [ext: omni.kit.hydra_texture-1.6.0] startup
+[9.530s] [ext: omni.kit.raycast.query-1.2.0] startup
+[9.540s] [ext: omni.kit.viewport.legacy_gizmos-1.0.24] startup
+[9.546s] [ext: omni.kit.viewport.registry-104.0.6] startup
+[9.548s] [ext: omni.kit.viewport.scene_camera_model-1.0.7] startup
+[9.556s] [ext: omni.kit.widget.viewport-109.2.0] startup
+[9.566s] [ext: omni.kit.window.drop_support-1.0.8] startup
+[9.568s] [ext: omni.kit.viewport.window-109.0.2] startup
+[9.614s] [ext: omni.kit.viewport.utility-2.0.1] startup
+[9.617s] [ext: isaacsim.core.rendering_manager-0.4.3] startup
+[9.682s] [ext: omni.graph.action_core-1.1.9] startup
+[9.687s] [ext: omni.graph.action_nodes_core-2.11.0] startup
+[9.693s] [ext: omni.graph.action_nodes-2.11.0] startup
+[9.743s] [ext: omni.graph.action-2.10.2] startup
+[9.746s] [ext: omni.graph.image.core-0.6.1] startup
+[9.748s] [ext: omni.graph.image.nodes-1.3.1] startup
+[9.750s] [ext: omni.graph.nodes_core-2.11.0] startup
+[9.762s] [ext: omni.graph.nodes-2.12.0] startup
+[9.774s] [ext: omni.kit.hotkeys.core-1.3.12] startup
+[9.776s] [ext: omni.kit.property.adapter.core-1.1.1] startup
+[9.783s] [ext: omni.kit.property.adapter.usd-1.0.5] startup
+[9.786s] [ext: omni.kit.widget.filter-1.1.5] startup
+[9.788s] [ext: omni.kit.widget.highlight_label-1.0.3] startup
+[9.791s] [ext: omni.kit.widget.searchfield-1.1.8] startup
+[9.795s] [ext: omni.kit.window.file_exporter-1.0.36] startup
+[9.798s] [ext: omni.kit.widget.stage-4.4.0] startup
+[9.819s] [ext: omni.kit.window.content_browser_registry-0.0.6] startup
+[9.822s] [ext: omni.kit.window.file-2.0.10] startup
+[9.830s] [ext: omni.kit.window.content_browser-3.1.8] startup
+[9.858s] [ext: omni.kit.window.property-1.15.1] startup
+[9.886s] [ext: omni.kit.property.usd-4.9.4] startup
+[9.911s] [ext: omni.graph.scriptnode-2.10.2] startup
+[9.934s] [ext: omni.kit.widget.searchable_combobox-1.0.7] startup
+[9.936s] [ext: omni.kit.widget.settings-2.0.0] startup
+[9.941s] [ext: omni.kit.window.preferences-1.8.3] startup
+[9.952s] [ext: omni.kit.viewport.menubar.core-107.2.2] startup
+[9.979s] [ext: omni.syntheticdata-0.6.15] startup
+[10.041s] [ext: omni.replicator.nv-1.1.1] startup
+[10.053s] [ext: omni.videoencoding-0.2.1] startup
+[10.057s] [ext: omni.replicator.core-1.13.27] startup
+2026-11-20T17:55:21Z [10,035ms] [Warning] [pxr.Semantics] pxr.Semantics is deprecated - please use Semantics instead
+Warp 1.13.0 initialized:
+   CUDA Toolkit 12.9, Driver 13.2
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA RTX A6000" (47 GiB, sm_86, mempool enabled)
+     "cuda:1"   : "NVIDIA RTX A6000" (47 GiB, sm_86, mempool enabled)
+     "cuda:2"   : "NVIDIA RTX A6000" (47 GiB, sm_86, mempool enabled)
+   CUDA peer access:
+     Supported fully (all-directional)
+   Kernel cache:
+     /mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/rebuild_v7_20261121/generation/runtime/11/cache/warp/1.13.0
+2026-11-20T17:55:21Z [10,251ms] [Warning] [omni.replicator.core.scripts.extension] No material configuration file, adding configuration to material settings directly.
+[10.676s] [ext: isaacsim.core.nodes-5.10.5] startup
+[10.753s] [ext: isaacsim.core.throttling-2.3.5] startup
+[10.756s] [ext: omni.kit.manipulator.viewport-107.0.1] startup
+[10.758s] [ext: omni.graph.visualization.nodes-2.1.4] startup
+[10.808s] [ext: omni.kit.window.extensions-1.5.10] startup
+[10.820s] [ext: isaacsim.gui.components-1.8.5] startup
+[10.830s] [ext: isaacsim.robot.surface_gripper-3.6.2] startup
+[10.856s] [ext: isaacsim.robot.manipulators-3.4.4] startup
+[10.881s] [ext: isaacsim.robot_motion.lula-4.1.3] startup
+[10.894s] [ext: isaacsim.robot_motion.motion_generation-8.2.9] startup
+[10.906s] [ext: isaacsim.cortex.framework-1.0.18] startup
+[10.910s] [ext: isaacsim.cortex.behaviors-2.0.17] startup
+[10.914s] [ext: isaacsim.examples.base-1.3.2] startup
+[10.917s] [ext: omni.kit.widget.zoombar-1.0.7] startup
+[10.919s] [ext: omni.kit.browser.core-2.3.18] startup
+[10.927s] [ext: omni.kit.browser.folder.core-2.0.2] startup
+[10.936s] [ext: omni.kit.widget.stage_icons-1.0.8] startup
+[10.938s] [ext: omni.kit.window.stage-2.6.1] startup
+[10.945s] [ext: omni.kit.menu.stage-1.2.7] startup
+[10.948s] [ext: omni.kit.usd.collect-3.0.6] startup
+[10.954s] [ext: omni.kit.widget.prompt-1.0.7] startup
+[10.955s] [ext: omni.kit.tool.collect-2.2.19] startup
+[10.960s] [ext: isaacsim.examples.browser-0.3.2] startup
+[10.965s] [ext: omni.kit.search.files-1.0.4] startup
+[10.967s] [ext: omni.kit.widget.calendar-1.0.9] startup
+[10.970s] [ext: omni.kit.widget.extended_searchfield-1.0.31] startup
+[10.986s] [ext: omni.simready.content.browser-0.3.7] startup
+[11.213s] [ext: isaacsim.gui.content_browser-0.4.3] startup
+[11.219s] [ext: omni.kit.selection-0.1.6] startup
+[11.222s] [ext: isaacsim.gui.menu-2.10.5] startup
+[11.242s] [ext: isaacsim.gui.property-1.6.4] startup
+[11.258s] [ext: omni.kit.viewport.actions-110.0.0] startup
+[11.270s] [ext: omni.kit.viewport.menubar.display-107.1.3] startup
+[11.273s] [ext: isaacsim.gui.sensors.icon-2.2.1] startup
+[11.280s] [ext: omni.behavior.scripting.core-110.1.0] startup
+[11.286s] [ext: isaacsim.replicator.behavior-1.5.4] startup
+[11.288s] [ext: isaacsim.replicator.experimental.domain_randomization-1.2.5] startup
+[11.324s] [ext: isaacsim.replicator.domain_randomization-1.2.2] startup
+[11.513s] [ext: isaacsim.replicator.writers-1.5.4] startup
+[11.573s] [ext: isaacsim.robot.experimental.wheeled_robots-0.2.11] startup
+[11.630s] [ext: isaacsim.robot.policy.examples-5.2.12] startup
+[11.680s] [ext: isaacsim.robot.wheeled_robots-5.2.4] startup
+[11.689s] [ext: isaacsim.robot.wheeled_robots.nodes-0.1.5] startup
+[11.738s] [ext: isaacsim.robot_motion.experimental.motion_generation-6.1.3] startup
+[11.766s] [ext: isaacsim.robot_motion.cumotion-1.3.1] startup
+[11.797s] [ext: omni.kit.numpy.common-0.1.3] startup
+[11.800s] [ext: isaacsim.sensors.camera-1.7.9] startup
+[11.884s] [ext: isaacsim.sensors.experimental.physics-3.0.2] startup
+[11.903s] [ext: omni.sensors.net-1.0.1] startup
+[11.909s] [ext: omni.sensors.nv.common-3.0.0] startup
+[11.928s] [ext: omni.sensors.nv.materials-2.0.0] startup
+[11.934s] [ext: omni.sensors.nv.acoustic-3.0.0] startup
+[11.940s] [ext: omni.sensors.nv.ids-2.0.1] startup
+[11.943s] [ext: omni.sensors.nv.lidar-3.0.0] startup
+[11.951s] [ext: omni.sensors.nv.radar-3.0.0] startup
+[11.957s] [ext: isaacsim.sensors.experimental.rtx-1.4.6] startup
+[12.576s] [ext: isaacsim.sensors.physics.nodes-1.5.3] startup
+[12.591s] [ext: isaacsim.util.debug_draw-3.2.3] startup
+[12.603s] [ext: isaacsim.sensors.physx-2.5.5] startup
+[12.622s] [ext: isaacsim.sensors.rtx-15.17.1] startup
+[12.651s] [ext: isaacsim.simulation_app-2.18.4] startup
+[12.652s] [ext: omni.anim.curve.core-1.6.0] startup
+[12.680s] [ext: omni.graph.ui_nodes-2.11.1] startup
+[12.743s] [ext: omni.hydra.scene_api-0.1.3] startup
+[12.753s] [ext: omni.kit.manipulator.camera-110.0.0] startup
+[12.762s] [ext: omni.kit.manipulator.selector-1.1.4] startup
+[12.766s] [ext: omni.kit.manipulator.transform-107.0.0] startup
+[12.777s] [ext: omni.kit.widget.toolbar-2.1.0] startup
+[12.791s] [ext: omni.kit.manipulator.tool.snap-1.5.14] startup
+[12.800s] [ext: omni.kit.viewport.manipulator.transform-107.0.4] startup
+[12.804s] [ext: omni.kit.manipulator.prim.core-108.0.2] startup
+[12.818s] [ext: omni.kit.manipulator.prim.usd-107.0.3] startup
+[12.821s] [ext: omni.kit.manipulator.prim-108.0.0] startup
+[12.821s] [ext: omni.kit.manipulator.selection-109.0.1] startup
+[12.824s] [ext: omni.kit.menu.create-2.0.2] startup
+[12.828s] [ext: omni.kit.property.audio-1.0.16] startup
+[12.835s] [ext: omni.kit.property.camera-1.0.14] startup
+[12.838s] [ext: omni.kit.property.geometry-2.1.2] startup
+[12.846s] [ext: omni.kit.property.light-1.0.14] startup
+2026-11-20T17:55:24Z [12,868ms] [Warning] [omni.usd] Encountered USD Warnings but USD Diagnostics are currently muted. To view USD Warnings, please set the '/persistent/app/usd/muteUsdDiagnostics' setting to false in Preferences page.
+[12.920s] [ext: omni.kit.property.material-1.14.6] startup
+[12.936s] [ext: omni.kit.property.render-1.2.2] startup
+[12.940s] [ext: omni.kit.property.transform-1.6.9] startup
+[12.948s] [ext: omni.kit.property.bundle-1.5.1] startup
+[12.952s] [ext: omni.kit.usdz_export-1.1.0] startup
+[12.959s] [ext: omni.kit.tool.asset_importer-6.0.1] startup
+[12.972s] [ext: omni.kit.ui.actions-1.0.5] startup
+[12.977s] [ext: omni.kit.viewport.menubar.camera-107.0.10] startup
+[12.991s] [ext: omni.kit.viewport.menubar.lighting-107.3.2] startup
+[12.998s] [ext: omni.kit.viewport.menubar.render-110.0.0] startup
+[13.004s] [ext: omni.kit.viewport.menubar.settings-110.0.1] startup
+[13.013s] [ext: omni.kit.window.console-1.1.9] startup
+[13.022s] [ext: omni.kit.window.status_bar-0.1.11] startup
+[13.028s] [ext: omni.kit.window.toolbar-3.0.3] startup
+[13.034s] [ext: omni.ocio-0.1.1] startup
+[13.037s] [ext: omni.physx.commands-110.1.13] startup
+[13.045s] [ext: omni.replicator.replicator_yaml-2.0.12] startup
+[13.072s] [ext: omni.rtx.window.settings-0.8.0] startup
+[13.084s] [ext: omni.rtx.settings.core-0.7.1] startup
+[13.092s] [ext: omni.usd.metrics.assembler.ui-110.1.1] startup
+[13.109s] [ext: semantics.schema.editor-2.0.2] startup
+[13.116s] [ext: semantics.schema.property-2.0.2] startup
+[13.120s] [ext: omni.kit.menu.common-2.0.2] startup
+[13.124s] [ext: isaacsim.exp.base-6.0.1] startup
+[13.124s] [ext: isaacsim.exp.base.python-6.0.1] startup
+[13.131s] Simulation App Starting
+2026-11-20T17:55:57Z [46,121ms] [Warning] [omni.rtx] DLSS increasing input dimensions: Render resolution of (32, 32) is below minimal input resolution of 300.
+[46.810s] Simulation App Startup Complete
+[46.914s] app ready
+2026-11-20T17:55:59Z [47,981ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-20T17:55:59Z [48,000ms] [Warning] [omni.physx.plugin] Detected an articulation at /World/robot with more than 4 velocity iterations being added to a TGS scene.The related behavior changed recently, please consult the changelog. This warning will only print once.
+NATIVE_READY denso_cobotta_pro900 dofs 12 colliders 14
+ERROR_CALIBRATION denso_cobotta_pro900 1 gain 1.0 mean_mm 1.6093809665449883 target_mm 2.105223820928422
+ERROR_CALIBRATION denso_cobotta_pro900 2 gain 1.3080688748505491 mean_mm 2.1051962815274097 target_mm 2.105223820928422
+GENERATING w7r_44b41ad6405f02c065d3b645 50 poses 505 rows 7.0 seconds
+GENERATING w7r_44b41ad6405f02c065d3b645 100 poses 970 rows 8.5 seconds
+GENERATING w7r_44b41ad6405f02c065d3b645 150 poses 1455 rows 10.1 seconds
+GENERATING w7r_44b41ad6405f02c065d3b645 200 poses 1965 rows 11.7 seconds
+SCENE_DONE w7r_44b41ad6405f02c065d3b645 1965
+ACCEPTED w7r_44b41ad6405f02c065d3b645 denso_cobotta_pro900 heldout_model 1965 13.87
+2026-11-20T17:56:13Z [61,427ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d96bfe54b0:World1.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_crx5ia dofs 6 colliders 7
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 1.5823415898908717 target_mm 2.502947726049697
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 1.581988883775792 mean_mm 2.5032472484178894 target_mm 2.502947726049697
+GENERATING w7r_e8d7d5c15a3ef003c47a916b 50 poses 485 rows 7.8 seconds
+GENERATING w7r_e8d7d5c15a3ef003c47a916b 100 poses 950 rows 9.4 seconds
+GENERATING w7r_e8d7d5c15a3ef003c47a916b 150 poses 1415 rows 11.0 seconds
+GENERATING w7r_e8d7d5c15a3ef003c47a916b 200 poses 1960 rows 12.7 seconds
+SCENE_DONE w7r_e8d7d5c15a3ef003c47a916b 1960
+ACCEPTED w7r_e8d7d5c15a3ef003c47a916b fanuc_crx5ia test 1960 14.55
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 2.052838955661513 target_mm 2.308375979256953
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 1.1244520813724377 mean_mm 2.3083228115584213 target_mm 2.308375979256953
+GENERATING w7r_c1ae394db96c9ec0db5604ca 50 poses 570 rows 6.7 seconds
+GENERATING w7r_c1ae394db96c9ec0db5604ca 100 poses 1080 rows 8.3 seconds
+GENERATING w7r_c1ae394db96c9ec0db5604ca 150 poses 1645 rows 10.0 seconds
+GENERATING w7r_c1ae394db96c9ec0db5604ca 200 poses 2175 rows 11.7 seconds
+SCENE_DONE w7r_c1ae394db96c9ec0db5604ca 2175
+ACCEPTED w7r_c1ae394db96c9ec0db5604ca fanuc_crx5ia train 2175 13.05
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 1.0051203856517799 target_mm 2.240180541180464
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 2.228946080500008 mean_mm 2.240373393538896 target_mm 2.240180541180464
+GENERATING w7r_be9279187aafb72437394daf 50 poses 465 rows 7.2 seconds
+GENERATING w7r_be9279187aafb72437394daf 100 poses 975 rows 8.9 seconds
+GENERATING w7r_be9279187aafb72437394daf 150 poses 1505 rows 10.6 seconds
+GENERATING w7r_be9279187aafb72437394daf 200 poses 2015 rows 12.3 seconds
+SCENE_DONE w7r_be9279187aafb72437394daf 2015
+ACCEPTED w7r_be9279187aafb72437394daf fanuc_crx5ia calibration 2015 13.61
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 1.661695735304431 target_mm 2.5440312422098437
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 1.5309529397832742 mean_mm 2.543942656478828 target_mm 2.5440312422098437
+GENERATING w7r_2d8a9138b961fc60af530c1b 50 poses 475 rows 7.1 seconds
+GENERATING w7r_2d8a9138b961fc60af530c1b 100 poses 975 rows 8.7 seconds
+GENERATING w7r_2d8a9138b961fc60af530c1b 150 poses 1490 rows 10.4 seconds
+GENERATING w7r_2d8a9138b961fc60af530c1b 200 poses 1940 rows 11.9 seconds
+SCENE_DONE w7r_2d8a9138b961fc60af530c1b 1940
+ACCEPTED w7r_2d8a9138b961fc60af530c1b fanuc_crx5ia train 1940 13.28
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 1.4325429833924934 target_mm 2.014395427956695
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 1.406076513682356 mean_mm 2.0142848353115292 target_mm 2.014395427956695
+FINAL_STATE_RESAMPLING fanuc_crx5ia ['p006']
+ERROR_CALIBRATION fanuc_crx5ia 3 gain 1.406076513682356 mean_mm 2.0205182399267305 target_mm 2.014395427956695
+ERROR_CALIBRATION fanuc_crx5ia 4 gain 1.4017575330419287 mean_mm 2.0143032366162728 target_mm 2.014395427956695
+GENERATING w7r_2d9799c140f5366285f2dc6b 50 poses 460 rows 12.9 seconds
+GENERATING w7r_2d9799c140f5366285f2dc6b 100 poses 945 rows 14.5 seconds
+GENERATING w7r_2d9799c140f5366285f2dc6b 150 poses 1485 rows 16.2 seconds
+GENERATING w7r_2d9799c140f5366285f2dc6b 200 poses 1940 rows 17.8 seconds
+SCENE_DONE w7r_2d9799c140f5366285f2dc6b 1940
+ACCEPTED w7r_2d9799c140f5366285f2dc6b fanuc_crx5ia train 1940 19.21
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 1.0794855324201584 target_mm 1.9126449269740915
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 1.7719112036441205 mean_mm 1.912734735351309 target_mm 1.9126449269740915
+GENERATING w7r_c3a5a20291392ad3b97213fc 50 poses 470 rows 7.1 seconds
+GENERATING w7r_c3a5a20291392ad3b97213fc 100 poses 945 rows 8.8 seconds
+GENERATING w7r_c3a5a20291392ad3b97213fc 150 poses 1420 rows 10.4 seconds
+GENERATING w7r_c3a5a20291392ad3b97213fc 200 poses 1925 rows 12.2 seconds
+SCENE_DONE w7r_c3a5a20291392ad3b97213fc 1925
+ACCEPTED w7r_c3a5a20291392ad3b97213fc fanuc_crx5ia train 1925 13.52
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 1.622688475494296 target_mm 2.2910807721949746
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 1.4120056608394866 mean_mm 2.2912624245210673 target_mm 2.2910807721949746
+GENERATING w7r_7f62695e63d8ee2cd249e8f7 50 poses 520 rows 6.9 seconds
+GENERATING w7r_7f62695e63d8ee2cd249e8f7 100 poses 1025 rows 8.5 seconds
+GENERATING w7r_7f62695e63d8ee2cd249e8f7 150 poses 1530 rows 10.1 seconds
+GENERATING w7r_7f62695e63d8ee2cd249e8f7 200 poses 2030 rows 11.8 seconds
+SCENE_DONE w7r_7f62695e63d8ee2cd249e8f7 2030
+ACCEPTED w7r_7f62695e63d8ee2cd249e8f7 fanuc_crx5ia train 2030 13.18
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 1.4828135711162858 target_mm 2.5239583598691797
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 1.7022051480040987 mean_mm 2.524062608946408 target_mm 2.5239583598691797
+GENERATING w7r_66cfed0d6256736faa8a4c86 50 poses 470 rows 7.0 seconds
+GENERATING w7r_66cfed0d6256736faa8a4c86 100 poses 955 rows 8.7 seconds
+GENERATING w7r_66cfed0d6256736faa8a4c86 150 poses 1420 rows 10.3 seconds
+GENERATING w7r_66cfed0d6256736faa8a4c86 200 poses 1910 rows 11.9 seconds
+SCENE_DONE w7r_66cfed0d6256736faa8a4c86 1910
+ACCEPTED w7r_66cfed0d6256736faa8a4c86 fanuc_crx5ia train 1910 13.27
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 2.324219593315095 target_mm 2.76308178043739
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 1.1888125121444433 mean_mm 2.763061727860499 target_mm 2.76308178043739
+GENERATING w7r_e67f97b21c0f4784c7a3e14e 50 poses 460 rows 6.7 seconds
+GENERATING w7r_e67f97b21c0f4784c7a3e14e 100 poses 930 rows 8.3 seconds
+GENERATING w7r_e67f97b21c0f4784c7a3e14e 150 poses 1430 rows 9.9 seconds
+GENERATING w7r_e67f97b21c0f4784c7a3e14e 200 poses 1960 rows 11.6 seconds
+SCENE_DONE w7r_e67f97b21c0f4784c7a3e14e 1960
+ACCEPTED w7r_e67f97b21c0f4784c7a3e14e fanuc_crx5ia test 1960 12.99
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 0.750540385766716 target_mm 1.8865709244988056
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 2.5132367181043476 mean_mm 1.8863347728683177 target_mm 1.8865709244988056
+GENERATING w7r_98c0ec7bb6863c57e5d5665c 50 poses 470 rows 7.0 seconds
+GENERATING w7r_98c0ec7bb6863c57e5d5665c 100 poses 995 rows 8.7 seconds
+GENERATING w7r_98c0ec7bb6863c57e5d5665c 150 poses 1520 rows 10.4 seconds
+GENERATING w7r_98c0ec7bb6863c57e5d5665c 200 poses 2020 rows 12.1 seconds
+SCENE_DONE w7r_98c0ec7bb6863c57e5d5665c 2020
+ACCEPTED w7r_98c0ec7bb6863c57e5d5665c fanuc_crx5ia train 2020 13.47
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 1.4906142170312164 target_mm 2.227677704283474
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 1.4946485971887955 mean_mm 2.2279520543793936 target_mm 2.227677704283474
+GENERATING w7r_71e1362fc422025d6150a518 50 poses 515 rows 7.1 seconds
+GENERATING w7r_71e1362fc422025d6150a518 100 poses 985 rows 8.7 seconds
+GENERATING w7r_71e1362fc422025d6150a518 150 poses 1475 rows 10.4 seconds
+GENERATING w7r_71e1362fc422025d6150a518 200 poses 1975 rows 12.0 seconds
+SCENE_DONE w7r_71e1362fc422025d6150a518 1975
+ACCEPTED w7r_71e1362fc422025d6150a518 fanuc_crx5ia train 1975 13.38
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 0.8402035174482918 target_mm 1.993032812286684
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 2.371814921453286 mean_mm 1.9927977553972207 target_mm 1.993032812286684
+FINAL_STATE_RESAMPLING fanuc_crx5ia ['p180']
+ERROR_CALIBRATION fanuc_crx5ia 3 gain 2.371814921453286 mean_mm 1.9919769341850335 target_mm 1.993032812286684
+GENERATING w7r_07ad58b463e896b5ac5866b2 50 poses 465 rows 9.9 seconds
+GENERATING w7r_07ad58b463e896b5ac5866b2 100 poses 970 rows 11.5 seconds
+GENERATING w7r_07ad58b463e896b5ac5866b2 150 poses 1465 rows 13.1 seconds
+GENERATING w7r_07ad58b463e896b5ac5866b2 200 poses 1945 rows 14.8 seconds
+SCENE_DONE w7r_07ad58b463e896b5ac5866b2 1945
+ACCEPTED w7r_07ad58b463e896b5ac5866b2 fanuc_crx5ia train 1945 16.18
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 2.1054698744155425 target_mm 2.4922454736230177
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 1.1837326910884658 mean_mm 2.4923099194481466 target_mm 2.4922454736230177
+GENERATING w7r_c4dcde0ecb235bbd0ac77d56 50 poses 540 rows 6.7 seconds
+GENERATING w7r_c4dcde0ecb235bbd0ac77d56 100 poses 1010 rows 8.3 seconds
+GENERATING w7r_c4dcde0ecb235bbd0ac77d56 150 poses 1520 rows 9.9 seconds
+GENERATING w7r_c4dcde0ecb235bbd0ac77d56 200 poses 2055 rows 11.7 seconds
+SCENE_DONE w7r_c4dcde0ecb235bbd0ac77d56 2055
+ACCEPTED w7r_c4dcde0ecb235bbd0ac77d56 fanuc_crx5ia train 2055 13.02
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 1.8897698688863984 target_mm 2.6222649019716053
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 1.3874807830218214 mean_mm 2.6219893242798245 target_mm 2.6222649019716053
+GENERATING w7r_bbf5e7ca514e8614c2aa9123 50 poses 460 rows 7.1 seconds
+GENERATING w7r_bbf5e7ca514e8614c2aa9123 100 poses 950 rows 8.8 seconds
+GENERATING w7r_bbf5e7ca514e8614c2aa9123 150 poses 1455 rows 10.4 seconds
+GENERATING w7r_bbf5e7ca514e8614c2aa9123 200 poses 1950 rows 12.1 seconds
+SCENE_DONE w7r_bbf5e7ca514e8614c2aa9123 1950
+ACCEPTED w7r_bbf5e7ca514e8614c2aa9123 fanuc_crx5ia train 1950 13.51
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 1.9682717745488036 target_mm 2.719112830456567
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 1.3814522624492493 mean_mm 2.7190682281989695 target_mm 2.719112830456567
+GENERATING w7r_6fe2ba6c87f48b5b823f0ba8 50 poses 505 rows 7.3 seconds
+GENERATING w7r_6fe2ba6c87f48b5b823f0ba8 100 poses 975 rows 8.9 seconds
+GENERATING w7r_6fe2ba6c87f48b5b823f0ba8 150 poses 1440 rows 10.5 seconds
+GENERATING w7r_6fe2ba6c87f48b5b823f0ba8 200 poses 1980 rows 12.3 seconds
+SCENE_DONE w7r_6fe2ba6c87f48b5b823f0ba8 1980
+ACCEPTED w7r_6fe2ba6c87f48b5b823f0ba8 fanuc_crx5ia train 1980 13.66
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 0.4728485100279473 target_mm 2.2372577152707533
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 4.732217923685832 mean_mm 2.238238528577058 target_mm 2.2372577152707533
+GENERATING w7r_ca1caf06d852499d3c33f1a5 50 poses 475 rows 7.7 seconds
+GENERATING w7r_ca1caf06d852499d3c33f1a5 100 poses 990 rows 9.4 seconds
+GENERATING w7r_ca1caf06d852499d3c33f1a5 150 poses 1455 rows 11.1 seconds
+GENERATING w7r_ca1caf06d852499d3c33f1a5 200 poses 1970 rows 12.8 seconds
+SCENE_DONE w7r_ca1caf06d852499d3c33f1a5 1970
+ACCEPTED w7r_ca1caf06d852499d3c33f1a5 fanuc_crx5ia calibration 1970 14.22
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 1.623998456746976 target_mm 2.196638179072109
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 1.3525195821316782 mean_mm 2.1964964313614486 target_mm 2.196638179072109
+GENERATING w7r_a4c1d83c0d5877df13f9ed1f 50 poses 435 rows 6.9 seconds
+GENERATING w7r_a4c1d83c0d5877df13f9ed1f 100 poses 905 rows 8.5 seconds
+GENERATING w7r_a4c1d83c0d5877df13f9ed1f 150 poses 1370 rows 10.1 seconds
+GENERATING w7r_a4c1d83c0d5877df13f9ed1f 200 poses 1885 rows 11.7 seconds
+SCENE_DONE w7r_a4c1d83c0d5877df13f9ed1f 1885
+ACCEPTED w7r_a4c1d83c0d5877df13f9ed1f fanuc_crx5ia train 1885 13.08
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 1.8980673601250058 target_mm 2.3814120330580018
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 1.2546410683425249 mean_mm 2.3814002413469533 target_mm 2.3814120330580018
+GENERATING w7r_fa87cee7838f54810243b838 50 poses 505 rows 6.6 seconds
+GENERATING w7r_fa87cee7838f54810243b838 100 poses 985 rows 8.2 seconds
+GENERATING w7r_fa87cee7838f54810243b838 150 poses 1435 rows 9.8 seconds
+GENERATING w7r_fa87cee7838f54810243b838 200 poses 1965 rows 11.5 seconds
+SCENE_DONE w7r_fa87cee7838f54810243b838 1965
+ACCEPTED w7r_fa87cee7838f54810243b838 fanuc_crx5ia train 1965 12.83
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 1.9477808584631797 target_mm 2.6727795716577725
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 1.3723028185254964 mean_mm 2.6729479646182615 target_mm 2.6727795716577725
+GENERATING w7r_9b26cfa6e0bd6f3f8bc768c2 50 poses 500 rows 7.2 seconds
+GENERATING w7r_9b26cfa6e0bd6f3f8bc768c2 100 poses 970 rows 8.8 seconds
+GENERATING w7r_9b26cfa6e0bd6f3f8bc768c2 150 poses 1400 rows 10.4 seconds
+GENERATING w7r_9b26cfa6e0bd6f3f8bc768c2 200 poses 1905 rows 12.1 seconds
+SCENE_DONE w7r_9b26cfa6e0bd6f3f8bc768c2 1905
+ACCEPTED w7r_9b26cfa6e0bd6f3f8bc768c2 fanuc_crx5ia train 1905 13.45
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 0.7954276741167369 target_mm 1.8878281919446396
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 2.3730126899822825 mean_mm 1.8875585241321111 target_mm 1.8878281919446396
+GENERATING w7r_240179693d02912f7bb7f549 50 poses 500 rows 7.3 seconds
+GENERATING w7r_240179693d02912f7bb7f549 100 poses 975 rows 8.9 seconds
+GENERATING w7r_240179693d02912f7bb7f549 150 poses 1475 rows 10.6 seconds
+GENERATING w7r_240179693d02912f7bb7f549 200 poses 1970 rows 12.3 seconds
+SCENE_DONE w7r_240179693d02912f7bb7f549 1970
+ACCEPTED w7r_240179693d02912f7bb7f549 fanuc_crx5ia test 1970 13.62
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 1.1904700844275373 target_mm 2.7335203954862304
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 2.29619130851525 mean_mm 2.7335630297585447 target_mm 2.7335203954862304
+GENERATING w7r_a05cec67dc1ce3a23b3d4286 50 poses 465 rows 6.9 seconds
+GENERATING w7r_a05cec67dc1ce3a23b3d4286 100 poses 950 rows 8.6 seconds
+GENERATING w7r_a05cec67dc1ce3a23b3d4286 150 poses 1440 rows 10.2 seconds
+GENERATING w7r_a05cec67dc1ce3a23b3d4286 200 poses 1900 rows 11.8 seconds
+SCENE_DONE w7r_a05cec67dc1ce3a23b3d4286 1900
+ACCEPTED w7r_a05cec67dc1ce3a23b3d4286 fanuc_crx5ia development 1900 13.22
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 1.2203332129404914 target_mm 2.3247138045274283
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 1.9047342893127541 mean_mm 2.324405175889799 target_mm 2.3247138045274283
+GENERATING w7r_bbbf32e755fff03cdf33bf02 50 poses 450 rows 6.9 seconds
+GENERATING w7r_bbbf32e755fff03cdf33bf02 100 poses 965 rows 8.6 seconds
+GENERATING w7r_bbbf32e755fff03cdf33bf02 150 poses 1470 rows 10.2 seconds
+GENERATING w7r_bbbf32e755fff03cdf33bf02 200 poses 2000 rows 11.9 seconds
+SCENE_DONE w7r_bbbf32e755fff03cdf33bf02 2000
+ACCEPTED w7r_bbbf32e755fff03cdf33bf02 fanuc_crx5ia train 2000 13.34
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 1.0550760700983843 target_mm 2.2114140524075925
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 2.095711093399734 mean_mm 2.2111298006064763 target_mm 2.2114140524075925
+GENERATING w7r_3f4d5f9fa8ed9208302562f5 50 poses 555 rows 7.1 seconds
+GENERATING w7r_3f4d5f9fa8ed9208302562f5 100 poses 1090 rows 8.8 seconds
+GENERATING w7r_3f4d5f9fa8ed9208302562f5 150 poses 1565 rows 10.4 seconds
+GENERATING w7r_3f4d5f9fa8ed9208302562f5 200 poses 2045 rows 12.0 seconds
+SCENE_DONE w7r_3f4d5f9fa8ed9208302562f5 2045
+ACCEPTED w7r_3f4d5f9fa8ed9208302562f5 fanuc_crx5ia train 2045 13.41
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 1.4389127499268874 target_mm 2.5708516861446236
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 1.7866408252509345 mean_mm 2.5708364702452178 target_mm 2.5708516861446236
+GENERATING w7r_e1b4dda58b618dcbceb73060 50 poses 510 rows 7.8 seconds
+GENERATING w7r_e1b4dda58b618dcbceb73060 100 poses 995 rows 9.5 seconds
+GENERATING w7r_e1b4dda58b618dcbceb73060 150 poses 1495 rows 11.2 seconds
+GENERATING w7r_e1b4dda58b618dcbceb73060 200 poses 1985 rows 12.9 seconds
+SCENE_DONE w7r_e1b4dda58b618dcbceb73060 1985
+ACCEPTED w7r_e1b4dda58b618dcbceb73060 fanuc_crx5ia train 1985 14.21
+ERROR_CALIBRATION fanuc_crx5ia 1 gain 1.0 mean_mm 1.0720833589695735 target_mm 2.4530844159106096
+ERROR_CALIBRATION fanuc_crx5ia 2 gain 2.288160255752899 mean_mm 2.453178717773201 target_mm 2.4530844159106096
+GENERATING w7r_6bbb3963bbdf306b351d5ca8 50 poses 520 rows 7.1 seconds
+GENERATING w7r_6bbb3963bbdf306b351d5ca8 100 poses 975 rows 8.7 seconds
+GENERATING w7r_6bbb3963bbdf306b351d5ca8 150 poses 1450 rows 10.4 seconds
+GENERATING w7r_6bbb3963bbdf306b351d5ca8 200 poses 1930 rows 12.0 seconds
+SCENE_DONE w7r_6bbb3963bbdf306b351d5ca8 1930
+ACCEPTED w7r_6bbb3963bbdf306b351d5ca8 fanuc_crx5ia train 1930 13.47
+2026-11-20T18:01:57Z [406,187ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d96c4f59e0:World2.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_m20_25_18d dofs 6 colliders 7
+ERROR_CALIBRATION fanuc_m20_25_18d 1 gain 1.0 mean_mm 2.278016404221264 target_mm 4.508709117614565
+ERROR_CALIBRATION fanuc_m20_25_18d 2 gain 1.9791655100505219 mean_mm 4.508622770024909 target_mm 4.508709117614565
+GENERATING w7r_3e38545bce0f5f9ea3a988d9 50 poses 525 rows 12.0 seconds
+GENERATING w7r_3e38545bce0f5f9ea3a988d9 100 poses 1000 rows 13.7 seconds
+GENERATING w7r_3e38545bce0f5f9ea3a988d9 150 poses 1475 rows 15.4 seconds
+GENERATING w7r_3e38545bce0f5f9ea3a988d9 200 poses 1980 rows 17.1 seconds
+SCENE_DONE w7r_3e38545bce0f5f9ea3a988d9 1980
+ACCEPTED w7r_3e38545bce0f5f9ea3a988d9 fanuc_m20_25_18d train 1980 23.72
+ERROR_CALIBRATION fanuc_m20_25_18d 1 gain 1.0 mean_mm 3.6192673053645286 target_mm 5.703274726095822
+ERROR_CALIBRATION fanuc_m20_25_18d 2 gain 1.5758543120941768 mean_mm 5.703526465042019 target_mm 5.703274726095822
+GENERATING w7r_798a6446548eb3460eb2c569 50 poses 485 rows 11.4 seconds
+GENERATING w7r_798a6446548eb3460eb2c569 100 poses 955 rows 13.1 seconds
+GENERATING w7r_798a6446548eb3460eb2c569 150 poses 1420 rows 14.7 seconds
+GENERATING w7r_798a6446548eb3460eb2c569 200 poses 1890 rows 16.3 seconds
+SCENE_DONE w7r_798a6446548eb3460eb2c569 1890
+ACCEPTED w7r_798a6446548eb3460eb2c569 fanuc_m20_25_18d development 1890 22.11
+ERROR_CALIBRATION fanuc_m20_25_18d 1 gain 1.0 mean_mm 4.388703934250212 target_mm 5.7416456645622596
+ERROR_CALIBRATION fanuc_m20_25_18d 2 gain 1.3081961377086475 mean_mm 5.741393449780431 target_mm 5.7416456645622596
+GENERATING w7r_f6dd6f6c6b131eb8c6c6e5bd 50 poses 455 rows 11.9 seconds
+GENERATING w7r_f6dd6f6c6b131eb8c6c6e5bd 100 poses 940 rows 13.5 seconds
+GENERATING w7r_f6dd6f6c6b131eb8c6c6e5bd 150 poses 1425 rows 15.2 seconds
+GENERATING w7r_f6dd6f6c6b131eb8c6c6e5bd 200 poses 1950 rows 17.0 seconds
+SCENE_DONE w7r_f6dd6f6c6b131eb8c6c6e5bd 1950
+ACCEPTED w7r_f6dd6f6c6b131eb8c6c6e5bd fanuc_m20_25_18d train 1950 22.77
+ERROR_CALIBRATION fanuc_m20_25_18d 1 gain 1.0 mean_mm 2.1600599719329026 target_mm 5.28204757846278
+ERROR_CALIBRATION fanuc_m20_25_18d 2 gain 2.4451713527086354 mean_mm 5.282041002380662 target_mm 5.28204757846278
+GENERATING w7r_e4236f534aaace4e00ff545d 50 poses 520 rows 11.4 seconds
+GENERATING w7r_e4236f534aaace4e00ff545d 100 poses 965 rows 13.0 seconds
+GENERATING w7r_e4236f534aaace4e00ff545d 150 poses 1500 rows 14.7 seconds
+GENERATING w7r_e4236f534aaace4e00ff545d 200 poses 2010 rows 16.4 seconds
+SCENE_DONE w7r_e4236f534aaace4e00ff545d 2010
+ACCEPTED w7r_e4236f534aaace4e00ff545d fanuc_m20_25_18d train 2010 22.17
+ERROR_CALIBRATION fanuc_m20_25_18d 1 gain 1.0 mean_mm 2.935863694994225 target_mm 5.006234266536534
+ERROR_CALIBRATION fanuc_m20_25_18d 2 gain 1.705299074485801 mean_mm 5.006766819803733 target_mm 5.006234266536534
+GENERATING w7r_a2a876960fd3881ba97d9a9d 50 poses 465 rows 11.6 seconds
+GENERATING w7r_a2a876960fd3881ba97d9a9d 100 poses 945 rows 13.3 seconds
+GENERATING w7r_a2a876960fd3881ba97d9a9d 150 poses 1465 rows 15.0 seconds
+GENERATING w7r_a2a876960fd3881ba97d9a9d 200 poses 1920 rows 16.6 seconds
+SCENE_DONE w7r_a2a876960fd3881ba97d9a9d 1920
+ACCEPTED w7r_a2a876960fd3881ba97d9a9d fanuc_m20_25_18d train 1920 22.38
+ERROR_CALIBRATION fanuc_m20_25_18d 1 gain 1.0 mean_mm 2.712750911740749 target_mm 4.547321246506943
+ERROR_CALIBRATION fanuc_m20_25_18d 2 gain 1.6761089742873707 mean_mm 4.5468552832676465 target_mm 4.547321246506943
+GENERATING w7r_35fbc204ac85e1f28ae24804 50 poses 505 rows 11.2 seconds
+GENERATING w7r_35fbc204ac85e1f28ae24804 100 poses 965 rows 12.8 seconds
+GENERATING w7r_35fbc204ac85e1f28ae24804 150 poses 1410 rows 14.3 seconds
+GENERATING w7r_35fbc204ac85e1f28ae24804 200 poses 1880 rows 16.0 seconds
+SCENE_DONE w7r_35fbc204ac85e1f28ae24804 1880
+ACCEPTED w7r_35fbc204ac85e1f28ae24804 fanuc_m20_25_18d train 1880 21.82
+ERROR_CALIBRATION fanuc_m20_25_18d 1 gain 1.0 mean_mm 3.081961483145863 target_mm 4.081527228537714
+ERROR_CALIBRATION fanuc_m20_25_18d 2 gain 1.324339374572049 mean_mm 4.081565616615981 target_mm 4.081527228537714
+GENERATING w7r_910a4e0e8006b70c48c2a767 50 poses 540 rows 11.4 seconds
+GENERATING w7r_910a4e0e8006b70c48c2a767 100 poses 1040 rows 13.1 seconds
+GENERATING w7r_910a4e0e8006b70c48c2a767 150 poses 1545 rows 14.8 seconds
+GENERATING w7r_910a4e0e8006b70c48c2a767 200 poses 2045 rows 16.4 seconds
+SCENE_DONE w7r_910a4e0e8006b70c48c2a767 2045
+ACCEPTED w7r_910a4e0e8006b70c48c2a767 fanuc_m20_25_18d test 2045 22.16
+ERROR_CALIBRATION fanuc_m20_25_18d 1 gain 1.0 mean_mm 2.340416088931675 target_mm 4.7278023050921885
+ERROR_CALIBRATION fanuc_m20_25_18d 2 gain 2.020131382712924 mean_mm 4.727888724998878 target_mm 4.7278023050921885
+GENERATING w7r_b6103385db7458768eae6325 50 poses 505 rows 11.5 seconds
+GENERATING w7r_b6103385db7458768eae6325 100 poses 1015 rows 13.2 seconds
+GENERATING w7r_b6103385db7458768eae6325 150 poses 1525 rows 14.9 seconds
+GENERATING w7r_b6103385db7458768eae6325 200 poses 2025 rows 16.6 seconds
+SCENE_DONE w7r_b6103385db7458768eae6325 2025
+ACCEPTED w7r_b6103385db7458768eae6325 fanuc_m20_25_18d train 2025 22.34
+ERROR_CALIBRATION fanuc_m20_25_18d 1 gain 1.0 mean_mm 1.755817241367606 target_mm 5.497787703811985
+ERROR_CALIBRATION fanuc_m20_25_18d 2 gain 3.1310794062756178 mean_mm 5.497567858570356 target_mm 5.497787703811985
+GENERATING w7r_a9e2d22777fbe8f34105a7bc 50 poses 515 rows 11.3 seconds
+GENERATING w7r_a9e2d22777fbe8f34105a7bc 100 poses 1000 rows 13.0 seconds
+GENERATING w7r_a9e2d22777fbe8f34105a7bc 150 poses 1460 rows 14.6 seconds
+GENERATING w7r_a9e2d22777fbe8f34105a7bc 200 poses 1940 rows 16.3 seconds
+SCENE_DONE w7r_a9e2d22777fbe8f34105a7bc 1940
+ACCEPTED w7r_a9e2d22777fbe8f34105a7bc fanuc_m20_25_18d train 1940 22.09
+ERROR_CALIBRATION fanuc_m20_25_18d 1 gain 1.0 mean_mm 3.5226229166795195 target_mm 4.869906849078037
+ERROR_CALIBRATION fanuc_m20_25_18d 2 gain 1.3824215051675521 mean_mm 4.86971701853151 target_mm 4.869906849078037
+GENERATING w7r_1a089e08e5bdca94062c3f17 50 poses 510 rows 11.3 seconds
+GENERATING w7r_1a089e08e5bdca94062c3f17 100 poses 950 rows 12.9 seconds
+GENERATING w7r_1a089e08e5bdca94062c3f17 150 poses 1430 rows 14.5 seconds
+GENERATING w7r_1a089e08e5bdca94062c3f17 200 poses 1905 rows 16.1 seconds
+SCENE_DONE w7r_1a089e08e5bdca94062c3f17 1905
+ACCEPTED w7r_1a089e08e5bdca94062c3f17 fanuc_m20_25_18d train 1905 21.88
+ERROR_CALIBRATION fanuc_m20_25_18d 1 gain 1.0 mean_mm 2.318082540707104 target_mm 5.334678519808779
+ERROR_CALIBRATION fanuc_m20_25_18d 2 gain 2.301037351761763 mean_mm 5.334099779125406 target_mm 5.334678519808779
+GENERATING w7r_e395fa8dfa452c8d30a86f08 50 poses 485 rows 11.7 seconds
+GENERATING w7r_e395fa8dfa452c8d30a86f08 100 poses 950 rows 13.3 seconds
+GENERATING w7r_e395fa8dfa452c8d30a86f08 150 poses 1445 rows 15.0 seconds
+GENERATING w7r_e395fa8dfa452c8d30a86f08 200 poses 1905 rows 16.6 seconds
+SCENE_DONE w7r_e395fa8dfa452c8d30a86f08 1905
+ACCEPTED w7r_e395fa8dfa452c8d30a86f08 fanuc_m20_25_18d calibration 1905 22.5
+ERROR_CALIBRATION fanuc_m20_25_18d 1 gain 1.0 mean_mm 1.9948202422778742 target_mm 5.040427914459835
+ERROR_CALIBRATION fanuc_m20_25_18d 2 gain 2.5270266242976294 mean_mm 5.041059408267438 target_mm 5.040427914459835
+GENERATING w7r_d115f63e80763f0a2d5a2584 50 poses 510 rows 11.6 seconds
+GENERATING w7r_d115f63e80763f0a2d5a2584 100 poses 1000 rows 13.3 seconds
+GENERATING w7r_d115f63e80763f0a2d5a2584 150 poses 1500 rows 15.0 seconds
+GENERATING w7r_d115f63e80763f0a2d5a2584 200 poses 1980 rows 16.7 seconds
+SCENE_DONE w7r_d115f63e80763f0a2d5a2584 1980
+ACCEPTED w7r_d115f63e80763f0a2d5a2584 fanuc_m20_25_18d development 1980 22.45
+ERROR_CALIBRATION fanuc_m20_25_18d 1 gain 1.0 mean_mm 3.8128898982217607 target_mm 4.460478214070476
+ERROR_CALIBRATION fanuc_m20_25_18d 2 gain 1.1699190160048647 mean_mm 4.460776945510826 target_mm 4.460478214070476
+GENERATING w7r_3fa54756e3bc255a949e9b4e 50 poses 490 rows 11.5 seconds
+GENERATING w7r_3fa54756e3bc255a949e9b4e 100 poses 1025 rows 13.1 seconds
+GENERATING w7r_3fa54756e3bc255a949e9b4e 150 poses 1490 rows 14.7 seconds
+GENERATING w7r_3fa54756e3bc255a949e9b4e 200 poses 1995 rows 16.4 seconds
+SCENE_DONE w7r_3fa54756e3bc255a949e9b4e 1995
+ACCEPTED w7r_3fa54756e3bc255a949e9b4e fanuc_m20_25_18d calibration 1995 22.18
+ERROR_CALIBRATION fanuc_m20_25_18d 1 gain 1.0 mean_mm 2.8652677921447416 target_mm 4.3139058406429776
+ERROR_CALIBRATION fanuc_m20_25_18d 2 gain 1.5054479995278478 mean_mm 4.313532570916972 target_mm 4.3139058406429776
+GENERATING w7r_9945d123860868019459d6b4 50 poses 505 rows 11.1 seconds
+GENERATING w7r_9945d123860868019459d6b4 100 poses 1045 rows 12.7 seconds
+GENERATING w7r_9945d123860868019459d6b4 150 poses 1535 rows 14.4 seconds
+GENERATING w7r_9945d123860868019459d6b4 200 poses 1985 rows 16.0 seconds
+SCENE_DONE w7r_9945d123860868019459d6b4 1985
+ACCEPTED w7r_9945d123860868019459d6b4 fanuc_m20_25_18d train 1985 21.75
+ERROR_CALIBRATION fanuc_m20_25_18d 1 gain 1.0 mean_mm 2.4466926381229794 target_mm 4.229129548946856
+ERROR_CALIBRATION fanuc_m20_25_18d 2 gain 1.7286885397567628 mean_mm 4.229663079627686 target_mm 4.229129548946856
+GENERATING w7r_79c03894a7080a78ec1b27ba 50 poses 480 rows 11.1 seconds
+GENERATING w7r_79c03894a7080a78ec1b27ba 100 poses 960 rows 12.7 seconds
+GENERATING w7r_79c03894a7080a78ec1b27ba 150 poses 1465 rows 14.4 seconds
+GENERATING w7r_79c03894a7080a78ec1b27ba 200 poses 2010 rows 16.1 seconds
+SCENE_DONE w7r_79c03894a7080a78ec1b27ba 2010
+ACCEPTED w7r_79c03894a7080a78ec1b27ba fanuc_m20_25_18d train 2010 21.89
+ERROR_CALIBRATION fanuc_m20_25_18d 1 gain 1.0 mean_mm 1.3536799135373863 target_mm 4.383478768345341
+ERROR_CALIBRATION fanuc_m20_25_18d 2 gain 3.2379382005088986 mean_mm 4.3830868766944135 target_mm 4.383478768345341
+GENERATING w7r_086afaa910a4080b2f80aaaa 50 poses 480 rows 11.2 seconds
+GENERATING w7r_086afaa910a4080b2f80aaaa 100 poses 1025 rows 12.9 seconds
+GENERATING w7r_086afaa910a4080b2f80aaaa 150 poses 1515 rows 14.6 seconds
+GENERATING w7r_086afaa910a4080b2f80aaaa 200 poses 2035 rows 16.3 seconds
+SCENE_DONE w7r_086afaa910a4080b2f80aaaa 2035
+ACCEPTED w7r_086afaa910a4080b2f80aaaa fanuc_m20_25_18d train 2035 22.14
+ERROR_CALIBRATION fanuc_m20_25_18d 1 gain 1.0 mean_mm 2.7520743695348746 target_mm 5.36652616584858
+ERROR_CALIBRATION fanuc_m20_25_18d 2 gain 1.9500485277509387 mean_mm 5.366806485836344 target_mm 5.36652616584858
+GENERATING w7r_554913caeb69699de051fa7c 50 poses 520 rows 11.2 seconds
+GENERATING w7r_554913caeb69699de051fa7c 100 poses 1085 rows 12.9 seconds
+GENERATING w7r_554913caeb69699de051fa7c 150 poses 1555 rows 14.6 seconds
+GENERATING w7r_554913caeb69699de051fa7c 200 poses 2075 rows 16.3 seconds
+SCENE_DONE w7r_554913caeb69699de051fa7c 2075
+ACCEPTED w7r_554913caeb69699de051fa7c fanuc_m20_25_18d development 2075 22.04
+ERROR_CALIBRATION fanuc_m20_25_18d 1 gain 1.0 mean_mm 3.610997232092531 target_mm 5.316019400035723
+ERROR_CALIBRATION fanuc_m20_25_18d 2 gain 1.4721744065727802 mean_mm 5.316055379678359 target_mm 5.316019400035723
+FINAL_STATE_RESAMPLING fanuc_m20_25_18d ['p195']
+ERROR_CALIBRATION fanuc_m20_25_18d 3 gain 1.4721744065727802 mean_mm 5.314427114954829 target_mm 5.316019400035723
+GENERATING w7r_3eaa717ea96cba05fc6f0641 50 poses 520 rows 15.8 seconds
+GENERATING w7r_3eaa717ea96cba05fc6f0641 100 poses 1025 rows 17.4 seconds
+GENERATING w7r_3eaa717ea96cba05fc6f0641 150 poses 1560 rows 19.1 seconds
+GENERATING w7r_3eaa717ea96cba05fc6f0641 200 poses 2105 rows 20.8 seconds
+SCENE_DONE w7r_3eaa717ea96cba05fc6f0641 2105
+ACCEPTED w7r_3eaa717ea96cba05fc6f0641 fanuc_m20_25_18d train 2105 26.59
+ERROR_CALIBRATION fanuc_m20_25_18d 1 gain 1.0 mean_mm 4.5855725242903445 target_mm 5.510142123432531
+ERROR_CALIBRATION fanuc_m20_25_18d 2 gain 1.2016952925650648 mean_mm 5.5105589315048755 target_mm 5.510142123432531
+GENERATING w7r_40503233ab7350819a1d3df2 50 poses 465 rows 11.8 seconds
+GENERATING w7r_40503233ab7350819a1d3df2 100 poses 1010 rows 13.5 seconds
+GENERATING w7r_40503233ab7350819a1d3df2 150 poses 1520 rows 15.2 seconds
+GENERATING w7r_40503233ab7350819a1d3df2 200 poses 2035 rows 16.9 seconds
+SCENE_DONE w7r_40503233ab7350819a1d3df2 2035
+ACCEPTED w7r_40503233ab7350819a1d3df2 fanuc_m20_25_18d test 2035 22.63
+ERROR_CALIBRATION fanuc_m20_25_18d 1 gain 1.0 mean_mm 3.4379088284133745 target_mm 5.4509960583758765
+ERROR_CALIBRATION fanuc_m20_25_18d 2 gain 1.5856937071445438 mean_mm 5.451576322842006 target_mm 5.4509960583758765
+GENERATING w7r_e23774066505d89a593914aa 50 poses 505 rows 12.1 seconds
+GENERATING w7r_e23774066505d89a593914aa 100 poses 955 rows 13.6 seconds
+GENERATING w7r_e23774066505d89a593914aa 150 poses 1445 rows 15.3 seconds
+GENERATING w7r_e23774066505d89a593914aa 200 poses 1930 rows 17.0 seconds
+SCENE_DONE w7r_e23774066505d89a593914aa 1930
+ACCEPTED w7r_e23774066505d89a593914aa fanuc_m20_25_18d train 1930 22.83
+ERROR_CALIBRATION fanuc_m20_25_18d 1 gain 1.0 mean_mm 2.765755670587047 target_mm 4.826012139040376
+ERROR_CALIBRATION fanuc_m20_25_18d 2 gain 1.7451239334145388 mean_mm 4.826548452243592 target_mm 4.826012139040376
+GENERATING w7r_4bf2ca800e33fbc56d13cdec 50 poses 490 rows 12.0 seconds
+GENERATING w7r_4bf2ca800e33fbc56d13cdec 100 poses 985 rows 13.6 seconds
+GENERATING w7r_4bf2ca800e33fbc56d13cdec 150 poses 1490 rows 15.4 seconds
+GENERATING w7r_4bf2ca800e33fbc56d13cdec 200 poses 2010 rows 17.0 seconds
+SCENE_DONE w7r_4bf2ca800e33fbc56d13cdec 2010
+ACCEPTED w7r_4bf2ca800e33fbc56d13cdec fanuc_m20_25_18d train 2010 22.85
+ERROR_CALIBRATION fanuc_m20_25_18d 1 gain 1.0 mean_mm 2.4669993212179913 target_mm 4.814758201304148
+ERROR_CALIBRATION fanuc_m20_25_18d 2 gain 1.9513861740828709 mean_mm 4.814244756965063 target_mm 4.814758201304148
+FINAL_STATE_RESAMPLING fanuc_m20_25_18d ['p143']
+ERROR_CALIBRATION fanuc_m20_25_18d 3 gain 1.9513861740828709 mean_mm 4.801889090922846 target_mm 4.814758201304148
+ERROR_CALIBRATION fanuc_m20_25_18d 4 gain 1.956470431962829 mean_mm 4.814408823221946 target_mm 4.814758201304148
+GENERATING w7r_311c059a9bce4a1c1e0abb51 50 poses 510 rows 18.4 seconds
+GENERATING w7r_311c059a9bce4a1c1e0abb51 100 poses 1010 rows 20.1 seconds
+GENERATING w7r_311c059a9bce4a1c1e0abb51 150 poses 1520 rows 21.7 seconds
+GENERATING w7r_311c059a9bce4a1c1e0abb51 200 poses 1985 rows 23.3 seconds
+SCENE_DONE w7r_311c059a9bce4a1c1e0abb51 1985
+ACCEPTED w7r_311c059a9bce4a1c1e0abb51 fanuc_m20_25_18d train 1985 29.15
+ERROR_CALIBRATION fanuc_m20_25_18d 1 gain 1.0 mean_mm 2.9026141689892064 target_mm 4.521599026305472
+ERROR_CALIBRATION fanuc_m20_25_18d 2 gain 1.5577621389111205 mean_mm 4.521640381928725 target_mm 4.521599026305472
+GENERATING w7r_f7dc3f0bc7ebdccd5caed90f 50 poses 505 rows 12.0 seconds
+GENERATING w7r_f7dc3f0bc7ebdccd5caed90f 100 poses 995 rows 13.7 seconds
+GENERATING w7r_f7dc3f0bc7ebdccd5caed90f 150 poses 1520 rows 15.4 seconds
+GENERATING w7r_f7dc3f0bc7ebdccd5caed90f 200 poses 1960 rows 17.1 seconds
+SCENE_DONE w7r_f7dc3f0bc7ebdccd5caed90f 1960
+ACCEPTED w7r_f7dc3f0bc7ebdccd5caed90f fanuc_m20_25_18d train 1960 22.9
+ERROR_CALIBRATION fanuc_m20_25_18d 1 gain 1.0 mean_mm 1.9264071727117849 target_mm 3.8407954934800346
+ERROR_CALIBRATION fanuc_m20_25_18d 2 gain 1.993570817106317 mean_mm 3.8402501490960304 target_mm 3.8407954934800346
+GENERATING w7r_f40780f407da1d03db1bfd7c 50 poses 475 rows 11.3 seconds
+GENERATING w7r_f40780f407da1d03db1bfd7c 100 poses 970 rows 13.0 seconds
+GENERATING w7r_f40780f407da1d03db1bfd7c 150 poses 1445 rows 14.6 seconds
+GENERATING w7r_f40780f407da1d03db1bfd7c 200 poses 1940 rows 16.3 seconds
+SCENE_DONE w7r_f40780f407da1d03db1bfd7c 1940
+ACCEPTED w7r_f40780f407da1d03db1bfd7c fanuc_m20_25_18d train 1940 22.05
+ERROR_CALIBRATION fanuc_m20_25_18d 1 gain 1.0 mean_mm 3.9231914808797366 target_mm 4.985578981437333
+ERROR_CALIBRATION fanuc_m20_25_18d 2 gain 1.2708185147578683 mean_mm 4.985648222739645 target_mm 4.985578981437333
+GENERATING w7r_d22f2b6babd8ad14f2b68ca6 50 poses 495 rows 11.4 seconds
+GENERATING w7r_d22f2b6babd8ad14f2b68ca6 100 poses 1020 rows 13.1 seconds
+GENERATING w7r_d22f2b6babd8ad14f2b68ca6 150 poses 1510 rows 14.7 seconds
+GENERATING w7r_d22f2b6babd8ad14f2b68ca6 200 poses 2045 rows 16.4 seconds
+SCENE_DONE w7r_d22f2b6babd8ad14f2b68ca6 2045
+ACCEPTED w7r_d22f2b6babd8ad14f2b68ca6 fanuc_m20_25_18d train 2045 22.15
+2026-11-20T18:11:27Z [975,753ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d96c748490:World3.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY fanuc_r1000ia_130f dofs 6 colliders 7
+ERROR_CALIBRATION fanuc_r1000ia_130f 1 gain 1.0 mean_mm 4.810409062832043 target_mm 6.522343292303897
+ERROR_CALIBRATION fanuc_r1000ia_130f 2 gain 1.355754759583898 mean_mm 6.521964261353087 target_mm 6.522343292303897
+FINAL_STATE_RESAMPLING fanuc_r1000ia_130f ['p174']
+ERROR_CALIBRATION fanuc_r1000ia_130f 3 gain 1.355754759583898 mean_mm 6.520190888613634 target_mm 6.522343292303897
+GENERATING w7r_628a4fdec4ff8a322b0ca694 50 poses 490 rows 10.5 seconds
+GENERATING w7r_628a4fdec4ff8a322b0ca694 100 poses 1045 rows 12.2 seconds
+GENERATING w7r_628a4fdec4ff8a322b0ca694 150 poses 1605 rows 14.0 seconds
+GENERATING w7r_628a4fdec4ff8a322b0ca694 200 poses 2085 rows 15.7 seconds
+SCENE_DONE w7r_628a4fdec4ff8a322b0ca694 2085
+ACCEPTED w7r_628a4fdec4ff8a322b0ca694 fanuc_r1000ia_130f train 2085 17.89
+ERROR_CALIBRATION fanuc_r1000ia_130f 1 gain 1.0 mean_mm 1.8351004219408007 target_mm 5.409094524919515
+ERROR_CALIBRATION fanuc_r1000ia_130f 2 gain 2.946826737101163 mean_mm 5.408011076741243 target_mm 5.409094524919515
+GENERATING w7r_937f03e1a0360852b9727820 50 poses 480 rows 7.3 seconds
+GENERATING w7r_937f03e1a0360852b9727820 100 poses 970 rows 8.9 seconds
+GENERATING w7r_937f03e1a0360852b9727820 150 poses 1440 rows 10.6 seconds
+GENERATING w7r_937f03e1a0360852b9727820 200 poses 1940 rows 12.2 seconds
+SCENE_DONE w7r_937f03e1a0360852b9727820 1940
+ACCEPTED w7r_937f03e1a0360852b9727820 fanuc_r1000ia_130f calibration 1940 13.67
+ERROR_CALIBRATION fanuc_r1000ia_130f 1 gain 1.0 mean_mm 1.9086215804904134 target_mm 4.951817747202163
+ERROR_CALIBRATION fanuc_r1000ia_130f 2 gain 2.5946975088450652 mean_mm 4.952499090081885 target_mm 4.951817747202163
+GENERATING w7r_0268b5a8ed605ad0edf18264 50 poses 515 rows 7.6 seconds
+GENERATING w7r_0268b5a8ed605ad0edf18264 100 poses 985 rows 9.3 seconds
+GENERATING w7r_0268b5a8ed605ad0edf18264 150 poses 1485 rows 11.0 seconds
+GENERATING w7r_0268b5a8ed605ad0edf18264 200 poses 2020 rows 12.7 seconds
+SCENE_DONE w7r_0268b5a8ed605ad0edf18264 2020
+ACCEPTED w7r_0268b5a8ed605ad0edf18264 fanuc_r1000ia_130f train 2020 14.13
+ERROR_CALIBRATION fanuc_r1000ia_130f 1 gain 1.0 mean_mm 5.140498094514792 target_mm 5.1869312011405
+ERROR_CALIBRATION fanuc_r1000ia_130f 2 gain 1.0090486462490331 mean_mm 5.186990827908828 target_mm 5.1869312011405
+GENERATING w7r_b05a2146a7376589b4dcbff6 50 poses 535 rows 7.0 seconds
+GENERATING w7r_b05a2146a7376589b4dcbff6 100 poses 1005 rows 8.6 seconds
+GENERATING w7r_b05a2146a7376589b4dcbff6 150 poses 1535 rows 10.2 seconds
+GENERATING w7r_b05a2146a7376589b4dcbff6 200 poses 1995 rows 11.8 seconds
+SCENE_DONE w7r_b05a2146a7376589b4dcbff6 1995
+ACCEPTED w7r_b05a2146a7376589b4dcbff6 fanuc_r1000ia_130f development 1995 13.32
+ERROR_CALIBRATION fanuc_r1000ia_130f 1 gain 1.0 mean_mm 4.930928948348403 target_mm 5.502266297176453
+ERROR_CALIBRATION fanuc_r1000ia_130f 2 gain 1.115956681800793 mean_mm 5.502766233214079 target_mm 5.502266297176453
+GENERATING w7r_161fe4780eba229bfccf77c7 50 poses 495 rows 7.6 seconds
+GENERATING w7r_161fe4780eba229bfccf77c7 100 poses 1000 rows 9.2 seconds
+GENERATING w7r_161fe4780eba229bfccf77c7 150 poses 1555 rows 10.9 seconds
+GENERATING w7r_161fe4780eba229bfccf77c7 200 poses 2085 rows 12.7 seconds
+SCENE_DONE w7r_161fe4780eba229bfccf77c7 2085
+ACCEPTED w7r_161fe4780eba229bfccf77c7 fanuc_r1000ia_130f train 2085 14.15
+ERROR_CALIBRATION fanuc_r1000ia_130f 1 gain 1.0 mean_mm 3.946551188149379 target_mm 7.038527741206887
+ERROR_CALIBRATION fanuc_r1000ia_130f 2 gain 1.783654978313536 mean_mm 7.0390378214564695 target_mm 7.038527741206887
+GENERATING w7r_23674477c96c098e2e64b9c1 50 poses 495 rows 7.8 seconds
+GENERATING w7r_23674477c96c098e2e64b9c1 100 poses 1025 rows 9.5 seconds
+GENERATING w7r_23674477c96c098e2e64b9c1 150 poses 1560 rows 11.2 seconds
+GENERATING w7r_23674477c96c098e2e64b9c1 200 poses 2040 rows 12.9 seconds
+SCENE_DONE w7r_23674477c96c098e2e64b9c1 2040
+ACCEPTED w7r_23674477c96c098e2e64b9c1 fanuc_r1000ia_130f train 2040 14.35
+ERROR_CALIBRATION fanuc_r1000ia_130f 1 gain 1.0 mean_mm 2.5602070794526877 target_mm 5.749063125099604
+ERROR_CALIBRATION fanuc_r1000ia_130f 2 gain 2.245412566914027 mean_mm 5.748722252597208 target_mm 5.749063125099604
+FINAL_STATE_RESAMPLING fanuc_r1000ia_130f ['p156']
+ERROR_CALIBRATION fanuc_r1000ia_130f 3 gain 2.245412566914027 mean_mm 5.735047192938879 target_mm 5.749063125099604
+ERROR_CALIBRATION fanuc_r1000ia_130f 4 gain 2.250850113776652 mean_mm 5.748922243474449 target_mm 5.749063125099604
+GENERATING w7r_682a9adfd730a81bc8745eaa 50 poses 530 rows 12.2 seconds
+GENERATING w7r_682a9adfd730a81bc8745eaa 100 poses 1045 rows 13.8 seconds
+GENERATING w7r_682a9adfd730a81bc8745eaa 150 poses 1505 rows 15.5 seconds
+GENERATING w7r_682a9adfd730a81bc8745eaa 200 poses 2000 rows 17.2 seconds
+SCENE_DONE w7r_682a9adfd730a81bc8745eaa 2000
+ACCEPTED w7r_682a9adfd730a81bc8745eaa fanuc_r1000ia_130f train 2000 18.65
+ERROR_CALIBRATION fanuc_r1000ia_130f 1 gain 1.0 mean_mm 3.0185935804829063 target_mm 6.2179922269321946
+ERROR_CALIBRATION fanuc_r1000ia_130f 2 gain 2.059667739077778 mean_mm 6.217287374892995 target_mm 6.2179922269321946
+GENERATING w7r_3a7a524c23375cf8144a9ccf 50 poses 470 rows 7.3 seconds
+GENERATING w7r_3a7a524c23375cf8144a9ccf 100 poses 940 rows 8.9 seconds
+GENERATING w7r_3a7a524c23375cf8144a9ccf 150 poses 1475 rows 10.6 seconds
+GENERATING w7r_3a7a524c23375cf8144a9ccf 200 poses 1935 rows 12.2 seconds
+SCENE_DONE w7r_3a7a524c23375cf8144a9ccf 1935
+ACCEPTED w7r_3a7a524c23375cf8144a9ccf fanuc_r1000ia_130f train 1935 13.67
+ERROR_CALIBRATION fanuc_r1000ia_130f 1 gain 1.0 mean_mm 2.5413815012999965 target_mm 6.8866726684510775
+ERROR_CALIBRATION fanuc_r1000ia_130f 2 gain 2.7092960672346207 mean_mm 6.885257362352789 target_mm 6.8866726684510775
+GENERATING w7r_1c0426af516ace5772d6ae31 50 poses 470 rows 7.2 seconds
+GENERATING w7r_1c0426af516ace5772d6ae31 100 poses 975 rows 8.9 seconds
+GENERATING w7r_1c0426af516ace5772d6ae31 150 poses 1500 rows 10.6 seconds
+GENERATING w7r_1c0426af516ace5772d6ae31 200 poses 2040 rows 12.3 seconds
+SCENE_DONE w7r_1c0426af516ace5772d6ae31 2040
+ACCEPTED w7r_1c0426af516ace5772d6ae31 fanuc_r1000ia_130f train 2040 13.78
+ERROR_CALIBRATION fanuc_r1000ia_130f 1 gain 1.0 mean_mm 3.0885263844774697 target_mm 6.668601276349862
+ERROR_CALIBRATION fanuc_r1000ia_130f 2 gain 2.1589733979733587 mean_mm 6.667886935492879 target_mm 6.668601276349862
+GENERATING w7r_a8a9d25792980f4fd803f680 50 poses 490 rows 7.2 seconds
+GENERATING w7r_a8a9d25792980f4fd803f680 100 poses 975 rows 8.8 seconds
+GENERATING w7r_a8a9d25792980f4fd803f680 150 poses 1500 rows 10.5 seconds
+GENERATING w7r_a8a9d25792980f4fd803f680 200 poses 2000 rows 12.3 seconds
+SCENE_DONE w7r_a8a9d25792980f4fd803f680 2000
+ACCEPTED w7r_a8a9d25792980f4fd803f680 fanuc_r1000ia_130f train 2000 13.71
+ERROR_CALIBRATION fanuc_r1000ia_130f 1 gain 1.0 mean_mm 4.013209147491071 target_mm 5.011952680474193
+ERROR_CALIBRATION fanuc_r1000ia_130f 2 gain 1.248902694907193 mean_mm 5.012094629665516 target_mm 5.011952680474193
+GENERATING w7r_25d0d188ca9b8f282dbce419 50 poses 460 rows 7.2 seconds
+GENERATING w7r_25d0d188ca9b8f282dbce419 100 poses 995 rows 8.8 seconds
+GENERATING w7r_25d0d188ca9b8f282dbce419 150 poses 1485 rows 10.5 seconds
+GENERATING w7r_25d0d188ca9b8f282dbce419 200 poses 2000 rows 12.1 seconds
+SCENE_DONE w7r_25d0d188ca9b8f282dbce419 2000
+ACCEPTED w7r_25d0d188ca9b8f282dbce419 fanuc_r1000ia_130f train 2000 13.54
+ERROR_CALIBRATION fanuc_r1000ia_130f 1 gain 1.0 mean_mm 2.764648612451647 target_mm 5.750339913717198
+ERROR_CALIBRATION fanuc_r1000ia_130f 2 gain 2.080016173882536 mean_mm 5.750997093591418 target_mm 5.750339913717198
+GENERATING w7r_9217206b48bc336529060570 50 poses 480 rows 7.3 seconds
+GENERATING w7r_9217206b48bc336529060570 100 poses 1000 rows 9.0 seconds
+GENERATING w7r_9217206b48bc336529060570 150 poses 1480 rows 10.6 seconds
+GENERATING w7r_9217206b48bc336529060570 200 poses 2000 rows 12.3 seconds
+SCENE_DONE w7r_9217206b48bc336529060570 2000
+ACCEPTED w7r_9217206b48bc336529060570 fanuc_r1000ia_130f development 2000 13.79
+ERROR_CALIBRATION fanuc_r1000ia_130f 1 gain 1.0 mean_mm 4.163125757687534 target_mm 5.6299568527327795
+ERROR_CALIBRATION fanuc_r1000ia_130f 2 gain 1.352135711659706 mean_mm 5.629195706644077 target_mm 5.6299568527327795
+GENERATING w7r_abcd770a218508117e02c5f9 50 poses 505 rows 7.4 seconds
+GENERATING w7r_abcd770a218508117e02c5f9 100 poses 1025 rows 9.1 seconds
+GENERATING w7r_abcd770a218508117e02c5f9 150 poses 1500 rows 10.7 seconds
+GENERATING w7r_abcd770a218508117e02c5f9 200 poses 1985 rows 12.4 seconds
+SCENE_DONE w7r_abcd770a218508117e02c5f9 1985
+ACCEPTED w7r_abcd770a218508117e02c5f9 fanuc_r1000ia_130f train 1985 13.89
+ERROR_CALIBRATION fanuc_r1000ia_130f 1 gain 1.0 mean_mm 3.356812248016328 target_mm 5.671358050602457
+ERROR_CALIBRATION fanuc_r1000ia_130f 2 gain 1.6892846895839164 mean_mm 5.670710464561521 target_mm 5.671358050602457
+GENERATING w7r_b5e9d47570c3c5d93c445cac 50 poses 505 rows 7.2 seconds
+GENERATING w7r_b5e9d47570c3c5d93c445cac 100 poses 1030 rows 8.8 seconds
+GENERATING w7r_b5e9d47570c3c5d93c445cac 150 poses 1520 rows 10.5 seconds
+GENERATING w7r_b5e9d47570c3c5d93c445cac 200 poses 2020 rows 12.1 seconds
+SCENE_DONE w7r_b5e9d47570c3c5d93c445cac 2020
+ACCEPTED w7r_b5e9d47570c3c5d93c445cac fanuc_r1000ia_130f train 2020 13.54
+ERROR_CALIBRATION fanuc_r1000ia_130f 1 gain 1.0 mean_mm 1.9770508899171173 target_mm 4.879315952152438
+ERROR_CALIBRATION fanuc_r1000ia_130f 2 gain 2.46754196327116 mean_mm 4.8786948770226015 target_mm 4.879315952152438
+GENERATING w7r_8bf1e3d940dbc42bc8237672 50 poses 425 rows 7.5 seconds
+GENERATING w7r_8bf1e3d940dbc42bc8237672 100 poses 930 rows 9.2 seconds
+GENERATING w7r_8bf1e3d940dbc42bc8237672 150 poses 1455 rows 10.9 seconds
+GENERATING w7r_8bf1e3d940dbc42bc8237672 200 poses 1945 rows 12.6 seconds
+SCENE_DONE w7r_8bf1e3d940dbc42bc8237672 1945
+ACCEPTED w7r_8bf1e3d940dbc42bc8237672 fanuc_r1000ia_130f calibration 1945 14.1
+ERROR_CALIBRATION fanuc_r1000ia_130f 1 gain 1.0 mean_mm 2.552795187975445 target_mm 5.249107250694675
+ERROR_CALIBRATION fanuc_r1000ia_130f 2 gain 2.0559706950603025 mean_mm 5.248439572634764 target_mm 5.249107250694675
+GENERATING w7r_c05010cc09c314b463f7d644 50 poses 525 rows 7.1 seconds
+GENERATING w7r_c05010cc09c314b463f7d644 100 poses 1050 rows 8.8 seconds
+GENERATING w7r_c05010cc09c314b463f7d644 150 poses 1525 rows 10.4 seconds
+GENERATING w7r_c05010cc09c314b463f7d644 200 poses 2015 rows 12.1 seconds
+SCENE_DONE w7r_c05010cc09c314b463f7d644 2015
+ACCEPTED w7r_c05010cc09c314b463f7d644 fanuc_r1000ia_130f development 2015 13.52
+ERROR_CALIBRATION fanuc_r1000ia_130f 1 gain 1.0 mean_mm 3.70419768903824 target_mm 6.408628494896152
+ERROR_CALIBRATION fanuc_r1000ia_130f 2 gain 1.7302106550460983 mean_mm 6.40908283518108 target_mm 6.408628494896152
+GENERATING w7r_81211fdf94f55880ddd8b0a9 50 poses 520 rows 7.5 seconds
+GENERATING w7r_81211fdf94f55880ddd8b0a9 100 poses 1065 rows 9.3 seconds
+GENERATING w7r_81211fdf94f55880ddd8b0a9 150 poses 1605 rows 11.0 seconds
+GENERATING w7r_81211fdf94f55880ddd8b0a9 200 poses 2070 rows 12.7 seconds
+SCENE_DONE w7r_81211fdf94f55880ddd8b0a9 2070
+ACCEPTED w7r_81211fdf94f55880ddd8b0a9 fanuc_r1000ia_130f test 2070 14.19
+ERROR_CALIBRATION fanuc_r1000ia_130f 1 gain 1.0 mean_mm 3.110242702318539 target_mm 5.339708503096008
+ERROR_CALIBRATION fanuc_r1000ia_130f 2 gain 1.7166625467856653 mean_mm 5.3391970130806135 target_mm 5.339708503096008
+GENERATING w7r_ffed8d7d35a5fc5c3e231ec2 50 poses 505 rows 7.3 seconds
+GENERATING w7r_ffed8d7d35a5fc5c3e231ec2 100 poses 1000 rows 9.0 seconds
+GENERATING w7r_ffed8d7d35a5fc5c3e231ec2 150 poses 1490 rows 10.6 seconds
+GENERATING w7r_ffed8d7d35a5fc5c3e231ec2 200 poses 1970 rows 12.2 seconds
+SCENE_DONE w7r_ffed8d7d35a5fc5c3e231ec2 1970
+ACCEPTED w7r_ffed8d7d35a5fc5c3e231ec2 fanuc_r1000ia_130f train 1970 13.65
+ERROR_CALIBRATION fanuc_r1000ia_130f 1 gain 1.0 mean_mm 3.782788782065321 target_mm 6.094736984385721
+ERROR_CALIBRATION fanuc_r1000ia_130f 2 gain 1.6109215364515908 mean_mm 6.093739337163416 target_mm 6.094736984385721
+GENERATING w7r_dbd8d6b31be4da9a5bc9945c 50 poses 525 rows 7.5 seconds
+GENERATING w7r_dbd8d6b31be4da9a5bc9945c 100 poses 965 rows 9.1 seconds
+GENERATING w7r_dbd8d6b31be4da9a5bc9945c 150 poses 1455 rows 10.7 seconds
+GENERATING w7r_dbd8d6b31be4da9a5bc9945c 200 poses 1970 rows 12.4 seconds
+SCENE_DONE w7r_dbd8d6b31be4da9a5bc9945c 1970
+ACCEPTED w7r_dbd8d6b31be4da9a5bc9945c fanuc_r1000ia_130f train 1970 13.82
+ERROR_CALIBRATION fanuc_r1000ia_130f 1 gain 1.0 mean_mm 3.6808976360481007 target_mm 6.065962844634085
+ERROR_CALIBRATION fanuc_r1000ia_130f 2 gain 1.6479839919528119 mean_mm 6.066072563222787 target_mm 6.065962844634085
+GENERATING w7r_e5239fe7dc78481ba29808e9 50 poses 530 rows 7.5 seconds
+GENERATING w7r_e5239fe7dc78481ba29808e9 100 poses 1015 rows 9.1 seconds
+GENERATING w7r_e5239fe7dc78481ba29808e9 150 poses 1510 rows 10.9 seconds
+GENERATING w7r_e5239fe7dc78481ba29808e9 200 poses 1995 rows 12.5 seconds
+SCENE_DONE w7r_e5239fe7dc78481ba29808e9 1995
+ACCEPTED w7r_e5239fe7dc78481ba29808e9 fanuc_r1000ia_130f train 1995 13.95
+ERROR_CALIBRATION fanuc_r1000ia_130f 1 gain 1.0 mean_mm 4.087619402077461 target_mm 7.152879013185393
+ERROR_CALIBRATION fanuc_r1000ia_130f 2 gain 1.7499902937965393 mean_mm 7.153691123537587 target_mm 7.152879013185393
+GENERATING w7r_0c271542481a7a4277cb8ac9 50 poses 450 rows 7.7 seconds
+GENERATING w7r_0c271542481a7a4277cb8ac9 100 poses 965 rows 9.4 seconds
+GENERATING w7r_0c271542481a7a4277cb8ac9 150 poses 1495 rows 11.1 seconds
+GENERATING w7r_0c271542481a7a4277cb8ac9 200 poses 1975 rows 12.8 seconds
+SCENE_DONE w7r_0c271542481a7a4277cb8ac9 1975
+ACCEPTED w7r_0c271542481a7a4277cb8ac9 fanuc_r1000ia_130f train 1975 14.26
+ERROR_CALIBRATION fanuc_r1000ia_130f 1 gain 1.0 mean_mm 3.2971068451750916 target_mm 5.257143888365213
+ERROR_CALIBRATION fanuc_r1000ia_130f 2 gain 1.5942414437398376 mean_mm 5.25628624793166 target_mm 5.257143888365213
+GENERATING w7r_21f247f53d1a07acce4a11c3 50 poses 535 rows 7.7 seconds
+GENERATING w7r_21f247f53d1a07acce4a11c3 100 poses 1050 rows 9.4 seconds
+GENERATING w7r_21f247f53d1a07acce4a11c3 150 poses 1565 rows 11.1 seconds
+GENERATING w7r_21f247f53d1a07acce4a11c3 200 poses 2060 rows 12.8 seconds
+SCENE_DONE w7r_21f247f53d1a07acce4a11c3 2060
+ACCEPTED w7r_21f247f53d1a07acce4a11c3 fanuc_r1000ia_130f train 2060 14.19
+ERROR_CALIBRATION fanuc_r1000ia_130f 1 gain 1.0 mean_mm 2.805223099327771 target_mm 5.839315545905916
+ERROR_CALIBRATION fanuc_r1000ia_130f 2 gain 2.0815850353601237 mean_mm 5.839724341372959 target_mm 5.839315545905916
+GENERATING w7r_3da2c9e9bcf5e6f6cdaaa9f2 50 poses 490 rows 7.7 seconds
+GENERATING w7r_3da2c9e9bcf5e6f6cdaaa9f2 100 poses 980 rows 9.4 seconds
+GENERATING w7r_3da2c9e9bcf5e6f6cdaaa9f2 150 poses 1445 rows 11.0 seconds
+GENERATING w7r_3da2c9e9bcf5e6f6cdaaa9f2 200 poses 1885 rows 12.6 seconds
+SCENE_DONE w7r_3da2c9e9bcf5e6f6cdaaa9f2 1885
+ACCEPTED w7r_3da2c9e9bcf5e6f6cdaaa9f2 fanuc_r1000ia_130f test 1885 14.01
+ERROR_CALIBRATION fanuc_r1000ia_130f 1 gain 1.0 mean_mm 5.531357568436898 target_mm 6.230478525736368
+ERROR_CALIBRATION fanuc_r1000ia_130f 2 gain 1.1263781001645863 mean_mm 6.230420429013238 target_mm 6.230478525736368
+FINAL_STATE_RESAMPLING fanuc_r1000ia_130f ['p052']
+ERROR_CALIBRATION fanuc_r1000ia_130f 3 gain 1.1263781001645863 mean_mm 6.2154791449098825 target_mm 6.230478525736368
+ERROR_CALIBRATION fanuc_r1000ia_130f 4 gain 1.1290806755087712 mean_mm 6.230413925535789 target_mm 6.230478525736368
+GENERATING w7r_b7a4b61d5d06ddc1402614cb 50 poses 475 rows 13.2 seconds
+GENERATING w7r_b7a4b61d5d06ddc1402614cb 100 poses 1010 rows 14.9 seconds
+GENERATING w7r_b7a4b61d5d06ddc1402614cb 150 poses 1550 rows 16.7 seconds
+GENERATING w7r_b7a4b61d5d06ddc1402614cb 200 poses 1980 rows 18.2 seconds
+SCENE_DONE w7r_b7a4b61d5d06ddc1402614cb 1980
+ACCEPTED w7r_b7a4b61d5d06ddc1402614cb fanuc_r1000ia_130f train 1980 19.73
+ERROR_CALIBRATION fanuc_r1000ia_130f 1 gain 1.0 mean_mm 4.747035753866075 target_mm 6.903804229755777
+ERROR_CALIBRATION fanuc_r1000ia_130f 2 gain 1.4541880125555784 mean_mm 6.903187698541644 target_mm 6.903804229755777
+FINAL_STATE_RESAMPLING fanuc_r1000ia_130f ['p180']
+ERROR_CALIBRATION fanuc_r1000ia_130f 3 gain 1.4541880125555784 mean_mm 6.88196132532689 target_mm 6.903804229755777
+ERROR_CALIBRATION fanuc_r1000ia_130f 4 gain 1.4587048893565593 mean_mm 6.903313430737962 target_mm 6.903804229755777
+GENERATING w7r_83c4a727ae88b65f32b13b05 50 poses 525 rows 12.4 seconds
+GENERATING w7r_83c4a727ae88b65f32b13b05 100 poses 1060 rows 14.1 seconds
+GENERATING w7r_83c4a727ae88b65f32b13b05 150 poses 1500 rows 15.6 seconds
+GENERATING w7r_83c4a727ae88b65f32b13b05 200 poses 2040 rows 17.3 seconds
+SCENE_DONE w7r_83c4a727ae88b65f32b13b05 2040
+ACCEPTED w7r_83c4a727ae88b65f32b13b05 fanuc_r1000ia_130f train 2040 18.76
+2026-11-20T18:17:33Z [1,342,051ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x7ff774d56fd0:World4.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-20T18:17:34Z [1,342,620ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/gripper_center has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+2026-11-20T18:17:34Z [1,342,621ms] [Warning] [omni.physx.plugin] The rigid body at /World/robot/world has a possibly invalid inertia tensor of {1.0, 1.0, 1.0} and a negative mass, small sphere approximated inertia was used. Either specify correct values in the mass properties, or add collider(s) to any shape(s) that you wish to automatically compute mass properties for.
+NATIVE_READY kawasaki_rs013n dofs 12 colliders 14
+ERROR_CALIBRATION kawasaki_rs013n 1 gain 1.0 mean_mm 2.811819128026747 target_mm 3.514215611379739
+ERROR_CALIBRATION kawasaki_rs013n 2 gain 1.249898161292418 mean_mm 3.5144841315288873 target_mm 3.514215611379739
+GENERATING w7r_1e28cb9d4e5d71c31b6999df 50 poses 505 rows 7.5 seconds
+GENERATING w7r_1e28cb9d4e5d71c31b6999df 100 poses 1015 rows 9.1 seconds
+GENERATING w7r_1e28cb9d4e5d71c31b6999df 150 poses 1500 rows 10.8 seconds
+GENERATING w7r_1e28cb9d4e5d71c31b6999df 200 poses 2000 rows 12.4 seconds
+SCENE_DONE w7r_1e28cb9d4e5d71c31b6999df 2000
+ACCEPTED w7r_1e28cb9d4e5d71c31b6999df kawasaki_rs013n heldout_model 2000 14.87
+ERROR_CALIBRATION kawasaki_rs013n 1 gain 1.0 mean_mm 2.702115229553739 target_mm 3.6511006537072244
+ERROR_CALIBRATION kawasaki_rs013n 2 gain 1.3512634284278022 mean_mm 3.65129538482761 target_mm 3.6511006537072244
+GENERATING w7r_4d72c3f2dc8481aa60ea4300 50 poses 525 rows 7.6 seconds
+GENERATING w7r_4d72c3f2dc8481aa60ea4300 100 poses 985 rows 9.2 seconds
+GENERATING w7r_4d72c3f2dc8481aa60ea4300 150 poses 1490 rows 10.9 seconds
+GENERATING w7r_4d72c3f2dc8481aa60ea4300 200 poses 1965 rows 12.5 seconds
+SCENE_DONE w7r_4d72c3f2dc8481aa60ea4300 1965
+ACCEPTED w7r_4d72c3f2dc8481aa60ea4300 kawasaki_rs013n heldout_model 1965 14.26
+ERROR_CALIBRATION kawasaki_rs013n 1 gain 1.0 mean_mm 2.2562379869091296 target_mm 3.7177644880896095
+ERROR_CALIBRATION kawasaki_rs013n 2 gain 1.647656327746146 mean_mm 3.717462745440348 target_mm 3.7177644880896095
+GENERATING w7r_a415dd9ff89b3662f21312fc 50 poses 535 rows 7.6 seconds
+GENERATING w7r_a415dd9ff89b3662f21312fc 100 poses 1005 rows 9.2 seconds
+GENERATING w7r_a415dd9ff89b3662f21312fc 150 poses 1505 rows 10.9 seconds
+GENERATING w7r_a415dd9ff89b3662f21312fc 200 poses 2000 rows 12.5 seconds
+SCENE_DONE w7r_a415dd9ff89b3662f21312fc 2000
+ACCEPTED w7r_a415dd9ff89b3662f21312fc kawasaki_rs013n heldout_model 2000 14.25
+ERROR_CALIBRATION kawasaki_rs013n 1 gain 1.0 mean_mm 2.7377118478101234 target_mm 3.408869505047324
+ERROR_CALIBRATION kawasaki_rs013n 2 gain 1.2452363174346355 mean_mm 3.409109764950788 target_mm 3.408869505047324
+GENERATING w7r_cd1dbcc85773824ab1b69ade 50 poses 490 rows 7.6 seconds
+GENERATING w7r_cd1dbcc85773824ab1b69ade 100 poses 970 rows 9.2 seconds
+GENERATING w7r_cd1dbcc85773824ab1b69ade 150 poses 1490 rows 10.9 seconds
+GENERATING w7r_cd1dbcc85773824ab1b69ade 200 poses 1970 rows 12.5 seconds
+SCENE_DONE w7r_cd1dbcc85773824ab1b69ade 1970
+ACCEPTED w7r_cd1dbcc85773824ab1b69ade kawasaki_rs013n heldout_model 1970 14.19
+ERROR_CALIBRATION kawasaki_rs013n 1 gain 1.0 mean_mm 2.8305379321037996 target_mm 4.146029228519512
+ERROR_CALIBRATION kawasaki_rs013n 2 gain 1.4646506338264431 mean_mm 4.145805185300982 target_mm 4.146029228519512
+GENERATING w7r_22263f6d00c7abcdfa228b13 50 poses 535 rows 7.5 seconds
+GENERATING w7r_22263f6d00c7abcdfa228b13 100 poses 1030 rows 9.2 seconds
+GENERATING w7r_22263f6d00c7abcdfa228b13 150 poses 1500 rows 10.8 seconds
+GENERATING w7r_22263f6d00c7abcdfa228b13 200 poses 1990 rows 12.5 seconds
+SCENE_DONE w7r_22263f6d00c7abcdfa228b13 1990
+ACCEPTED w7r_22263f6d00c7abcdfa228b13 kawasaki_rs013n heldout_model 1990 14.21
+ERROR_CALIBRATION kawasaki_rs013n 1 gain 1.0 mean_mm 2.0613831080704705 target_mm 3.7689342386927644
+ERROR_CALIBRATION kawasaki_rs013n 2 gain 1.8282672348774935 mean_mm 3.7686838732449797 target_mm 3.7689342386927644
+GENERATING w7r_bf44f5bd6f85f408dd0ef4a6 50 poses 535 rows 7.3 seconds
+GENERATING w7r_bf44f5bd6f85f408dd0ef4a6 100 poses 1045 rows 8.9 seconds
+GENERATING w7r_bf44f5bd6f85f408dd0ef4a6 150 poses 1470 rows 10.5 seconds
+GENERATING w7r_bf44f5bd6f85f408dd0ef4a6 200 poses 1995 rows 12.2 seconds
+SCENE_DONE w7r_bf44f5bd6f85f408dd0ef4a6 1995
+ACCEPTED w7r_bf44f5bd6f85f408dd0ef4a6 kawasaki_rs013n heldout_model 1995 13.86
+ERROR_CALIBRATION kawasaki_rs013n 1 gain 1.0 mean_mm 3.004116492378332 target_mm 4.534833284811235
+ERROR_CALIBRATION kawasaki_rs013n 2 gain 1.5096604429524525 mean_mm 4.535225353123073 target_mm 4.534833284811235
+GENERATING w7r_f7fbbe7e5778286f7aaac43f 50 poses 530 rows 7.6 seconds
+GENERATING w7r_f7fbbe7e5778286f7aaac43f 100 poses 1025 rows 9.2 seconds
+GENERATING w7r_f7fbbe7e5778286f7aaac43f 150 poses 1520 rows 11.0 seconds
+GENERATING w7r_f7fbbe7e5778286f7aaac43f 200 poses 2040 rows 12.7 seconds
+SCENE_DONE w7r_f7fbbe7e5778286f7aaac43f 2040
+ACCEPTED w7r_f7fbbe7e5778286f7aaac43f kawasaki_rs013n heldout_model 2040 14.42
+ERROR_CALIBRATION kawasaki_rs013n 1 gain 1.0 mean_mm 1.144466953580434 target_mm 3.8230818852534836
+ERROR_CALIBRATION kawasaki_rs013n 2 gain 3.340101769440599 mean_mm 3.8226165968734147 target_mm 3.8230818852534836
+GENERATING w7r_8ed0aa3edb884f0a434cad27 50 poses 475 rows 8.0 seconds
+GENERATING w7r_8ed0aa3edb884f0a434cad27 100 poses 975 rows 9.6 seconds
+GENERATING w7r_8ed0aa3edb884f0a434cad27 150 poses 1540 rows 11.4 seconds
+GENERATING w7r_8ed0aa3edb884f0a434cad27 200 poses 2045 rows 13.2 seconds
+SCENE_DONE w7r_8ed0aa3edb884f0a434cad27 2045
+ACCEPTED w7r_8ed0aa3edb884f0a434cad27 kawasaki_rs013n heldout_model 2045 14.92
+ERROR_CALIBRATION kawasaki_rs013n 1 gain 1.0 mean_mm 3.754297184106086 target_mm 4.766342145754983
+ERROR_CALIBRATION kawasaki_rs013n 2 gain 1.269544226677311 mean_mm 4.7662371868255216 target_mm 4.766342145754983
+GENERATING w7r_bf83bc91f60bd1d8556389f1 50 poses 460 rows 7.6 seconds
+GENERATING w7r_bf83bc91f60bd1d8556389f1 100 poses 950 rows 9.3 seconds
+GENERATING w7r_bf83bc91f60bd1d8556389f1 150 poses 1475 rows 11.0 seconds
+GENERATING w7r_bf83bc91f60bd1d8556389f1 200 poses 1960 rows 12.6 seconds
+SCENE_DONE w7r_bf83bc91f60bd1d8556389f1 1960
+ACCEPTED w7r_bf83bc91f60bd1d8556389f1 kawasaki_rs013n heldout_model 1960 14.24
+ERROR_CALIBRATION kawasaki_rs013n 1 gain 1.0 mean_mm 2.7644628575471772 target_mm 4.425243385283583
+ERROR_CALIBRATION kawasaki_rs013n 2 gain 1.600958666704993 mean_mm 4.425784117735729 target_mm 4.425243385283583
+GENERATING w7r_b29d3fb83594460c6569c682 50 poses 525 rows 7.3 seconds
+GENERATING w7r_b29d3fb83594460c6569c682 100 poses 1000 rows 8.9 seconds
+GENERATING w7r_b29d3fb83594460c6569c682 150 poses 1545 rows 10.6 seconds
+GENERATING w7r_b29d3fb83594460c6569c682 200 poses 2065 rows 12.2 seconds
+SCENE_DONE w7r_b29d3fb83594460c6569c682 2065
+ACCEPTED w7r_b29d3fb83594460c6569c682 kawasaki_rs013n heldout_model 2065 13.93
+ERROR_CALIBRATION kawasaki_rs013n 1 gain 1.0 mean_mm 1.7001641962710965 target_mm 3.755518012218495
+ERROR_CALIBRATION kawasaki_rs013n 2 gain 2.2088542592918063 mean_mm 3.75543663419011 target_mm 3.755518012218495
+GENERATING w7r_e86652748c967fa5372169f0 50 poses 510 rows 7.5 seconds
+GENERATING w7r_e86652748c967fa5372169f0 100 poses 990 rows 9.1 seconds
+GENERATING w7r_e86652748c967fa5372169f0 150 poses 1485 rows 10.9 seconds
+GENERATING w7r_e86652748c967fa5372169f0 200 poses 2010 rows 12.6 seconds
+SCENE_DONE w7r_e86652748c967fa5372169f0 2010
+ACCEPTED w7r_e86652748c967fa5372169f0 kawasaki_rs013n heldout_model 2010 14.3
+ERROR_CALIBRATION kawasaki_rs013n 1 gain 1.0 mean_mm 3.597355810543118 target_mm 4.116921803101158
+ERROR_CALIBRATION kawasaki_rs013n 2 gain 1.1444315455711331 mean_mm 4.116945309687838 target_mm 4.116921803101158
+GENERATING w7r_9363e6aab51ad865291bd1a9 50 poses 470 rows 7.3 seconds
+GENERATING w7r_9363e6aab51ad865291bd1a9 100 poses 990 rows 9.0 seconds
+GENERATING w7r_9363e6aab51ad865291bd1a9 150 poses 1485 rows 10.8 seconds
+GENERATING w7r_9363e6aab51ad865291bd1a9 200 poses 1945 rows 12.3 seconds
+SCENE_DONE w7r_9363e6aab51ad865291bd1a9 1945
+ACCEPTED w7r_9363e6aab51ad865291bd1a9 kawasaki_rs013n heldout_model 1945 14.0
+ERROR_CALIBRATION kawasaki_rs013n 1 gain 1.0 mean_mm 2.4252222375779975 target_mm 3.7733266554597322
+ERROR_CALIBRATION kawasaki_rs013n 2 gain 1.5560299992235525 mean_mm 3.7737862741377683 target_mm 3.7733266554597322
+GENERATING w7r_07e74b348d432126a20f1cf8 50 poses 530 rows 7.0 seconds
+GENERATING w7r_07e74b348d432126a20f1cf8 100 poses 1010 rows 8.6 seconds
+GENERATING w7r_07e74b348d432126a20f1cf8 150 poses 1515 rows 10.2 seconds
+GENERATING w7r_07e74b348d432126a20f1cf8 200 poses 2050 rows 11.9 seconds
+SCENE_DONE w7r_07e74b348d432126a20f1cf8 2050
+ACCEPTED w7r_07e74b348d432126a20f1cf8 kawasaki_rs013n heldout_model 2050 13.58
+ERROR_CALIBRATION kawasaki_rs013n 1 gain 1.0 mean_mm 3.0697037745170785 target_mm 4.839071458571955
+ERROR_CALIBRATION kawasaki_rs013n 2 gain 1.5764165347046093 mean_mm 4.8390518840440215 target_mm 4.839071458571955
+GENERATING w7r_24a1ed99a530b8789dd4591c 50 poses 495 rows 7.7 seconds
+GENERATING w7r_24a1ed99a530b8789dd4591c 100 poses 1030 rows 9.3 seconds
+GENERATING w7r_24a1ed99a530b8789dd4591c 150 poses 1535 rows 10.9 seconds
+GENERATING w7r_24a1ed99a530b8789dd4591c 200 poses 2060 rows 12.6 seconds
+SCENE_DONE w7r_24a1ed99a530b8789dd4591c 2060
+ACCEPTED w7r_24a1ed99a530b8789dd4591c kawasaki_rs013n heldout_model 2060 14.34
+ERROR_CALIBRATION kawasaki_rs013n 1 gain 1.0 mean_mm 2.3353552094296197 target_mm 3.991526974238849
+ERROR_CALIBRATION kawasaki_rs013n 2 gain 1.7092837979274447 mean_mm 3.9918001598534043 target_mm 3.991526974238849
+GENERATING w7r_39c170faebc1e18ea48aca67 50 poses 550 rows 7.8 seconds
+GENERATING w7r_39c170faebc1e18ea48aca67 100 poses 1045 rows 9.5 seconds
+GENERATING w7r_39c170faebc1e18ea48aca67 150 poses 1535 rows 11.1 seconds
+GENERATING w7r_39c170faebc1e18ea48aca67 200 poses 2030 rows 12.8 seconds
+SCENE_DONE w7r_39c170faebc1e18ea48aca67 2030
+ACCEPTED w7r_39c170faebc1e18ea48aca67 kawasaki_rs013n heldout_model 2030 14.49
+ERROR_CALIBRATION kawasaki_rs013n 1 gain 1.0 mean_mm 2.580137594858863 target_mm 3.6840750451391564
+ERROR_CALIBRATION kawasaki_rs013n 2 gain 1.4278631824133283 mean_mm 3.684138791159456 target_mm 3.6840750451391564
+GENERATING w7r_6221fd3a659e5ba09ed406d7 50 poses 500 rows 7.3 seconds
+GENERATING w7r_6221fd3a659e5ba09ed406d7 100 poses 1015 rows 9.1 seconds
+GENERATING w7r_6221fd3a659e5ba09ed406d7 150 poses 1495 rows 10.7 seconds
+GENERATING w7r_6221fd3a659e5ba09ed406d7 200 poses 1995 rows 12.4 seconds
+SCENE_DONE w7r_6221fd3a659e5ba09ed406d7 1995
+ACCEPTED w7r_6221fd3a659e5ba09ed406d7 kawasaki_rs013n heldout_model 1995 14.06
+ERROR_CALIBRATION kawasaki_rs013n 1 gain 1.0 mean_mm 3.0394383808989263 target_mm 4.788782576337137
+ERROR_CALIBRATION kawasaki_rs013n 2 gain 1.5755634296656764 mean_mm 4.78879628463505 target_mm 4.788782576337137
+GENERATING w7r_53f05711a04333bf1d24b6ad 50 poses 470 rows 7.3 seconds
+GENERATING w7r_53f05711a04333bf1d24b6ad 100 poses 1005 rows 9.0 seconds
+GENERATING w7r_53f05711a04333bf1d24b6ad 150 poses 1500 rows 10.7 seconds
+GENERATING w7r_53f05711a04333bf1d24b6ad 200 poses 1985 rows 12.3 seconds
+SCENE_DONE w7r_53f05711a04333bf1d24b6ad 1985
+ACCEPTED w7r_53f05711a04333bf1d24b6ad kawasaki_rs013n heldout_model 1985 13.93
+ERROR_CALIBRATION kawasaki_rs013n 1 gain 1.0 mean_mm 1.5844150384040074 target_mm 3.6871145366156224
+ERROR_CALIBRATION kawasaki_rs013n 2 gain 2.3270231839356645 mean_mm 3.6870983792195697 target_mm 3.6871145366156224
+GENERATING w7r_7e15f0828163e992a096a58c 50 poses 490 rows 7.5 seconds
+GENERATING w7r_7e15f0828163e992a096a58c 100 poses 985 rows 9.3 seconds
+GENERATING w7r_7e15f0828163e992a096a58c 150 poses 1470 rows 11.0 seconds
+GENERATING w7r_7e15f0828163e992a096a58c 200 poses 1965 rows 12.7 seconds
+SCENE_DONE w7r_7e15f0828163e992a096a58c 1965
+ACCEPTED w7r_7e15f0828163e992a096a58c kawasaki_rs013n heldout_model 1965 14.37
+ERROR_CALIBRATION kawasaki_rs013n 1 gain 1.0 mean_mm 2.293481418161541 target_mm 3.69507689057167
+ERROR_CALIBRATION kawasaki_rs013n 2 gain 1.6111732372497551 mean_mm 3.6952126733002406 target_mm 3.69507689057167
+GENERATING w7r_d272ea9cf1057dd836962d24 50 poses 495 rows 7.3 seconds
+GENERATING w7r_d272ea9cf1057dd836962d24 100 poses 1010 rows 8.9 seconds
+GENERATING w7r_d272ea9cf1057dd836962d24 150 poses 1500 rows 10.5 seconds
+GENERATING w7r_d272ea9cf1057dd836962d24 200 poses 2005 rows 12.1 seconds
+SCENE_DONE w7r_d272ea9cf1057dd836962d24 2005
+ACCEPTED w7r_d272ea9cf1057dd836962d24 kawasaki_rs013n heldout_model 2005 13.83
+ERROR_CALIBRATION kawasaki_rs013n 1 gain 1.0 mean_mm 2.9491373118201794 target_mm 3.5957343692394153
+ERROR_CALIBRATION kawasaki_rs013n 2 gain 1.2191674842815199 mean_mm 3.5954854058406656 target_mm 3.5957343692394153
+GENERATING w7r_986e0eb016ed5ea9348bc616 50 poses 495 rows 7.2 seconds
+GENERATING w7r_986e0eb016ed5ea9348bc616 100 poses 975 rows 8.8 seconds
+GENERATING w7r_986e0eb016ed5ea9348bc616 150 poses 1470 rows 10.4 seconds
+GENERATING w7r_986e0eb016ed5ea9348bc616 200 poses 1965 rows 12.0 seconds
+SCENE_DONE w7r_986e0eb016ed5ea9348bc616 1965
+ACCEPTED w7r_986e0eb016ed5ea9348bc616 kawasaki_rs013n heldout_model 1965 13.75
+ERROR_CALIBRATION kawasaki_rs013n 1 gain 1.0 mean_mm 3.4147041759284265 target_mm 4.509652963491429
+ERROR_CALIBRATION kawasaki_rs013n 2 gain 1.3206080551903674 mean_mm 4.50949252137323 target_mm 4.509652963491429
+GENERATING w7r_a2c42a1226c7d0e748034204 50 poses 465 rows 7.8 seconds
+GENERATING w7r_a2c42a1226c7d0e748034204 100 poses 970 rows 9.5 seconds
+GENERATING w7r_a2c42a1226c7d0e748034204 150 poses 1435 rows 11.1 seconds
+GENERATING w7r_a2c42a1226c7d0e748034204 200 poses 1920 rows 12.7 seconds
+SCENE_DONE w7r_a2c42a1226c7d0e748034204 1920
+ACCEPTED w7r_a2c42a1226c7d0e748034204 kawasaki_rs013n heldout_model 1920 14.36
+ERROR_CALIBRATION kawasaki_rs013n 1 gain 1.0 mean_mm 3.2958756210547953 target_mm 3.6938952336334467
+ERROR_CALIBRATION kawasaki_rs013n 2 gain 1.12090188670512 mean_mm 3.694343503231172 target_mm 3.6938952336334467
+GENERATING w7r_44eadf2b2e3ce2bce87b2669 50 poses 530 rows 7.3 seconds
+GENERATING w7r_44eadf2b2e3ce2bce87b2669 100 poses 1025 rows 9.0 seconds
+GENERATING w7r_44eadf2b2e3ce2bce87b2669 150 poses 1475 rows 10.6 seconds
+GENERATING w7r_44eadf2b2e3ce2bce87b2669 200 poses 1955 rows 12.2 seconds
+SCENE_DONE w7r_44eadf2b2e3ce2bce87b2669 1955
+ACCEPTED w7r_44eadf2b2e3ce2bce87b2669 kawasaki_rs013n heldout_model 1955 13.91
+ERROR_CALIBRATION kawasaki_rs013n 1 gain 1.0 mean_mm 2.649854069764166 target_mm 3.922380319183314
+ERROR_CALIBRATION kawasaki_rs013n 2 gain 1.4803625647093475 mean_mm 3.9227948427089614 target_mm 3.922380319183314
+FINAL_STATE_RESAMPLING kawasaki_rs013n ['p032', 'p061']
+ERROR_CALIBRATION kawasaki_rs013n 3 gain 1.4803625647093475 mean_mm 3.916231290734034 target_mm 3.922380319183314
+ERROR_CALIBRATION kawasaki_rs013n 4 gain 1.4827825374615833 mean_mm 3.922642634827893 target_mm 3.922380319183314
+GENERATING w7r_11cd7681a6de2b48cf2bd366 50 poses 480 rows 12.0 seconds
+GENERATING w7r_11cd7681a6de2b48cf2bd366 100 poses 955 rows 13.6 seconds
+GENERATING w7r_11cd7681a6de2b48cf2bd366 150 poses 1390 rows 15.1 seconds
+GENERATING w7r_11cd7681a6de2b48cf2bd366 200 poses 1885 rows 16.8 seconds
+SCENE_DONE w7r_11cd7681a6de2b48cf2bd366 1885
+ACCEPTED w7r_11cd7681a6de2b48cf2bd366 kawasaki_rs013n heldout_model 1885 18.59
+ERROR_CALIBRATION kawasaki_rs013n 1 gain 1.0 mean_mm 2.6957018556763557 target_mm 3.5888232252296532
+ERROR_CALIBRATION kawasaki_rs013n 2 gain 1.3314399960559697 mean_mm 3.589159263371128 target_mm 3.5888232252296532
+FINAL_STATE_RESAMPLING kawasaki_rs013n ['p045']
+ERROR_CALIBRATION kawasaki_rs013n 3 gain 1.3314399960559697 mean_mm 3.5860186571000656 target_mm 3.5888232252296532
+GENERATING w7r_507d51a60b4c279700e328d6 50 poses 510 rows 9.7 seconds
+GENERATING w7r_507d51a60b4c279700e328d6 100 poses 950 rows 11.3 seconds
+GENERATING w7r_507d51a60b4c279700e328d6 150 poses 1440 rows 12.9 seconds
+GENERATING w7r_507d51a60b4c279700e328d6 200 poses 1920 rows 14.5 seconds
+SCENE_DONE w7r_507d51a60b4c279700e328d6 1920
+ACCEPTED w7r_507d51a60b4c279700e328d6 kawasaki_rs013n heldout_model 1920 16.2
+ERROR_CALIBRATION kawasaki_rs013n 1 gain 1.0 mean_mm 2.83718641624035 target_mm 4.6890707151839175
+ERROR_CALIBRATION kawasaki_rs013n 2 gain 1.6526916957283828 mean_mm 4.689116126218162 target_mm 4.6890707151839175
+GENERATING w7r_90441bb49a0fbc5cf56ac3f4 50 poses 495 rows 7.7 seconds
+GENERATING w7r_90441bb49a0fbc5cf56ac3f4 100 poses 990 rows 9.4 seconds
+GENERATING w7r_90441bb49a0fbc5cf56ac3f4 150 poses 1495 rows 11.2 seconds
+GENERATING w7r_90441bb49a0fbc5cf56ac3f4 200 poses 1975 rows 12.8 seconds
+SCENE_DONE w7r_90441bb49a0fbc5cf56ac3f4 1975
+ACCEPTED w7r_90441bb49a0fbc5cf56ac3f4 kawasaki_rs013n heldout_model 1975 14.53
+2026-11-20T18:23:35Z [1,703,400ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x7ff774d7bc10:World5.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+2026-11-20T18:23:35Z [1,703,872ms] [Warning] [omni.physx.plugin] PhysicsUSD: CreateJoint - found a joint with disjointed body transforms, the simulation will most likely snap objects together: /World/robot/joints/ee_joint
+NATIVE_READY ur10e dofs 6 colliders 7
+ERROR_CALIBRATION ur10e 1 gain 1.0 mean_mm 1.7314502414083708 target_mm 2.784916996111726
+ERROR_CALIBRATION ur10e 2 gain 1.6085926617300201 mean_mm 2.785200129713809 target_mm 2.784916996111726
+GENERATING w7r_9bcb3ec5100282705b5f313d 50 poses 435 rows 7.5 seconds
+GENERATING w7r_9bcb3ec5100282705b5f313d 100 poses 960 rows 9.1 seconds
+GENERATING w7r_9bcb3ec5100282705b5f313d 150 poses 1435 rows 10.6 seconds
+GENERATING w7r_9bcb3ec5100282705b5f313d 200 poses 1905 rows 12.2 seconds
+SCENE_DONE w7r_9bcb3ec5100282705b5f313d 1905
+ACCEPTED w7r_9bcb3ec5100282705b5f313d ur10e development 1905 14.25
+ERROR_CALIBRATION ur10e 1 gain 1.0 mean_mm 3.022294266658928 target_mm 3.2082073064900496
+ERROR_CALIBRATION ur10e 2 gain 1.0613815022897166 mean_mm 3.2077987112413364 target_mm 3.2082073064900496
+GENERATING w7r_58994043c7a3b48f6c515e32 50 poses 515 rows 7.0 seconds
+GENERATING w7r_58994043c7a3b48f6c515e32 100 poses 1065 rows 8.6 seconds
+GENERATING w7r_58994043c7a3b48f6c515e32 150 poses 1580 rows 10.3 seconds
+GENERATING w7r_58994043c7a3b48f6c515e32 200 poses 2085 rows 11.9 seconds
+SCENE_DONE w7r_58994043c7a3b48f6c515e32 2085
+ACCEPTED w7r_58994043c7a3b48f6c515e32 ur10e train 2085 13.37
+ERROR_CALIBRATION ur10e 1 gain 1.0 mean_mm 1.46688746895387 target_mm 2.483598007745677
+ERROR_CALIBRATION ur10e 2 gain 1.6927727257385208 mean_mm 2.4831098462345937 target_mm 2.483598007745677
+GENERATING w7r_7e1ae963c2cdf83eae3c1965 50 poses 475 rows 6.8 seconds
+GENERATING w7r_7e1ae963c2cdf83eae3c1965 100 poses 960 rows 8.5 seconds
+GENERATING w7r_7e1ae963c2cdf83eae3c1965 150 poses 1465 rows 10.2 seconds
+GENERATING w7r_7e1ae963c2cdf83eae3c1965 200 poses 1980 rows 11.8 seconds
+SCENE_DONE w7r_7e1ae963c2cdf83eae3c1965 1980
+ACCEPTED w7r_7e1ae963c2cdf83eae3c1965 ur10e calibration 1980 13.3
+ERROR_CALIBRATION ur10e 1 gain 1.0 mean_mm 1.982297169517768 target_mm 3.3336866647507613
+ERROR_CALIBRATION ur10e 2 gain 1.6819313948674515 mean_mm 3.334130044519877 target_mm 3.3336866647507613
+GENERATING w7r_fa4f4e27fafcaf77af8e80f2 50 poses 485 rows 7.1 seconds
+GENERATING w7r_fa4f4e27fafcaf77af8e80f2 100 poses 985 rows 8.8 seconds
+GENERATING w7r_fa4f4e27fafcaf77af8e80f2 150 poses 1505 rows 10.6 seconds
+GENERATING w7r_fa4f4e27fafcaf77af8e80f2 200 poses 2015 rows 12.3 seconds
+SCENE_DONE w7r_fa4f4e27fafcaf77af8e80f2 2015
+ACCEPTED w7r_fa4f4e27fafcaf77af8e80f2 ur10e train 2015 13.74
+ERROR_CALIBRATION ur10e 1 gain 1.0 mean_mm 1.442802425796624 target_mm 3.101678845428461
+ERROR_CALIBRATION ur10e 2 gain 2.1500881092856905 mean_mm 3.1021246670661466 target_mm 3.101678845428461
+GENERATING w7r_8a8307e9329239c314bd4daa 50 poses 500 rows 7.0 seconds
+GENERATING w7r_8a8307e9329239c314bd4daa 100 poses 1000 rows 8.7 seconds
+GENERATING w7r_8a8307e9329239c314bd4daa 150 poses 1510 rows 10.4 seconds
+GENERATING w7r_8a8307e9329239c314bd4daa 200 poses 2040 rows 12.1 seconds
+SCENE_DONE w7r_8a8307e9329239c314bd4daa 2040
+ACCEPTED w7r_8a8307e9329239c314bd4daa ur10e calibration 2040 13.52
+ERROR_CALIBRATION ur10e 1 gain 1.0 mean_mm 2.3492625531728204 target_mm 3.4919992572314684
+ERROR_CALIBRATION ur10e 2 gain 1.4864336305245032 mean_mm 3.4919665492275436 target_mm 3.4919992572314684
+GENERATING w7r_6f69190a04af47d4b10835a7 50 poses 475 rows 6.9 seconds
+GENERATING w7r_6f69190a04af47d4b10835a7 100 poses 990 rows 8.6 seconds
+GENERATING w7r_6f69190a04af47d4b10835a7 150 poses 1490 rows 10.2 seconds
+GENERATING w7r_6f69190a04af47d4b10835a7 200 poses 2020 rows 11.9 seconds
+SCENE_DONE w7r_6f69190a04af47d4b10835a7 2020
+ACCEPTED w7r_6f69190a04af47d4b10835a7 ur10e train 2020 13.39
+ERROR_CALIBRATION ur10e 1 gain 1.0 mean_mm 1.5617719595634523 target_mm 2.9927564017125996
+ERROR_CALIBRATION ur10e 2 gain 1.9161201336864937 mean_mm 2.9926190847196907 target_mm 2.9927564017125996
+GENERATING w7r_3abf954fb08f3eac0f3ca075 50 poses 540 rows 7.1 seconds
+GENERATING w7r_3abf954fb08f3eac0f3ca075 100 poses 1070 rows 8.8 seconds
+GENERATING w7r_3abf954fb08f3eac0f3ca075 150 poses 1575 rows 10.5 seconds
+GENERATING w7r_3abf954fb08f3eac0f3ca075 200 poses 2070 rows 12.1 seconds
+SCENE_DONE w7r_3abf954fb08f3eac0f3ca075 2070
+ACCEPTED w7r_3abf954fb08f3eac0f3ca075 ur10e train 2070 13.6
+ERROR_CALIBRATION ur10e 1 gain 1.0 mean_mm 2.0484476205328432 target_mm 3.1209523962306602
+ERROR_CALIBRATION ur10e 2 gain 1.523543619698794 mean_mm 3.1208955160154175 target_mm 3.1209523962306602
+GENERATING w7r_f91461667c9b05a3561177b0 50 poses 520 rows 7.0 seconds
+GENERATING w7r_f91461667c9b05a3561177b0 100 poses 1030 rows 8.7 seconds
+GENERATING w7r_f91461667c9b05a3561177b0 150 poses 1500 rows 10.3 seconds
+GENERATING w7r_f91461667c9b05a3561177b0 200 poses 2000 rows 11.9 seconds
+SCENE_DONE w7r_f91461667c9b05a3561177b0 2000
+ACCEPTED w7r_f91461667c9b05a3561177b0 ur10e calibration 2000 13.34
+ERROR_CALIBRATION ur10e 1 gain 1.0 mean_mm 1.284131801582074 target_mm 2.9631799499590006
+ERROR_CALIBRATION ur10e 2 gain 2.3070472897706473 mean_mm 2.9625994006846965 target_mm 2.9631799499590006
+FINAL_STATE_RESAMPLING ur10e ['p120']
+ERROR_CALIBRATION ur10e 3 gain 2.3070472897706473 mean_mm 2.961436058716251 target_mm 2.9631799499590006
+GENERATING w7r_7f3a3f218f28cb38041f1534 50 poses 465 rows 9.2 seconds
+GENERATING w7r_7f3a3f218f28cb38041f1534 100 poses 955 rows 10.8 seconds
+GENERATING w7r_7f3a3f218f28cb38041f1534 150 poses 1475 rows 12.5 seconds
+GENERATING w7r_7f3a3f218f28cb38041f1534 200 poses 2025 rows 14.2 seconds
+SCENE_DONE w7r_7f3a3f218f28cb38041f1534 2025
+ACCEPTED w7r_7f3a3f218f28cb38041f1534 ur10e test 2025 15.71
+ERROR_CALIBRATION ur10e 1 gain 1.0 mean_mm 1.3236047193645777 target_mm 2.7741247550646793
+ERROR_CALIBRATION ur10e 2 gain 2.0959324742362595 mean_mm 2.774155333097229 target_mm 2.7741247550646793
+GENERATING w7r_d223d786969ecf75c09e72d7 50 poses 515 rows 6.8 seconds
+GENERATING w7r_d223d786969ecf75c09e72d7 100 poses 1025 rows 8.5 seconds
+GENERATING w7r_d223d786969ecf75c09e72d7 150 poses 1545 rows 10.2 seconds
+GENERATING w7r_d223d786969ecf75c09e72d7 200 poses 2035 rows 11.8 seconds
+SCENE_DONE w7r_d223d786969ecf75c09e72d7 2035
+ACCEPTED w7r_d223d786969ecf75c09e72d7 ur10e train 2035 13.25
+ERROR_CALIBRATION ur10e 1 gain 1.0 mean_mm 2.174519734329491 target_mm 3.4913837397656495
+ERROR_CALIBRATION ur10e 2 gain 1.6055354476969292 mean_mm 3.491283788156339 target_mm 3.4913837397656495
+GENERATING w7r_b3ac12de81127a16483bcda9 50 poses 500 rows 6.7 seconds
+GENERATING w7r_b3ac12de81127a16483bcda9 100 poses 1000 rows 8.3 seconds
+GENERATING w7r_b3ac12de81127a16483bcda9 150 poses 1515 rows 10.0 seconds
+GENERATING w7r_b3ac12de81127a16483bcda9 200 poses 2025 rows 11.7 seconds
+SCENE_DONE w7r_b3ac12de81127a16483bcda9 2025
+ACCEPTED w7r_b3ac12de81127a16483bcda9 ur10e train 2025 13.14
+ERROR_CALIBRATION ur10e 1 gain 1.0 mean_mm 1.514913570974075 target_mm 2.563740534221641
+ERROR_CALIBRATION ur10e 2 gain 1.6924099197362161 mean_mm 2.5638726140128374 target_mm 2.563740534221641
+GENERATING w7r_f1a12d90e59db47656b36dcd 50 poses 555 rows 6.5 seconds
+GENERATING w7r_f1a12d90e59db47656b36dcd 100 poses 1055 rows 8.2 seconds
+GENERATING w7r_f1a12d90e59db47656b36dcd 150 poses 1580 rows 9.8 seconds
+GENERATING w7r_f1a12d90e59db47656b36dcd 200 poses 2125 rows 11.5 seconds
+SCENE_DONE w7r_f1a12d90e59db47656b36dcd 2125
+ACCEPTED w7r_f1a12d90e59db47656b36dcd ur10e train 2125 12.95
+ERROR_CALIBRATION ur10e 1 gain 1.0 mean_mm 2.6903411961399044 target_mm 3.513510165877008
+ERROR_CALIBRATION ur10e 2 gain 1.306044609560415 mean_mm 3.5136713356604834 target_mm 3.513510165877008
+GENERATING w7r_22a7549198764030ee0e57e7 50 poses 470 rows 7.1 seconds
+GENERATING w7r_22a7549198764030ee0e57e7 100 poses 920 rows 8.7 seconds
+GENERATING w7r_22a7549198764030ee0e57e7 150 poses 1395 rows 10.3 seconds
+GENERATING w7r_22a7549198764030ee0e57e7 200 poses 1865 rows 12.0 seconds
+SCENE_DONE w7r_22a7549198764030ee0e57e7 1865
+ACCEPTED w7r_22a7549198764030ee0e57e7 ur10e development 1865 13.41
+ERROR_CALIBRATION ur10e 1 gain 1.0 mean_mm 2.2719853158531857 target_mm 3.492804239519546
+ERROR_CALIBRATION ur10e 2 gain 1.537342058453255 mean_mm 3.4928878683352718 target_mm 3.492804239519546
+GENERATING w7r_5d194f5388a00fc5d99a0718 50 poses 445 rows 6.9 seconds
+GENERATING w7r_5d194f5388a00fc5d99a0718 100 poses 955 rows 8.6 seconds
+GENERATING w7r_5d194f5388a00fc5d99a0718 150 poses 1495 rows 10.3 seconds
+GENERATING w7r_5d194f5388a00fc5d99a0718 200 poses 1965 rows 12.0 seconds
+SCENE_DONE w7r_5d194f5388a00fc5d99a0718 1965
+ACCEPTED w7r_5d194f5388a00fc5d99a0718 ur10e train 1965 13.46
+ERROR_CALIBRATION ur10e 1 gain 1.0 mean_mm 2.176330646229377 target_mm 3.4903607473368443
+ERROR_CALIBRATION ur10e 2 gain 1.603647501678946 mean_mm 3.4900433386501533 target_mm 3.4903607473368443
+GENERATING w7r_33d01403313c6ef496048860 50 poses 445 rows 6.9 seconds
+GENERATING w7r_33d01403313c6ef496048860 100 poses 890 rows 8.4 seconds
+GENERATING w7r_33d01403313c6ef496048860 150 poses 1395 rows 10.1 seconds
+GENERATING w7r_33d01403313c6ef496048860 200 poses 1895 rows 11.8 seconds
+SCENE_DONE w7r_33d01403313c6ef496048860 1895
+ACCEPTED w7r_33d01403313c6ef496048860 ur10e train 1895 13.19
+ERROR_CALIBRATION ur10e 1 gain 1.0 mean_mm 1.5399894611228575 target_mm 3.1712590573990997
+ERROR_CALIBRATION ur10e 2 gain 2.059403869982261 mean_mm 3.171512767262767 target_mm 3.1712590573990997
+GENERATING w7r_16f9da1c431dbe7538cf9dd5 50 poses 485 rows 6.8 seconds
+GENERATING w7r_16f9da1c431dbe7538cf9dd5 100 poses 1035 rows 8.5 seconds
+GENERATING w7r_16f9da1c431dbe7538cf9dd5 150 poses 1535 rows 10.2 seconds
+GENERATING w7r_16f9da1c431dbe7538cf9dd5 200 poses 2045 rows 11.8 seconds
+SCENE_DONE w7r_16f9da1c431dbe7538cf9dd5 2045
+ACCEPTED w7r_16f9da1c431dbe7538cf9dd5 ur10e train 2045 13.32
+ERROR_CALIBRATION ur10e 1 gain 1.0 mean_mm 3.1353562017911942 target_mm 3.4550990778195954
+ERROR_CALIBRATION ur10e 2 gain 1.1020304203992122 mean_mm 3.45526545489709 target_mm 3.4550990778195954
+GENERATING w7r_13f16c371d08642bcf87ee47 50 poses 505 rows 6.7 seconds
+GENERATING w7r_13f16c371d08642bcf87ee47 100 poses 1000 rows 8.4 seconds
+GENERATING w7r_13f16c371d08642bcf87ee47 150 poses 1480 rows 10.0 seconds
+GENERATING w7r_13f16c371d08642bcf87ee47 200 poses 1980 rows 11.6 seconds
+SCENE_DONE w7r_13f16c371d08642bcf87ee47 1980
+ACCEPTED w7r_13f16c371d08642bcf87ee47 ur10e train 1980 13.07
+ERROR_CALIBRATION ur10e 1 gain 1.0 mean_mm 2.1703515710559866 target_mm 2.6005292643408358
+ERROR_CALIBRATION ur10e 2 gain 1.1982146446864854 mean_mm 2.600541752954096 target_mm 2.6005292643408358
+GENERATING w7r_f128ce67ea2a0fcbc4408f66 50 poses 490 rows 6.7 seconds
+GENERATING w7r_f128ce67ea2a0fcbc4408f66 100 poses 975 rows 8.3 seconds
+GENERATING w7r_f128ce67ea2a0fcbc4408f66 150 poses 1500 rows 9.9 seconds
+GENERATING w7r_f128ce67ea2a0fcbc4408f66 200 poses 2080 rows 11.6 seconds
+SCENE_DONE w7r_f128ce67ea2a0fcbc4408f66 2080
+ACCEPTED w7r_f128ce67ea2a0fcbc4408f66 ur10e train 2080 13.04
+ERROR_CALIBRATION ur10e 1 gain 1.0 mean_mm 0.9927229765686368 target_mm 2.9736548275586046
+ERROR_CALIBRATION ur10e 2 gain 2.995769877382965 mean_mm 2.974053489532641 target_mm 2.9736548275586046
+FINAL_STATE_RESAMPLING ur10e ['p136']
+ERROR_CALIBRATION ur10e 3 gain 2.995769877382965 mean_mm 2.9759837385685257 target_mm 2.9736548275586046
+GENERATING w7r_9053755efbbfe47ebc8864f4 50 poses 465 rows 9.5 seconds
+GENERATING w7r_9053755efbbfe47ebc8864f4 100 poses 925 rows 11.0 seconds
+GENERATING w7r_9053755efbbfe47ebc8864f4 150 poses 1370 rows 12.6 seconds
+GENERATING w7r_9053755efbbfe47ebc8864f4 200 poses 1825 rows 14.2 seconds
+SCENE_DONE w7r_9053755efbbfe47ebc8864f4 1825
+ACCEPTED w7r_9053755efbbfe47ebc8864f4 ur10e train 1825 15.66
+ERROR_CALIBRATION ur10e 1 gain 1.0 mean_mm 2.1364731343159065 target_mm 2.5182495645170175
+ERROR_CALIBRATION ur10e 2 gain 1.1787475011550865 mean_mm 2.5183710661306 target_mm 2.5182495645170175
+GENERATING w7r_4e3623b00d6a8475fad25562 50 poses 460 rows 6.6 seconds
+GENERATING w7r_4e3623b00d6a8475fad25562 100 poses 905 rows 8.2 seconds
+GENERATING w7r_4e3623b00d6a8475fad25562 150 poses 1390 rows 9.8 seconds
+GENERATING w7r_4e3623b00d6a8475fad25562 200 poses 1950 rows 11.5 seconds
+SCENE_DONE w7r_4e3623b00d6a8475fad25562 1950
+ACCEPTED w7r_4e3623b00d6a8475fad25562 ur10e train 1950 12.99
+ERROR_CALIBRATION ur10e 1 gain 1.0 mean_mm 1.3845828014530217 target_mm 2.682995092304729
+ERROR_CALIBRATION ur10e 2 gain 1.9380238522343751 mean_mm 2.683441846966986 target_mm 2.682995092304729
+FINAL_STATE_RESAMPLING ur10e ['p151']
+ERROR_CALIBRATION ur10e 3 gain 1.9380238522343751 mean_mm 2.6814288906716173 target_mm 2.682995092304729
+GENERATING w7r_25d43eccc93ef8e9e7ed49ac 50 poses 490 rows 9.0 seconds
+GENERATING w7r_25d43eccc93ef8e9e7ed49ac 100 poses 985 rows 10.6 seconds
+GENERATING w7r_25d43eccc93ef8e9e7ed49ac 150 poses 1505 rows 12.2 seconds
+GENERATING w7r_25d43eccc93ef8e9e7ed49ac 200 poses 2020 rows 13.9 seconds
+SCENE_DONE w7r_25d43eccc93ef8e9e7ed49ac 2020
+ACCEPTED w7r_25d43eccc93ef8e9e7ed49ac ur10e train 2020 15.31
+ERROR_CALIBRATION ur10e 1 gain 1.0 mean_mm 2.3152509420023524 target_mm 3.176461420289414
+ERROR_CALIBRATION ur10e 2 gain 1.372020357096032 mean_mm 3.1765586503736998 target_mm 3.176461420289414
+GENERATING w7r_32630fcd2faffe8d5d03722e 50 poses 480 rows 6.7 seconds
+GENERATING w7r_32630fcd2faffe8d5d03722e 100 poses 1010 rows 8.4 seconds
+GENERATING w7r_32630fcd2faffe8d5d03722e 150 poses 1500 rows 10.0 seconds
+GENERATING w7r_32630fcd2faffe8d5d03722e 200 poses 1950 rows 11.6 seconds
+SCENE_DONE w7r_32630fcd2faffe8d5d03722e 1950
+ACCEPTED w7r_32630fcd2faffe8d5d03722e ur10e calibration 1950 13.0
+ERROR_CALIBRATION ur10e 1 gain 1.0 mean_mm 2.5452243823174894 target_mm 3.4110987283598364
+ERROR_CALIBRATION ur10e 2 gain 1.3401143844765606 mean_mm 3.4109297041857243 target_mm 3.4110987283598364
+GENERATING w7r_1b6a2183fc8e42342c88dc2f 50 poses 505 rows 6.6 seconds
+GENERATING w7r_1b6a2183fc8e42342c88dc2f 100 poses 990 rows 8.2 seconds
+GENERATING w7r_1b6a2183fc8e42342c88dc2f 150 poses 1480 rows 9.9 seconds
+GENERATING w7r_1b6a2183fc8e42342c88dc2f 200 poses 1975 rows 11.5 seconds
+SCENE_DONE w7r_1b6a2183fc8e42342c88dc2f 1975
+ACCEPTED w7r_1b6a2183fc8e42342c88dc2f ur10e train 1975 12.89
+ERROR_CALIBRATION ur10e 1 gain 1.0 mean_mm 2.419602932054878 target_mm 3.4822045000855937
+ERROR_CALIBRATION ur10e 2 gain 1.4389037791473396 mean_mm 3.4815830741820206 target_mm 3.4822045000855937
+GENERATING w7r_6eb0aaf602a1dcc5665b93c8 50 poses 460 rows 6.9 seconds
+GENERATING w7r_6eb0aaf602a1dcc5665b93c8 100 poses 925 rows 8.4 seconds
+GENERATING w7r_6eb0aaf602a1dcc5665b93c8 150 poses 1420 rows 10.0 seconds
+GENERATING w7r_6eb0aaf602a1dcc5665b93c8 200 poses 1950 rows 11.7 seconds
+SCENE_DONE w7r_6eb0aaf602a1dcc5665b93c8 1950
+ACCEPTED w7r_6eb0aaf602a1dcc5665b93c8 ur10e train 1950 13.19
+ERROR_CALIBRATION ur10e 1 gain 1.0 mean_mm 1.1330411985564874 target_mm 3.155621785680598
+ERROR_CALIBRATION ur10e 2 gain 2.7850151020770375 mean_mm 3.155578649363391 target_mm 3.155621785680598
+GENERATING w7r_b3a1c3d8c58405046176f070 50 poses 525 rows 7.0 seconds
+GENERATING w7r_b3a1c3d8c58405046176f070 100 poses 1030 rows 8.7 seconds
+GENERATING w7r_b3a1c3d8c58405046176f070 150 poses 1530 rows 10.3 seconds
+GENERATING w7r_b3a1c3d8c58405046176f070 200 poses 1980 rows 11.9 seconds
+SCENE_DONE w7r_b3a1c3d8c58405046176f070 1980
+ACCEPTED w7r_b3a1c3d8c58405046176f070 ur10e calibration 1980 13.38
+2026-11-20T18:29:14Z [2,042,888ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x7ff770120a70:World6.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY yaskawa_nex10 dofs 6 colliders 7
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 0.959955623991812 target_mm 2.867507043305095
+ERROR_CALIBRATION yaskawa_nex10 2 gain 2.987330178638602 mean_mm 2.8678978875579975 target_mm 2.867507043305095
+GENERATING w7r_7c5babe65270e04f7ffdd58c 50 poses 515 rows 7.5 seconds
+GENERATING w7r_7c5babe65270e04f7ffdd58c 100 poses 1040 rows 9.2 seconds
+GENERATING w7r_7c5babe65270e04f7ffdd58c 150 poses 1520 rows 11.0 seconds
+GENERATING w7r_7c5babe65270e04f7ffdd58c 200 poses 2045 rows 12.7 seconds
+SCENE_DONE w7r_7c5babe65270e04f7ffdd58c 2045
+ACCEPTED w7r_7c5babe65270e04f7ffdd58c yaskawa_nex10 train 2045 14.76
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 2.1508666121890285 target_mm 3.1343871225035826
+ERROR_CALIBRATION yaskawa_nex10 2 gain 1.457238856834511 mean_mm 3.134326552413943 target_mm 3.1343871225035826
+GENERATING w7r_0eea596784b57205b2f79305 50 poses 530 rows 7.4 seconds
+GENERATING w7r_0eea596784b57205b2f79305 100 poses 1010 rows 9.0 seconds
+GENERATING w7r_0eea596784b57205b2f79305 150 poses 1520 rows 10.7 seconds
+GENERATING w7r_0eea596784b57205b2f79305 200 poses 2055 rows 12.4 seconds
+SCENE_DONE w7r_0eea596784b57205b2f79305 2055
+ACCEPTED w7r_0eea596784b57205b2f79305 yaskawa_nex10 test 2055 13.78
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 2.0184937452632146 target_mm 2.703351615252131
+ERROR_CALIBRATION yaskawa_nex10 2 gain 1.339203972655458 mean_mm 2.703181056482928 target_mm 2.703351615252131
+GENERATING w7r_9c06564fa5f334a9c0ed3ead 50 poses 435 rows 7.1 seconds
+GENERATING w7r_9c06564fa5f334a9c0ed3ead 100 poses 945 rows 8.8 seconds
+GENERATING w7r_9c06564fa5f334a9c0ed3ead 150 poses 1440 rows 10.4 seconds
+GENERATING w7r_9c06564fa5f334a9c0ed3ead 200 poses 1935 rows 12.0 seconds
+SCENE_DONE w7r_9c06564fa5f334a9c0ed3ead 1935
+ACCEPTED w7r_9c06564fa5f334a9c0ed3ead yaskawa_nex10 calibration 1935 13.42
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 1.0822596261443058 target_mm 2.765075838259688
+ERROR_CALIBRATION yaskawa_nex10 2 gain 2.555076608259787 mean_mm 2.765495130089242 target_mm 2.765075838259688
+GENERATING w7r_4258d7dcbfb18e6e61b894da 50 poses 545 rows 7.3 seconds
+GENERATING w7r_4258d7dcbfb18e6e61b894da 100 poses 1040 rows 9.0 seconds
+GENERATING w7r_4258d7dcbfb18e6e61b894da 150 poses 1550 rows 10.7 seconds
+GENERATING w7r_4258d7dcbfb18e6e61b894da 200 poses 1990 rows 12.3 seconds
+SCENE_DONE w7r_4258d7dcbfb18e6e61b894da 1990
+ACCEPTED w7r_4258d7dcbfb18e6e61b894da yaskawa_nex10 train 1990 13.72
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 2.697009563178195 target_mm 3.502839104961587
+ERROR_CALIBRATION yaskawa_nex10 2 gain 1.2988240238765763 mean_mm 3.502941656914005 target_mm 3.502839104961587
+GENERATING w7r_fd9a860a0ae8f2747732b867 50 poses 465 rows 7.0 seconds
+GENERATING w7r_fd9a860a0ae8f2747732b867 100 poses 955 rows 8.6 seconds
+GENERATING w7r_fd9a860a0ae8f2747732b867 150 poses 1455 rows 10.3 seconds
+GENERATING w7r_fd9a860a0ae8f2747732b867 200 poses 1925 rows 11.9 seconds
+SCENE_DONE w7r_fd9a860a0ae8f2747732b867 1925
+ACCEPTED w7r_fd9a860a0ae8f2747732b867 yaskawa_nex10 train 1925 13.31
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 1.2492137749908323 target_mm 2.879123397142512
+ERROR_CALIBRATION yaskawa_nex10 2 gain 2.304360969442802 mean_mm 2.87830566299122 target_mm 2.879123397142512
+FINAL_STATE_RESAMPLING yaskawa_nex10 ['p018', 'p060']
+ERROR_CALIBRATION yaskawa_nex10 3 gain 2.304360969442802 mean_mm 2.8943297550512184 target_mm 2.879123397142512
+ERROR_CALIBRATION yaskawa_nex10 4 gain 2.2921105146025713 mean_mm 2.8789643190728698 target_mm 2.879123397142512
+GENERATING w7r_d41ad33e9612c21960a6a04d 50 poses 490 rows 11.5 seconds
+GENERATING w7r_d41ad33e9612c21960a6a04d 100 poses 960 rows 13.2 seconds
+GENERATING w7r_d41ad33e9612c21960a6a04d 150 poses 1475 rows 14.9 seconds
+GENERATING w7r_d41ad33e9612c21960a6a04d 200 poses 1985 rows 16.6 seconds
+SCENE_DONE w7r_d41ad33e9612c21960a6a04d 1985
+ACCEPTED w7r_d41ad33e9612c21960a6a04d yaskawa_nex10 train 1985 17.95
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 2.0143258726123228 target_mm 2.948662090535911
+ERROR_CALIBRATION yaskawa_nex10 2 gain 1.4635605997408003 mean_mm 2.948173936877326 target_mm 2.948662090535911
+GENERATING w7r_fcbf28f83ee170efa3b9fb47 50 poses 515 rows 7.3 seconds
+GENERATING w7r_fcbf28f83ee170efa3b9fb47 100 poses 1030 rows 9.0 seconds
+GENERATING w7r_fcbf28f83ee170efa3b9fb47 150 poses 1520 rows 10.7 seconds
+GENERATING w7r_fcbf28f83ee170efa3b9fb47 200 poses 1970 rows 12.3 seconds
+SCENE_DONE w7r_fcbf28f83ee170efa3b9fb47 1970
+ACCEPTED w7r_fcbf28f83ee170efa3b9fb47 yaskawa_nex10 train 1970 13.74
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 1.5124480524678872 target_mm 3.0164002104529533
+ERROR_CALIBRATION yaskawa_nex10 2 gain 1.9941091995039202 mean_mm 3.0161946881708555 target_mm 3.0164002104529533
+GENERATING w7r_16d95dfead85765f8c51549d 50 poses 505 rows 7.4 seconds
+GENERATING w7r_16d95dfead85765f8c51549d 100 poses 1025 rows 9.1 seconds
+GENERATING w7r_16d95dfead85765f8c51549d 150 poses 1540 rows 10.8 seconds
+GENERATING w7r_16d95dfead85765f8c51549d 200 poses 2015 rows 12.5 seconds
+SCENE_DONE w7r_16d95dfead85765f8c51549d 2015
+ACCEPTED w7r_16d95dfead85765f8c51549d yaskawa_nex10 train 2015 13.86
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 1.7823056057637463 target_mm 2.422349128368986
+ERROR_CALIBRATION yaskawa_nex10 2 gain 1.358923535898788 mean_mm 2.422059425116812 target_mm 2.422349128368986
+GENERATING w7r_2672d303724609e23c8ce792 50 poses 470 rows 7.0 seconds
+GENERATING w7r_2672d303724609e23c8ce792 100 poses 975 rows 8.6 seconds
+GENERATING w7r_2672d303724609e23c8ce792 150 poses 1480 rows 10.3 seconds
+GENERATING w7r_2672d303724609e23c8ce792 200 poses 1980 rows 11.9 seconds
+SCENE_DONE w7r_2672d303724609e23c8ce792 1980
+ACCEPTED w7r_2672d303724609e23c8ce792 yaskawa_nex10 train 1980 13.31
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 1.419426998503102 target_mm 2.856625686838247
+ERROR_CALIBRATION yaskawa_nex10 2 gain 2.012497176969876 mean_mm 2.8566291845537983 target_mm 2.856625686838247
+FINAL_STATE_RESAMPLING yaskawa_nex10 ['p038']
+ERROR_CALIBRATION yaskawa_nex10 3 gain 2.012497176969876 mean_mm 2.8575508778423027 target_mm 2.856625686838247
+GENERATING w7r_a86160a024b1a7ec4173c6ce 50 poses 490 rows 10.0 seconds
+GENERATING w7r_a86160a024b1a7ec4173c6ce 100 poses 1010 rows 11.7 seconds
+GENERATING w7r_a86160a024b1a7ec4173c6ce 150 poses 1510 rows 13.3 seconds
+GENERATING w7r_a86160a024b1a7ec4173c6ce 200 poses 1980 rows 15.0 seconds
+SCENE_DONE w7r_a86160a024b1a7ec4173c6ce 1980
+ACCEPTED w7r_a86160a024b1a7ec4173c6ce yaskawa_nex10 calibration 1980 16.42
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 1.3144405537194301 target_mm 3.288163494653203
+ERROR_CALIBRATION yaskawa_nex10 2 gain 2.501810134569945 mean_mm 3.28895162195996 target_mm 3.288163494653203
+GENERATING w7r_6f4067685f200f693f11144e 50 poses 500 rows 7.7 seconds
+GENERATING w7r_6f4067685f200f693f11144e 100 poses 1015 rows 9.4 seconds
+GENERATING w7r_6f4067685f200f693f11144e 150 poses 1545 rows 11.2 seconds
+GENERATING w7r_6f4067685f200f693f11144e 200 poses 2050 rows 13.0 seconds
+SCENE_DONE w7r_6f4067685f200f693f11144e 2050
+ACCEPTED w7r_6f4067685f200f693f11144e yaskawa_nex10 train 2050 14.38
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 1.8299480944246032 target_mm 2.8715013505747766
+ERROR_CALIBRATION yaskawa_nex10 2 gain 1.5691116849141546 mean_mm 2.8714184656498647 target_mm 2.8715013505747766
+GENERATING w7r_1fb949be837d0bf4105ee0a8 50 poses 465 rows 6.6 seconds
+GENERATING w7r_1fb949be837d0bf4105ee0a8 100 poses 995 rows 8.3 seconds
+GENERATING w7r_1fb949be837d0bf4105ee0a8 150 poses 1485 rows 10.0 seconds
+GENERATING w7r_1fb949be837d0bf4105ee0a8 200 poses 1985 rows 11.6 seconds
+SCENE_DONE w7r_1fb949be837d0bf4105ee0a8 1985
+ACCEPTED w7r_1fb949be837d0bf4105ee0a8 yaskawa_nex10 train 1985 13.05
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 2.371972778019896 target_mm 2.9175570403800686
+ERROR_CALIBRATION yaskawa_nex10 2 gain 1.2300261908318095 mean_mm 2.9176507165653938 target_mm 2.9175570403800686
+GENERATING w7r_ac9921063feebb7396ac7b15 50 poses 490 rows 7.2 seconds
+GENERATING w7r_ac9921063feebb7396ac7b15 100 poses 1000 rows 8.8 seconds
+GENERATING w7r_ac9921063feebb7396ac7b15 150 poses 1505 rows 10.6 seconds
+GENERATING w7r_ac9921063feebb7396ac7b15 200 poses 2010 rows 12.2 seconds
+SCENE_DONE w7r_ac9921063feebb7396ac7b15 2010
+ACCEPTED w7r_ac9921063feebb7396ac7b15 yaskawa_nex10 train 2010 13.67
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 2.3572753957113335 target_mm 3.3624349438224295
+ERROR_CALIBRATION yaskawa_nex10 2 gain 1.4264218149680765 mean_mm 3.3624621006512867 target_mm 3.3624349438224295
+GENERATING w7r_f276f67bf2f906613778c95a 50 poses 510 rows 7.1 seconds
+GENERATING w7r_f276f67bf2f906613778c95a 100 poses 970 rows 8.7 seconds
+GENERATING w7r_f276f67bf2f906613778c95a 150 poses 1460 rows 10.3 seconds
+GENERATING w7r_f276f67bf2f906613778c95a 200 poses 1920 rows 11.9 seconds
+SCENE_DONE w7r_f276f67bf2f906613778c95a 1920
+ACCEPTED w7r_f276f67bf2f906613778c95a yaskawa_nex10 test 1920 13.25
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 2.200694224156303 target_mm 3.5136363745734083
+ERROR_CALIBRATION yaskawa_nex10 2 gain 1.5967208009262182 mean_mm 3.514079205720982 target_mm 3.5136363745734083
+FINAL_STATE_RESAMPLING yaskawa_nex10 ['p142']
+ERROR_CALIBRATION yaskawa_nex10 3 gain 1.5967208009262182 mean_mm 3.5232240780147404 target_mm 3.5136363745734083
+ERROR_CALIBRATION yaskawa_nex10 4 gain 1.592450346642086 mean_mm 3.513801815689728 target_mm 3.5136363745734083
+GENERATING w7r_21b22c3cf9384f9f6fcd4098 50 poses 490 rows 12.5 seconds
+GENERATING w7r_21b22c3cf9384f9f6fcd4098 100 poses 975 rows 14.2 seconds
+GENERATING w7r_21b22c3cf9384f9f6fcd4098 150 poses 1500 rows 16.0 seconds
+GENERATING w7r_21b22c3cf9384f9f6fcd4098 200 poses 1995 rows 17.7 seconds
+SCENE_DONE w7r_21b22c3cf9384f9f6fcd4098 1995
+ACCEPTED w7r_21b22c3cf9384f9f6fcd4098 yaskawa_nex10 train 1995 19.17
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 1.656684934615368 target_mm 3.2610516457673477
+ERROR_CALIBRATION yaskawa_nex10 2 gain 1.9683886361505551 mean_mm 3.261880559402108 target_mm 3.2610516457673477
+GENERATING w7r_eff33e6a5f302da1c0e59aa4 50 poses 490 rows 7.6 seconds
+GENERATING w7r_eff33e6a5f302da1c0e59aa4 100 poses 1020 rows 9.4 seconds
+GENERATING w7r_eff33e6a5f302da1c0e59aa4 150 poses 1530 rows 11.1 seconds
+GENERATING w7r_eff33e6a5f302da1c0e59aa4 200 poses 2050 rows 12.9 seconds
+SCENE_DONE w7r_eff33e6a5f302da1c0e59aa4 2050
+ACCEPTED w7r_eff33e6a5f302da1c0e59aa4 yaskawa_nex10 train 2050 14.36
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 1.5493212395830442 target_mm 3.0073486342045963
+ERROR_CALIBRATION yaskawa_nex10 2 gain 1.94067380943292 mean_mm 3.0067811210565663 target_mm 3.0073486342045963
+GENERATING w7r_5277f053156a72f782728a3a 50 poses 500 rows 7.0 seconds
+GENERATING w7r_5277f053156a72f782728a3a 100 poses 980 rows 8.6 seconds
+GENERATING w7r_5277f053156a72f782728a3a 150 poses 1460 rows 10.2 seconds
+GENERATING w7r_5277f053156a72f782728a3a 200 poses 2000 rows 11.9 seconds
+SCENE_DONE w7r_5277f053156a72f782728a3a 2000
+ACCEPTED w7r_5277f053156a72f782728a3a yaskawa_nex10 calibration 2000 13.34
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 2.2682151071962875 target_mm 3.07599000146752
+ERROR_CALIBRATION yaskawa_nex10 2 gain 1.356051654431459 mean_mm 3.0757912142439414 target_mm 3.07599000146752
+GENERATING w7r_072dad3f96bed2b6849dd622 50 poses 550 rows 6.8 seconds
+GENERATING w7r_072dad3f96bed2b6849dd622 100 poses 1065 rows 8.5 seconds
+GENERATING w7r_072dad3f96bed2b6849dd622 150 poses 1545 rows 10.1 seconds
+GENERATING w7r_072dad3f96bed2b6849dd622 200 poses 2050 rows 11.7 seconds
+SCENE_DONE w7r_072dad3f96bed2b6849dd622 2050
+ACCEPTED w7r_072dad3f96bed2b6849dd622 yaskawa_nex10 train 2050 13.17
+ERROR_CALIBRATION yaskawa_nex10 1 gain 1.0 mean_mm 2.4905284788949174 target_mm 3.6020760302692496
+ERROR_CALIBRATION yaskawa_nex10 2 gain 1.4461241736338446 mean_mm 3.601784146405662 target_mm 3.6020760302692496
+GENERATING w7r_e59bfa8a45e7a1ea6dd1a75e 50 poses 545 rows 7.7 seconds
+GENERATING w7r_e59bfa8a45e7a1ea6dd1a75e 100 poses 1075 rows 9.4 seconds
+GENERATING w7r_e59bfa8a45e7a1ea6dd1a75e 150 poses 1550 rows 11.1 seconds
+GENERATING w7r_e59bfa8a45e7a1ea6dd1a75e 200 poses 2010 rows 12.8 seconds
+SCENE_DONE w7r_e59bfa8a45e7a1ea6dd1a75e 2010
+ACCEPTED w7r_e59bfa8a45e7a1ea6dd1a75e yaskawa_nex10 train 2010 14.17
+2026-11-20T18:33:47Z [2,315,781ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x7ff774dc6b30:World7.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY yaskawa_nex7 dofs 6 colliders 7
+ERROR_CALIBRATION yaskawa_nex7 1 gain 1.0 mean_mm 2.0670857740102875 target_mm 2.1812279040709495
+ERROR_CALIBRATION yaskawa_nex7 2 gain 1.0551239182259584 mean_mm 2.1810250713091865 target_mm 2.1812279040709495
+GENERATING w7r_b4af7dfb1eb00d44f18985fb 50 poses 465 rows 6.6 seconds
+GENERATING w7r_b4af7dfb1eb00d44f18985fb 100 poses 1015 rows 8.3 seconds
+GENERATING w7r_b4af7dfb1eb00d44f18985fb 150 poses 1505 rows 10.0 seconds
+GENERATING w7r_b4af7dfb1eb00d44f18985fb 200 poses 2030 rows 11.6 seconds
+SCENE_DONE w7r_b4af7dfb1eb00d44f18985fb 2030
+ACCEPTED w7r_b4af7dfb1eb00d44f18985fb yaskawa_nex7 train 2030 13.69
+ERROR_CALIBRATION yaskawa_nex7 1 gain 1.0 mean_mm 1.027904096937255 target_mm 2.2921072393817354
+ERROR_CALIBRATION yaskawa_nex7 2 gain 2.2299040901013742 mean_mm 2.292191214483776 target_mm 2.2921072393817354
+GENERATING w7r_2d39f1bdaaa64f96218bdb7c 50 poses 540 rows 7.5 seconds
+GENERATING w7r_2d39f1bdaaa64f96218bdb7c 100 poses 1045 rows 9.2 seconds
+GENERATING w7r_2d39f1bdaaa64f96218bdb7c 150 poses 1520 rows 10.8 seconds
+GENERATING w7r_2d39f1bdaaa64f96218bdb7c 200 poses 1990 rows 12.5 seconds
+SCENE_DONE w7r_2d39f1bdaaa64f96218bdb7c 1990
+ACCEPTED w7r_2d39f1bdaaa64f96218bdb7c yaskawa_nex7 calibration 1990 13.86
+ERROR_CALIBRATION yaskawa_nex7 1 gain 1.0 mean_mm 0.7793700421191183 target_mm 2.1551223852650123
+ERROR_CALIBRATION yaskawa_nex7 2 gain 2.765466938990631 mean_mm 2.1553051659167415 target_mm 2.1551223852650123
+GENERATING w7r_ae468d2e9de4cf827362fb37 50 poses 465 rows 7.6 seconds
+GENERATING w7r_ae468d2e9de4cf827362fb37 100 poses 960 rows 9.3 seconds
+GENERATING w7r_ae468d2e9de4cf827362fb37 150 poses 1430 rows 10.9 seconds
+GENERATING w7r_ae468d2e9de4cf827362fb37 200 poses 1985 rows 12.7 seconds
+SCENE_DONE w7r_ae468d2e9de4cf827362fb37 1985
+ACCEPTED w7r_ae468d2e9de4cf827362fb37 yaskawa_nex7 train 1985 14.11
+2026-11-20T18:34:29Z [2,357,425ms] [Warning] [omni.usd] Unexpected reference count of 2 for UsdStage 'anon:0x55d96bfe56f0:World8.usd' while being closed in UsdContext (this may indicate it is still resident in memory).
+NATIVE_READY yaskawa_nex20 dofs 6 colliders 7
+ERROR_CALIBRATION yaskawa_nex20 1 gain 1.0 mean_mm 2.7772489156186344 target_mm 4.31508634255681
+ERROR_CALIBRATION yaskawa_nex20 2 gain 1.5536454397309116 mean_mm 4.314921116749276 target_mm 4.31508634255681
+GENERATING w7r_428d80ec08b383b8c2c085ac 50 poses 590 rows 8.3 seconds
+GENERATING w7r_428d80ec08b383b8c2c085ac 100 poses 1045 rows 9.9 seconds
+GENERATING w7r_428d80ec08b383b8c2c085ac 150 poses 1565 rows 11.6 seconds
+GENERATING w7r_428d80ec08b383b8c2c085ac 200 poses 2065 rows 13.3 seconds
+SCENE_DONE w7r_428d80ec08b383b8c2c085ac 2065
+ACCEPTED w7r_428d80ec08b383b8c2c085ac yaskawa_nex20 test 2065 15.17

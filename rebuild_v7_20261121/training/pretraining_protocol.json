@@ -1,0 +1,55 @@
+{
+  "seed": 20261121,
+  "epochs": 4,
+  "schedules": {
+    "support": [
+      8,
+      16,
+      32,
+      64,
+      128,
+      256
+    ],
+    "visible_profiles": [
+      "full",
+      "mixed",
+      "scene_hidden",
+      "position_only",
+      "orientation_hidden",
+      "load_hidden"
+    ],
+    "development_selection_budgets": [
+      32,
+      128
+    ]
+  },
+  "acceptance": {
+    "source_position_tolerance_mm": 0.158004,
+    "pooled_rate": 0.7
+  },
+  "training": "New virtual train role only. Empirical priors fitted only there. No real re-fitting. Each row queries once per epoch in a two-fold split by commanded pose.",
+  "selection": "All 370 development installations; threshold hit fraction, then mean total residual, then earlier epoch.",
+  "real": "80 original four-robot tasks plus 160 same-workspace KR300 masked and load cases. All real labels used only for reporting.",
+  "studies": "Unchanged-model predictions on standard test and six withheld model names.",
+  "plan_sha256": "898777826b87a15956c68e0df87ce0e6249c1dcfec1c89002e9a538f079c80bf",
+  "code": {
+    "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "acquisition_evidence.py": "ce2821f0e50408521a190bb579fb715cc16c6e635a772288725d9a1d2e466af2",
+    "bounded.py": "056ad05d84bcf783595ac4e5b6e0a13b38c1b408fe5ccf3ce57cb3e52886de52",
+    "bridge.py": "e5ab476d22e9d4a3e466fc1ad18ca5827e18b9e62f95dcf5c5c5819b19618a55",
+    "data.py": "5b8ddab8e6b94f63b55e7a0c8fea3535d04d7652f5e8b05e15740384bb187916",
+    "evaluate.py": "d6ba4eab6f0c451b56c1d72aad6fe4221c3dd2c31711246183d6d6c30ad5a0e4",
+    "feedback_evidence.py": "76a31534e07aed17dc75df34b734a0f0ee29209b8b19e7a8e40bf8e8980c503a",
+    "fit.py": "732c9072f0210c9ff7065e88a740577da5eec0859b2b2431b9ef3f4840ad3d97",
+    "geometry.py": "32b6fe9e269ae10594859eba70ac3b7d97adba34beaaa3e98da2b638ad05f406",
+    "interface_check.py": "9405f52a472b4401b280158cbdb078b1e1476cd2bd23fc5f61c74b66c2a027cf",
+    "link_residual.py": "3c9c8a0e6d11348066987840b1962e89250ce813ac9fca7f906fb00c4d1e9034",
+    "mechanics.py": "b65bf3359fc4c7c53c62fcbdcdadd87995b188ea5fe24d98ba63829570ffc4d0",
+    "model.py": "a918bad7a8620bc1f8a61e0073c35c2ff86d57569186b29e5236dc0ce24ec0ae",
+    "public_api.py": "ad4d1875f20cc8c803439574ce85fa3e4393e8dfe33d7a01197ce38a1413091a",
+    "real_eval.py": "04c9ebea3db803f71364dfc82898193f5d07b175e108bb19a84d1ef11b42efd6",
+    "report.py": "6c510ea292e2a6c26d34cbdc8154a889bfde03cef592e9a228914c3c63f3755d",
+    "support_dispersion.py": "35457d6190561b143e22d6df4e00d91d2b9b1a3e452fc53ecf1a0f3a657dda84"
+  },
+  "selection_ties": "minimum heldout development total conditional mean position residual, then earlier epoch"
+}
