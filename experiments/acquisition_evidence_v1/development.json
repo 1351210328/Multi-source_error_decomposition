@@ -1,0 +1,99 @@
+{
+  "scope": "controlled synthetic repeated measurements and public development example only",
+  "python": "3.12.9",
+  "torch": "2.5.1",
+  "scipy": "1.15.2",
+  "numpy": "2.2.3",
+  "interpreter": "/mnt/sda/ubuntu/anaconda3/envs/genshin/bin/python",
+  "source_sha256": "ce2821f0e50408521a190bb579fb715cc16c6e635a772288725d9a1d2e466af2",
+  "seed": 401,
+  "known_sigmas_mm": [
+    0.04,
+    0.36
+  ],
+  "theoretical_variance_contrast_mm2": 0.128,
+  "observations": 128,
+  "conditions": 16,
+  "independent_repeats_per_stratum_per_condition": 4,
+  "fit": {
+    "case": "supported_relative_variance",
+    "matched_conditions": 16,
+    "pair_count_descriptive": 448,
+    "details": [
+      {
+        "groups": [
+          0,
+          1
+        ],
+        "overlapping_conditions": 16,
+        "rank": 2,
+        "condition_count": 16,
+        "reason": "fit",
+        "baseline_group": 0,
+        "fitted_variance_mm2": [
+          0.0011173875252119211,
+          0.1329884840991986
+        ],
+        "contrast_se_mm2": [
+          0.0,
+          0.020407310771675676
+        ],
+        "conservative_excess_mm2": [
+          0.0,
+          0.09105647503063533
+        ]
+      }
+    ]
+  },
+  "extra_seed_direction_checks": [
+    {
+      "seed": 3,
+      "excess_laser_mm2": 0.0,
+      "excess_stereo_mm2": 0.0849875658750534
+    },
+    {
+      "seed": 17,
+      "excess_laser_mm2": 0.0,
+      "excess_stereo_mm2": 0.0725543275475502
+    },
+    {
+      "seed": 41,
+      "excess_laser_mm2": 0.0,
+      "excess_stereo_mm2": 0.0906754583120346
+    },
+    {
+      "seed": 57,
+      "excess_laser_mm2": 0.0,
+      "excess_stereo_mm2": 0.07780718803405762
+    },
+    {
+      "seed": 83,
+      "excess_laser_mm2": 0.0,
+      "excess_stereo_mm2": 0.08638444542884827
+    }
+  ],
+  "exact_zero_checks": {
+    "synthetic_and_missing": "no_contrast_between_known_acquisition_levels",
+    "all_metadata_missing": "no_contrast_between_known_acquisition_levels",
+    "empty_support": "no_contrast_between_known_acquisition_levels",
+    "one_method_even_with_repeats": "no_contrast_between_known_acquisition_levels",
+    "different_configurations": "no_paired_cross_stratum_contrasts",
+    "different_load": "no_paired_cross_stratum_contrasts",
+    "two_matched_conditions": "insufficient_repeated_condition_overlap",
+    "only_cross_pairs": "rank_deficient_pair_equations",
+    "identical_arrival_ids": "no_paired_cross_stratum_contrasts",
+    "all_supplied_precision": "every_row_has_declared_precision",
+    "no_duplicate_instrument_variance": "no_stable_positive_uncovered_contrast",
+    "public_position_only_support": "no_contrast_between_known_acquisition_levels"
+  },
+  "invariances": [
+    "category name/Chinese alias",
+    "opaque batch renaming",
+    "support permutation",
+    "unknown quality/method equality only",
+    "numeric quality unordered",
+    "target quaternion sign"
+  ],
+  "precision_preserved": "authoritative non-null rows receive zero excess even when same stratum learns positive excess on other rows",
+  "explicit_masks": "numeric zero / masked stale / unsupported opaque container / synthetic / missing / unspecified"
+}

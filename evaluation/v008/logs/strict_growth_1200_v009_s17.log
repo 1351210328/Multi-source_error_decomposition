@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/evaluation/v008/paired_development.py", line 72, in <module>
+    p=argparse.ArgumentParser();p.add_argument('--run',required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--scenes',type=int,default=12);a=p.parse_args();execute(a.run,a.output,a.scenes)
+                                                                                                                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/evaluation/v008/paired_development.py", line 67, in execute
+    if checks is None and pairing==2 and mode=='hidden':checks=perturbations(public,model,out)
+                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/evaluation/v008/paired_development.py", line 39, in perturbations
+    if e1>3e-5 or e2>2e-4:raise ValueError(('Invariant failure',e1,e2))
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: ('Invariant failure', 0.0, 0.0003006458282470703)

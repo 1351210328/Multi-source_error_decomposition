@@ -1,0 +1,26 @@
+{
+  "world_frame": true,
+  "reference": "world_sources_v4/model/best.pt and the frozen base with the old source stage disabled",
+  "external_thresholds": "../threshold/locked_thresholds.json",
+  "threshold_definition": "For each 3-vector block, use 0.2 times the frozen total residual Euclidean length averaged over all development rows at each budget, then over six budgets. Each individual axis uses the same fixed threshold for its block.",
+  "primary_metric": "For every query and axis, all four source errors have absolute values at most the frozen threshold. Average over axes and all raw rows, then split position and orientation, equally weight the six development budgets, and finally the two domains.",
+  "train_installations": 3013,
+  "development_installations": 433,
+  "deployment": "Support-conditioned posterior uses only public nominal geometry and observed support totals. The network predicts scalar coefficients for spatial vectors and the fourth correction is minus the sum of three corrections. Existing total and completion are untouched.",
+  "training": {
+    "optimizer": "AdamW (lr 0.002 then cosine to 0.0002, decoupled weight decay 0.001), 16,384 records per batch in deterministic shuffled order. Every training record participates in each epoch.",
+    "seed": 5179,
+    "loss": "Soft max of four absolute source residuals at each single axis, smooth sigmoid joint-hit loss plus mean log1p(squared source residual / tolerance) and pull toward small corrections, on equal position/rotation domains. Source-stability weights tested 0.10 and 0.35. Independent head starts at zero.",
+    "checkpoints": [3, 8, 16],
+    "fit_populations": "One prespecified budget per training installation, both query folds used in full. Every original row is used for every training epoch."
+  },
+  "evaluation": "Score the six checkpoints and the two frozen controls on all 433 development installations at all six budgets. For every method report eight per-source per-domain axis hit rates and 3-vector RMSE, total and 6D joint rates, pooled and per-budget results.",
+  "candidate_guardrails": {
+    "joint_domain_rate": "Each domain must equal or exceed the larger of the two control joint-hit rates less 0.002 absolute.",
+    "individual_source_rate": "Every domain/source axis hit rate must equal or exceed its better control rate less 0.010 absolute.",
+    "vector_accuracy": "Each domain/source overall 3-vector RMSE must be no larger than the smaller control RMSE plus 0.05 times the domain tolerance plus 0.01 times that smaller RMSE.",
+    "improve": "Primary two-domain mean must strictly exceed both controls."
+  },
+  "decision": "Choose eligible learned candidate with highest primary mean then lowest maximum ratio of per-source RMS to the better control minimum then lexical name. If none qualifies, retain the prior v4 as the deployed reference. For a non-deployed research comparison independently freeze the trained candidate with highest primary mean and disclose failed guardrails.",
+  "test_access": "Training and selection never open the calibration or test installations."
+}

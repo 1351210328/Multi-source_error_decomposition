@@ -1,0 +1,7 @@
+{
+  "gate": "Training-only extension, fixed before accessing first v7 development scores. Does not alter first series. Reuse full labelled feature cache.",
+  "objective": "Fit per-source conditional modal action decision trees, exact hard marginal reward = 3 mechanical-source axis hits plus 3 unknown axis hits at fixed 0.158004 mm. Across sources, same total. No surrogate RMSE.",
+  "actions": "Zero or one of six public conservative physical directions multiplied by -1, -.5, -.25, .25, .5, or 1. One action per known source; joint and load retain nonnegative baseline-direction gain. Install input to gate is support-scene shared; install direction remains an admissible translation/rotation shrink or constant missing translation.",
+  "training": "Train all 6024995 rows/3013 installations sequentially (installation, joint, load) on residuals updated after each fitted policy. Optionally refit in reverse order substituting complete previous action rather than adding correction; can only retain reverse pass if training objective nondecreases. Compare 3 and 5 tree levels, per leaf at least 6000 records. Features publicly derived from deployment marginal_features signals/groups only. No candidate receives calibration or test data.",
+  "selection": "Compare four fixed snapshots depth3/5 and sweeps1/2 with the identical marginal selection guard: each source no worse than v6 -0.003, RMS <=1.05*v6+0.05*t, mean>=v6, then rank by mean. Report exploratory and v6 through identical score layout."
+}
