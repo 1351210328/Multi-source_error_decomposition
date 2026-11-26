@@ -1,0 +1,77 @@
+{
+  "date_utc": "2026-11-18T17:35:02.492249+00:00",
+  "state": "preselection, real and official main and native simulations unopened",
+  "candidate_policy": "All 23 candidates unchanged. No added trainable weights or post-selection fit. The selected training checkpoint is reused byte for byte.",
+  "scope": "Input fields in all primary evaluation are either one synthetic instrument marker or absent; quality/batch absent. The exporter is identical in these cases by construction. Measurements with richer metadata constitute a distinct deployment capability evaluated only on controlled development conditions.",
+  "planned_real_check": "Raw source and total tensors on recorded real development measurements for all four sites and all three candidate families.",
+  "deployment_requirement": "Compare actual selected standalone outputs to its training model, validate schema and masks, and record transitive file hashes, environment, examples and checkpoint.",
+  "development": [
+    {
+      "file": "strict_growth_1200_v009_s17_identity.json",
+      "sha256": "ac9550274c310ed6c6eadf07ced88ab956ec4350da006d88cec917abc6bbc395",
+      "run": "strict_growth_1200_v009_s17",
+      "exact_tasks": 96,
+      "stress_tasks": 0,
+      "stress_summary": {}
+    },
+    {
+      "file": "strict_growth_1200_v011_s17_identity.json",
+      "sha256": "95c44b00bfa0fa7b058d83af6775300604c37353083ab3ae83f5ceac8df9002b",
+      "run": "strict_growth_1200_v011_s17",
+      "exact_tasks": 96,
+      "stress_tasks": 0,
+      "stress_summary": {}
+    },
+    {
+      "file": "strict_growth_1200_v012_s41_stress.json",
+      "sha256": "064c05c23b96b179203da27c0cbff14c48e7e570982d8969bd743eb6fd1387fd",
+      "run": "strict_growth_1200_v012_s41",
+      "exact_tasks": 96,
+      "stress_tasks": 96,
+      "stress_summary": {
+        "scene|full": {
+          "labeled_rmse": 1.0112935039099626,
+          "pooled_rmse": 1.0978808445768733,
+          "labeled_unknown_rmse": 1.0112681503578436,
+          "pooled_unknown_rmse": 1.097849720474061,
+          "output_change": 0.5122977706293265
+        },
+        "scene|position_only": {
+          "labeled_rmse": 1.2608241858014748,
+          "pooled_rmse": 1.4105916950404478,
+          "labeled_unknown_rmse": 1.3511540311325259,
+          "pooled_unknown_rmse": 1.4699405854443655,
+          "output_change": 0.7095807492733002
+        },
+        "actual_base|full": {
+          "labeled_rmse": 1.0146580509061451,
+          "pooled_rmse": 1.1111133933724748,
+          "labeled_unknown_rmse": 1.0146308375401698,
+          "pooled_unknown_rmse": 1.1110800195451753,
+          "output_change": 0.5212517976760864
+        },
+        "actual_base|position_only": {
+          "labeled_rmse": 3.1224777262480607,
+          "pooled_rmse": 3.1249449617897986,
+          "labeled_unknown_rmse": 3.0638167324952774,
+          "pooled_unknown_rmse": 3.0660919798263264,
+          "output_change": 0.055346541261921324
+        }
+      }
+    }
+  ],
+  "files": {
+    "inference/export_selected.py": "d6b4479504bc5ed05f8790108750fc30ab14597cfad531f7e7ec530473c71c5d",
+    "inference/runtime_schema.py": "3aace04927f88690584b13a148f21b19bd901bd2fb2c0b9685ff9d0e9a973b23",
+    "inference/runtime_validation.py": "d55e8695dee66efbb2be37be5f6b8d8d4490d18d99167ba8907f7cc7c94d9b9d",
+    "inference/acquisition_evidence.py": "ce2821f0e50408521a190bb579fb715cc16c6e635a772288725d9a1d2e466af2",
+    "experiments/acquisition_evidence_v1/verify.py": "c376033248ee7fc01fbfd702cf910cbacedf4d0e971287bbdf0009ce6b0c088f",
+    "experiments/acquisition_evidence_v1/development.json": "147784dc95fdd10cacd914b172cd0b20af7f21cddb3bb5f12b59a9045050e4a7",
+    "experiments/acquisition_evidence_v1/DESIGN.md": "533a9eceb85518ce04c193af81423b7809324c1ecd09adfa12076fc457d3d6c2",
+    "experiments/public_metadata_v1/verify.py": "286441dc71a78d475205343f6589945abcd782e443e59c0d3f4448b6ec447930",
+    "experiments/public_metadata_v1/register.py": "6eed1516ceb905b23f0ef07db3c631852979440aa8b944ee1d1c0ef6138bfaf1",
+    "sources/03_数据与实验/任务数据适配/build_tasks.py": "2f16bc26989938c0ce7cb38dfcec506d60762f2c1acf1206d5c31f0b6e3b64d9",
+    "evaluation/v001/real_data.py": "de9d3314d67e85946f091e9d792c49b4100db5aba44663b43184113442ad1eac",
+    "experiments/final_protocol_v1/operator_protocol.json": "34b896cd5bf6e13c6af4e471eaf8aedce799e1a64bfa4a08ec859487ea3b41a3"
+  }
+}
