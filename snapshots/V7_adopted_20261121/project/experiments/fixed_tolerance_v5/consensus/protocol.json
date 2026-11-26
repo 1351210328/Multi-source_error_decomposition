@@ -1,0 +1,37 @@
+{
+  "design": "Coordinate ascent of training-set fixed-tolerance hit counts; calibrated public-field groups.",
+  "cohort": "All 3013 training parents and all 6024995 mapped rows, each assigned its v4 public support regime. Fixed 433 held-out development parents, all 865685 rows at each of six support budgets. No calibration or test inputs.",
+  "features": "v5 model/features_complete.json sha256 552a40d88bcd73c126b63a4333b0ccfb065d1e3fd3d1e4434ca9cee2ed7f9dfe",
+  "threshold": "../threshold/locked_thresholds.json sha256 54c4ed38fa1955ea5046f060ab1477094ee018d4c128423c7af996a1be93776b",
+  "domains": [
+    "position_mm",
+    "orientation_deg"
+  ],
+  "groups": "32 groups indexed by five public indicators: support size >=64, observed support orientation fraction >=0.5, installation parameters fully observed, joint offsets fully observed, query mass+COM+scene compliance fully observed; independent domain-specific weights. No profile/model/installation labels.",
+  "directions": [
+    "v4-minus-off",
+    "posterior installation",
+    "posterior joint",
+    "unknown kernel difference -> installation",
+    "unknown kernel difference -> joint",
+    "off unknown -> installation",
+    "off unknown -> joint",
+    "off load -> load",
+    "v4 basis column5 -> load",
+    "off install -> installation",
+    "off joint -> joint",
+    "v4 basis column5 -> installation",
+    "v4 basis column5 -> joint"
+  ],
+  "coordinate_grid": "lambda integers /64. v4-minus-off [0,1.25], all other directions [-1,1]. Prescribed forward then reverse sweep. At ties retain closest previous coefficient, then smallest absolute value and signed value. Initialize parent correction weight=1, all others zero. Missing-identification gates are the public-source masks from the existing physical signal bank.",
+  "objective": "Equal weight for four-source same-axis joint hits averaged over XYZ and four-source XYZ 12-way hits, exactly maximized along a single coefficient on the lattice using closed interval endpoint counts. Independent domains. Save after one and two sweeps.",
+  "development_candidates": [
+    "v4",
+    "off",
+    "one_sweep_pos_v4ori",
+    "two_sweep_pos_v4ori",
+    "one_sweep_both",
+    "two_sweep_both"
+  ],
+  "selection": "Position priority. Require position all12 and position mean four-source same-axis no less than v4. Require orientation all12 and mean four-source same-axis no less than v4, allowing 1e-7 numerical tolerance. Vector RMSE <= 1.03 * old + .05 * tau for every position source, <= 1.01 * old + .02 * tau for every orientation source. Rank eligible by position all12 then position four-source same-axis then orientation all12 then orientation four-source same-axis. V4 fallback. Off is comparison only. No change to total output."
+}

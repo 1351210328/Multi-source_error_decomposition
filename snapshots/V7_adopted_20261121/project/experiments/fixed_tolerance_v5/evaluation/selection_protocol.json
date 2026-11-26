@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "established_before": "Development results of fitted candidates and before any new held-out candidate score",
+  "design": "A second method learns closed scalar source corrections using feasible tolerance intervals; the first learns smooth joint-hit corrections conditioned on physical and support features. Include position-priority and both-domain fitted variants. The stage-level winner may differ from a family's internal multiobjective choice.",
+  "pool": [
+    "original v4",
+    "refinement off",
+    "official trained primary proposal and highest joint-hit research variant",
+    "separately registered position-only proposal",
+    "interval-consensus proposal"
+  ],
+  "eligibility": "All methods preserve the common total, are additive, admit world-frame inputs and missing support orientation, and have reproducible checkpoints or deterministic frozen implementation. Prioritize models that at least match the deployed v4 on all four position source axis-averaged hit rates and two four-source same-axis joint means (position and orientation).",
+  "rank": "Among eligible models, maximize development position four-source same-axis joint hit rate averaged equally over X/Y/Z, six budgets and raw records. Tie-break on orientation four-source same-axis joint mean, then lexical name. The incumbent v4 is always eligible. If a fitted contender trades off these criteria, publish its performance separately on development.",
+  "tests": "Freeze one winner, compare it against v4 and refinement off on all test rows/6 budgets; independently replay calibration and the anonymous geometry mechanism. Report simultaneous twelve-component position hit and its model-independent upper bound alongside the primary per-axis results. Never choose or adjust from test/calibration scores."
+}
