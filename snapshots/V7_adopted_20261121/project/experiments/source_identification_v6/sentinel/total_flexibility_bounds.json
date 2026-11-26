@@ -1,0 +1,470 @@
+{
+  "kind": "development diagnostic using synthetic truths only; projection is not a deployment predictor",
+  "threshold_sha256": "54c4ed38fa1955ea5046f060ab1477094ee018d4c128423c7af996a1be93776b",
+  "physical_rows": 865685,
+  "scenes": 433,
+  "domain_order": [
+    "position mm",
+    "rotation vector deg"
+  ],
+  "axis_tolerances": [
+    0.1580035493562464,
+    0.0035938768489664867
+  ],
+  "pointwise_Linf_necessary_for_12_simultaneously": [
+    0.6320141974249855,
+    0.014375507395865947
+  ],
+  "pointwise_L2_necessary_for_12_simultaneously": [
+    1.094680701044942,
+    0.02489910919422198
+  ],
+  "pointwise_L2_sufficient_for_total_residual_box_only": [
+    0.6320141974249855,
+    0.014375507395865947
+  ],
+  "no_worse_scalar_RMSE_only_allows_perfect_oracle_global_ceiling": 1.0,
+  "derivation": "For a fixed total residual r, the conditional oracle existence for all 12 is ||r||_infinity <= 4t. If total may change, the smallest Euclidean change allowing this is ||(|r|-4t)_+||_2. Clipping each residual coordinate to [-4t,4t] cannot worsen any row total norm. Splitting the clipped residual equally among four errors attains the oracle bound given truth. If all three known mechanics errors are exactly zero, apply the same calculation with t (one free remaining source).",
+  "arbitrary_four_sources": {
+    "by_budget": {
+      "8": {
+        "evaluations": 865685,
+        "feasible_fraction": [
+          0.4225555484962775,
+          0.6518364070071677
+        ],
+        "fraction_requiring_total_change": [
+          0.5774444515037225,
+          0.3481635929928323
+        ],
+        "unmodified_vector_RMSE": [
+          1.6296364279745266,
+          0.04772308014239757
+        ],
+        "oracle_box_projected_vector_RMSE": [
+          0.7555830184133961,
+          0.013267585444561624
+        ],
+        "minimal_vector_change_RMS_all": [
+          1.1005166907061592,
+          0.037965243312020114
+        ],
+        "minimal_vector_change_mean_all": [
+          0.5473692054946856,
+          0.017061232088151745
+        ],
+        "minimal_vector_change_mean_among_infeasible": [
+          0.9479166421450271,
+          0.04900349270149849
+        ]
+      },
+      "16": {
+        "evaluations": 865685,
+        "feasible_fraction": [
+          0.5255537522308923,
+          0.6768108492118958
+        ],
+        "fraction_requiring_total_change": [
+          0.4744462477691077,
+          0.32318915078810423
+        ],
+        "unmodified_vector_RMSE": [
+          1.3367256792319848,
+          0.04228687639212314
+        ],
+        "oracle_box_projected_vector_RMSE": [
+          0.6944743889457539,
+          0.01278113682107909
+        ],
+        "minimal_vector_change_RMS_all": [
+          0.8430762778798189,
+          0.03284429697543387
+        ],
+        "minimal_vector_change_mean_all": [
+          0.3806510148390422,
+          0.01425829024138956
+        ],
+        "minimal_vector_change_mean_among_infeasible": [
+          0.8023058810748324,
+          0.04411747797418443
+        ]
+      },
+      "32": {
+        "evaluations": 865685,
+        "feasible_fraction": [
+          0.6200269151019135,
+          0.6996759791379081
+        ],
+        "fraction_requiring_total_change": [
+          0.3799730848980865,
+          0.30032402086209187
+        ],
+        "unmodified_vector_RMSE": [
+          1.1347354819648934,
+          0.037350323526458964
+        ],
+        "oracle_box_projected_vector_RMSE": [
+          0.6309958117204696,
+          0.01228726736234738
+        ],
+        "minimal_vector_change_RMS_all": [
+          0.6888514679357355,
+          0.028274929256017538
+        ],
+        "minimal_vector_change_mean_all": [
+          0.2716010388885904,
+          0.01169902378963017
+        ],
+        "minimal_vector_change_mean_among_infeasible": [
+          0.7147902040520506,
+          0.038954672210526696
+        ]
+      },
+      "64": {
+        "evaluations": 865685,
+        "feasible_fraction": [
+          0.7068194551135806,
+          0.7168796964253741
+        ],
+        "fraction_requiring_total_change": [
+          0.2931805448864194,
+          0.28312030357462586
+        ],
+        "unmodified_vector_RMSE": [
+          0.9646818218739547,
+          0.03239140085351254
+        ],
+        "oracle_box_projected_vector_RMSE": [
+          0.5694855172855945,
+          0.011838829567201512
+        ],
+        "minimal_vector_change_RMS_all": [
+          0.564291084934036,
+          0.023575290162622803
+        ],
+        "minimal_vector_change_mean_all": [
+          0.19091480902161037,
+          0.009383724019107793
+        ],
+        "minimal_vector_change_mean_among_infeasible": [
+          0.6511851224492824,
+          0.03314394587965111
+        ]
+      },
+      "128": {
+        "evaluations": 865685,
+        "feasible_fraction": [
+          0.7829117981713902,
+          0.7570744554890059
+        ],
+        "fraction_requiring_total_change": [
+          0.21708820182860972,
+          0.24292554451099418
+        ],
+        "unmodified_vector_RMSE": [
+          0.8198374110091465,
+          0.02835309881271824
+        ],
+        "oracle_box_projected_vector_RMSE": [
+          0.5053145318901492,
+          0.01101999940563095
+        ],
+        "minimal_vector_change_RMS_all": [
+          0.4680031965563634,
+          0.020057027077317637
+        ],
+        "minimal_vector_change_mean_all": [
+          0.13221930961645925,
+          0.007471629138754674
+        ],
+        "minimal_vector_change_mean_among_infeasible": [
+          0.6090580165238362,
+          0.03075686895667955
+        ]
+      },
+      "256": {
+        "evaluations": 865685,
+        "feasible_fraction": [
+          0.8087283480711807,
+          0.7638783160156408
+        ],
+        "fraction_requiring_total_change": [
+          0.19127165192881937,
+          0.2361216839843592
+        ],
+        "unmodified_vector_RMSE": [
+          0.7695358879491934,
+          0.02749310518097403
+        ],
+        "oracle_box_projected_vector_RMSE": [
+          0.4808759102757588,
+          0.010795827096840654
+        ],
+        "minimal_vector_change_RMS_all": [
+          0.4347903270951891,
+          0.019316543308963104
+        ],
+        "minimal_vector_change_mean_all": [
+          0.11525703419179904,
+          0.007115463772666335
+        ],
+        "minimal_vector_change_mean_among_infeasible": [
+          0.6025829391314677,
+          0.03013473245065314
+        ]
+      }
+    },
+    "all_budgets": {
+      "evaluations": 5194110,
+      "feasible_fraction": [
+        0.6444326361975392,
+        0.711025950547832
+      ],
+      "fraction_requiring_total_change": [
+        0.35556736380246085,
+        0.2889740494521679
+      ],
+      "unmodified_vector_RMSE": [
+        1.149282741808695,
+        0.036673539177542236
+      ],
+      "oracle_box_projected_vector_RMSE": [
+        0.6140377649414831,
+        0.012031288212600263
+      ],
+      "minimal_vector_change_RMS_all": [
+        0.7214481952737252,
+        0.027841176504185723
+      ],
+      "minimal_vector_change_mean_all": [
+        0.2730020686753645,
+        0.011164893841616712
+      ],
+      "minimal_vector_change_mean_among_infeasible": [
+        0.7677928192167648,
+        0.038636319983690326
+      ]
+    }
+  },
+  "exact_three_mechanical_sources": {
+    "by_budget": {
+      "8": {
+        "evaluations": 865685,
+        "feasible_fraction": [
+          0.03511323402854383,
+          0.5479418033118282
+        ],
+        "fraction_requiring_total_change": [
+          0.9648867659714562,
+          0.4520581966881718
+        ],
+        "unmodified_vector_RMSE": [
+          1.6296364279745266,
+          0.04772308014239757
+        ],
+        "oracle_box_projected_vector_RMSE": [
+          0.24901025595723347,
+          0.003875325645475516
+        ],
+        "minimal_vector_change_RMS_all": [
+          1.4671880426136972,
+          0.04505992065176858
+        ],
+        "minimal_vector_change_mean_all": [
+          0.9980075704863363,
+          0.022575374108219037
+        ],
+        "minimal_vector_change_mean_among_infeasible": [
+          1.0343261050756913,
+          0.04993908809442837
+        ]
+      },
+      "16": {
+        "evaluations": 865685,
+        "feasible_fraction": [
+          0.06609448009379859,
+          0.5702062528517879
+        ],
+        "fraction_requiring_total_change": [
+          0.9339055199062014,
+          0.4297937471482121
+        ],
+        "unmodified_vector_RMSE": [
+          1.3367256792319848,
+          0.04228687639212314
+        ],
+        "oracle_box_projected_vector_RMSE": [
+          0.24211203289649155,
+          0.0037672256552863915
+        ],
+        "minimal_vector_change_RMS_all": [
+          1.1794423672764869,
+          0.03968797579507705
+        ],
+        "minimal_vector_change_mean_all": [
+          0.7747450837984992,
+          0.01940857387227643
+        ],
+        "minimal_vector_change_mean_among_infeasible": [
+          0.8295754412890847,
+          0.045157878636106555
+        ]
+      },
+      "32": {
+        "evaluations": 865685,
+        "feasible_fraction": [
+          0.10908124779798656,
+          0.5967875150892068
+        ],
+        "fraction_requiring_total_change": [
+          0.8909187522020134,
+          0.4032124849107932
+        ],
+        "unmodified_vector_RMSE": [
+          1.1347354819648934,
+          0.037350323526458964
+        ],
+        "oracle_box_projected_vector_RMSE": [
+          0.23356016858089643,
+          0.003658414559184761
+        ],
+        "minimal_vector_change_RMS_all": [
+          0.9866375618884944,
+          0.034826345407765504
+        ],
+        "minimal_vector_change_mean_all": [
+          0.6084424560857727,
+          0.016477881412040426
+        ],
+        "minimal_vector_change_mean_among_infeasible": [
+          0.6829382079812931,
+          0.04086649602550376
+        ]
+      },
+      "64": {
+        "evaluations": 865685,
+        "feasible_fraction": [
+          0.16672577207644812,
+          0.6165822441188191
+        ],
+        "fraction_requiring_total_change": [
+          0.8332742279235519,
+          0.3834177558811808
+        ],
+        "unmodified_vector_RMSE": [
+          0.9646818218739547,
+          0.03239140085351254
+        ],
+        "oracle_box_projected_vector_RMSE": [
+          0.22386520702958912,
+          0.003570018198284807
+        ],
+        "minimal_vector_change_RMS_all": [
+          0.82577078988378,
+          0.029908287486393473
+        ],
+        "minimal_vector_change_mean_all": [
+          0.47289042446888624,
+          0.013888143023488625
+        ],
+        "minimal_vector_change_mean_among_infeasible": [
+          0.5675087607680952,
+          0.036221961060646575
+        ]
+      },
+      "128": {
+        "evaluations": 865685,
+        "feasible_fraction": [
+          0.24775178038200962,
+          0.6709103195735169
+        ],
+        "fraction_requiring_total_change": [
+          0.7522482196179904,
+          0.32908968042648307
+        ],
+        "unmodified_vector_RMSE": [
+          0.8198374110091465,
+          0.02835309881271824
+        ],
+        "oracle_box_projected_vector_RMSE": [
+          0.2117115143714538,
+          0.003362071973575402
+        ],
+        "minimal_vector_change_RMS_all": [
+          0.6920241133849783,
+          0.02600076125026136
+        ],
+        "minimal_vector_change_mean_all": [
+          0.35869056429255874,
+          0.011346385078461052
+        ],
+        "minimal_vector_change_mean_among_infeasible": [
+          0.4768247434001378,
+          0.034478094432364846
+        ]
+      },
+      "256": {
+        "evaluations": 865685,
+        "feasible_fraction": [
+          0.2804923268856455,
+          0.6970364509030421
+        ],
+        "fraction_requiring_total_change": [
+          0.7195076731143545,
+          0.3029635490969579
+        ],
+        "unmodified_vector_RMSE": [
+          0.7695358879491934,
+          0.02749310518097403
+        ],
+        "oracle_box_projected_vector_RMSE": [
+          0.20682432043555532,
+          0.0032623507829041
+        ],
+        "minimal_vector_change_RMS_all": [
+          0.6458716116403811,
+          0.025180509249642494
+        ],
+        "minimal_vector_change_mean_all": [
+          0.32166792277557815,
+          0.010807987238237947
+        ],
+        "minimal_vector_change_mean_among_infeasible": [
+          0.44706670240673585,
+          0.035674216487274674
+        ]
+      }
+    },
+    "all_budgets": {
+      "evaluations": 5194110,
+      "feasible_fraction": [
+        0.15087647354407208,
+        0.6165774309747002
+      ],
+      "fraction_requiring_total_change": [
+        0.8491235264559279,
+        0.3834225690252998
+      ],
+      "unmodified_vector_RMSE": [
+        1.149282741808695,
+        0.036673539177542236
+      ],
+      "oracle_box_projected_vector_RMSE": [
+        0.22835950901746274,
+        0.0035890023127484916
+      ],
+      "minimal_vector_change_RMS_all": [
+        1.0078957980448786,
+        0.03421259392472426
+      ],
+      "minimal_vector_change_mean_all": [
+        0.5890740036512718,
+        0.015750724122120585
+      ],
+      "minimal_vector_change_mean_among_infeasible": [
+        0.6937435900639205,
+        0.04107928274060802
+      ]
+    }
+  }
+}

@@ -1,0 +1,3289 @@
+{
+  "roles": "previously used standard synthetic test partition; all methods locked before combined test, zero tuning on current test",
+  "physical_rows": 855965,
+  "query_budget_pairs": 5135790,
+  "distinct_robot_models": 41,
+  "physical_installations": 427,
+  "thresholds": [
+    0.1580035493562464,
+    0.0035938768489664867
+  ],
+  "gate_order": [
+    "load-only, fixed original total",
+    "unknown-field eligible, total may change",
+    "neither"
+  ],
+  "gate_rows_by_budget": {
+    "8": [
+      138705,
+      265695,
+      451565
+    ],
+    "16": [
+      138705,
+      265695,
+      451565
+    ],
+    "32": [
+      138705,
+      265695,
+      451565
+    ],
+    "64": [
+      138705,
+      265695,
+      451565
+    ],
+    "128": [
+      138705,
+      265695,
+      451565
+    ],
+    "256": [
+      138705,
+      265695,
+      451565
+    ]
+  },
+  "gate_rows_all": [
+    832230,
+    1594170,
+    2709390
+  ],
+  "field_eligible_installations": 133,
+  "load_eligible_installations": 69,
+  "tested_rows_with_nonzero_changed_total_position": 1594170,
+  "exact_proof": {
+    "tested_field_rows": 1594170,
+    "remaining_rows_using_identical_cached_sources": 3541620,
+    "max_abs_changes_on_field_computed_rows_vs_v6": {
+      "three_mechanical_sources_all_6": 0.0,
+      "all_sources_orientation": 0.0,
+      "total_orientation": 0.0,
+      "combined_source_sum_roundoff": 1.8499558791518211e-06
+    },
+    "original_and_v6_baseline_totals_identical": true,
+    "every_axis_previous_total_SSE_rechecked_per_scene": true,
+    "scope": "Combined vs v6 retains installation, joint, payload in all six components and all orientations. The separate v6 vs v5 can change payload and unknown positions in missing-load episodes."
+  },
+  "all": {
+    "overall": {
+      "v5_constrained": {
+        "n": 5135790,
+        "position_total_mean_vector_length_mm": 0.7858403971773972,
+        "position_total_vector_rmse_mm": 1.1302679842872598,
+        "orientation_total_mean_rotvec_length_deg": 0.01788171041972393,
+        "orientation_total_rotvec_rmse_deg": 0.03722991461099225,
+        "position_four_sources_same_axis": 0.24974307750122182,
+        "four_sources_per_axis": [
+          0.24203929677810035,
+          0.2575597911908392,
+          0.2496301445347259,
+          0.6567511522083262,
+          0.6560889366582356,
+          0.5319144669077202
+        ],
+        "position_four_sources_all_XYZ_12_tests": 0.07353240689358405,
+        "orientation_four_sources_same_axis": 0.614918185258094,
+        "orientation_four_sources_all_3axes": 0.4312160349235463,
+        "unknown_position_axes": [
+          0.3123223496287815,
+          0.33522671293024053,
+          0.3163634027092229
+        ],
+        "unknown_position_mean_axis_success": 0.321304155089415,
+        "unknown_position_XYZ_joint_success": 0.08451844798950113,
+        "source_mean_axis_success_position": [
+          0.6209337479401091,
+          0.8196061365437449,
+          0.9261587149526492,
+          0.321304155089415
+        ],
+        "source_mean_axis_success_orientation": [
+          0.7266408218923801,
+          0.6911623463316582,
+          0.866817698283354,
+          0.9996146649298355
+        ]
+      },
+      "v6_load_gate_frozen_total": {
+        "n": 5135790,
+        "position_total_mean_vector_length_mm": 0.7858403971773972,
+        "position_total_vector_rmse_mm": 1.1302679842872598,
+        "orientation_total_mean_rotvec_length_deg": 0.01788171041972393,
+        "orientation_total_rotvec_rmse_deg": 0.03722991461099225,
+        "position_four_sources_same_axis": 0.2529455708534292,
+        "four_sources_per_axis": [
+          0.24371537777050853,
+          0.2593614614304713,
+          0.25575987335930794,
+          0.6567511522083262,
+          0.6560889366582356,
+          0.5319144669077202
+        ],
+        "position_four_sources_all_XYZ_12_tests": 0.07475188821972861,
+        "orientation_four_sources_same_axis": 0.614918185258094,
+        "orientation_four_sources_all_3axes": 0.4312160349235463,
+        "unknown_position_axes": [
+          0.31163813162142534,
+          0.33437095364101727,
+          0.31775072578902175
+        ],
+        "unknown_position_mean_axis_success": 0.3212532703504881,
+        "unknown_position_XYZ_joint_success": 0.08459165970571227,
+        "source_mean_axis_success_position": [
+          0.6209337479401091,
+          0.8196061365437449,
+          0.9376839136075787,
+          0.3212532703504881
+        ],
+        "source_mean_axis_success_orientation": [
+          0.7266408218923801,
+          0.6911623463316582,
+          0.866817698283354,
+          0.9996146649298355
+        ]
+      },
+      "v6_load_gate_plus_continuous_field": {
+        "n": 5135790,
+        "position_total_mean_vector_length_mm": 0.7745808564813847,
+        "position_total_vector_rmse_mm": 1.1193776516575646,
+        "orientation_total_mean_rotvec_length_deg": 0.01788171041972393,
+        "orientation_total_rotvec_rmse_deg": 0.03722991461099225,
+        "position_four_sources_same_axis": 0.26037019945649387,
+        "four_sources_per_axis": [
+          0.24944477870006368,
+          0.2681540717202222,
+          0.26351174794919574,
+          0.6567511522083262,
+          0.6560889366582356,
+          0.5319144669077202
+        ],
+        "position_four_sources_all_XYZ_12_tests": 0.08184699919583939,
+        "orientation_four_sources_same_axis": 0.614918185258094,
+        "orientation_four_sources_all_3axes": 0.4312160349235463,
+        "unknown_position_axes": [
+          0.3173675325509805,
+          0.3431635639307682,
+          0.3255026003789096
+        ],
+        "unknown_position_mean_axis_success": 0.32867789895355276,
+        "unknown_position_XYZ_joint_success": 0.09168677068182304,
+        "source_mean_axis_success_position": [
+          0.6209337479401091,
+          0.8196061365437449,
+          0.9376839136075787,
+          0.32867789895355276
+        ],
+        "source_mean_axis_success_orientation": [
+          0.7266408218923801,
+          0.6911623463316582,
+          0.866817698283354,
+          0.9996146649298355
+        ]
+      }
+    },
+    "by_budget": {
+      "8": {
+        "v5_constrained": {
+          "n": 855965,
+          "position_total_mean_vector_length_mm": 1.2170422573439814,
+          "position_total_vector_rmse_mm": 1.6191124571241857,
+          "orientation_total_mean_rotvec_length_deg": 0.02575070172799908,
+          "orientation_total_rotvec_rmse_deg": 0.05068172271602565,
+          "position_four_sources_same_axis": 0.14232007149825052,
+          "four_sources_per_axis": [
+            0.13975571431074868,
+            0.14972808467635942,
+            0.13747641550764342,
+            0.5915685804910248,
+            0.5915942824765031,
+            0.5207888172997728
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.01702873365149276,
+          "orientation_four_sources_same_axis": 0.5679838934224335,
+          "orientation_four_sources_all_3axes": 0.38297126634850726,
+          "unknown_position_axes": [
+            0.2079103701670045,
+            0.2267767957802013,
+            0.21738856144819005
+          ],
+          "unknown_position_mean_axis_success": 0.2173585757984653,
+          "unknown_position_XYZ_joint_success": 0.02416337116587711,
+          "source_mean_axis_success_position": [
+            0.6037583312401792,
+            0.7466894090295748,
+            0.8710305522616774,
+            0.2173585757984653
+          ],
+          "source_mean_axis_success_orientation": [
+            0.7006481962852843,
+            0.6631077205259561,
+            0.80374548024744,
+            0.9994224841747813
+          ]
+        },
+        "v6_load_gate_frozen_total": {
+          "n": 855965,
+          "position_total_mean_vector_length_mm": 1.2170422573439814,
+          "position_total_vector_rmse_mm": 1.6191124571241857,
+          "orientation_total_mean_rotvec_length_deg": 0.02575070172799908,
+          "orientation_total_rotvec_rmse_deg": 0.05068172271602565,
+          "position_four_sources_same_axis": 0.14567106521099968,
+          "four_sources_per_axis": [
+            0.1416471467875439,
+            0.15178658005876408,
+            0.14357946878669103,
+            0.5915685804910248,
+            0.5915942824765031,
+            0.5207888172997728
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.017899096341556023,
+          "orientation_four_sources_same_axis": 0.5679838934224335,
+          "orientation_four_sources_all_3axes": 0.38297126634850726,
+          "unknown_position_axes": [
+            0.2071918828456771,
+            0.22577441834654455,
+            0.2175743167068747
+          ],
+          "unknown_position_mean_axis_success": 0.21684687263303212,
+          "unknown_position_XYZ_joint_success": 0.0240582266798292,
+          "source_mean_axis_success_position": [
+            0.6037583312401792,
+            0.7466894090295748,
+            0.8868380521789248,
+            0.21684687263303212
+          ],
+          "source_mean_axis_success_orientation": [
+            0.7006481962852843,
+            0.6631077205259561,
+            0.80374548024744,
+            0.9994224841747813
+          ]
+        },
+        "v6_load_gate_plus_continuous_field": {
+          "n": 855965,
+          "position_total_mean_vector_length_mm": 1.1928966671873378,
+          "position_total_vector_rmse_mm": 1.594645261975762,
+          "orientation_total_mean_rotvec_length_deg": 0.02575070172799908,
+          "orientation_total_rotvec_rmse_deg": 0.05068172271602565,
+          "position_four_sources_same_axis": 0.15326249710365883,
+          "four_sources_per_axis": [
+            0.1491579679075663,
+            0.16040959618675998,
+            0.1502199272166502,
+            0.5915685804910248,
+            0.5915942824765031,
+            0.5207888172997728
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.021329143130852313,
+          "orientation_four_sources_same_axis": 0.5679838934224335,
+          "orientation_four_sources_all_3axes": 0.38297126634850726,
+          "unknown_position_axes": [
+            0.21470270396569954,
+            0.23439743447454042,
+            0.22421477513683385
+          ],
+          "unknown_position_mean_axis_success": 0.22443830452569127,
+          "unknown_position_XYZ_joint_success": 0.02748827346912549,
+          "source_mean_axis_success_position": [
+            0.6037583312401792,
+            0.7466894090295748,
+            0.8868380521789248,
+            0.22443830452569127
+          ],
+          "source_mean_axis_success_orientation": [
+            0.7006481962852843,
+            0.6631077205259561,
+            0.80374548024744,
+            0.9994224841747813
+          ]
+        }
+      },
+      "16": {
+        "v5_constrained": {
+          "n": 855965,
+          "position_total_mean_vector_length_mm": 0.98141692589991,
+          "position_total_vector_rmse_mm": 1.31386129774758,
+          "orientation_total_mean_rotvec_length_deg": 0.021503756864956942,
+          "orientation_total_rotvec_rmse_deg": 0.0428514736076134,
+          "position_four_sources_same_axis": 0.18119821877452155,
+          "four_sources_per_axis": [
+            0.17757852248631661,
+            0.18850537113082894,
+            0.17751076270641908,
+            0.6189213344003551,
+            0.6176163745012938,
+            0.5281582774996642
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.0314837639389461,
+          "orientation_four_sources_same_axis": 0.5882319954671044,
+          "orientation_four_sources_all_3axes": 0.3968117855286139,
+          "unknown_position_axes": [
+            0.2463395115454487,
+            0.2668415180527241,
+            0.2541073525202549
+          ],
+          "unknown_position_mean_axis_success": 0.25576279403947594,
+          "unknown_position_XYZ_joint_success": 0.04029604014182823,
+          "source_mean_axis_success_position": [
+            0.6124479388760055,
+            0.7917037106267975,
+            0.8923219212623569,
+            0.25576279403947594
+          ],
+          "source_mean_axis_success_orientation": [
+            0.7155549584387212,
+            0.6783155074487079,
+            0.8258861830409733,
+            0.9996530231960419
+          ]
+        },
+        "v6_load_gate_frozen_total": {
+          "n": 855965,
+          "position_total_mean_vector_length_mm": 0.98141692589991,
+          "position_total_vector_rmse_mm": 1.31386129774758,
+          "orientation_total_mean_rotvec_length_deg": 0.021503756864956942,
+          "orientation_total_rotvec_rmse_deg": 0.0428514736076134,
+          "position_four_sources_same_axis": 0.185368950054422,
+          "four_sources_per_axis": [
+            0.1799501147827306,
+            0.19120174306192425,
+            0.18495499231861115,
+            0.6189213344003551,
+            0.6176163745012938,
+            0.5281582774996642
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.032763021852529016,
+          "orientation_four_sources_same_axis": 0.5882319954671044,
+          "orientation_four_sources_all_3axes": 0.3968117855286139,
+          "unknown_position_axes": [
+            0.2454142400682271,
+            0.26553772642573004,
+            0.254460170684549
+          ],
+          "unknown_position_mean_axis_success": 0.25513737905950207,
+          "unknown_position_XYZ_joint_success": 0.04016636194236914,
+          "source_mean_axis_success_position": [
+            0.6124479388760055,
+            0.7917037106267975,
+            0.9088120814908709,
+            0.25513737905950207
+          ],
+          "source_mean_axis_success_orientation": [
+            0.7155549584387212,
+            0.6783155074487079,
+            0.8258861830409733,
+            0.9996530231960419
+          ]
+        },
+        "v6_load_gate_plus_continuous_field": {
+          "n": 855965,
+          "position_total_mean_vector_length_mm": 0.9690175636372638,
+          "position_total_vector_rmse_mm": 1.3004247835391494,
+          "orientation_total_mean_rotvec_length_deg": 0.021503756864956942,
+          "orientation_total_rotvec_rmse_deg": 0.0428514736076134,
+          "position_four_sources_same_axis": 0.19044158737020012,
+          "four_sources_per_axis": [
+            0.18368157576536423,
+            0.1976435952404596,
+            0.1899995911047765,
+            0.6189213344003551,
+            0.6176163745012938,
+            0.5281582774996642
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.03598044312559509,
+          "orientation_four_sources_same_axis": 0.5882319954671044,
+          "orientation_four_sources_all_3axes": 0.3968117855286139,
+          "unknown_position_axes": [
+            0.24914570105086073,
+            0.27197957860426536,
+            0.2595047694707143
+          ],
+          "unknown_position_mean_axis_success": 0.26021001637528013,
+          "unknown_position_XYZ_joint_success": 0.043383783215435213,
+          "source_mean_axis_success_position": [
+            0.6124479388760055,
+            0.7917037106267975,
+            0.9088120814908709,
+            0.26021001637528013
+          ],
+          "source_mean_axis_success_orientation": [
+            0.7155549584387212,
+            0.6783155074487079,
+            0.8258861830409733,
+            0.9996530231960419
+          ]
+        }
+      },
+      "32": {
+        "v5_constrained": {
+          "n": 855965,
+          "position_total_mean_vector_length_mm": 0.8074134029617376,
+          "position_total_vector_rmse_mm": 1.108064947795449,
+          "orientation_total_mean_rotvec_length_deg": 0.01834964259982694,
+          "orientation_total_rotvec_rmse_deg": 0.03655603504274855,
+          "position_four_sources_same_axis": 0.2271455803294138,
+          "four_sources_per_axis": [
+            0.22400915925300685,
+            0.23579702441104483,
+            0.22163055732418965,
+            0.6354091580847347,
+            0.6362725111423948,
+            0.5325159323103165
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.05240401184627876,
+          "orientation_four_sources_same_axis": 0.601399200512482,
+          "orientation_four_sources_all_3axes": 0.412709631819058,
+          "unknown_position_axes": [
+            0.293580929126775,
+            0.3123959507690151,
+            0.2928145426506925
+          ],
+          "unknown_position_mean_axis_success": 0.29959714084882755,
+          "unknown_position_XYZ_joint_success": 0.06239507456496469,
+          "source_mean_axis_success_position": [
+            0.6194957348333947,
+            0.8216017399465321,
+            0.9133512078959615,
+            0.29959714084882755
+          ],
+          "source_mean_axis_success_orientation": [
+            0.7227764375101007,
+            0.6900437907313188,
+            0.8449165561676003,
+            0.9998734371927201
+          ]
+        },
+        "v6_load_gate_frozen_total": {
+          "n": 855965,
+          "position_total_mean_vector_length_mm": 0.8074134029617376,
+          "position_total_vector_rmse_mm": 1.108064947795449,
+          "orientation_total_mean_rotvec_length_deg": 0.01834964259982694,
+          "orientation_total_rotvec_rmse_deg": 0.03655603504274855,
+          "position_four_sources_same_axis": 0.23155580738309003,
+          "four_sources_per_axis": [
+            0.22662725695559982,
+            0.23850157424661056,
+            0.22953859094705975,
+            0.6354091580847347,
+            0.6362725111423948,
+            0.5325159323103165
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.05413422277780049,
+          "orientation_four_sources_same_axis": 0.601399200512482,
+          "orientation_four_sources_all_3axes": 0.412709631819058,
+          "unknown_position_axes": [
+            0.29284842254064125,
+            0.3115185784465486,
+            0.2946896193185469
+          ],
+          "unknown_position_mean_axis_success": 0.2996855401019123,
+          "unknown_position_XYZ_joint_success": 0.0626193828018669,
+          "source_mean_axis_success_position": [
+            0.6194957348333947,
+            0.8216017399465321,
+            0.9288631349802076,
+            0.2996855401019123
+          ],
+          "source_mean_axis_success_orientation": [
+            0.7227764375101007,
+            0.6900437907313188,
+            0.8449165561676003,
+            0.9998734371927201
+          ]
+        },
+        "v6_load_gate_plus_continuous_field": {
+          "n": 855965,
+          "position_total_mean_vector_length_mm": 0.8018338496782184,
+          "position_total_vector_rmse_mm": 1.1051811306086337,
+          "orientation_total_mean_rotvec_length_deg": 0.01834964259982694,
+          "orientation_total_rotvec_rmse_deg": 0.03655603504274855,
+          "position_four_sources_same_axis": 0.23583090430099363,
+          "four_sources_per_axis": [
+            0.2301986646650272,
+            0.24395506825629554,
+            0.23333897998165812,
+            0.6354091580847347,
+            0.6362725111423948,
+            0.5325159323103165
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.057501182875468036,
+          "orientation_four_sources_same_axis": 0.601399200512482,
+          "orientation_four_sources_all_3axes": 0.412709631819058,
+          "unknown_position_axes": [
+            0.2964198302500686,
+            0.3169720724562336,
+            0.29849000835314526
+          ],
+          "unknown_position_mean_axis_success": 0.30396063701981585,
+          "unknown_position_XYZ_joint_success": 0.06598634289953445,
+          "source_mean_axis_success_position": [
+            0.6194957348333947,
+            0.8216017399465321,
+            0.9288631349802076,
+            0.30396063701981585
+          ],
+          "source_mean_axis_success_orientation": [
+            0.7227764375101007,
+            0.6900437907313188,
+            0.8449165561676003,
+            0.9998734371927201
+          ]
+        }
+      },
+      "64": {
+        "v5_constrained": {
+          "n": 855965,
+          "position_total_mean_vector_length_mm": 0.6652650235722853,
+          "position_total_vector_rmse_mm": 0.9402915287340817,
+          "orientation_total_mean_rotvec_length_deg": 0.016138864097941602,
+          "orientation_total_rotvec_rmse_deg": 0.03261893003830331,
+          "position_four_sources_same_axis": 0.2729792300697653,
+          "four_sources_per_axis": [
+            0.2667480562873482,
+            0.28426279111879577,
+            0.267926842803152,
+            0.6549508449527726,
+            0.6553854421617706,
+            0.5345206871776299
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.08064815734288201,
+          "orientation_four_sources_same_axis": 0.6149523247640577,
+          "orientation_four_sources_all_3axes": 0.426199669379005,
+          "unknown_position_axes": [
+            0.3415279830366896,
+            0.36431396143533906,
+            0.3361854748733885
+          ],
+          "unknown_position_mean_axis_success": 0.34734247311513905,
+          "unknown_position_XYZ_joint_success": 0.09332390927199126,
+          "source_mean_axis_success_position": [
+            0.6293765905537415,
+            0.8434328506422576,
+            0.9263291528664529,
+            0.34734247311513905
+          ],
+          "source_mean_axis_success_orientation": [
+            0.7356640361073954,
+            0.6992992314716918,
+            0.8612349804022361,
+            0.9999813076469248
+          ]
+        },
+        "v6_load_gate_frozen_total": {
+          "n": 855965,
+          "position_total_mean_vector_length_mm": 0.6652650235722853,
+          "position_total_vector_rmse_mm": 0.9402915287340817,
+          "orientation_total_mean_rotvec_length_deg": 0.016138864097941602,
+          "orientation_total_rotvec_rmse_deg": 0.03261893003830331,
+          "position_four_sources_same_axis": 0.27787000636708276,
+          "four_sources_per_axis": [
+            0.2696780826318833,
+            0.2870561296314686,
+            0.2768758068378964,
+            0.6549508449527726,
+            0.6553854421617706,
+            0.5345206871776299
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.0831342403018815,
+          "orientation_four_sources_same_axis": 0.6149523247640577,
+          "orientation_four_sources_all_3axes": 0.426199669379005,
+          "unknown_position_axes": [
+            0.3408690775907893,
+            0.36328237720000234,
+            0.34002792170240603
+          ],
+          "unknown_position_mean_axis_success": 0.34805979216439925,
+          "unknown_position_XYZ_joint_success": 0.09409496883634261,
+          "source_mean_axis_success_position": [
+            0.6293765905537415,
+            0.8434328506422576,
+            0.9399991043247485,
+            0.34805979216439925
+          ],
+          "source_mean_axis_success_orientation": [
+            0.7356640361073954,
+            0.6992992314716918,
+            0.8612349804022361,
+            0.9999813076469248
+          ]
+        },
+        "v6_load_gate_plus_continuous_field": {
+          "n": 855965,
+          "position_total_mean_vector_length_mm": 0.6584999542204973,
+          "position_total_vector_rmse_mm": 0.9357469989948206,
+          "orientation_total_mean_rotvec_length_deg": 0.016138864097941602,
+          "orientation_total_rotvec_rmse_deg": 0.03261893003830331,
+          "position_four_sources_same_axis": 0.2843554740361269,
+          "four_sources_per_axis": [
+            0.2734586110413393,
+            0.29521066866051765,
+            0.28439714240652364,
+            0.6549508449527726,
+            0.6553854421617706,
+            0.5345206871776299
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.09019060358776351,
+          "orientation_four_sources_same_axis": 0.6149523247640577,
+          "orientation_four_sources_all_3axes": 0.426199669379005,
+          "unknown_position_axes": [
+            0.34464960600024536,
+            0.3714369162290514,
+            0.34754925727103325
+          ],
+          "unknown_position_mean_axis_success": 0.35454525983344337,
+          "unknown_position_XYZ_joint_success": 0.10115133212222463,
+          "source_mean_axis_success_position": [
+            0.6293765905537415,
+            0.8434328506422576,
+            0.9399991043247485,
+            0.35454525983344337
+          ],
+          "source_mean_axis_success_orientation": [
+            0.7356640361073954,
+            0.6992992314716918,
+            0.8612349804022361,
+            0.9999813076469248
+          ]
+        }
+      },
+      "128": {
+        "v5_constrained": {
+          "n": 855965,
+          "position_total_mean_vector_length_mm": 0.542318887355592,
+          "position_total_vector_rmse_mm": 0.8003294685714045,
+          "orientation_total_mean_rotvec_length_deg": 0.013267906006826754,
+          "orientation_total_rotvec_rmse_deg": 0.028166002988523287,
+          "position_four_sources_same_axis": 0.326885639794462,
+          "four_sources_per_axis": [
+            0.31244735473997187,
+            0.3352625399403013,
+            0.3329470247031129,
+            0.7095862564474015,
+            0.7067602063168471,
+            0.5370967270858037
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.12171525704906158,
+          "orientation_four_sources_same_axis": 0.6511477299500175,
+          "orientation_four_sources_all_3axes": 0.47231487268755146,
+          "unknown_position_axes": [
+            0.38293738645855846,
+            0.4116616917747805,
+            0.38870981874258875
+          ],
+          "unknown_position_mean_axis_success": 0.3944362989919759,
+          "unknown_position_XYZ_joint_success": 0.1349225727687464,
+          "source_mean_axis_success_position": [
+            0.6270384887232539,
+            0.8559345300333542,
+            0.9724408513587978,
+            0.3944362989919759
+          ],
+          "source_mean_axis_success_orientation": [
+            0.7416841420696718,
+            0.7059603293748381,
+            0.9210855584048413,
+            0.9998317688223234
+          ]
+        },
+        "v6_load_gate_frozen_total": {
+          "n": 855965,
+          "position_total_mean_vector_length_mm": 0.542318887355592,
+          "position_total_vector_rmse_mm": 0.8003294685714045,
+          "orientation_total_mean_rotvec_length_deg": 0.013267906006826754,
+          "orientation_total_rotvec_rmse_deg": 0.028166002988523287,
+          "position_four_sources_same_axis": 0.32866608642487327,
+          "four_sources_per_axis": [
+            0.3128714375003651,
+            0.33578475755433923,
+            0.3373420642199155,
+            0.7095862564474015,
+            0.7067602063168471,
+            0.5370967270858037
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.12266973532796317,
+          "orientation_four_sources_same_axis": 0.6511477299500175,
+          "orientation_four_sources_all_3axes": 0.47231487268755146,
+          "unknown_position_axes": [
+            0.38241867366072213,
+            0.4111137721752642,
+            0.3902425916947539
+          ],
+          "unknown_position_mean_axis_success": 0.3945916791769134,
+          "unknown_position_XYZ_joint_success": 0.1350148662620551,
+          "source_mean_axis_success_position": [
+            0.6270384887232539,
+            0.8559345300333542,
+            0.9775812484544734,
+            0.3945916791769134
+          ],
+          "source_mean_axis_success_orientation": [
+            0.7416841420696718,
+            0.7059603293748381,
+            0.9210855584048413,
+            0.9998317688223234
+          ]
+        },
+        "v6_load_gate_plus_continuous_field": {
+          "n": 855965,
+          "position_total_mean_vector_length_mm": 0.5331394532958047,
+          "position_total_vector_rmse_mm": 0.7943727987652575,
+          "orientation_total_mean_rotvec_length_deg": 0.013267906006826754,
+          "orientation_total_rotvec_rmse_deg": 0.028166002988523287,
+          "position_four_sources_same_axis": 0.33872374065138955,
+          "four_sources_per_axis": [
+            0.32042665295894107,
+            0.34714503513578243,
+            0.3485995338594452,
+            0.7095862564474015,
+            0.7067602063168471,
+            0.5370967270858037
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.1347917262972201,
+          "orientation_four_sources_same_axis": 0.6511477299500175,
+          "orientation_four_sources_all_3axes": 0.47231487268755146,
+          "unknown_position_axes": [
+            0.3899738891192981,
+            0.4224740497567073,
+            0.4015000613342835
+          ],
+          "unknown_position_mean_axis_success": 0.4046493334034297,
+          "unknown_position_XYZ_joint_success": 0.14713685723131203,
+          "source_mean_axis_success_position": [
+            0.6270384887232539,
+            0.8559345300333542,
+            0.9775812484544734,
+            0.4046493334034297
+          ],
+          "source_mean_axis_success_orientation": [
+            0.7416841420696718,
+            0.7059603293748381,
+            0.9210855584048413,
+            0.9998317688223234
+          ]
+        }
+      },
+      "256": {
+        "v5_constrained": {
+          "n": 855965,
+          "position_total_mean_vector_length_mm": 0.5015858859308769,
+          "position_total_vector_rmse_mm": 0.7515279725261369,
+          "orientation_total_mean_rotvec_length_deg": 0.012279391220792269,
+          "orientation_total_rotvec_rmse_deg": 0.02679274947822001,
+          "position_four_sources_same_axis": 0.34792972454091775,
+          "four_sources_per_axis": [
+            0.3316969735912099,
+            0.3518029358677049,
+            0.3602892641638385,
+            0.7300707388736689,
+            0.7289048033506043,
+            0.5384063600731338
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.13791451753284306,
+          "orientation_four_sources_same_axis": 0.665793967432469,
+          "orientation_four_sources_all_3axes": 0.49628898377854236,
+          "unknown_position_axes": [
+            0.40163791743821303,
+            0.4293703597693831,
+            0.4089746660202228
+          ],
+          "unknown_position_mean_axis_success": 0.4133276477426063,
+          "unknown_position_XYZ_joint_success": 0.15200972002359908,
+          "source_mean_axis_success_position": [
+            0.6334854034140804,
+            0.8582745789839538,
+            0.9814786040706494,
+            0.4133276477426063
+          ],
+          "source_mean_axis_success_orientation": [
+            0.743517160943107,
+            0.7102474984374361,
+            0.944037431437033,
+            0.9989259685462217
+          ]
+        },
+        "v6_load_gate_frozen_total": {
+          "n": 855965,
+          "position_total_mean_vector_length_mm": 0.5015858859308769,
+          "position_total_vector_rmse_mm": 0.7515279725261369,
+          "orientation_total_mean_rotvec_length_deg": 0.012279391220792269,
+          "orientation_total_rotvec_rmse_deg": 0.02679274947822001,
+          "position_four_sources_same_axis": 0.34854150968010766,
+          "four_sources_per_axis": [
+            0.33151822796492847,
+            0.35183798402972083,
+            0.3622683170456736,
+            0.7300707388736689,
+            0.7289048033506043,
+            0.5384063600731338
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.13791101271664144,
+          "orientation_four_sources_same_axis": 0.665793967432469,
+          "orientation_four_sources_all_3axes": 0.49628898377854236,
+          "unknown_position_axes": [
+            0.4010864930224951,
+            0.4289988492520138,
+            0.4095097346269999
+          ],
+          "unknown_position_mean_axis_success": 0.4131983589671696,
+          "unknown_position_XYZ_joint_success": 0.15159615171181065,
+          "source_mean_axis_success_position": [
+            0.6334854034140804,
+            0.8582745789839538,
+            0.9840098602162471,
+            0.4131983589671696
+          ],
+          "source_mean_axis_success_orientation": [
+            0.743517160943107,
+            0.7102474984374361,
+            0.944037431437033,
+            0.9989259685462217
+          ]
+        },
+        "v6_load_gate_plus_continuous_field": {
+          "n": 855965,
+          "position_total_mean_vector_length_mm": 0.49209765086918605,
+          "position_total_vector_rmse_mm": 0.7456298760098721,
+          "orientation_total_mean_rotvec_length_deg": 0.012279391220792269,
+          "orientation_total_rotvec_rmse_deg": 0.02679274947822001,
+          "position_four_sources_same_axis": 0.35960699327659423,
+          "four_sources_per_axis": [
+            0.3397451998621439,
+            0.36456046684151805,
+            0.3745153131261208,
+            0.7300707388736689,
+            0.7289048033506043,
+            0.5384063600731338
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.15128889615813731,
+          "orientation_four_sources_same_axis": 0.665793967432469,
+          "orientation_four_sources_all_3axes": 0.49628898377854236,
+          "unknown_position_axes": [
+            0.4093134649197105,
+            0.44172133206381103,
+            0.4217567307074471
+          ],
+          "unknown_position_mean_axis_success": 0.42426384256365623,
+          "unknown_position_XYZ_joint_success": 0.1649740351533065,
+          "source_mean_axis_success_position": [
+            0.6334854034140804,
+            0.8582745789839538,
+            0.9840098602162471,
+            0.42426384256365623
+          ],
+          "source_mean_axis_success_orientation": [
+            0.743517160943107,
+            0.7102474984374361,
+            0.944037431437033,
+            0.9989259685462217
+          ]
+        }
+      }
+    }
+  },
+  "field_eligible": {
+    "overall": {
+      "v5_constrained": {
+        "n": 1594170,
+        "position_total_mean_vector_length_mm": 0.7637228912329208,
+        "position_total_vector_rmse_mm": 1.0804349778533378,
+        "orientation_total_mean_rotvec_length_deg": 0.00022592835827967413,
+        "orientation_total_rotvec_rmse_deg": 0.00025110108838558227,
+        "position_four_sources_same_axis": 0.42104543430123514,
+        "four_sources_per_axis": [
+          0.4234661297101313,
+          0.42163821926143386,
+          0.4180319539321402,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "position_four_sources_all_XYZ_12_tests": 0.15039864004466275,
+        "orientation_four_sources_same_axis": 1.0,
+        "orientation_four_sources_all_3axes": 1.0,
+        "unknown_position_axes": [
+          0.4234661297101313,
+          0.42163821926143386,
+          0.4180319539321402
+        ],
+        "unknown_position_mean_axis_success": 0.42104543430123514,
+        "unknown_position_XYZ_joint_success": 0.15039864004466275,
+        "source_mean_axis_success_position": [
+          1.0,
+          1.0,
+          1.0,
+          0.42104543430123514
+        ],
+        "source_mean_axis_success_orientation": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "v6_load_gate_frozen_total": {
+        "n": 1594170,
+        "position_total_mean_vector_length_mm": 0.7637228912329208,
+        "position_total_vector_rmse_mm": 1.0804349778533378,
+        "orientation_total_mean_rotvec_length_deg": 0.00022592835827967413,
+        "orientation_total_rotvec_rmse_deg": 0.00025110108838558227,
+        "position_four_sources_same_axis": 0.42104543430123514,
+        "four_sources_per_axis": [
+          0.4234661297101313,
+          0.42163821926143386,
+          0.4180319539321402,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "position_four_sources_all_XYZ_12_tests": 0.15039864004466275,
+        "orientation_four_sources_same_axis": 1.0,
+        "orientation_four_sources_all_3axes": 1.0,
+        "unknown_position_axes": [
+          0.4234661297101313,
+          0.42163821926143386,
+          0.4180319539321402
+        ],
+        "unknown_position_mean_axis_success": 0.42104543430123514,
+        "unknown_position_XYZ_joint_success": 0.15039864004466275,
+        "source_mean_axis_success_position": [
+          1.0,
+          1.0,
+          1.0,
+          0.42104543430123514
+        ],
+        "source_mean_axis_success_orientation": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "v6_load_gate_plus_continuous_field": {
+        "n": 1594170,
+        "position_total_mean_vector_length_mm": 0.7274490706797963,
+        "position_total_vector_rmse_mm": 1.0432700156583188,
+        "orientation_total_mean_rotvec_length_deg": 0.00022592835827967413,
+        "orientation_total_rotvec_rmse_deg": 0.00025110108838558227,
+        "position_four_sources_same_axis": 0.44496467336189577,
+        "four_sources_per_axis": [
+          0.4419240106136736,
+          0.44996455835952254,
+          0.4430054511124911,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "position_four_sources_all_XYZ_12_tests": 0.1732563026527911,
+        "orientation_four_sources_same_axis": 1.0,
+        "orientation_four_sources_all_3axes": 1.0,
+        "unknown_position_axes": [
+          0.4419240106136736,
+          0.44996455835952254,
+          0.4430054511124911
+        ],
+        "unknown_position_mean_axis_success": 0.44496467336189577,
+        "unknown_position_XYZ_joint_success": 0.1732563026527911,
+        "source_mean_axis_success_position": [
+          1.0,
+          1.0,
+          1.0,
+          0.44496467336189577
+        ],
+        "source_mean_axis_success_orientation": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "by_budget": {
+      "8": {
+        "v5_constrained": {
+          "n": 265695,
+          "position_total_mean_vector_length_mm": 1.1477877276494208,
+          "position_total_vector_rmse_mm": 1.4720372419574146,
+          "orientation_total_mean_rotvec_length_deg": 0.0002518537211320706,
+          "orientation_total_rotvec_rmse_deg": 0.0002774903777007968,
+          "position_four_sources_same_axis": 0.24778787707709968,
+          "four_sources_per_axis": [
+            0.24742656052993092,
+            0.244551083008713,
+            0.25138598769265513,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.03293249778881801,
+          "orientation_four_sources_same_axis": 1.0,
+          "orientation_four_sources_all_3axes": 1.0,
+          "unknown_position_axes": [
+            0.24742656052993092,
+            0.244551083008713,
+            0.25138598769265513
+          ],
+          "unknown_position_mean_axis_success": 0.24778787707709968,
+          "unknown_position_XYZ_joint_success": 0.03293249778881801,
+          "source_mean_axis_success_position": [
+            1.0,
+            1.0,
+            1.0,
+            0.24778787707709968
+          ],
+          "source_mean_axis_success_orientation": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "v6_load_gate_frozen_total": {
+          "n": 265695,
+          "position_total_mean_vector_length_mm": 1.1477877276494208,
+          "position_total_vector_rmse_mm": 1.4720372419574146,
+          "orientation_total_mean_rotvec_length_deg": 0.0002518537211320706,
+          "orientation_total_rotvec_rmse_deg": 0.0002774903777007968,
+          "position_four_sources_same_axis": 0.24778787707709968,
+          "four_sources_per_axis": [
+            0.24742656052993092,
+            0.244551083008713,
+            0.25138598769265513,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.03293249778881801,
+          "orientation_four_sources_same_axis": 1.0,
+          "orientation_four_sources_all_3axes": 1.0,
+          "unknown_position_axes": [
+            0.24742656052993092,
+            0.244551083008713,
+            0.25138598769265513
+          ],
+          "unknown_position_mean_axis_success": 0.24778787707709968,
+          "unknown_position_XYZ_joint_success": 0.03293249778881801,
+          "source_mean_axis_success_position": [
+            1.0,
+            1.0,
+            1.0,
+            0.24778787707709968
+          ],
+          "source_mean_axis_success_orientation": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "v6_load_gate_plus_continuous_field": {
+          "n": 265695,
+          "position_total_mean_vector_length_mm": 1.0700001137371062,
+          "position_total_vector_rmse_mm": 1.3833196921638744,
+          "orientation_total_mean_rotvec_length_deg": 0.0002518537211320706,
+          "orientation_total_rotvec_rmse_deg": 0.0002774903777007968,
+          "position_four_sources_same_axis": 0.2722444908635842,
+          "four_sources_per_axis": [
+            0.2716234780481379,
+            0.27233105628634335,
+            0.2727789382562713,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.043982762189728825,
+          "orientation_four_sources_same_axis": 1.0,
+          "orientation_four_sources_all_3axes": 1.0,
+          "unknown_position_axes": [
+            0.2716234780481379,
+            0.27233105628634335,
+            0.2727789382562713
+          ],
+          "unknown_position_mean_axis_success": 0.2722444908635842,
+          "unknown_position_XYZ_joint_success": 0.043982762189728825,
+          "source_mean_axis_success_position": [
+            1.0,
+            1.0,
+            1.0,
+            0.2722444908635842
+          ],
+          "source_mean_axis_success_orientation": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "16": {
+        "v5_constrained": {
+          "n": 265695,
+          "position_total_mean_vector_length_mm": 0.9553189567611563,
+          "position_total_vector_rmse_mm": 1.2696057552636906,
+          "orientation_total_mean_rotvec_length_deg": 0.00024309929138604868,
+          "orientation_total_rotvec_rmse_deg": 0.00026771821065937993,
+          "position_four_sources_same_axis": 0.3157592979418757,
+          "four_sources_per_axis": [
+            0.3183537514819624,
+            0.3155610756694706,
+            0.3133630666741941,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.06616232898624362,
+          "orientation_four_sources_same_axis": 1.0,
+          "orientation_four_sources_all_3axes": 1.0,
+          "unknown_position_axes": [
+            0.3183537514819624,
+            0.3155610756694706,
+            0.3133630666741941
+          ],
+          "unknown_position_mean_axis_success": 0.3157592979418757,
+          "unknown_position_XYZ_joint_success": 0.06616232898624362,
+          "source_mean_axis_success_position": [
+            1.0,
+            1.0,
+            1.0,
+            0.3157592979418757
+          ],
+          "source_mean_axis_success_orientation": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "v6_load_gate_frozen_total": {
+          "n": 265695,
+          "position_total_mean_vector_length_mm": 0.9553189567611563,
+          "position_total_vector_rmse_mm": 1.2696057552636906,
+          "orientation_total_mean_rotvec_length_deg": 0.00024309929138604868,
+          "orientation_total_rotvec_rmse_deg": 0.00026771821065937993,
+          "position_four_sources_same_axis": 0.3157592979418757,
+          "four_sources_per_axis": [
+            0.3183537514819624,
+            0.3155610756694706,
+            0.3133630666741941,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.06616232898624362,
+          "orientation_four_sources_same_axis": 1.0,
+          "orientation_four_sources_all_3axes": 1.0,
+          "unknown_position_axes": [
+            0.3183537514819624,
+            0.3155610756694706,
+            0.3133630666741941
+          ],
+          "unknown_position_mean_axis_success": 0.3157592979418757,
+          "unknown_position_XYZ_joint_success": 0.06616232898624362,
+          "source_mean_axis_success_position": [
+            1.0,
+            1.0,
+            1.0,
+            0.3157592979418757
+          ],
+          "source_mean_axis_success_orientation": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "v6_load_gate_plus_continuous_field": {
+          "n": 265695,
+          "position_total_mean_vector_length_mm": 0.915373078520522,
+          "position_total_vector_rmse_mm": 1.2242278037430854,
+          "orientation_total_mean_rotvec_length_deg": 0.00024309929138604868,
+          "orientation_total_rotvec_rmse_deg": 0.00026771821065937993,
+          "position_four_sources_same_axis": 0.33210134427319543,
+          "four_sources_per_axis": [
+            0.33037505410338924,
+            0.3363141948474755,
+            0.3296147838687217,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.07652759743314703,
+          "orientation_four_sources_same_axis": 1.0,
+          "orientation_four_sources_all_3axes": 1.0,
+          "unknown_position_axes": [
+            0.33037505410338924,
+            0.3363141948474755,
+            0.3296147838687217
+          ],
+          "unknown_position_mean_axis_success": 0.33210134427319543,
+          "unknown_position_XYZ_joint_success": 0.07652759743314703,
+          "source_mean_axis_success_position": [
+            1.0,
+            1.0,
+            1.0,
+            0.33210134427319543
+          ],
+          "source_mean_axis_success_orientation": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "32": {
+        "v5_constrained": {
+          "n": 265695,
+          "position_total_mean_vector_length_mm": 0.7841921372022225,
+          "position_total_vector_rmse_mm": 1.0784495981137532,
+          "orientation_total_mean_rotvec_length_deg": 0.00023115768861223696,
+          "orientation_total_rotvec_rmse_deg": 0.00025475958939014657,
+          "position_four_sources_same_axis": 0.39191930597113234,
+          "four_sources_per_axis": [
+            0.3970379570560229,
+            0.3895406387022714,
+            0.38917932215510265,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.11318617211464273,
+          "orientation_four_sources_same_axis": 1.0,
+          "orientation_four_sources_all_3axes": 1.0,
+          "unknown_position_axes": [
+            0.3970379570560229,
+            0.3895406387022714,
+            0.38917932215510265
+          ],
+          "unknown_position_mean_axis_success": 0.39191930597113234,
+          "unknown_position_XYZ_joint_success": 0.11318617211464273,
+          "source_mean_axis_success_position": [
+            1.0,
+            1.0,
+            1.0,
+            0.39191930597113234
+          ],
+          "source_mean_axis_success_orientation": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "v6_load_gate_frozen_total": {
+          "n": 265695,
+          "position_total_mean_vector_length_mm": 0.7841921372022225,
+          "position_total_vector_rmse_mm": 1.0784495981137532,
+          "orientation_total_mean_rotvec_length_deg": 0.00023115768861223696,
+          "orientation_total_rotvec_rmse_deg": 0.00025475958939014657,
+          "position_four_sources_same_axis": 0.39191930597113234,
+          "four_sources_per_axis": [
+            0.3970379570560229,
+            0.3895406387022714,
+            0.38917932215510265,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.11318617211464273,
+          "orientation_four_sources_same_axis": 1.0,
+          "orientation_four_sources_all_3axes": 1.0,
+          "unknown_position_axes": [
+            0.3970379570560229,
+            0.3895406387022714,
+            0.38917932215510265
+          ],
+          "unknown_position_mean_axis_success": 0.39191930597113234,
+          "unknown_position_XYZ_joint_success": 0.11318617211464273,
+          "source_mean_axis_success_position": [
+            1.0,
+            1.0,
+            1.0,
+            0.39191930597113234
+          ],
+          "source_mean_axis_success_orientation": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "v6_load_gate_plus_continuous_field": {
+          "n": 265695,
+          "position_total_mean_vector_length_mm": 0.7662170065963482,
+          "position_total_vector_rmse_mm": 1.068873852783364,
+          "orientation_total_mean_rotvec_length_deg": 0.00023115768861223696,
+          "orientation_total_rotvec_rmse_deg": 0.00025475958939014657,
+          "position_four_sources_same_axis": 0.40569199018925206,
+          "four_sources_per_axis": [
+            0.4085436308549276,
+            0.4071096558083517,
+            0.40142268390447694,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.12403319595777113,
+          "orientation_four_sources_same_axis": 1.0,
+          "orientation_four_sources_all_3axes": 1.0,
+          "unknown_position_axes": [
+            0.4085436308549276,
+            0.4071096558083517,
+            0.40142268390447694
+          ],
+          "unknown_position_mean_axis_success": 0.40569199018925206,
+          "unknown_position_XYZ_joint_success": 0.12403319595777113,
+          "source_mean_axis_success_position": [
+            1.0,
+            1.0,
+            1.0,
+            0.40569199018925206
+          ],
+          "source_mean_axis_success_orientation": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "64": {
+        "v5_constrained": {
+          "n": 265695,
+          "position_total_mean_vector_length_mm": 0.6477226642791573,
+          "position_total_vector_rmse_mm": 0.9237471301799907,
+          "orientation_total_mean_rotvec_length_deg": 0.00022038548137032768,
+          "orientation_total_rotvec_rmse_deg": 0.00024377636149369172,
+          "position_four_sources_same_axis": 0.46904784307821623,
+          "four_sources_per_axis": [
+            0.4746118669903461,
+            0.46842055740604827,
+            0.4641111048382544,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.1752498165189409,
+          "orientation_four_sources_same_axis": 1.0,
+          "orientation_four_sources_all_3axes": 1.0,
+          "unknown_position_axes": [
+            0.4746118669903461,
+            0.46842055740604827,
+            0.4641111048382544
+          ],
+          "unknown_position_mean_axis_success": 0.46904784307821623,
+          "unknown_position_XYZ_joint_success": 0.1752498165189409,
+          "source_mean_axis_success_position": [
+            1.0,
+            1.0,
+            1.0,
+            0.46904784307821623
+          ],
+          "source_mean_axis_success_orientation": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "v6_load_gate_frozen_total": {
+          "n": 265695,
+          "position_total_mean_vector_length_mm": 0.6477226642791573,
+          "position_total_vector_rmse_mm": 0.9237471301799907,
+          "orientation_total_mean_rotvec_length_deg": 0.00022038548137032768,
+          "orientation_total_rotvec_rmse_deg": 0.00024377636149369172,
+          "position_four_sources_same_axis": 0.46904784307821623,
+          "four_sources_per_axis": [
+            0.4746118669903461,
+            0.46842055740604827,
+            0.4641111048382544,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.1752498165189409,
+          "orientation_four_sources_same_axis": 1.0,
+          "orientation_four_sources_all_3axes": 1.0,
+          "unknown_position_axes": [
+            0.4746118669903461,
+            0.46842055740604827,
+            0.4641111048382544
+          ],
+          "unknown_position_mean_axis_success": 0.46904784307821623,
+          "unknown_position_XYZ_joint_success": 0.1752498165189409,
+          "source_mean_axis_success_position": [
+            1.0,
+            1.0,
+            1.0,
+            0.46904784307821623
+          ],
+          "source_mean_axis_success_orientation": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "v6_load_gate_plus_continuous_field": {
+          "n": 265695,
+          "position_total_mean_vector_length_mm": 0.6259282662374064,
+          "position_total_vector_rmse_mm": 0.9087586368810251,
+          "orientation_total_mean_rotvec_length_deg": 0.00022038548137032768,
+          "orientation_total_rotvec_rmse_deg": 0.00024377636149369172,
+          "position_four_sources_same_axis": 0.48994147424678675,
+          "four_sources_per_axis": [
+            0.4867912456011592,
+            0.4946912813564425,
+            0.48834189578275844,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.19798264927830783,
+          "orientation_four_sources_same_axis": 1.0,
+          "orientation_four_sources_all_3axes": 1.0,
+          "unknown_position_axes": [
+            0.4867912456011592,
+            0.4946912813564425,
+            0.48834189578275844
+          ],
+          "unknown_position_mean_axis_success": 0.48994147424678675,
+          "unknown_position_XYZ_joint_success": 0.19798264927830783,
+          "source_mean_axis_success_position": [
+            1.0,
+            1.0,
+            1.0,
+            0.48994147424678675
+          ],
+          "source_mean_axis_success_orientation": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "128": {
+        "v5_constrained": {
+          "n": 265695,
+          "position_total_mean_vector_length_mm": 0.5407273207957257,
+          "position_total_vector_rmse_mm": 0.7984003675730034,
+          "orientation_total_mean_rotvec_length_deg": 0.00020939602899021373,
+          "orientation_total_rotvec_rmse_deg": 0.00023346144941730022,
+          "position_four_sources_same_axis": 0.5402021114435726,
+          "four_sources_per_axis": [
+            0.540458043997817,
+            0.5447223319972149,
+            0.5354259583356856,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.2473023579668417,
+          "orientation_four_sources_same_axis": 1.0,
+          "orientation_four_sources_all_3axes": 1.0,
+          "unknown_position_axes": [
+            0.540458043997817,
+            0.5447223319972149,
+            0.5354259583356856
+          ],
+          "unknown_position_mean_axis_success": 0.5402021114435726,
+          "unknown_position_XYZ_joint_success": 0.2473023579668417,
+          "source_mean_axis_success_position": [
+            1.0,
+            1.0,
+            1.0,
+            0.5402021114435726
+          ],
+          "source_mean_axis_success_orientation": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "v6_load_gate_frozen_total": {
+          "n": 265695,
+          "position_total_mean_vector_length_mm": 0.5407273207957257,
+          "position_total_vector_rmse_mm": 0.7984003675730034,
+          "orientation_total_mean_rotvec_length_deg": 0.00020939602899021373,
+          "orientation_total_rotvec_rmse_deg": 0.00023346144941730022,
+          "position_four_sources_same_axis": 0.5402021114435726,
+          "four_sources_per_axis": [
+            0.540458043997817,
+            0.5447223319972149,
+            0.5354259583356856,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.2473023579668417,
+          "orientation_four_sources_same_axis": 1.0,
+          "orientation_four_sources_all_3axes": 1.0,
+          "unknown_position_axes": [
+            0.540458043997817,
+            0.5447223319972149,
+            0.5354259583356856
+          ],
+          "unknown_position_mean_axis_success": 0.5402021114435726,
+          "unknown_position_XYZ_joint_success": 0.2473023579668417,
+          "source_mean_axis_success_position": [
+            1.0,
+            1.0,
+            1.0,
+            0.5402021114435726
+          ],
+          "source_mean_axis_success_orientation": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "v6_load_gate_plus_continuous_field": {
+          "n": 265695,
+          "position_total_mean_vector_length_mm": 0.5111547873457699,
+          "position_total_vector_rmse_mm": 0.7789998250828544,
+          "orientation_total_mean_rotvec_length_deg": 0.00020939602899021373,
+          "orientation_total_rotvec_rmse_deg": 0.00023346144941730022,
+          "position_four_sources_same_axis": 0.5726039255537364,
+          "four_sources_per_axis": [
+            0.5647979826492783,
+            0.5813206872541824,
+            0.5716931067577485,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.28635465477333033,
+          "orientation_four_sources_same_axis": 1.0,
+          "orientation_four_sources_all_3axes": 1.0,
+          "unknown_position_axes": [
+            0.5647979826492783,
+            0.5813206872541824,
+            0.5716931067577485
+          ],
+          "unknown_position_mean_axis_success": 0.5726039255537364,
+          "unknown_position_XYZ_joint_success": 0.28635465477333033,
+          "source_mean_axis_success_position": [
+            1.0,
+            1.0,
+            1.0,
+            0.5726039255537364
+          ],
+          "source_mean_axis_success_orientation": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "256": {
+        "v5_constrained": {
+          "n": 265695,
+          "position_total_mean_vector_length_mm": 0.5065885407098419,
+          "position_total_vector_rmse_mm": 0.7559368952347719,
+          "orientation_total_mean_rotvec_length_deg": 0.0001996779381871472,
+          "orientation_total_rotvec_rmse_deg": 0.00022539516037836137,
+          "position_four_sources_same_axis": 0.5615561702955143,
+          "four_sources_per_axis": [
+            0.5629085982047084,
+            0.567033628784885,
+            0.5547262838969496,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.2675586668924895,
+          "orientation_four_sources_same_axis": 1.0,
+          "orientation_four_sources_all_3axes": 1.0,
+          "unknown_position_axes": [
+            0.5629085982047084,
+            0.567033628784885,
+            0.5547262838969496
+          ],
+          "unknown_position_mean_axis_success": 0.5615561702955143,
+          "unknown_position_XYZ_joint_success": 0.2675586668924895,
+          "source_mean_axis_success_position": [
+            1.0,
+            1.0,
+            1.0,
+            0.5615561702955143
+          ],
+          "source_mean_axis_success_orientation": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "v6_load_gate_frozen_total": {
+          "n": 265695,
+          "position_total_mean_vector_length_mm": 0.5065885407098419,
+          "position_total_vector_rmse_mm": 0.7559368952347719,
+          "orientation_total_mean_rotvec_length_deg": 0.0001996779381871472,
+          "orientation_total_rotvec_rmse_deg": 0.00022539516037836137,
+          "position_four_sources_same_axis": 0.5615561702955143,
+          "four_sources_per_axis": [
+            0.5629085982047084,
+            0.567033628784885,
+            0.5547262838969496,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.2675586668924895,
+          "orientation_four_sources_same_axis": 1.0,
+          "orientation_four_sources_all_3axes": 1.0,
+          "unknown_position_axes": [
+            0.5629085982047084,
+            0.567033628784885,
+            0.5547262838969496
+          ],
+          "unknown_position_mean_axis_success": 0.5615561702955143,
+          "unknown_position_XYZ_joint_success": 0.2675586668924895,
+          "source_mean_axis_success_position": [
+            1.0,
+            1.0,
+            1.0,
+            0.5615561702955143
+          ],
+          "source_mean_axis_success_orientation": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "v6_load_gate_plus_continuous_field": {
+          "n": 265695,
+          "position_total_mean_vector_length_mm": 0.47602117164162494,
+          "position_total_vector_rmse_mm": 0.7368802931924213,
+          "orientation_total_mean_rotvec_length_deg": 0.0001996779381871472,
+          "orientation_total_rotvec_rmse_deg": 0.00022539516037836137,
+          "position_four_sources_same_axis": 0.5972048150448196,
+          "four_sources_per_axis": [
+            0.5894126724251492,
+            0.6080204746043396,
+            0.59418129810497,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.3106569562844615,
+          "orientation_four_sources_same_axis": 1.0,
+          "orientation_four_sources_all_3axes": 1.0,
+          "unknown_position_axes": [
+            0.5894126724251492,
+            0.6080204746043396,
+            0.59418129810497
+          ],
+          "unknown_position_mean_axis_success": 0.5972048150448196,
+          "unknown_position_XYZ_joint_success": 0.3106569562844615,
+          "source_mean_axis_success_position": [
+            1.0,
+            1.0,
+            1.0,
+            0.5972048150448196
+          ],
+          "source_mean_axis_success_orientation": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      }
+    }
+  },
+  "field_fallback": {
+    "overall": {
+      "v5_constrained": {
+        "n": 3541620,
+        "position_total_mean_vector_length_mm": 0.7957960289084994,
+        "position_total_vector_rmse_mm": 1.151995713019216,
+        "orientation_total_mean_rotvec_length_deg": 0.025829010832781395,
+        "orientation_total_rotvec_rmse_deg": 0.04483236215829556,
+        "position_four_sources_same_axis": 0.17263568649375144,
+        "four_sources_per_axis": [
+          0.1603746308186649,
+          0.1837040676300676,
+          0.17382836103252183,
+          0.5022464296000135,
+          0.5012861345937735,
+          0.32121769133899175
+        ],
+        "position_four_sources_all_XYZ_12_tests": 0.03893303064699206,
+        "orientation_four_sources_same_axis": 0.44158341851092625,
+        "orientation_four_sources_all_3axes": 0.17519242606490815,
+        "unknown_position_axes": [
+          0.2622938090478369,
+          0.29633077518197887,
+          0.2705998949633219
+        ],
+        "unknown_position_mean_axis_success": 0.2764081597310459,
+        "unknown_position_XYZ_joint_success": 0.05486415821008465,
+        "source_mean_axis_success_position": [
+          0.45030673345342903,
+          0.7384064354730321,
+          0.8929209420171184,
+          0.2764081597310459
+        ],
+        "source_mean_axis_success_orientation": [
+          0.6035951532537841,
+          0.5521469459362288,
+          0.8068690787455082,
+          0.999441216166613
+        ]
+      },
+      "v6_load_gate_frozen_total": {
+        "n": 3541620,
+        "position_total_mean_vector_length_mm": 0.7957960289084994,
+        "position_total_vector_rmse_mm": 1.151995713019216,
+        "orientation_total_mean_rotvec_length_deg": 0.025829010832781395,
+        "orientation_total_rotvec_rmse_deg": 0.04483236215829556,
+        "position_four_sources_same_axis": 0.17727970062664355,
+        "four_sources_per_axis": [
+          0.1628051569620682,
+          0.18631671382022916,
+          0.1827172310976333,
+          0.5022464296000135,
+          0.5012861345937735,
+          0.32121769133899175
+        ],
+        "position_four_sources_all_XYZ_12_tests": 0.04070143041884787,
+        "orientation_four_sources_same_axis": 0.44158341851092625,
+        "orientation_four_sources_all_3axes": 0.17519242606490815,
+        "unknown_position_axes": [
+          0.2613016077388314,
+          0.2950898176540679,
+          0.27261168617751197
+        ],
+        "unknown_position_mean_axis_success": 0.27633437052347043,
+        "unknown_position_XYZ_joint_success": 0.05497032431486156,
+        "source_mean_axis_success_position": [
+          0.45030673345342903,
+          0.7384064354730321,
+          0.9096339151762941,
+          0.27633437052347043
+        ],
+        "source_mean_axis_success_orientation": [
+          0.6035951532537841,
+          0.5521469459362288,
+          0.8068690787455082,
+          0.999441216166613
+        ]
+      },
+      "v6_load_gate_plus_continuous_field": {
+        "n": 3541620,
+        "position_total_mean_vector_length_mm": 0.7957960289084994,
+        "position_total_vector_rmse_mm": 1.1519957130192162,
+        "orientation_total_mean_rotvec_length_deg": 0.025829010832781395,
+        "orientation_total_rotvec_rmse_deg": 0.04483236215829556,
+        "position_four_sources_same_axis": 0.17727970062664355,
+        "four_sources_per_axis": [
+          0.1628051569620682,
+          0.18631671382022916,
+          0.1827172310976333,
+          0.5022464296000135,
+          0.5012861345937735,
+          0.32121769133899175
+        ],
+        "position_four_sources_all_XYZ_12_tests": 0.04070143041884787,
+        "orientation_four_sources_same_axis": 0.44158341851092625,
+        "orientation_four_sources_all_3axes": 0.17519242606490815,
+        "unknown_position_axes": [
+          0.2613016077388314,
+          0.2950898176540679,
+          0.27261168617751197
+        ],
+        "unknown_position_mean_axis_success": 0.27633437052347043,
+        "unknown_position_XYZ_joint_success": 0.05497032431486156,
+        "source_mean_axis_success_position": [
+          0.45030673345342903,
+          0.7384064354730321,
+          0.9096339151762941,
+          0.27633437052347043
+        ],
+        "source_mean_axis_success_orientation": [
+          0.6035951532537841,
+          0.5521469459362288,
+          0.8068690787455082,
+          0.999441216166613
+        ]
+      }
+    },
+    "by_budget": {
+      "8": {
+        "v5_constrained": {
+          "n": 590270,
+          "position_total_mean_vector_length_mm": 1.248215419231247,
+          "position_total_vector_rmse_mm": 1.6811204410759788,
+          "orientation_total_mean_rotvec_length_deg": 0.03722835842948235,
+          "orientation_total_rotvec_rmse_deg": 0.06103121218014171,
+          "position_four_sources_same_axis": 0.09484642621173361,
+          "four_sources_per_axis": [
+            0.0912904264150304,
+            0.10704592813458248,
+            0.08620292408558795,
+            0.4077235841225202,
+            0.4077608552018568,
+            0.30508411404950275
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.009870059464312941,
+          "orientation_four_sources_same_axis": 0.3735228511246266,
+          "orientation_four_sources_all_3axes": 0.10523150422687923,
+          "unknown_position_axes": [
+            0.19012316397580767,
+            0.21877615328578448,
+            0.20208548630287834
+          ],
+          "unknown_position_mean_axis_success": 0.20366160118815682,
+          "unknown_position_XYZ_joint_success": 0.020216172260152133,
+          "source_mean_axis_success_position": [
+            0.42540024056787573,
+            0.6326681010385078,
+            0.812978241595654,
+            0.20366160118815682
+          ],
+          "source_mean_axis_success_orientation": [
+            0.5659026095402668,
+            0.5114642451759365,
+            0.7154065088857642,
+            0.9991625301415736
+          ]
+        },
+        "v6_load_gate_frozen_total": {
+          "n": 590270,
+          "position_total_mean_vector_length_mm": 1.248215419231247,
+          "position_total_vector_rmse_mm": 1.6811204410759788,
+          "orientation_total_mean_rotvec_length_deg": 0.03722835842948235,
+          "orientation_total_rotvec_rmse_deg": 0.06103121218014171,
+          "position_four_sources_same_axis": 0.09970578435857037,
+          "four_sources_per_axis": [
+            0.09403323902620835,
+            0.11003100276144816,
+            0.09505311128805462,
+            0.4077235841225202,
+            0.4077608552018568,
+            0.30508411404950275
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.011132193741846952,
+          "orientation_four_sources_same_axis": 0.3735228511246266,
+          "orientation_four_sources_all_3axes": 0.10523150422687923,
+          "unknown_position_axes": [
+            0.18908126789435342,
+            0.21732258119165807,
+            0.20235485455808358
+          ],
+          "unknown_position_mean_axis_success": 0.20291956788136503,
+          "unknown_position_XYZ_joint_success": 0.020063699662866145,
+          "source_mean_axis_success_position": [
+            0.42540024056787573,
+            0.6326681010385078,
+            0.835901084814294,
+            0.20291956788136503
+          ],
+          "source_mean_axis_success_orientation": [
+            0.5659026095402668,
+            0.5114642451759365,
+            0.7154065088857642,
+            0.9991625301415736
+          ]
+        },
+        "v6_load_gate_plus_continuous_field": {
+          "n": 590270,
+          "position_total_mean_vector_length_mm": 1.248215419231249,
+          "position_total_vector_rmse_mm": 1.681120441075979,
+          "orientation_total_mean_rotvec_length_deg": 0.03722835842948235,
+          "orientation_total_rotvec_rmse_deg": 0.06103121218014171,
+          "position_four_sources_same_axis": 0.09970578435857037,
+          "four_sources_per_axis": [
+            0.09403323902620835,
+            0.11003100276144816,
+            0.09505311128805462,
+            0.4077235841225202,
+            0.4077608552018568,
+            0.30508411404950275
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.011132193741846952,
+          "orientation_four_sources_same_axis": 0.3735228511246266,
+          "orientation_four_sources_all_3axes": 0.10523150422687923,
+          "unknown_position_axes": [
+            0.18908126789435342,
+            0.21732258119165807,
+            0.20235485455808358
+          ],
+          "unknown_position_mean_axis_success": 0.20291956788136503,
+          "unknown_position_XYZ_joint_success": 0.020063699662866145,
+          "source_mean_axis_success_position": [
+            0.42540024056787573,
+            0.6326681010385078,
+            0.835901084814294,
+            0.20291956788136503
+          ],
+          "source_mean_axis_success_orientation": [
+            0.5659026095402668,
+            0.5114642451759365,
+            0.7154065088857642,
+            0.9991625301415736
+          ]
+        }
+      },
+      "16": {
+        "v5_constrained": {
+          "n": 590270,
+          "position_total_mean_vector_length_mm": 0.993164261712879,
+          "position_total_vector_rmse_mm": 1.3333024703771923,
+          "orientation_total_mean_rotvec_length_deg": 0.031073700135002717,
+          "orientation_total_rotvec_rmse_deg": 0.05160191016423258,
+          "position_four_sources_same_axis": 0.12062897769947087,
+          "four_sources_per_axis": [
+            0.1142121402070239,
+            0.1313144832026022,
+            0.11636030968878648,
+            0.447388483236485,
+            0.44549612889016893,
+            0.31577074897928065
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.01587409151744117,
+          "orientation_four_sources_same_axis": 0.4028851203686449,
+          "orientation_four_sources_all_3axes": 0.12530198044962476,
+          "unknown_position_axes": [
+            0.21392413641215038,
+            0.24491165060057263,
+            0.22743490267165872
+          ],
+          "unknown_position_mean_axis_success": 0.2287568965614606,
+          "unknown_position_XYZ_joint_success": 0.02865298930997679,
+          "source_mean_axis_success_position": [
+            0.43800125366357767,
+            0.6979444435032556,
+            0.8438533778327432,
+            0.2287568965614606
+          ],
+          "source_mean_axis_success_orientation": [
+            0.5875192708421569,
+            0.5335174298767231,
+            0.7475132848809302,
+            0.9994968404289563
+          ]
+        },
+        "v6_load_gate_frozen_total": {
+          "n": 590270,
+          "position_total_mean_vector_length_mm": 0.993164261712879,
+          "position_total_vector_rmse_mm": 1.3333024703771923,
+          "orientation_total_mean_rotvec_length_deg": 0.031073700135002717,
+          "orientation_total_rotvec_rmse_deg": 0.05160191016423258,
+          "position_four_sources_same_axis": 0.12667705739181503,
+          "four_sources_per_axis": [
+            0.11765124434580786,
+            0.13522455825300286,
+            0.12715536957663442,
+            0.447388483236485,
+            0.44549612889016893,
+            0.31577074897928065
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.01772917478442069,
+          "orientation_four_sources_same_axis": 0.4028851203686449,
+          "orientation_four_sources_all_3axes": 0.12530198044962476,
+          "unknown_position_axes": [
+            0.21258237755603368,
+            0.24302099039422637,
+            0.2279465329425517
+          ],
+          "unknown_position_mean_axis_success": 0.2278499669642706,
+          "unknown_position_XYZ_joint_success": 0.028464939773324073,
+          "source_mean_axis_success_position": [
+            0.43800125366357767,
+            0.6979444435032556,
+            0.8677661635070957,
+            0.2278499669642706
+          ],
+          "source_mean_axis_success_orientation": [
+            0.5875192708421569,
+            0.5335174298767231,
+            0.7475132848809302,
+            0.9994968404289563
+          ]
+        },
+        "v6_load_gate_plus_continuous_field": {
+          "n": 590270,
+          "position_total_mean_vector_length_mm": 0.9931642617128777,
+          "position_total_vector_rmse_mm": 1.3333024703771927,
+          "orientation_total_mean_rotvec_length_deg": 0.031073700135002717,
+          "orientation_total_rotvec_rmse_deg": 0.05160191016423258,
+          "position_four_sources_same_axis": 0.12667705739181503,
+          "four_sources_per_axis": [
+            0.11765124434580786,
+            0.13522455825300286,
+            0.12715536957663442,
+            0.447388483236485,
+            0.44549612889016893,
+            0.31577074897928065
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.01772917478442069,
+          "orientation_four_sources_same_axis": 0.4028851203686449,
+          "orientation_four_sources_all_3axes": 0.12530198044962476,
+          "unknown_position_axes": [
+            0.21258237755603368,
+            0.24302099039422637,
+            0.2279465329425517
+          ],
+          "unknown_position_mean_axis_success": 0.2278499669642706,
+          "unknown_position_XYZ_joint_success": 0.028464939773324073,
+          "source_mean_axis_success_position": [
+            0.43800125366357767,
+            0.6979444435032556,
+            0.8677661635070957,
+            0.2278499669642706
+          ],
+          "source_mean_axis_success_orientation": [
+            0.5875192708421569,
+            0.5335174298767231,
+            0.7475132848809302,
+            0.9994968404289563
+          ]
+        }
+      },
+      "32": {
+        "v5_constrained": {
+          "n": 590270,
+          "position_total_mean_vector_length_mm": 0.8178658640489932,
+          "position_total_vector_rmse_mm": 1.1211402537110857,
+          "orientation_total_mean_rotvec_length_deg": 0.02650521691071042,
+          "orientation_total_rotvec_rmse_deg": 0.04402085356452997,
+          "position_four_sources_same_axis": 0.1529768862836781,
+          "four_sources_per_axis": [
+            0.14612465481898115,
+            0.16659325393464008,
+            0.14621275009741305,
+            0.4712978806308977,
+            0.47254985006861266,
+            0.3220898910667999
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.025044471174208414,
+          "orientation_four_sources_same_axis": 0.42197920725543675,
+          "orientation_four_sources_all_3axes": 0.1483558371592661,
+          "unknown_position_axes": [
+            0.24701238416317955,
+            0.277671235197452,
+            0.24943839259999662
+          ],
+          "unknown_position_mean_axis_success": 0.25804067065354275,
+          "unknown_position_XYZ_joint_success": 0.03953275619631694,
+          "source_mean_axis_success_position": [
+            0.4482214353883251,
+            0.7413003088981879,
+            0.874348462003264,
+            0.25804067065354275
+          ],
+          "source_mean_axis_success_orientation": [
+            0.597991314709088,
+            0.5505249010339901,
+            0.7751096955630474,
+            0.9998164681699335
+          ]
+        },
+        "v6_load_gate_frozen_total": {
+          "n": 590270,
+          "position_total_mean_vector_length_mm": 0.8178658640489932,
+          "position_total_vector_rmse_mm": 1.1211402537110857,
+          "orientation_total_mean_rotvec_length_deg": 0.02650521691071042,
+          "orientation_total_rotvec_rmse_deg": 0.04402085356452997,
+          "position_four_sources_same_axis": 0.15937226466984036,
+          "four_sources_per_axis": [
+            0.14992122249140225,
+            0.17051518796482965,
+            0.15768038355328917,
+            0.4712978806308977,
+            0.47254985006861266,
+            0.3220898910667999
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.027553492469547834,
+          "orientation_four_sources_same_axis": 0.42197920725543675,
+          "orientation_four_sources_all_3axes": 0.1483558371592661,
+          "unknown_position_axes": [
+            0.24595015840208717,
+            0.2763989360800989,
+            0.2521574872515967
+          ],
+          "unknown_position_mean_axis_success": 0.2581688605779276,
+          "unknown_position_XYZ_joint_success": 0.039858031070527045,
+          "source_mean_axis_success_position": [
+            0.4482214353883251,
+            0.7413003088981879,
+            0.8968426878095335,
+            0.2581688605779276
+          ],
+          "source_mean_axis_success_orientation": [
+            0.597991314709088,
+            0.5505249010339901,
+            0.7751096955630474,
+            0.9998164681699335
+          ]
+        },
+        "v6_load_gate_plus_continuous_field": {
+          "n": 590270,
+          "position_total_mean_vector_length_mm": 0.8178658640489936,
+          "position_total_vector_rmse_mm": 1.1211402537110862,
+          "orientation_total_mean_rotvec_length_deg": 0.02650521691071042,
+          "orientation_total_rotvec_rmse_deg": 0.04402085356452997,
+          "position_four_sources_same_axis": 0.15937226466984036,
+          "four_sources_per_axis": [
+            0.14992122249140225,
+            0.17051518796482965,
+            0.15768038355328917,
+            0.4712978806308977,
+            0.47254985006861266,
+            0.3220898910667999
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.027553492469547834,
+          "orientation_four_sources_same_axis": 0.42197920725543675,
+          "orientation_four_sources_all_3axes": 0.1483558371592661,
+          "unknown_position_axes": [
+            0.24595015840208717,
+            0.2763989360800989,
+            0.2521574872515967
+          ],
+          "unknown_position_mean_axis_success": 0.2581688605779276,
+          "unknown_position_XYZ_joint_success": 0.039858031070527045,
+          "source_mean_axis_success_position": [
+            0.4482214353883251,
+            0.7413003088981879,
+            0.8968426878095335,
+            0.2581688605779276
+          ],
+          "source_mean_axis_success_orientation": [
+            0.597991314709088,
+            0.5505249010339901,
+            0.7751096955630474,
+            0.9998164681699335
+          ]
+        }
+      },
+      "64": {
+        "v5_constrained": {
+          "n": 590270,
+          "position_total_mean_vector_length_mm": 0.6731612696162782,
+          "position_total_vector_rmse_mm": 0.9476443048058703,
+          "orientation_total_mean_rotvec_length_deg": 0.02330416163301861,
+          "orientation_total_rotvec_rmse_deg": 0.039279739099967556,
+          "position_four_sources_same_axis": 0.18472393989191388,
+          "four_sources_per_axis": [
+            0.17318345841733443,
+            0.2013688650956342,
+            0.17961949616277298,
+            0.49963575990648346,
+            0.5002659799752656,
+            0.32499703525505275
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.03806563098243177,
+          "orientation_four_sources_same_axis": 0.4416329250456006,
+          "orientation_four_sources_all_3axes": 0.16791807139105833,
+          "unknown_position_axes": [
+            0.2816236637470988,
+            0.31745302996933605,
+            0.27860301218086636
+          ],
+          "unknown_position_mean_axis_success": 0.2925599019657671,
+          "unknown_position_XYZ_joint_success": 0.05644704965524252,
+          "source_mean_axis_success_position": [
+            0.462549906539945,
+            0.7729581378013451,
+            0.8931680982149411,
+            0.2925599019657671
+          ],
+          "source_mean_axis_success_orientation": [
+            0.6166799374297638,
+            0.56394644258842,
+            0.7987734426618327,
+            0.9999728937604825
+          ]
+        },
+        "v6_load_gate_frozen_total": {
+          "n": 590270,
+          "position_total_mean_vector_length_mm": 0.6731612696162782,
+          "position_total_vector_rmse_mm": 0.9476443048058703,
+          "orientation_total_mean_rotvec_length_deg": 0.02330416163301861,
+          "orientation_total_rotvec_rmse_deg": 0.039279739099967556,
+          "position_four_sources_same_axis": 0.19181617451900543,
+          "four_sources_per_axis": [
+            0.17743236146170396,
+            0.20541955376353194,
+            0.19259660833178038,
+            0.49963575990648346,
+            0.5002659799752656,
+            0.32499703525505275
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.041670760838260455,
+          "orientation_four_sources_same_axis": 0.4416329250456006,
+          "orientation_four_sources_all_3axes": 0.16791807139105833,
+          "unknown_position_axes": [
+            0.2806681688041066,
+            0.3159571043759635,
+            0.2841750385416843
+          ],
+          "unknown_position_mean_axis_success": 0.2936001039072515,
+          "unknown_position_XYZ_joint_success": 0.05756518203533976,
+          "source_mean_axis_success_position": [
+            0.462549906539945,
+            0.7729581378013451,
+            0.9129912300020895,
+            0.2936001039072515
+          ],
+          "source_mean_axis_success_orientation": [
+            0.6166799374297638,
+            0.56394644258842,
+            0.7987734426618327,
+            0.9999728937604825
+          ]
+        },
+        "v6_load_gate_plus_continuous_field": {
+          "n": 590270,
+          "position_total_mean_vector_length_mm": 0.6731612696162778,
+          "position_total_vector_rmse_mm": 0.9476443048058704,
+          "orientation_total_mean_rotvec_length_deg": 0.02330416163301861,
+          "orientation_total_rotvec_rmse_deg": 0.039279739099967556,
+          "position_four_sources_same_axis": 0.19181617451900543,
+          "four_sources_per_axis": [
+            0.17743236146170396,
+            0.20541955376353194,
+            0.19259660833178038,
+            0.49963575990648346,
+            0.5002659799752656,
+            0.32499703525505275
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.041670760838260455,
+          "orientation_four_sources_same_axis": 0.4416329250456006,
+          "orientation_four_sources_all_3axes": 0.16791807139105833,
+          "unknown_position_axes": [
+            0.2806681688041066,
+            0.3159571043759635,
+            0.2841750385416843
+          ],
+          "unknown_position_mean_axis_success": 0.2936001039072515,
+          "unknown_position_XYZ_joint_success": 0.05756518203533976,
+          "source_mean_axis_success_position": [
+            0.462549906539945,
+            0.7729581378013451,
+            0.9129912300020895,
+            0.2936001039072515
+          ],
+          "source_mean_axis_success_orientation": [
+            0.6166799374297638,
+            0.56394644258842,
+            0.7987734426618327,
+            0.9999728937604825
+          ]
+        }
+      },
+      "128": {
+        "v5_constrained": {
+          "n": 590270,
+          "position_total_mean_vector_length_mm": 0.5430352904882663,
+          "position_total_vector_rmse_mm": 0.8011962883030088,
+          "orientation_total_mean_rotvec_length_deg": 0.01914586153321515,
+          "orientation_total_rotvec_rmse_deg": 0.033917453482142826,
+          "position_four_sources_same_axis": 0.23086666553724003,
+          "four_sources_per_axis": [
+            0.20981415284530808,
+            0.24097955173056398,
+            0.241806292035848,
+            0.5788639097362224,
+            0.574765785149169,
+            0.32873261388855946
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.06518542361969946,
+          "orientation_four_sources_same_axis": 0.49412076959131696,
+          "orientation_four_sources_all_3axes": 0.23479085842072273,
+          "unknown_position_axes": [
+            0.31203347620580413,
+            0.35176783505853254,
+            0.32266928693648667
+          ],
+          "unknown_position_mean_axis_success": 0.32882353273360776,
+          "unknown_position_XYZ_joint_success": 0.08433767597878937,
+          "source_mean_axis_success_position": [
+            0.45915936774696325,
+            0.7910871296186491,
+            0.960035802824696,
+            0.32882353273360776
+          ],
+          "source_mean_axis_success_orientation": [
+            0.6254098406943716,
+            0.573605863983149,
+            0.8855642333169567,
+            0.9997560438443425
+          ]
+        },
+        "v6_load_gate_frozen_total": {
+          "n": 590270,
+          "position_total_mean_vector_length_mm": 0.5430352904882663,
+          "position_total_vector_rmse_mm": 0.8011962883030088,
+          "orientation_total_mean_rotvec_length_deg": 0.01914586153321515,
+          "orientation_total_rotvec_rmse_deg": 0.033917453482142826,
+          "position_four_sources_same_axis": 0.23344853485128275,
+          "four_sources_per_axis": [
+            0.21042912565436156,
+            0.2417368322970844,
+            0.2481796466024023,
+            0.5788639097362224,
+            0.574765785149169,
+            0.32873261388855946
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.06656953597506227,
+          "orientation_four_sources_same_axis": 0.49412076959131696,
+          "orientation_four_sources_all_3axes": 0.23479085842072273,
+          "unknown_position_axes": [
+            0.31128127805919326,
+            0.35097328341267553,
+            0.3248919985769224
+          ],
+          "unknown_position_mean_axis_success": 0.3290488533495971,
+          "unknown_position_XYZ_joint_success": 0.08447151303640707,
+          "source_mean_axis_success_position": [
+            0.45915936774696325,
+            0.7910871296186491,
+            0.967490018692011,
+            0.3290488533495971
+          ],
+          "source_mean_axis_success_orientation": [
+            0.6254098406943716,
+            0.573605863983149,
+            0.8855642333169567,
+            0.9997560438443425
+          ]
+        },
+        "v6_load_gate_plus_continuous_field": {
+          "n": 590270,
+          "position_total_mean_vector_length_mm": 0.5430352904882666,
+          "position_total_vector_rmse_mm": 0.8011962883030088,
+          "orientation_total_mean_rotvec_length_deg": 0.01914586153321515,
+          "orientation_total_rotvec_rmse_deg": 0.033917453482142826,
+          "position_four_sources_same_axis": 0.23344853485128275,
+          "four_sources_per_axis": [
+            0.21042912565436156,
+            0.2417368322970844,
+            0.2481796466024023,
+            0.5788639097362224,
+            0.574765785149169,
+            0.32873261388855946
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.06656953597506227,
+          "orientation_four_sources_same_axis": 0.49412076959131696,
+          "orientation_four_sources_all_3axes": 0.23479085842072273,
+          "unknown_position_axes": [
+            0.31128127805919326,
+            0.35097328341267553,
+            0.3248919985769224
+          ],
+          "unknown_position_mean_axis_success": 0.3290488533495971,
+          "unknown_position_XYZ_joint_success": 0.08447151303640707,
+          "source_mean_axis_success_position": [
+            0.45915936774696325,
+            0.7910871296186491,
+            0.967490018692011,
+            0.3290488533495971
+          ],
+          "source_mean_axis_success_orientation": [
+            0.6254098406943716,
+            0.573605863983149,
+            0.8855642333169567,
+            0.9997560438443425
+          ]
+        }
+      },
+      "256": {
+        "v5_constrained": {
+          "n": 590270,
+          "position_total_mean_vector_length_mm": 0.4993340683533326,
+          "position_total_vector_rmse_mm": 0.749534944253847,
+          "orientation_total_mean_rotvec_length_deg": 0.017716766355259154,
+          "orientation_total_rotvec_rmse_deg": 0.032263773560384804,
+          "position_four_sources_same_axis": 0.25177122333847224,
+          "four_sources_per_axis": [
+            0.22762295220831144,
+            0.25492232368238266,
+            0.2727683941247226,
+            0.6085689599674725,
+            0.6068782082775679,
+            0.33063174479475493
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.07955850712385858,
+          "orientation_four_sources_same_axis": 0.5153596376799318,
+          "orientation_four_sources_all_3axes": 0.2695563047418978,
+          "unknown_position_axes": [
+            0.32904602978298064,
+            0.3674047469801955,
+            0.34336828908804445
+          ],
+          "unknown_position_mean_axis_success": 0.34660635528374023,
+          "unknown_position_XYZ_joint_success": 0.09999830586003015,
+          "source_mean_axis_success_position": [
+            0.46850819681388745,
+            0.7944804919782472,
+            0.9731416696314116,
+            0.34660635528374023
+          ],
+          "source_mean_axis_success_orientation": [
+            0.6280679463070572,
+            0.5798227929591543,
+            0.9188473071645179,
+            0.9984425206543898
+          ]
+        },
+        "v6_load_gate_frozen_total": {
+          "n": 590270,
+          "position_total_mean_vector_length_mm": 0.4993340683533326,
+          "position_total_vector_rmse_mm": 0.749534944253847,
+          "orientation_total_mean_rotvec_length_deg": 0.017716766355259154,
+          "orientation_total_rotvec_rmse_deg": 0.032263773560384804,
+          "position_four_sources_same_axis": 0.25265838796934736,
+          "four_sources_per_axis": [
+            0.22736374879292526,
+            0.25497314788147796,
+            0.2756382672336388,
+            0.6085689599674725,
+            0.6068782082775679,
+            0.33063174479475493
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.07955342470394904,
+          "orientation_four_sources_same_axis": 0.5153596376799318,
+          "orientation_four_sources_all_3axes": 0.2695563047418978,
+          "unknown_position_axes": [
+            0.32824639571721415,
+            0.366866010469785,
+            0.34414420519423317
+          ],
+          "unknown_position_mean_axis_success": 0.34641887046041075,
+          "unknown_position_XYZ_joint_success": 0.09939858031070527,
+          "source_mean_axis_success_position": [
+            0.46850819681388745,
+            0.7944804919782472,
+            0.976812306232741,
+            0.34641887046041075
+          ],
+          "source_mean_axis_success_orientation": [
+            0.6280679463070572,
+            0.5798227929591543,
+            0.9188473071645179,
+            0.9984425206543898
+          ]
+        },
+        "v6_load_gate_plus_continuous_field": {
+          "n": 590270,
+          "position_total_mean_vector_length_mm": 0.499334068353332,
+          "position_total_vector_rmse_mm": 0.749534944253847,
+          "orientation_total_mean_rotvec_length_deg": 0.017716766355259154,
+          "orientation_total_rotvec_rmse_deg": 0.032263773560384804,
+          "position_four_sources_same_axis": 0.25265838796934736,
+          "four_sources_per_axis": [
+            0.22736374879292526,
+            0.25497314788147796,
+            0.2756382672336388,
+            0.6085689599674725,
+            0.6068782082775679,
+            0.33063174479475493
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.07955342470394904,
+          "orientation_four_sources_same_axis": 0.5153596376799318,
+          "orientation_four_sources_all_3axes": 0.2695563047418978,
+          "unknown_position_axes": [
+            0.32824639571721415,
+            0.366866010469785,
+            0.34414420519423317
+          ],
+          "unknown_position_mean_axis_success": 0.34641887046041075,
+          "unknown_position_XYZ_joint_success": 0.09939858031070527,
+          "source_mean_axis_success_position": [
+            0.46850819681388745,
+            0.7944804919782472,
+            0.976812306232741,
+            0.34641887046041075
+          ],
+          "source_mean_axis_success_orientation": [
+            0.6280679463070572,
+            0.5798227929591543,
+            0.9188473071645179,
+            0.9984425206543898
+          ]
+        }
+      }
+    }
+  },
+  "combined_minus_v6_paired_uncertainty": {
+    "aggregation": "equal models, equal installations per model, six budgets equal; bootstrap is paired by robot model and summarises test variation",
+    "order": [
+      "mean_total_mm",
+      "four_source_mean_axis_hit",
+      "12_condition_hit"
+    ],
+    "change": [
+      -0.009804619011188393,
+      0.0071148631669295595,
+      0.006181160655289079
+    ],
+    "95pct_bootstrap": [
+      [
+        -0.01334937992782773,
+        0.005249750290711355,
+        0.004567600539595939
+      ],
+      [
+        -0.006770844836981124,
+        0.009115550275700277,
+        0.007971944794955142
+      ]
+    ]
+  },
+  "gate_and_performance_by_input_profile": {
+    "full": {
+      "installations": 65,
+      "gates": [
+        0,
+        778530,
+        0
+      ],
+      "overall": {
+        "v5_constrained": {
+          "n": 778530,
+          "position_total_mean_vector_length_mm": 0.7130272196920922,
+          "position_total_vector_rmse_mm": 0.9985520504747997,
+          "orientation_total_mean_rotvec_length_deg": 0.00021537203804096062,
+          "orientation_total_rotvec_rmse_deg": 0.00023973979653421837,
+          "position_four_sources_same_axis": 0.43757080651998,
+          "four_sources_per_axis": [
+            0.4181007796745148,
+            0.44440291318253633,
+            0.45020872670288875,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.16248442577678446,
+          "orientation_four_sources_same_axis": 1.0,
+          "orientation_four_sources_all_3axes": 1.0,
+          "unknown_position_axes": [
+            0.4181007796745148,
+            0.44440291318253633,
+            0.45020872670288875
+          ],
+          "unknown_position_mean_axis_success": 0.43757080651998,
+          "unknown_position_XYZ_joint_success": 0.16248442577678446,
+          "source_mean_axis_success_position": [
+            1.0,
+            1.0,
+            1.0,
+            0.43757080651998
+          ],
+          "source_mean_axis_success_orientation": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "v6_load_gate_frozen_total": {
+          "n": 778530,
+          "position_total_mean_vector_length_mm": 0.7130272196920922,
+          "position_total_vector_rmse_mm": 0.9985520504747997,
+          "orientation_total_mean_rotvec_length_deg": 0.00021537203804096062,
+          "orientation_total_rotvec_rmse_deg": 0.00023973979653421837,
+          "position_four_sources_same_axis": 0.43757080651998,
+          "four_sources_per_axis": [
+            0.4181007796745148,
+            0.44440291318253633,
+            0.45020872670288875,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.16248442577678446,
+          "orientation_four_sources_same_axis": 1.0,
+          "orientation_four_sources_all_3axes": 1.0,
+          "unknown_position_axes": [
+            0.4181007796745148,
+            0.44440291318253633,
+            0.45020872670288875
+          ],
+          "unknown_position_mean_axis_success": 0.43757080651998,
+          "unknown_position_XYZ_joint_success": 0.16248442577678446,
+          "source_mean_axis_success_position": [
+            1.0,
+            1.0,
+            1.0,
+            0.43757080651998
+          ],
+          "source_mean_axis_success_orientation": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "v6_load_gate_plus_continuous_field": {
+          "n": 778530,
+          "position_total_mean_vector_length_mm": 0.6802790083932815,
+          "position_total_vector_rmse_mm": 0.9653317302185667,
+          "orientation_total_mean_rotvec_length_deg": 0.00021537203804096062,
+          "orientation_total_rotvec_rmse_deg": 0.00023973979653421837,
+          "position_four_sources_same_axis": 0.4612320655594518,
+          "four_sources_per_axis": [
+            0.4368014077813315,
+            0.47079367525978444,
+            0.4761011136372394,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.18596328978973192,
+          "orientation_four_sources_same_axis": 1.0,
+          "orientation_four_sources_all_3axes": 1.0,
+          "unknown_position_axes": [
+            0.4368014077813315,
+            0.47079367525978444,
+            0.4761011136372394
+          ],
+          "unknown_position_mean_axis_success": 0.4612320655594518,
+          "unknown_position_XYZ_joint_success": 0.18596328978973192,
+          "source_mean_axis_success_position": [
+            1.0,
+            1.0,
+            1.0,
+            0.4612320655594518
+          ],
+          "source_mean_axis_success_orientation": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      }
+    },
+    "load_hidden": {
+      "installations": 69,
+      "gates": [
+        832230,
+        0,
+        0
+      ],
+      "overall": {
+        "v5_constrained": {
+          "n": 832230,
+          "position_total_mean_vector_length_mm": 0.7800512022519883,
+          "position_total_vector_rmse_mm": 1.098254204716427,
+          "orientation_total_mean_rotvec_length_deg": 0.00955396424360276,
+          "orientation_total_rotvec_rmse_deg": 0.01712055020639124,
+          "position_four_sources_same_axis": 0.389603434947871,
+          "four_sources_per_axis": [
+            0.39349819160568594,
+            0.4230068610840753,
+            0.3523052521538517,
+            0.6232688079016618,
+            0.623820338127681,
+            0.9965970945531885
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.13470795333020918,
+          "orientation_four_sources_same_axis": 0.7478954135275104,
+          "orientation_four_sources_all_3axes": 0.5109849440659433,
+          "unknown_position_axes": [
+            0.4133713036059743,
+            0.4456039796690819,
+            0.4132331206517429
+          ],
+          "unknown_position_mean_axis_success": 0.4240694679755997,
+          "unknown_position_XYZ_joint_success": 0.14594643307739447,
+          "source_mean_axis_success_position": [
+            1.0,
+            1.0,
+            0.8611497622852657,
+            0.4240694679755997
+          ],
+          "source_mean_axis_success_orientation": [
+            1.0,
+            1.0,
+            0.7480404054968779,
+            0.9993711674256716
+          ]
+        },
+        "v6_load_gate_frozen_total": {
+          "n": 832230,
+          "position_total_mean_vector_length_mm": 0.7800512022519883,
+          "position_total_vector_rmse_mm": 1.098254204716427,
+          "orientation_total_mean_rotvec_length_deg": 0.00955396424360276,
+          "orientation_total_rotvec_rmse_deg": 0.01712055020639124,
+          "position_four_sources_same_axis": 0.4093664011150764,
+          "four_sources_per_axis": [
+            0.403841486127633,
+            0.4341251817406246,
+            0.3901325354769715,
+            0.6232688079016618,
+            0.623820338127681,
+            0.9965970945531885
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.142233517176742,
+          "orientation_four_sources_same_axis": 0.7478954135275104,
+          "orientation_four_sources_all_3axes": 0.5109849440659433,
+          "unknown_position_axes": [
+            0.4091489131610252,
+            0.44032298763562955,
+            0.42179445585955805
+          ],
+          "unknown_position_mean_axis_success": 0.4237554522187376,
+          "unknown_position_XYZ_joint_success": 0.14639823125818585,
+          "source_mean_axis_success_position": [
+            1.0,
+            1.0,
+            0.9322731296236216,
+            0.4237554522187376
+          ],
+          "source_mean_axis_success_orientation": [
+            1.0,
+            1.0,
+            0.7480404054968779,
+            0.9993711674256716
+          ]
+        },
+        "v6_load_gate_plus_continuous_field": {
+          "n": 832230,
+          "position_total_mean_vector_length_mm": 0.7800512022519883,
+          "position_total_vector_rmse_mm": 1.098254204716427,
+          "orientation_total_mean_rotvec_length_deg": 0.00955396424360276,
+          "orientation_total_rotvec_rmse_deg": 0.01712055020639124,
+          "position_four_sources_same_axis": 0.4093664011150764,
+          "four_sources_per_axis": [
+            0.403841486127633,
+            0.4341251817406246,
+            0.3901325354769715,
+            0.6232688079016618,
+            0.623820338127681,
+            0.9965970945531885
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.142233517176742,
+          "orientation_four_sources_same_axis": 0.7478954135275104,
+          "orientation_four_sources_all_3axes": 0.5109849440659433,
+          "unknown_position_axes": [
+            0.4091489131610252,
+            0.44032298763562955,
+            0.42179445585955805
+          ],
+          "unknown_position_mean_axis_success": 0.4237554522187376,
+          "unknown_position_XYZ_joint_success": 0.14639823125818585,
+          "source_mean_axis_success_position": [
+            1.0,
+            1.0,
+            0.9322731296236216,
+            0.4237554522187376
+          ],
+          "source_mean_axis_success_orientation": [
+            1.0,
+            1.0,
+            0.7480404054968779,
+            0.9993711674256716
+          ]
+        }
+      }
+    },
+    "mixed": {
+      "installations": 75,
+      "gates": [
+        0,
+        0,
+        902280
+      ],
+      "overall": {
+        "v5_constrained": {
+          "n": 902280,
+          "position_total_mean_vector_length_mm": 0.7930965454360177,
+          "position_total_vector_rmse_mm": 1.148493359604978,
+          "orientation_total_mean_rotvec_length_deg": 0.029420312747676123,
+          "orientation_total_rotvec_rmse_deg": 0.044125755943647184,
+          "position_four_sources_same_axis": 0.1528538812785388,
+          "four_sources_per_axis": [
+            0.1468302522498559,
+            0.16020414948796383,
+            0.1515272420977967,
+            0.350831227556856,
+            0.3488251983863102,
+            0.24271622999512346
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.019619186948619055,
+          "orientation_four_sources_same_axis": 0.3141242186460966,
+          "orientation_four_sources_all_3axes": 0.12741720973533716,
+          "unknown_position_axes": [
+            0.2695826129361174,
+            0.29273507115307884,
+            0.2559648889479984
+          ],
+          "unknown_position_mean_axis_success": 0.2727608576790649,
+          "unknown_position_XYZ_joint_success": 0.04278051159285366,
+          "source_mean_axis_success_position": [
+            0.3851465177106885,
+            0.715819553427613,
+            0.8737723692571412,
+            0.2727608576790649
+          ],
+          "source_mean_axis_success_orientation": [
+            0.5600704142099274,
+            0.4411867712905085,
+            0.7766569135966662,
+            0.9983896351465177
+          ]
+        },
+        "v6_load_gate_frozen_total": {
+          "n": 902280,
+          "position_total_mean_vector_length_mm": 0.7930965454360177,
+          "position_total_vector_rmse_mm": 1.148493359604978,
+          "orientation_total_mean_rotvec_length_deg": 0.029420312747676123,
+          "orientation_total_rotvec_rmse_deg": 0.044125755943647184,
+          "position_four_sources_same_axis": 0.1528538812785388,
+          "four_sources_per_axis": [
+            0.1468302522498559,
+            0.16020414948796383,
+            0.1515272420977967,
+            0.350831227556856,
+            0.3488251983863102,
+            0.24271622999512346
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.019619186948619055,
+          "orientation_four_sources_same_axis": 0.3141242186460966,
+          "orientation_four_sources_all_3axes": 0.12741720973533716,
+          "unknown_position_axes": [
+            0.2695826129361174,
+            0.29273507115307884,
+            0.2559648889479984
+          ],
+          "unknown_position_mean_axis_success": 0.2727608576790649,
+          "unknown_position_XYZ_joint_success": 0.04278051159285366,
+          "source_mean_axis_success_position": [
+            0.3851465177106885,
+            0.715819553427613,
+            0.8737723692571412,
+            0.2727608576790649
+          ],
+          "source_mean_axis_success_orientation": [
+            0.5600704142099274,
+            0.4411867712905085,
+            0.7766569135966662,
+            0.9983896351465177
+          ]
+        },
+        "v6_load_gate_plus_continuous_field": {
+          "n": 902280,
+          "position_total_mean_vector_length_mm": 0.7930965454360177,
+          "position_total_vector_rmse_mm": 1.148493359604978,
+          "orientation_total_mean_rotvec_length_deg": 0.029420312747676123,
+          "orientation_total_rotvec_rmse_deg": 0.044125755943647184,
+          "position_four_sources_same_axis": 0.1528538812785388,
+          "four_sources_per_axis": [
+            0.1468302522498559,
+            0.16020414948796383,
+            0.1515272420977967,
+            0.350831227556856,
+            0.3488251983863102,
+            0.24271622999512346
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.019619186948619055,
+          "orientation_four_sources_same_axis": 0.3141242186460966,
+          "orientation_four_sources_all_3axes": 0.12741720973533716,
+          "unknown_position_axes": [
+            0.2695826129361174,
+            0.29273507115307884,
+            0.2559648889479984
+          ],
+          "unknown_position_mean_axis_success": 0.2727608576790649,
+          "unknown_position_XYZ_joint_success": 0.04278051159285366,
+          "source_mean_axis_success_position": [
+            0.3851465177106885,
+            0.715819553427613,
+            0.8737723692571412,
+            0.2727608576790649
+          ],
+          "source_mean_axis_success_orientation": [
+            0.5600704142099274,
+            0.4411867712905085,
+            0.7766569135966662,
+            0.9983896351465177
+          ]
+        }
+      }
+    },
+    "orientation_hidden": {
+      "installations": 68,
+      "gates": [
+        0,
+        815640,
+        0
+      ],
+      "overall": {
+        "v5_constrained": {
+          "n": 815640,
+          "position_total_mean_vector_length_mm": 0.8121120104088826,
+          "position_total_vector_rmse_mm": 1.1531816843401475,
+          "orientation_total_mean_rotvec_length_deg": 0.00023600438691417653,
+          "orientation_total_rotvec_rmse_deg": 0.00026148540977037415,
+          "position_four_sources_same_axis": 0.40527193369623854,
+          "four_sources_per_axis": [
+            0.4285873669756265,
+            0.399909273699181,
+            0.38731916041390807,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.13886273355892306,
+          "orientation_four_sources_same_axis": 1.0,
+          "orientation_four_sources_all_3axes": 1.0,
+          "unknown_position_axes": [
+            0.4285873669756265,
+            0.399909273699181,
+            0.38731916041390807
+          ],
+          "unknown_position_mean_axis_success": 0.40527193369623854,
+          "unknown_position_XYZ_joint_success": 0.13886273355892306,
+          "source_mean_axis_success_position": [
+            1.0,
+            1.0,
+            1.0,
+            0.40527193369623854
+          ],
+          "source_mean_axis_success_orientation": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "v6_load_gate_frozen_total": {
+          "n": 815640,
+          "position_total_mean_vector_length_mm": 0.8121120104088826,
+          "position_total_vector_rmse_mm": 1.1531816843401475,
+          "orientation_total_mean_rotvec_length_deg": 0.00023600438691417653,
+          "orientation_total_rotvec_rmse_deg": 0.00026148540977037415,
+          "position_four_sources_same_axis": 0.40527193369623854,
+          "four_sources_per_axis": [
+            0.4285873669756265,
+            0.399909273699181,
+            0.38731916041390807,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.13886273355892306,
+          "orientation_four_sources_same_axis": 1.0,
+          "orientation_four_sources_all_3axes": 1.0,
+          "unknown_position_axes": [
+            0.4285873669756265,
+            0.399909273699181,
+            0.38731916041390807
+          ],
+          "unknown_position_mean_axis_success": 0.40527193369623854,
+          "unknown_position_XYZ_joint_success": 0.13886273355892306,
+          "source_mean_axis_success_position": [
+            1.0,
+            1.0,
+            1.0,
+            0.40527193369623854
+          ],
+          "source_mean_axis_success_orientation": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "v6_load_gate_plus_continuous_field": {
+          "n": 815640,
+          "position_total_mean_vector_length_mm": 0.772472988820055,
+          "position_total_vector_rmse_mm": 1.1125811095323732,
+          "orientation_total_mean_rotvec_length_deg": 0.00023600438691417653,
+          "orientation_total_rotvec_rmse_deg": 0.00026148540977037415,
+          "position_four_sources_same_axis": 0.4294374151995161,
+          "four_sources_per_axis": [
+            0.44681354519150607,
+            0.4300831249080477,
+            0.41141557549899466,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.16112745819233976,
+          "orientation_four_sources_same_axis": 1.0,
+          "orientation_four_sources_all_3axes": 1.0,
+          "unknown_position_axes": [
+            0.44681354519150607,
+            0.4300831249080477,
+            0.41141557549899466
+          ],
+          "unknown_position_mean_axis_success": 0.4294374151995161,
+          "unknown_position_XYZ_joint_success": 0.16112745819233976,
+          "source_mean_axis_success_position": [
+            1.0,
+            1.0,
+            1.0,
+            0.4294374151995161
+          ],
+          "source_mean_axis_success_orientation": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      }
+    },
+    "position_only": {
+      "installations": 73,
+      "gates": [
+        0,
+        0,
+        876930
+      ],
+      "overall": {
+        "v5_constrained": {
+          "n": 876930,
+          "position_total_mean_vector_length_mm": 0.9132628139558581,
+          "position_total_vector_rmse_mm": 1.3379147411029235,
+          "orientation_total_mean_rotvec_length_deg": 0.06466170929847949,
+          "orientation_total_rotvec_rmse_deg": 0.07638894915854225,
+          "position_four_sources_same_axis": 0.0648702481003805,
+          "four_sources_per_axis": [
+            0.05424492262780382,
+            0.0577480528662493,
+            0.08261776880708836,
+            0.018150821616320572,
+            0.01588838333732453,
+            0.010219743879214989
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.004934259290935422,
+          "orientation_four_sources_same_axis": 0.014752982944286697,
+          "orientation_four_sources_all_3axes": 0.0,
+          "unknown_position_axes": [
+            0.17252004150844424,
+            0.1844286317037848,
+            0.19469855062547753
+          ],
+          "unknown_position_mean_axis_success": 0.1838824079459022,
+          "unknown_position_XYZ_joint_success": 0.015475579578757712,
+          "source_mean_axis_success_position": [
+            0.20975030314088164,
+            0.6011654293957328,
+            0.8293771072567556,
+            0.1838824079459022
+          ],
+          "source_mean_axis_success_orientation": [
+            0.17348477073426613,
+            0.0885380437055029,
+            0.6909791355448364,
+            0.9999969590883346
+          ]
+        },
+        "v6_load_gate_frozen_total": {
+          "n": 876930,
+          "position_total_mean_vector_length_mm": 0.9132628139558581,
+          "position_total_vector_rmse_mm": 1.3379147411029235,
+          "orientation_total_mean_rotvec_length_deg": 0.06466170929847949,
+          "orientation_total_rotvec_rmse_deg": 0.07638894915854225,
+          "position_four_sources_same_axis": 0.0648702481003805,
+          "four_sources_per_axis": [
+            0.05424492262780382,
+            0.0577480528662493,
+            0.08261776880708836,
+            0.018150821616320572,
+            0.01588838333732453,
+            0.010219743879214989
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.004934259290935422,
+          "orientation_four_sources_same_axis": 0.014752982944286697,
+          "orientation_four_sources_all_3axes": 0.0,
+          "unknown_position_axes": [
+            0.17252004150844424,
+            0.1844286317037848,
+            0.19469855062547753
+          ],
+          "unknown_position_mean_axis_success": 0.1838824079459022,
+          "unknown_position_XYZ_joint_success": 0.015475579578757712,
+          "source_mean_axis_success_position": [
+            0.20975030314088164,
+            0.6011654293957328,
+            0.8293771072567556,
+            0.1838824079459022
+          ],
+          "source_mean_axis_success_orientation": [
+            0.17348477073426613,
+            0.0885380437055029,
+            0.6909791355448364,
+            0.9999969590883346
+          ]
+        },
+        "v6_load_gate_plus_continuous_field": {
+          "n": 876930,
+          "position_total_mean_vector_length_mm": 0.9132628139558581,
+          "position_total_vector_rmse_mm": 1.3379147411029235,
+          "orientation_total_mean_rotvec_length_deg": 0.06466170929847949,
+          "orientation_total_rotvec_rmse_deg": 0.07638894915854225,
+          "position_four_sources_same_axis": 0.0648702481003805,
+          "four_sources_per_axis": [
+            0.05424492262780382,
+            0.0577480528662493,
+            0.08261776880708836,
+            0.018150821616320572,
+            0.01588838333732453,
+            0.010219743879214989
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.004934259290935422,
+          "orientation_four_sources_same_axis": 0.014752982944286697,
+          "orientation_four_sources_all_3axes": 0.0,
+          "unknown_position_axes": [
+            0.17252004150844424,
+            0.1844286317037848,
+            0.19469855062547753
+          ],
+          "unknown_position_mean_axis_success": 0.1838824079459022,
+          "unknown_position_XYZ_joint_success": 0.015475579578757712,
+          "source_mean_axis_success_position": [
+            0.20975030314088164,
+            0.6011654293957328,
+            0.8293771072567556,
+            0.1838824079459022
+          ],
+          "source_mean_axis_success_orientation": [
+            0.17348477073426613,
+            0.0885380437055029,
+            0.6909791355448364,
+            0.9999969590883346
+          ]
+        }
+      }
+    },
+    "scene_hidden": {
+      "installations": 77,
+      "gates": [
+        0,
+        0,
+        930180
+      ],
+      "overall": {
+        "v5_constrained": {
+          "n": 930180,
+          "position_total_mean_vector_length_mm": 0.7017592394960412,
+          "position_total_vector_rmse_mm": 1.00333751081477,
+          "orientation_total_mean_rotvec_length_deg": 0.0002970319315109819,
+          "orientation_total_rotvec_rmse_deg": 0.0007830829758637965,
+          "position_four_sources_same_axis": 0.09929977710407305,
+          "four_sources_per_axis": [
+            0.06499172203229482,
+            0.11114085445827689,
+            0.12176675482164742,
+            0.9972241931669139,
+            0.9971532391580125,
+            0.08629835085682341
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.004030402717753553,
+          "orientation_four_sources_same_axis": 0.6935585943939165,
+          "orientation_four_sources_all_3axes": 0.08626502397385452,
+          "unknown_position_axes": [
+            0.2046894149519448,
+            0.27176030445720184,
+            0.22873852372659056
+          ],
+          "unknown_position_mean_axis_success": 0.23506274771191238,
+          "unknown_position_XYZ_joint_success": 0.022227955879507193,
+          "source_mean_axis_success_position": [
+            0.2484884645982498,
+            0.6556530277294,
+            0.99982691522071,
+            0.23506274771191238
+          ],
+          "source_mean_axis_success_orientation": [
+            0.6966397184774273,
+            0.6961545077296867,
+            0.9980645323127424,
+            1.0
+          ]
+        },
+        "v6_load_gate_frozen_total": {
+          "n": 930180,
+          "position_total_mean_vector_length_mm": 0.7017592394960412,
+          "position_total_vector_rmse_mm": 1.00333751081477,
+          "orientation_total_mean_rotvec_length_deg": 0.0002970319315109819,
+          "orientation_total_rotvec_rmse_deg": 0.0007830829758637965,
+          "position_four_sources_same_axis": 0.09929977710407305,
+          "four_sources_per_axis": [
+            0.06499172203229482,
+            0.11114085445827689,
+            0.12176675482164742,
+            0.9972241931669139,
+            0.9971532391580125,
+            0.08629835085682341
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.004030402717753553,
+          "orientation_four_sources_same_axis": 0.6935585943939165,
+          "orientation_four_sources_all_3axes": 0.08626502397385452,
+          "unknown_position_axes": [
+            0.2046894149519448,
+            0.27176030445720184,
+            0.22873852372659056
+          ],
+          "unknown_position_mean_axis_success": 0.23506274771191238,
+          "unknown_position_XYZ_joint_success": 0.022227955879507193,
+          "source_mean_axis_success_position": [
+            0.2484884645982498,
+            0.6556530277294,
+            0.99982691522071,
+            0.23506274771191238
+          ],
+          "source_mean_axis_success_orientation": [
+            0.6966397184774273,
+            0.6961545077296867,
+            0.9980645323127424,
+            1.0
+          ]
+        },
+        "v6_load_gate_plus_continuous_field": {
+          "n": 930180,
+          "position_total_mean_vector_length_mm": 0.7017592394960412,
+          "position_total_vector_rmse_mm": 1.00333751081477,
+          "orientation_total_mean_rotvec_length_deg": 0.0002970319315109819,
+          "orientation_total_rotvec_rmse_deg": 0.0007830829758637965,
+          "position_four_sources_same_axis": 0.09929977710407305,
+          "four_sources_per_axis": [
+            0.06499172203229482,
+            0.11114085445827689,
+            0.12176675482164742,
+            0.9972241931669139,
+            0.9971532391580125,
+            0.08629835085682341
+          ],
+          "position_four_sources_all_XYZ_12_tests": 0.004030402717753553,
+          "orientation_four_sources_same_axis": 0.6935585943939165,
+          "orientation_four_sources_all_3axes": 0.08626502397385452,
+          "unknown_position_axes": [
+            0.2046894149519448,
+            0.27176030445720184,
+            0.22873852372659056
+          ],
+          "unknown_position_mean_axis_success": 0.23506274771191238,
+          "unknown_position_XYZ_joint_success": 0.022227955879507193,
+          "source_mean_axis_success_position": [
+            0.2484884645982498,
+            0.6556530277294,
+            0.99982691522071,
+            0.23506274771191238
+          ],
+          "source_mean_axis_success_orientation": [
+            0.6966397184774273,
+            0.6961545077296867,
+            0.9980645323127424,
+            1.0
+          ]
+        }
+      }
+    }
+  },
+  "lock_sha256": "da927617f26e3d81df544df5bef2e1ea9fad344004bfb33b1179a545fc3b9f92"
+}
