@@ -1,0 +1,4158 @@
+{
+  "ur5": {
+    "robot_model": "ur5",
+    "display_name": "UR5",
+    "asset_path": "E:\\IsaacSim\\Assets\\Isaac\\6.0\\Isaac\\Robots\\UniversalRobots\\ur5\\ur5.usd",
+    "asset_sha256": "b9326f2c0f4a55f155434fd763df8d879038f3c399d0095d6e52a5f63f28316c",
+    "asset_pack": "Isaac 6.0 local",
+    "rated_payload_kg": 5,
+    "rated_payload_note": "UR20 uses conservative 20 kg baseline; values define sampling limits, not a load-envelope certification.",
+    "manufacturer_robot_mass_kg": null,
+    "reach_reference_mm": 1027.818934378346,
+    "reach_reference_definition": "maximum base-origin to TCP distance among 2500 reproducible joint-limit samples",
+    "arm_joint_names": [
+      "shoulder_pan_joint",
+      "shoulder_lift_joint",
+      "elbow_joint",
+      "wrist_1_joint",
+      "wrist_2_joint",
+      "wrist_3_joint"
+    ],
+    "joint_limits_deg": [
+      [
+        -360.0,
+        360.0
+      ],
+      [
+        -360.0,
+        360.0
+      ],
+      [
+        -180.0,
+        180.0
+      ],
+      [
+        -360.0,
+        360.0
+      ],
+      [
+        -360.0,
+        360.0
+      ],
+      [
+        -360.0,
+        360.0
+      ]
+    ],
+    "joint_origins_at_zero_mm": [
+      [
+        0.0,
+        0.0,
+        89.15899693965912
+      ],
+      [
+        0.0,
+        0.0,
+        89.15899693965912
+      ],
+      [
+        425.0000119209273,
+        3.7154681085887874e-05,
+        89.15899693965912
+      ],
+      [
+        817.2500038092412,
+        109.1500713628184,
+        89.15899693965912
+      ],
+      [
+        817.2500038092412,
+        109.15007134340534,
+        -5.491003394126892
+      ],
+      [
+        817.2499966143467,
+        191.45007123611666,
+        -5.491003377246879
+      ]
+    ],
+    "joint_axes_at_zero": [
+      [
+        0.0,
+        0.0,
+        1.0000000000000002
+      ],
+      [
+        -8.742277657347569e-08,
+        0.9999999999999961,
+        0.0
+      ],
+      [
+        -8.742277657347569e-08,
+        0.9999999999999961,
+        0.0
+      ],
+      [
+        -8.742277657347569e-08,
+        0.9999999999999961,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        -0.9999999999999998
+      ],
+      [
+        3.167988923947015e-15,
+        0.9999999999999996,
+        3.7747582837255314e-15
+      ]
+    ],
+    "joint_origin_distances_mm": [
+      89.15899693965912,
+      0.0,
+      425.0000119209289,
+      407.1532710221298,
+      94.65000033378601,
+      82.29999989271163
+    ],
+    "distance_definition": "at zero joint angles: base origin to joint 1, then joint i-1 origin to joint i origin; not a vendor link-length table",
+    "joint_frames": [
+      {
+        "name": "shoulder_pan_joint",
+        "arm_joint_index": 1,
+        "parent_body": "/ur5/base_link",
+        "child_body": "/ur5/shoulder_link",
+        "parent_to_joint_matrix_m": [
+          [
+            -0.9999999999999963,
+            8.74227765734757e-08,
+            0.0,
+            0.0
+          ],
+          [
+            -8.74227765734757e-08,
+            -0.9999999999999963,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0000000000000002,
+            0.08915899693965912
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "shoulder_lift_joint",
+        "arm_joint_index": 2,
+        "parent_body": "/ur5/shoulder_link",
+        "child_body": "/ur5/upper_arm_link",
+        "parent_to_joint_matrix_m": [
+          [
+            0.9999999999999998,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            -0.9999999999999998,
+            0.0
+          ],
+          [
+            0.0,
+            0.9999999999999998,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "elbow_joint",
+        "arm_joint_index": 3,
+        "parent_body": "/ur5/upper_arm_link",
+        "child_body": "/ur5/forearm_link",
+        "parent_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -0.42500001192092896
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "wrist_1_joint",
+        "arm_joint_index": 4,
+        "parent_body": "/ur5/forearm_link",
+        "child_body": "/ur5/wrist_1_link",
+        "parent_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -0.3922500014305115
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.1091499999165535
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "wrist_2_joint",
+        "arm_joint_index": 5,
+        "parent_body": "/ur5/wrist_1_link",
+        "child_body": "/ur5/wrist_2_link",
+        "parent_to_joint_matrix_m": [
+          [
+            0.9999999999999998,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            -0.9999999999999998,
+            -0.09465000033378601
+          ],
+          [
+            0.0,
+            0.9999999999999998,
+            0.0,
+            -1.941303888475243e-11
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "wrist_3_joint",
+        "arm_joint_index": 6,
+        "parent_body": "/ur5/wrist_2_link",
+        "child_body": "/ur5/wrist_3_link",
+        "parent_to_joint_matrix_m": [
+          [
+            0.9999999999999922,
+            8.74227797414646e-08,
+            -8.74227797414646e-08,
+            0.0
+          ],
+          [
+            8.74227797414646e-08,
+            3.83026943495679e-15,
+            0.999999999999996,
+            0.08229999989271164
+          ],
+          [
+            8.74227797414646e-08,
+            -0.999999999999996,
+            -3.774758283725532e-15,
+            -1.6880013012365858e-11
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      }
+    ],
+    "last_body_to_tcp_matrix_m": [
+      [
+        -3.973642881405226e-08,
+        0.9999999999999984,
+        3.9736430312853344e-08,
+        0.0
+      ],
+      [
+        3.973643031285334e-08,
+        -3.9736428814052254e-08,
+        0.9999999999999984,
+        0.0
+      ],
+      [
+        0.9999999999999984,
+        3.9736430312853344e-08,
+        -3.9736428814052254e-08,
+        2.7755575615628914e-17
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "tcp_definition": "/ur5/wrist_3_link/flange",
+    "base_body": "/ur5/base_link",
+    "auxiliary_treatment": "gripper DOFs held at initial values; M900 counterbalance closure joint P2_01 disabled in session overlay; no counterbalance dynamics labels",
+    "payload_mass_levels_kg": [
+      0.0,
+      0.5,
+      1.25,
+      2.0,
+      2.5
+    ]
+  },
+  "ur20": {
+    "robot_model": "ur20",
+    "display_name": "UR20",
+    "asset_path": "E:\\IsaacSim\\Assets\\Isaac\\6.0\\Isaac\\Robots\\UniversalRobots\\ur20\\ur20.usd",
+    "asset_sha256": "3c64c1c33fb898129b791de684a48bc3169964dbb6b88b59fac49bd92e909e3c",
+    "asset_pack": "Isaac 6.0 local",
+    "rated_payload_kg": 20,
+    "rated_payload_note": "UR20 uses conservative 20 kg baseline; values define sampling limits, not a load-envelope certification.",
+    "manufacturer_robot_mass_kg": null,
+    "reach_reference_mm": 2044.0056878735122,
+    "reach_reference_definition": "maximum base-origin to TCP distance among 2500 reproducible joint-limit samples",
+    "arm_joint_names": [
+      "shoulder_pan_joint",
+      "shoulder_lift_joint",
+      "elbow_joint",
+      "wrist_1_joint",
+      "wrist_2_joint",
+      "wrist_3_joint"
+    ],
+    "joint_limits_deg": [
+      [
+        -360.0,
+        360.0
+      ],
+      [
+        -360.0,
+        360.0
+      ],
+      [
+        -180.0,
+        180.0
+      ],
+      [
+        -360.0,
+        360.0
+      ],
+      [
+        -360.0,
+        360.0
+      ],
+      [
+        -360.0,
+        360.0
+      ]
+    ],
+    "joint_origins_at_zero_mm": [
+      [
+        0.0,
+        0.0,
+        236.3000065088272
+      ],
+      [
+        0.0,
+        0.0,
+        236.3000065088272
+      ],
+      [
+        861.9999885559049,
+        7.535843240586176e-05,
+        236.3000065088272
+      ],
+      [
+        1590.6999531502138,
+        201.00014407019754,
+        236.3000065088272
+      ],
+      [
+        1590.6999531502138,
+        201.00014403752456,
+        77.00000703334808
+      ],
+      [
+        1590.699939660879,
+        355.3001482813746,
+        77.00000706499554
+      ]
+    ],
+    "joint_axes_at_zero": [
+      [
+        0.0,
+        0.0,
+        1.0000000000000002
+      ],
+      [
+        -8.742277657347569e-08,
+        0.9999999999999961,
+        0.0
+      ],
+      [
+        -8.742277657347569e-08,
+        0.9999999999999961,
+        0.0
+      ],
+      [
+        -8.742277657347569e-08,
+        0.9999999999999961,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        -0.9999999999999998
+      ],
+      [
+        3.167988923947015e-15,
+        0.9999999999999996,
+        3.7747582837255314e-15
+      ]
+    ],
+    "joint_origin_distances_mm": [
+      236.3000065088272,
+      0.0,
+      861.9999885559081,
+      755.913133912807,
+      159.29999947547913,
+      154.30000424385065
+    ],
+    "distance_definition": "at zero joint angles: base origin to joint 1, then joint i-1 origin to joint i origin; not a vendor link-length table",
+    "joint_frames": [
+      {
+        "name": "shoulder_pan_joint",
+        "arm_joint_index": 1,
+        "parent_body": "/ur20/base_link",
+        "child_body": "/ur20/shoulder_link",
+        "parent_to_joint_matrix_m": [
+          [
+            -0.9999999999999963,
+            8.74227765734757e-08,
+            0.0,
+            0.0
+          ],
+          [
+            -8.74227765734757e-08,
+            -0.9999999999999963,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0000000000000002,
+            0.2363000065088272
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "shoulder_lift_joint",
+        "arm_joint_index": 2,
+        "parent_body": "/ur20/shoulder_link",
+        "child_body": "/ur20/upper_arm_link",
+        "parent_to_joint_matrix_m": [
+          [
+            0.9999999999999998,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            -0.9999999999999998,
+            0.0
+          ],
+          [
+            0.0,
+            0.9999999999999998,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "elbow_joint",
+        "arm_joint_index": 3,
+        "parent_body": "/ur20/upper_arm_link",
+        "child_body": "/ur20/forearm_link",
+        "parent_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -0.8619999885559082
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "wrist_1_joint",
+        "arm_joint_index": 4,
+        "parent_body": "/ur20/forearm_link",
+        "child_body": "/ur20/wrist_1_link",
+        "parent_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            -0.7286999821662903
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.20100000500679016
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "wrist_2_joint",
+        "arm_joint_index": 5,
+        "parent_body": "/ur20/wrist_1_link",
+        "child_body": "/ur20/wrist_2_link",
+        "parent_to_joint_matrix_m": [
+          [
+            0.9999999999999998,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            -0.9999999999999998,
+            -0.15929999947547913
+          ],
+          [
+            0.0,
+            0.9999999999999998,
+            0.0,
+            -3.267297543629866e-11
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "wrist_3_joint",
+        "arm_joint_index": 6,
+        "parent_body": "/ur20/wrist_2_link",
+        "child_body": "/ur20/wrist_3_link",
+        "parent_to_joint_matrix_m": [
+          [
+            0.9999999999999922,
+            8.74227797414646e-08,
+            -8.74227797414646e-08,
+            0.0
+          ],
+          [
+            8.74227797414646e-08,
+            3.83026943495679e-15,
+            0.999999999999996,
+            0.1543000042438507
+          ],
+          [
+            8.74227797414646e-08,
+            -0.999999999999996,
+            -3.774758283725532e-15,
+            -3.164745895900545e-11
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      }
+    ],
+    "last_body_to_tcp_matrix_m": [
+      [
+        -3.973642881405226e-08,
+        0.9999999999999984,
+        3.9736430312853344e-08,
+        0.0
+      ],
+      [
+        3.973643031285334e-08,
+        -3.9736428814052254e-08,
+        0.9999999999999984,
+        -1.3877787807814457e-17
+      ],
+      [
+        0.9999999999999984,
+        3.9736430312853344e-08,
+        -3.9736428814052254e-08,
+        -5.551115123125783e-17
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "tcp_definition": "/ur20/wrist_3_link/flange",
+    "base_body": "/ur20/base_link",
+    "auxiliary_treatment": "gripper DOFs held at initial values; M900 counterbalance closure joint P2_01 disabled in session overlay; no counterbalance dynamics labels",
+    "payload_mass_levels_kg": [
+      0.0,
+      2.0,
+      5.0,
+      8.0,
+      10.0
+    ]
+  },
+  "fanuc_crx10ia": {
+    "robot_model": "fanuc_crx10ia",
+    "display_name": "FANUC CRX-10iA",
+    "asset_path": "E:\\IsaacSim\\Assets\\Isaac\\6.0\\Isaac\\Robots\\Fanuc\\crx10ia\\crx10ia.usd",
+    "asset_sha256": "567a2af6bb052be384f52604cbff0c7f4dde906806866bce2fcd92c6333886f7",
+    "asset_pack": "Isaac 6.0 local",
+    "rated_payload_kg": 10,
+    "rated_payload_note": "UR20 uses conservative 20 kg baseline; values define sampling limits, not a load-envelope certification.",
+    "manufacturer_robot_mass_kg": null,
+    "reach_reference_mm": 1485.6611137891914,
+    "reach_reference_definition": "maximum base-origin to TCP distance among 2500 reproducible joint-limit samples",
+    "arm_joint_names": [
+      "J1",
+      "J2",
+      "J3",
+      "J4",
+      "J5",
+      "J6"
+    ],
+    "joint_limits_deg": [
+      [
+        -190.0,
+        190.0
+      ],
+      [
+        -179.89999389648438,
+        179.89999389648438
+      ],
+      [
+        -71.0,
+        250.99998474121094
+      ],
+      [
+        -190.0,
+        190.0
+      ],
+      [
+        -179.89999389648438,
+        179.89999389648438
+      ],
+      [
+        -224.99998474121094,
+        224.99998474121094
+      ]
+    ],
+    "joint_origins_at_zero_mm": [
+      [
+        0.0,
+        0.0,
+        245.00000476837158
+      ],
+      [
+        0.0,
+        0.0,
+        245.00000476837158
+      ],
+      [
+        0.0,
+        0.0,
+        785.0000262260437
+      ],
+      [
+        0.0,
+        0.0,
+        785.0000262260437
+      ],
+      [
+        540.0000214576721,
+        0.0,
+        785.0000262260437
+      ],
+      [
+        540.0000214576721,
+        -150.00000596046448,
+        785.0000262260437
+      ]
+    ],
+    "joint_axes_at_zero": [
+      [
+        0.0,
+        0.0,
+        1.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      [
+        -1.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "joint_origin_distances_mm": [
+      245.00000476837158,
+      0.0,
+      540.0000214576721,
+      0.0,
+      540.0000214576721,
+      150.00000596046448
+    ],
+    "distance_definition": "at zero joint angles: base origin to joint 1, then joint i-1 origin to joint i origin; not a vendor link-length table",
+    "joint_frames": [
+      {
+        "name": "J1",
+        "arm_joint_index": 1,
+        "parent_body": "/crx10ia/robot_base",
+        "child_body": "/crx10ia/J1_link",
+        "parent_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.24500000476837158
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "J2",
+        "arm_joint_index": 2,
+        "parent_body": "/crx10ia/J1_link",
+        "child_body": "/crx10ia/J2_link",
+        "parent_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "J3",
+        "arm_joint_index": 3,
+        "parent_body": "/crx10ia/J2_link",
+        "child_body": "/crx10ia/J3_link",
+        "parent_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0,
+            0.5400000214576721
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "J4",
+        "arm_joint_index": 4,
+        "parent_body": "/crx10ia/J3_link",
+        "child_body": "/crx10ia/J4_link",
+        "parent_to_joint_matrix_m": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "J5",
+        "arm_joint_index": 5,
+        "parent_body": "/crx10ia/J4_link",
+        "child_body": "/crx10ia/J5_link",
+        "parent_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.5400000214576721
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "J6",
+        "arm_joint_index": 6,
+        "parent_body": "/crx10ia/J5_link",
+        "child_body": "/crx10ia/J6_link",
+        "parent_to_joint_matrix_m": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            -0.15000000596046448
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      }
+    ],
+    "last_body_to_tcp_matrix_m": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.1599999964237213
+      ],
+      [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "tcp_definition": "/crx10ia/J6_link/flange",
+    "base_body": "/crx10ia/robot_base",
+    "auxiliary_treatment": "gripper DOFs held at initial values; M900 counterbalance closure joint P2_01 disabled in session overlay; no counterbalance dynamics labels",
+    "payload_mass_levels_kg": [
+      0.0,
+      1.0,
+      2.5,
+      4.0,
+      5.0
+    ]
+  },
+  "fanuc_m710ic50": {
+    "robot_model": "fanuc_m710ic50",
+    "display_name": "FANUC M-710iC/50",
+    "asset_path": "E:\\IsaacSim\\Assets\\Isaac\\6.0\\Isaac\\Robots\\Fanuc\\m710ic_50\\m710ic_50.usd",
+    "asset_sha256": "70a9169201eddb151fdfbdbd8d845bf0ecdd324b055dcad95a254c4f2c2b3aed",
+    "asset_pack": "Isaac 6.0 local",
+    "rated_payload_kg": 50,
+    "rated_payload_note": "UR20 uses conservative 20 kg baseline; values define sampling limits, not a load-envelope certification.",
+    "manufacturer_robot_mass_kg": null,
+    "reach_reference_mm": 2648.556431893469,
+    "reach_reference_definition": "maximum base-origin to TCP distance among 2500 reproducible joint-limit samples",
+    "arm_joint_names": [
+      "J1",
+      "J2",
+      "J3",
+      "J4",
+      "J5",
+      "J6"
+    ],
+    "joint_limits_deg": [
+      [
+        -180.0,
+        180.0
+      ],
+      [
+        -90.0,
+        135.0
+      ],
+      [
+        -80.5,
+        204.99998474121094
+      ],
+      [
+        -360.0,
+        360.0
+      ],
+      [
+        -124.99999237060547,
+        124.99999237060547
+      ],
+      [
+        -360.0,
+        360.0
+      ]
+    ],
+    "joint_origins_at_zero_mm": [
+      [
+        0.0,
+        0.0,
+        564.9999976158142
+      ],
+      [
+        150.00000596046448,
+        0.0,
+        564.9999976158142
+      ],
+      [
+        150.00000596046448,
+        0.0,
+        1435.0000023841858
+      ],
+      [
+        150.00000596046448,
+        0.0,
+        1605.0000041723251
+      ],
+      [
+        1166.0000383853912,
+        0.0,
+        1605.0000041723251
+      ],
+      [
+        1166.0000383853912,
+        0.0,
+        1605.0000041723251
+      ]
+    ],
+    "joint_axes_at_zero": [
+      [
+        0.0,
+        0.0,
+        1.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      [
+        -1.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "joint_origin_distances_mm": [
+      564.9999976158142,
+      150.00000596046448,
+      870.0000047683716,
+      170.00000178813934,
+      1016.0000324249268,
+      0.0
+    ],
+    "distance_definition": "at zero joint angles: base origin to joint 1, then joint i-1 origin to joint i origin; not a vendor link-length table",
+    "joint_frames": [
+      {
+        "name": "J1",
+        "arm_joint_index": 1,
+        "parent_body": "/m710ic_50/robot_base",
+        "child_body": "/m710ic_50/J1_link",
+        "parent_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.5649999976158142
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "J2",
+        "arm_joint_index": 2,
+        "parent_body": "/m710ic_50/J1_link",
+        "child_body": "/m710ic_50/J2_link",
+        "parent_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.15000000596046448
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "J3",
+        "arm_joint_index": 3,
+        "parent_body": "/m710ic_50/J2_link",
+        "child_body": "/m710ic_50/J3_link",
+        "parent_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0,
+            0.8700000047683716
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "J4",
+        "arm_joint_index": 4,
+        "parent_body": "/m710ic_50/J3_link",
+        "child_body": "/m710ic_50/J4_link",
+        "parent_to_joint_matrix_m": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.17000000178813934
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "J5",
+        "arm_joint_index": 5,
+        "parent_body": "/m710ic_50/J4_link",
+        "child_body": "/m710ic_50/J5_link",
+        "parent_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            1.0160000324249268
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "J6",
+        "arm_joint_index": 6,
+        "parent_body": "/m710ic_50/J5_link",
+        "child_body": "/m710ic_50/J6_link",
+        "parent_to_joint_matrix_m": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      }
+    ],
+    "last_body_to_tcp_matrix_m": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.17499999701976776
+      ],
+      [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "tcp_definition": "/m710ic_50/J6_link/flange",
+    "base_body": "/m710ic_50/robot_base",
+    "auxiliary_treatment": "gripper DOFs held at initial values; M900 counterbalance closure joint P2_01 disabled in session overlay; no counterbalance dynamics labels",
+    "payload_mass_levels_kg": [
+      0.0,
+      5.0,
+      12.5,
+      20.0,
+      25.0
+    ]
+  },
+  "denso_cobotta_pro1300": {
+    "robot_model": "denso_cobotta_pro1300",
+    "display_name": "DENSO COBOTTA PRO 1300",
+    "asset_path": "E:\\IsaacSim\\Assets\\Isaac\\6.0\\Isaac\\Robots\\Denso\\CobottaPro1300\\cobotta_pro_1300.usd",
+    "asset_sha256": "ebc7f0b1f7037348b3dbbbfba30a2595970f72bace30e07827e077502c50182f",
+    "asset_pack": "Isaac 6.0 local",
+    "rated_payload_kg": 12,
+    "rated_payload_note": "UR20 uses conservative 20 kg baseline; values define sampling limits, not a load-envelope certification.",
+    "manufacturer_robot_mass_kg": null,
+    "reach_reference_mm": 1681.6376325336576,
+    "reach_reference_definition": "maximum base-origin to TCP distance among 2500 reproducible joint-limit samples",
+    "arm_joint_names": [
+      "joint_1",
+      "joint_2",
+      "joint_3",
+      "joint_4",
+      "joint_5",
+      "joint_6"
+    ],
+    "joint_limits_deg": [
+      [
+        -270.0,
+        270.0
+      ],
+      [
+        -149.99998474121094,
+        149.99998474121094
+      ],
+      [
+        -149.99998474121094,
+        149.99998474121094
+      ],
+      [
+        -270.0,
+        270.0
+      ],
+      [
+        -149.99998474121094,
+        149.99998474121094
+      ],
+      [
+        -360.0,
+        360.0
+      ]
+    ],
+    "joint_origins_at_zero_mm": [
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        219.9999988079071
+      ],
+      [
+        0.0,
+        0.0,
+        929.999977350235
+      ],
+      [
+        0.0,
+        -50.00000074505806,
+        -2.9802322387695312e-05
+      ],
+      [
+        0.0,
+        0.0,
+        1519.9999511241913
+      ],
+      [
+        0.0,
+        100.00000149011612,
+        1679.9999475479126
+      ]
+    ],
+    "joint_axes_at_zero": [
+      [
+        0.0,
+        0.0,
+        0.9999999999999998
+      ],
+      [
+        0.0,
+        0.9999999999999998,
+        0.0
+      ],
+      [
+        0.0,
+        0.9999999999999998,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.9999999999999998
+      ],
+      [
+        0.0,
+        0.9999999999999998,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.9999999999999998
+      ]
+    ],
+    "joint_origin_distances_mm": [
+      0.0,
+      219.9999988079071,
+      709.9999785423279,
+      931.3431233322457,
+      1520.8221270388947,
+      188.6796203982138
+    ],
+    "distance_definition": "at zero joint angles: base origin to joint 1, then joint i-1 origin to joint i origin; not a vendor link-length table",
+    "joint_frames": [
+      {
+        "name": "joint_w",
+        "arm_joint_index": null,
+        "parent_body": "/cobotta_pro_1300/world",
+        "child_body": "/cobotta_pro_1300/base_link",
+        "parent_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "joint_1",
+        "arm_joint_index": 1,
+        "parent_body": "/cobotta_pro_1300/base_link",
+        "child_body": "/cobotta_pro_1300/J1",
+        "parent_to_joint_matrix_m": [
+          [
+            0.0,
+            -0.0,
+            -0.9999999999999998,
+            0.0
+          ],
+          [
+            0.0,
+            0.9999999999999998,
+            -0.0,
+            0.0
+          ],
+          [
+            0.9999999999999998,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            0.0,
+            -0.0,
+            -0.9999999999999998,
+            0.0
+          ],
+          [
+            0.0,
+            0.9999999999999998,
+            -0.0,
+            0.0
+          ],
+          [
+            0.9999999999999998,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "joint_2",
+        "arm_joint_index": 2,
+        "parent_body": "/cobotta_pro_1300/J1",
+        "child_body": "/cobotta_pro_1300/J2",
+        "parent_to_joint_matrix_m": [
+          [
+            0.0,
+            -0.9999999999999998,
+            0.0,
+            0.0
+          ],
+          [
+            0.9999999999999998,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.9999999999999998,
+            0.2199999988079071
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            0.0,
+            -0.9999999999999998,
+            0.0,
+            0.0
+          ],
+          [
+            0.9999999999999998,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.9999999999999998,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "joint_3",
+        "arm_joint_index": 3,
+        "parent_body": "/cobotta_pro_1300/J2",
+        "child_body": "/cobotta_pro_1300/J3",
+        "parent_to_joint_matrix_m": [
+          [
+            0.0,
+            -0.9999999999999998,
+            0.0,
+            0.0
+          ],
+          [
+            0.9999999999999998,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.9999999999999998,
+            0.7099999785423279
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            0.0,
+            -0.9999999999999998,
+            0.0,
+            0.0
+          ],
+          [
+            0.9999999999999998,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.9999999999999998,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "joint_4",
+        "arm_joint_index": 4,
+        "parent_body": "/cobotta_pro_1300/J3",
+        "child_body": "/cobotta_pro_1300/J4",
+        "parent_to_joint_matrix_m": [
+          [
+            0.0,
+            -0.0,
+            -0.9999999999999998,
+            0.0
+          ],
+          [
+            0.0,
+            0.9999999999999998,
+            -0.0,
+            -0.05000000074505806
+          ],
+          [
+            0.9999999999999998,
+            0.0,
+            0.0,
+            -0.9300000071525574
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            0.0,
+            -0.0,
+            -0.9999999999999998,
+            0.0
+          ],
+          [
+            0.0,
+            0.9999999999999998,
+            -0.0,
+            0.0
+          ],
+          [
+            0.9999999999999998,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "joint_5",
+        "arm_joint_index": 5,
+        "parent_body": "/cobotta_pro_1300/J4",
+        "child_body": "/cobotta_pro_1300/J5",
+        "parent_to_joint_matrix_m": [
+          [
+            0.0,
+            -0.9999999999999998,
+            0.0,
+            0.0
+          ],
+          [
+            0.9999999999999998,
+            0.0,
+            0.0,
+            0.05000000074505806
+          ],
+          [
+            0.0,
+            0.0,
+            0.9999999999999998,
+            1.5199999809265137
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            0.0,
+            -0.9999999999999998,
+            0.0,
+            0.0
+          ],
+          [
+            0.9999999999999998,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.9999999999999998,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "joint_6",
+        "arm_joint_index": 6,
+        "parent_body": "/cobotta_pro_1300/J5",
+        "child_body": "/cobotta_pro_1300/J6",
+        "parent_to_joint_matrix_m": [
+          [
+            0.0,
+            -0.0,
+            -0.9999999999999998,
+            0.0
+          ],
+          [
+            0.0,
+            0.9999999999999998,
+            -0.0,
+            0.10000000149011612
+          ],
+          [
+            0.9999999999999998,
+            0.0,
+            0.0,
+            0.1599999964237213
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            0.0,
+            -0.0,
+            -0.9999999999999998,
+            0.0
+          ],
+          [
+            0.0,
+            0.9999999999999998,
+            -0.0,
+            0.0
+          ],
+          [
+            0.9999999999999998,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      }
+    ],
+    "last_body_to_tcp_matrix_m": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "tcp_definition": "parent_joint_frame:/cobotta_pro_1300/J6/joint_tcp_fixed",
+    "base_body": "/cobotta_pro_1300/world",
+    "auxiliary_treatment": "gripper DOFs held at initial values; M900 counterbalance closure joint P2_01 disabled in session overlay; no counterbalance dynamics labels",
+    "payload_mass_levels_kg": [
+      0.0,
+      1.2000000000000002,
+      3.0,
+      4.800000000000001,
+      6.0
+    ]
+  },
+  "kawasaki_rs080n": {
+    "robot_model": "kawasaki_rs080n",
+    "display_name": "Kawasaki RS080N",
+    "asset_path": "E:\\IsaacSim\\Assets\\Isaac\\6.0\\Isaac\\Robots\\Kawasaki\\RS080N\\rs080n_onrobot_rg2.usd",
+    "asset_sha256": "cd9f2d24593ac0ce7836a0f6a47fc706eaaf34eb771247517e21060aa96f3922",
+    "asset_pack": "Isaac 6.0 local",
+    "rated_payload_kg": 80,
+    "rated_payload_note": "UR20 uses conservative 20 kg baseline; values define sampling limits, not a load-envelope certification.",
+    "manufacturer_robot_mass_kg": null,
+    "reach_reference_mm": 2806.0759380443433,
+    "reach_reference_definition": "maximum base-origin to TCP distance among 2500 reproducible joint-limit samples",
+    "arm_joint_names": [
+      "joint1",
+      "joint2",
+      "joint3",
+      "joint4",
+      "joint5",
+      "joint6"
+    ],
+    "joint_limits_deg": [
+      [
+        -180.0,
+        180.0
+      ],
+      [
+        -104.99999237060547,
+        139.99998474121094
+      ],
+      [
+        -154.99998474121094,
+        135.0
+      ],
+      [
+        -360.0,
+        360.0
+      ],
+      [
+        -144.99998474121094,
+        144.99998474121094
+      ],
+      [
+        -360.0,
+        360.0
+      ]
+    ],
+    "joint_origins_at_zero_mm": [
+      [
+        0.0,
+        0.0,
+        680.0000071525573
+      ],
+      [
+        150.00000596046445,
+        0.0,
+        680.0000071525573
+      ],
+      [
+        150.00000596046445,
+        0.0,
+        1550.000011920929
+      ],
+      [
+        150.00000596046445,
+        0.0,
+        1817.00000166893
+      ],
+      [
+        150.00000596046445,
+        0.0,
+        2630.000025033951
+      ],
+      [
+        150.00000596046445,
+        0.0,
+        2795.0000315904617
+      ]
+    ],
+    "joint_axes_at_zero": [
+      [
+        0.0,
+        0.0,
+        -0.9999999999999996
+      ],
+      [
+        0.0,
+        0.9999999999999998,
+        0.0
+      ],
+      [
+        0.0,
+        -0.9999999999999998,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ],
+      [
+        0.0,
+        -1.0000000000000002,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0000000000000004
+      ]
+    ],
+    "joint_origin_distances_mm": [
+      680.0000071525573,
+      150.00000596046445,
+      870.0000047683717,
+      266.9999897480011,
+      813.0000233650208,
+      165.00000655651093
+    ],
+    "distance_definition": "at zero joint angles: base origin to joint 1, then joint i-1 origin to joint i origin; not a vendor link-length table",
+    "joint_frames": [
+      {
+        "name": "world2base",
+        "arm_joint_index": null,
+        "parent_body": "/khi_rs080n/world",
+        "child_body": "/khi_rs080n/base_link",
+        "parent_to_joint_matrix_m": [
+          [
+            0.0,
+            0.9999999999999998,
+            0.0,
+            0.0
+          ],
+          [
+            -0.9999999999999998,
+            0.0,
+            -0.0,
+            0.0
+          ],
+          [
+            -0.0,
+            0.0,
+            0.9999999999999998,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "joint1",
+        "arm_joint_index": 1,
+        "parent_body": "/khi_rs080n/base_link",
+        "child_body": "/khi_rs080n/link1",
+        "parent_to_joint_matrix_m": [
+          [
+            0.0,
+            0.0,
+            0.9999999999999998,
+            0.0
+          ],
+          [
+            0.0,
+            0.9999999999999998,
+            0.0,
+            0.0
+          ],
+          [
+            -0.9999999999999998,
+            0.0,
+            0.0,
+            0.6800000071525574
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            0.0,
+            0.0,
+            0.9999999999999998,
+            0.0
+          ],
+          [
+            0.0,
+            0.9999999999999998,
+            0.0,
+            0.0
+          ],
+          [
+            -0.9999999999999998,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "joint2",
+        "arm_joint_index": 2,
+        "parent_body": "/khi_rs080n/link1",
+        "child_body": "/khi_rs080n/link2",
+        "parent_to_joint_matrix_m": [
+          [
+            -1.0,
+            -0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            -0.0,
+            0.15000000596046448
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            0.0,
+            -0.0,
+            -0.9999999999999998,
+            0.0
+          ],
+          [
+            0.0,
+            0.9999999999999998,
+            -0.0,
+            0.0
+          ],
+          [
+            0.9999999999999998,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "joint3",
+        "arm_joint_index": 3,
+        "parent_body": "/khi_rs080n/link2",
+        "child_body": "/khi_rs080n/link3",
+        "parent_to_joint_matrix_m": [
+          [
+            0.0,
+            0.0,
+            0.9999999999999998,
+            0.8700000047683716
+          ],
+          [
+            0.0,
+            0.9999999999999998,
+            0.0,
+            0.0
+          ],
+          [
+            -0.9999999999999998,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            0.0,
+            0.0,
+            0.9999999999999998,
+            0.0
+          ],
+          [
+            0.0,
+            0.9999999999999998,
+            0.0,
+            0.0
+          ],
+          [
+            -0.9999999999999998,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "joint4",
+        "arm_joint_index": 4,
+        "parent_body": "/khi_rs080n/link3",
+        "child_body": "/khi_rs080n/link4",
+        "parent_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.2669999897480011
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            0.0,
+            -0.0,
+            -0.9999999999999998,
+            0.0
+          ],
+          [
+            0.0,
+            0.9999999999999998,
+            -0.0,
+            0.0
+          ],
+          [
+            0.9999999999999998,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "joint5",
+        "arm_joint_index": 5,
+        "parent_body": "/khi_rs080n/link4",
+        "child_body": "/khi_rs080n/link5",
+        "parent_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.8130000233650208
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            0.0,
+            0.0,
+            0.9999999999999998,
+            0.0
+          ],
+          [
+            0.0,
+            0.9999999999999998,
+            0.0,
+            0.0
+          ],
+          [
+            -0.9999999999999998,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "joint6",
+        "arm_joint_index": 6,
+        "parent_body": "/khi_rs080n/link5",
+        "child_body": "/khi_rs080n/link6",
+        "parent_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.16500000655651093
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            0.0,
+            -0.0,
+            -0.9999999999999998,
+            0.0
+          ],
+          [
+            0.0,
+            0.9999999999999998,
+            -0.0,
+            0.0
+          ],
+          [
+            0.9999999999999998,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      }
+    ],
+    "last_body_to_tcp_matrix_m": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "tcp_definition": "parent_joint_frame:/khi_rs080n/link6/rs080n2rg2",
+    "base_body": "/khi_rs080n/world",
+    "auxiliary_treatment": "gripper DOFs held at initial values; M900 counterbalance closure joint P2_01 disabled in session overlay; no counterbalance dynamics labels",
+    "payload_mass_levels_kg": [
+      0.0,
+      8.0,
+      20.0,
+      32.0,
+      40.0
+    ]
+  },
+  "kuka_kr210_l150": {
+    "robot_model": "kuka_kr210_l150",
+    "display_name": "KUKA KR210 L150",
+    "asset_path": "E:\\IsaacSim\\Assets\\Isaac\\6.0\\Isaac\\Robots\\Kuka\\KR210_L150\\kr210_l150.usd",
+    "asset_sha256": "ba8fe66dcee9aac099ae5e163232e2a93a5eef6ba9d7202ce786998fc9e2e8dd",
+    "asset_pack": "Isaac 6.0 local",
+    "rated_payload_kg": 150,
+    "rated_payload_note": "UR20 uses conservative 20 kg baseline; values define sampling limits, not a load-envelope certification.",
+    "manufacturer_robot_mass_kg": null,
+    "reach_reference_mm": 3803.8207384598004,
+    "reach_reference_definition": "maximum base-origin to TCP distance among 2500 reproducible joint-limit samples",
+    "arm_joint_names": [
+      "joint_a1",
+      "joint_a2",
+      "joint_a3",
+      "joint_a4",
+      "joint_a5",
+      "joint_a6"
+    ],
+    "joint_limits_deg": [
+      [
+        -185.0,
+        185.0
+      ],
+      [
+        -45.0,
+        85.0
+      ],
+      [
+        -209.99998474121094,
+        65.0
+      ],
+      [
+        -350.0,
+        350.0
+      ],
+      [
+        -124.99999237060547,
+        124.99999237060547
+      ],
+      [
+        -350.0,
+        350.0
+      ]
+    ],
+    "joint_origins_at_zero_mm": [
+      [
+        -2.6199999265372753,
+        0.9758599917404354,
+        330.9899866580963
+      ],
+      [
+        350.150000769645,
+        -36.500139452982694,
+        750.1899898052216
+      ],
+      [
+        350.05151777295396,
+        -184.00013289647177,
+        2000.0899732112885
+      ],
+      [
+        1308.0015137675218,
+        -0.00013253884389996529,
+        1945.0309723615646
+      ],
+      [
+        1850.0015094759874,
+        -0.00013253884389996529,
+        1945.0309723615646
+      ],
+      [
+        2042.5015047076158,
+        -0.00013253884389996529,
+        1945.0309723615646
+      ]
+    ],
+    "joint_axes_at_zero": [
+      [
+        0.0,
+        0.0,
+        0.9999999999999998
+      ],
+      [
+        0.0,
+        0.9999999999999998,
+        0.0
+      ],
+      [
+        0.0,
+        0.9999999999999998,
+        0.0
+      ],
+      [
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.9999999999999998,
+        0.0
+      ],
+      [
+        1.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "joint_origin_distances_mm": [
+      331.0017945121526,
+      549.1627869440127,
+      1258.573091355133,
+      977.0136583140328,
+      541.9999957084656,
+      192.49999523162842
+    ],
+    "distance_definition": "at zero joint angles: base origin to joint 1, then joint i-1 origin to joint i origin; not a vendor link-length table",
+    "joint_frames": [
+      {
+        "name": "joint_a1",
+        "arm_joint_index": 1,
+        "parent_body": "/kuka_kr210/base_link",
+        "child_body": "/kuka_kr210/link_1",
+        "parent_to_joint_matrix_m": [
+          [
+            0.0,
+            -0.0,
+            -0.9999999999999998,
+            -0.0026199999265372753
+          ],
+          [
+            0.0,
+            0.9999999999999998,
+            -0.0,
+            0.0009758599917404354
+          ],
+          [
+            0.9999999999999998,
+            0.0,
+            0.0,
+            0.3309899866580963
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            0.0,
+            -0.0,
+            -0.9999999999999998,
+            0.0
+          ],
+          [
+            0.0,
+            0.9999999999999998,
+            -0.0,
+            0.0
+          ],
+          [
+            0.9999999999999998,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "joint_a2",
+        "arm_joint_index": 2,
+        "parent_body": "/kuka_kr210/link_1",
+        "child_body": "/kuka_kr210/link_2",
+        "parent_to_joint_matrix_m": [
+          [
+            0.0,
+            -0.9999999999999998,
+            0.0,
+            0.35277000069618225
+          ],
+          [
+            0.9999999999999998,
+            0.0,
+            0.0,
+            -0.03747599944472313
+          ],
+          [
+            0.0,
+            0.0,
+            0.9999999999999998,
+            0.41920000314712524
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            0.0,
+            -0.9999999999999998,
+            0.0,
+            0.0
+          ],
+          [
+            0.9999999999999998,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.9999999999999998,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "joint_a3",
+        "arm_joint_index": 3,
+        "parent_body": "/kuka_kr210/link_2",
+        "child_body": "/kuka_kr210/link_3",
+        "parent_to_joint_matrix_m": [
+          [
+            0.0,
+            -0.9999999999999998,
+            0.0,
+            -9.848299669101834e-05
+          ],
+          [
+            0.9999999999999998,
+            0.0,
+            0.0,
+            -0.14749999344348907
+          ],
+          [
+            0.0,
+            0.0,
+            0.9999999999999998,
+            1.249899983406067
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            0.0,
+            -0.9999999999999998,
+            0.0,
+            0.0
+          ],
+          [
+            0.9999999999999998,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.9999999999999998,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "joint_a4",
+        "arm_joint_index": 4,
+        "parent_body": "/kuka_kr210/link_3",
+        "child_body": "/kuka_kr210/link_4",
+        "parent_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.9579499959945679
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.18400000035762787
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            -0.055059000849723816
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "joint_a5",
+        "arm_joint_index": 5,
+        "parent_body": "/kuka_kr210/link_4",
+        "child_body": "/kuka_kr210/link_5",
+        "parent_to_joint_matrix_m": [
+          [
+            0.0,
+            -0.9999999999999998,
+            0.0,
+            0.5419999957084656
+          ],
+          [
+            0.9999999999999998,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.9999999999999998,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            0.0,
+            -0.9999999999999998,
+            0.0,
+            0.0
+          ],
+          [
+            0.9999999999999998,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.9999999999999998,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "joint_a6",
+        "arm_joint_index": 6,
+        "parent_body": "/kuka_kr210/link_5",
+        "child_body": "/kuka_kr210/link_6",
+        "parent_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.19249999523162842
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      }
+    ],
+    "last_body_to_tcp_matrix_m": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.03749990463256836
+      ],
+      [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0,
+        -0.00023925304412841797
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "tcp_definition": "/kuka_kr210/tool0",
+    "base_body": "/kuka_kr210/base_link",
+    "auxiliary_treatment": "gripper DOFs held at initial values; M900 counterbalance closure joint P2_01 disabled in session overlay; no counterbalance dynamics labels",
+    "payload_mass_levels_kg": [
+      0.0,
+      15.0,
+      37.5,
+      60.0,
+      75.0
+    ]
+  },
+  "fanuc_m900ib280": {
+    "robot_model": "fanuc_m900ib280",
+    "display_name": "FANUC M-900iB/280",
+    "asset_path": "E:\\IsaacSim\\Assets\\Isaac\\6.0\\Isaac\\Robots\\Fanuc\\m900ib280\\m900ib280.usd",
+    "asset_sha256": "f6fe1361fabe68b07bd31ba741c78c7f92124d6c2d897256d59916cead24d4c9",
+    "asset_pack": "Isaac 6.0 local",
+    "rated_payload_kg": 280,
+    "rated_payload_note": "UR20 uses conservative 20 kg baseline; values define sampling limits, not a load-envelope certification.",
+    "manufacturer_robot_mass_kg": null,
+    "reach_reference_mm": 3478.3869878018268,
+    "reach_reference_definition": "maximum base-origin to TCP distance among 2500 reproducible joint-limit samples",
+    "arm_joint_names": [
+      "J1",
+      "J2",
+      "J3",
+      "J4",
+      "J5",
+      "J6"
+    ],
+    "joint_limits_deg": [
+      [
+        -185.0,
+        185.0
+      ],
+      [
+        -74.99999237060547,
+        75.99999237060547
+      ],
+      [
+        -66.0,
+        66.0
+      ],
+      [
+        -360.0,
+        360.0
+      ],
+      [
+        -124.99999237060547,
+        124.99999237060547
+      ],
+      [
+        -360.0,
+        360.0
+      ]
+    ],
+    "joint_origins_at_zero_mm": [
+      [
+        0.0,
+        0.0,
+        850.0000238418579
+      ],
+      [
+        370.0000047683716,
+        0.0,
+        850.0000238418579
+      ],
+      [
+        370.0000047683716,
+        0.0,
+        1899.999976158142
+      ],
+      [
+        370.0000047683716,
+        0.0,
+        2099.9999791383743
+      ],
+      [
+        1620.0000047683716,
+        0.0,
+        2099.9999791383743
+      ],
+      [
+        1620.0000047683716,
+        0.0,
+        2099.9999791383743
+      ]
+    ],
+    "joint_axes_at_zero": [
+      [
+        0.0,
+        0.0,
+        1.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      [
+        -1.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "joint_origin_distances_mm": [
+      850.0000238418579,
+      370.0000047683716,
+      1049.9999523162842,
+      200.00000298023224,
+      1250.0,
+      0.0
+    ],
+    "distance_definition": "at zero joint angles: base origin to joint 1, then joint i-1 origin to joint i origin; not a vendor link-length table",
+    "joint_frames": [
+      {
+        "name": "J1",
+        "arm_joint_index": 1,
+        "parent_body": "/m900ib280/robot_base",
+        "child_body": "/m900ib280/J1_link",
+        "parent_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.8500000238418579
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "J2",
+        "arm_joint_index": 2,
+        "parent_body": "/m900ib280/J1_link",
+        "child_body": "/m900ib280/J2_link",
+        "parent_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.3700000047683716
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "J3",
+        "arm_joint_index": 3,
+        "parent_body": "/m900ib280/J2_link",
+        "child_body": "/m900ib280/J3_link",
+        "parent_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0,
+            1.0499999523162842
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "J4",
+        "arm_joint_index": 4,
+        "parent_body": "/m900ib280/J3_link",
+        "child_body": "/m900ib280/J4_link",
+        "parent_to_joint_matrix_m": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.20000000298023224
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "J5",
+        "arm_joint_index": 5,
+        "parent_body": "/m900ib280/J4_link",
+        "child_body": "/m900ib280/J5_link",
+        "parent_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            1.25
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "name": "J6",
+        "arm_joint_index": 6,
+        "parent_body": "/m900ib280/J5_link",
+        "child_body": "/m900ib280/J6_link",
+        "parent_to_joint_matrix_m": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "child_to_joint_matrix_m": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      }
+    ],
+    "last_body_to_tcp_matrix_m": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.25999999046325684
+      ],
+      [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "tcp_definition": "/m900ib280/J6_link/flange",
+    "base_body": "/m900ib280/robot_base",
+    "auxiliary_treatment": "gripper DOFs held at initial values; M900 counterbalance closure joint P2_01 disabled in session overlay; no counterbalance dynamics labels",
+    "payload_mass_levels_kg": [
+      0.0,
+      28.0,
+      70.0,
+      112.0,
+      140.0
+    ]
+  }
+}
