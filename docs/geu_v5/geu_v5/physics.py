@@ -109,7 +109,7 @@ def gravity_torques(bodies, directions, origins, masses, body_com, flange, paylo
     for j in range(6):
         arm = world_com[..., j:, :] - origins[..., j, None, :]
         moment = np.cross(arm, force[j:]).sum(axis=-2)
-        moment += np.cross(payload_world - origins[..., j, :], payload_force)
+        moment = moment + np.cross(payload_world - origins[..., j, :], payload_force)
         torques.append(np.einsum("...i,...i->...", directions[..., j, :], moment))
     return np.stack(torques, axis=-1)
 
