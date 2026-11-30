@@ -106,6 +106,28 @@ def _validate_manifest(files,state):
             raise ProductionBlocked("profile is not an eligible member of its frozen partition")
 
 
+def verify_owner_approval(receipt_path,state_bytes,scope):
+    """Authenticate the exact readiness bytes for the requested release scope."""
+    approvals=json.loads(receipt_path.read_text(encoding="utf8"))
+    msg=approvals["assertion"]
+    key=OWNER_PUBLIC_KEYS.get(approvals["owner_key"])
+    valid_until=datetime.fromisoformat(msg["valid_until"])
+    if (key is None or msg.get("scope")!=scope
+            or msg.get("readiness_sha256")!=sha256(state_bytes).hexdigest()
+            or valid_until.tzinfo is None or valid_until<=datetime.now(timezone.utc)):
+        raise ProductionBlocked("missing or invalid signed project-owner authorization")
+    with TemporaryDirectory() as tmp:
+        d=Path(tmp)
+        (d/"owner.pub").write_bytes(key)
+        (d/"document").write_bytes(json.dumps(msg,sort_keys=True,separators=(",",":")).encode())
+        (d/"signature").write_bytes(base64.b64decode(approvals["signature"],validate=True))
+        run=subprocess.run(["openssl","pkeyutl","-verify","-rawin","-pubin",
+            "-inkey",str(d/"owner.pub"),"-in",str(d/"document"),"-sigfile",str(d/"signature")],
+            capture_output=True,check=False)
+        if run.returncode:
+            raise ProductionBlocked("project-owner signature failure")
+
+
 def require_production(root, status_path, receipt_path):
     """Fail before production work or output creation. Verify release bytes and scope."""
     try:
@@ -119,24 +141,7 @@ def require_production(root, status_path, receipt_path):
             if sha256(files[name]).hexdigest()!=expected:
                 raise ProductionBlocked(f"release file hash mismatch: {name}")
         _validate_manifest(files,state)
-        approvals=json.loads(receipt_path.read_text(encoding="utf8"))
-        msg=approvals["assertion"]
-        key=OWNER_PUBLIC_KEYS.get(approvals["owner_key"])
-        valid_until=datetime.fromisoformat(msg["valid_until"])
-        if (key is None or msg.get("scope")!="geu-v5.1-full-production"
-                or msg.get("readiness_sha256")!=sha256(state_bytes).hexdigest()
-                or valid_until.tzinfo is None or valid_until<=datetime.now(timezone.utc)):
-            raise ProductionBlocked("missing or invalid signed project-owner authorization")
-        with TemporaryDirectory() as tmp:
-            d=Path(tmp)
-            (d/"owner.pub").write_bytes(key)
-            (d/"document").write_bytes(json.dumps(msg,sort_keys=True,separators=(",",":")).encode())
-            (d/"signature").write_bytes(base64.b64decode(approvals["signature"],validate=True))
-            run=subprocess.run(["openssl","pkeyutl","-verify","-rawin","-pubin",
-                "-inkey",str(d/"owner.pub"),"-in",str(d/"document"),"-sigfile",str(d/"signature")],
-                capture_output=True,check=False)
-            if run.returncode:
-                raise ProductionBlocked("project-owner signature failure")
+        verify_owner_approval(receipt_path,state_bytes,"geu-v5.1-full-production")
         return tuple(state["approved_profiles"])
     except ProductionBlocked:
         raise
