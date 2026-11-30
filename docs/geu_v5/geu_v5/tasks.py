@@ -175,9 +175,9 @@ def select_special(kind, support_ids, query_ids, *, equivalence, near, inverse_p
     return True
 
 
-def public_payload(rows, visible, *, support):
+def public_payload(rows, visible, *, support, categories=PUBLIC_CATEGORIES, row_features=()):
     """Serialize only the allowed fields. Group and record identities remain private."""
-    if set(visible) != set(PUBLIC_CATEGORIES) or any(type(x) is not bool for x in visible.values()):
+    if set(visible) != set(categories) or any(type(x) is not bool for x in visible.values()):
         raise ValueError("Visibility requires one Boolean per complete category")
     if not visible["nominal_geometry"]:
         raise ValueError("The nominal geometry category is required")
@@ -185,9 +185,10 @@ def public_payload(rows, visible, *, support):
     for row in rows:
         public = {"q_cmd_rad": row["q_cmd_rad"], "nominal_tcp_xyz_mm": row["nominal_tcp_xyz_mm"],
                   "nominal_tcp_quat_wxyz": row["nominal_tcp_quat_wxyz"]}
+        public.update((k,row[k]) for k in row_features)
         if support:
             public["obs_xyz_mm"] = row["obs_xyz_mm"]
-        for name, keys in PUBLIC_CATEGORIES.items():
+        for name, keys in categories.items():
             if not visible[name] or (not support and name.startswith("support_")):
                 continue
             if any(k not in row or row[k] is None for k in keys):

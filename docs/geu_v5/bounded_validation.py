@@ -7,74 +7,16 @@ import json
 from pathlib import Path
 
 import numpy as np
-from scipy.stats import qmc
 
-from asset_catalog import compile_chain, read_snapshot
+from asset_catalog import read_snapshot
 from geu_v5.fields import basis, normalize_coefficients, overlap, subspace, weighted_load_average
-from geu_v5.physics import chain_frames, chart_exp, chart_log, gravity_torques, labels_from_states, solve_static
-from geu_v5.tasks import BUDGETS, configuration_groups, coverage, nested_order, select_special, split_groups
+from geu_v5.physics import chart_exp, chart_log
+from geu_v5.installation import (FIXTURES, GRAVITY, LOADS, LOAD_COM, SCALES, MODES,
+    TOOL_FIXTURE_KG, TOOL_FIXTURE_COM_M, deform, perturb, rigid, scaled_targets, setup, sobol,
+    physical_cases, support_audit)
 
-FIXTURES = ("UR5e", "Techman:TM12", "Yaskawa:NEX10", "CRX-5iA", "M-710iC/50", "R-2000iC/165F")
-SCALES = np.array([.02, .02, .02, 1e-5, 1e-5, 1e-5])
-LOADS = np.array([0, .1, .25, .5, .25, .25])
-LOAD_COM = np.array([[0, 0, .05]]*4 + [[.025, 0, .05], [0, .025, .07]])
-GRAVITY = np.array([0,0,-9.81])
-MODES = ("finite",) * 6
-
-
-def setup(model):
-    chain = compile_chain(model)
-    raw = model["usd"]["axes"]
-    props = {x["path"]:x for x in model["body_properties"]}
-    main = [props[j["body1"]] for j in raw]
-    masses = np.array([m["Mass"] for m in main])
-    centers = np.array([m["CenterOfMass"] for m in main])
-    assert np.all(masses>0) and np.isfinite(centers).all()
-    limits = np.deg2rad(np.array(model["audit"]["limits"],float))
-    assert np.isfinite(limits).all()
-    rating = float(model["historical_reference_payload_kg"])
-    reach = max(.2,np.linalg.norm(chain["zero_flange"][:3,3]),np.linalg.norm(chain["origins"],axis=1).max())
-    stiffness = 500 * masses.sum() * 9.81 * reach * np.array([1,.95,1,.8,.75,.65])
-    return chain, limits, masses, centers, rating, stiffness
-
-
-def perturb(chain, parameters):
-    before = chain["before"].copy()
-    for i in range(6):
-        local_axis = chain["axes"][i]
-        plane = np.eye(3)[:,local_axis==0]
-        delta = np.r_[.1*plane@parameters[4*i:4*i+2], .0001*plane@parameters[4*i+2:4*i+4]]
-        before[i] = before[i] @ chart_exp(delta)
-    tool = chart_exp(parameters[24:]*[.1,.1,.1,.0001,.0001,.0001])
-    return before,tool
-
-
-def rigid(q,c,before,base=None):
-    return chain_frames(q,before,c["axes"],c["after"],base)[0][...,-1,:,:] @ c["flange"]
-
-
-def deform(q,c,before,mass,com,rating,stiffness,base=None,check_stability=False):
-    target=np.broadcast_to(q[:,None,:],(len(q),6,6))
-
-    def read(angle):
-        body,axes,origins=chain_frames(angle,before,c["axes"],c["after"],base)
-        flange=body[...,-1,:,:]@c["flange"]
-        return flange, gravity_torques(body,axes,origins,mass,com,flange,LOADS*rating,LOAD_COM,GRAVITY)
-    d, solver=solve_static(lambda d:read(target+d)[1],np.diag(stiffness),target.shape,
-                           check_stability=check_stability)
-    return read(target+d)[0], d, solver
-
-
-def scaled_targets(u,limits):
-    return limits[:,0]+(u+1)/2*(limits[:,1]-limits[:,0])
-
-
-def sobol(n,pad,seed):
-    return (2*qmc.Sobol(6,scramble=True,seed=seed).random_base2(n)-1)*(1-pad)
-
-
-def comparatives(model,draws=48):
-    c,limits,mass,com,rating,stiffness=setup(model)
+def comparatives(model,stage,draws=48):
+    c,limits,mass,com,rating,stiffness=setup(model,stage)
     u_ref=sobol(7,.14,50)
     u_test=sobol(6,.18,697)
     perturbation=np.random.default_rng(916).normal(size=u_test.shape)
@@ -163,28 +105,20 @@ def comparatives(model,draws=48):
                 centered_vs_original_ge_overlap=stat(centered),field_alternatives={x:{y:stat(z) for y,z in v.items()} for x,v in spectra.items()})
 
 
-def pilot(m, index):
-    c, limits, mass, com, rating, stiffness = setup(m)
-    outputs = []
-    for installation in range(2):
-        streams = np.random.SeedSequence([50451,index,installation]).spawn(4)
-        geometry_rng, u_rng, robot_rng, sensor_rng = [np.random.default_rng(s) for s in streams]
-        u=sobol(9,.15,index*13+installation+12)[:400]
-        q=scaled_targets(u,limits)
-        before,tool=perturb(c,geometry_rng.normal(size=30))
-        ground=chart_exp(np.r_[geometry_rng.normal(0,.15,3),geometry_rng.normal(0,5e-5,3)])
-        bias=geometry_rng.normal(0,8e-5,6)
-        t00=np.repeat(rigid(q,c,c["before"])[:,None],6,axis=1)
-        t10=np.repeat((rigid(q+bias,c,before,ground)@tool)[:,None],6,axis=1)
-        t01,d0,s0=deform(q,c,c["before"],mass,com,rating,stiffness,check_stability=True)
-        f11,d1,s1=deform(q+bias,c,before,mass,com,rating,stiffness,ground,check_stability=True)
-        t11=f11@tool
-        for angle in (q[:,None,:]+d0,q[:,None,:]+bias+d1):
-            if not np.all((angle>=limits[:,0])&(angle<=limits[:,1])):
-                raise ValueError("Fixture solved beyond hard joint limits")
-        v,g,e=labels_from_states(np.stack((t00,t10,t01,t11),axis=-3))
-        structure_error=np.max(np.abs(g+e-v[...,3,:]+v[...,0,:]),axis=(0,1))
-        assert structure_error[:3].max()<1e-8 and structure_error[3:].max()<1e-10
+def pilot(m, index, stage):
+    """Historic v5.1 observation model. v5.2 uses only the shared physical cases."""
+    from hashlib import sha256
+    outputs=[]
+    for result in physical_cases(m,index,stage):
+        if result["status"]!="PASS":
+            outputs.append(result)
+            continue
+        installation=result["index"]
+        sample,limits,t00,g,e=(result.pop(k) for k in ("sample","limits","nominal","g","e"))
+        streams=np.random.SeedSequence([50451,index,installation]).spawn(5)
+        u_rng,robot_rng,sensor_rng=[np.random.default_rng(s) for s in streams[2:]]
+        q=sample.q
+        u=2*(q-limits[:,0])/(limits[:,1]-limits[:,0])-1
         centers=u_rng.uniform(-.9,.9,(8,6))
         widths=u_rng.uniform(.3,.6,(8,6))
         reference=basis(sobol(10,0,1191),MODES,centers,widths)
@@ -206,52 +140,49 @@ def pilot(m, index):
         assert np.max(delta)<1e-8
         actual_xyz=absolute[...,:3,3]
         assert np.isfinite(actual_xyz).all()
-        groups,equiv,near=configuration_groups(q,MODES,limits[:,1]-limits[:,0],set())
-        eligible={i:[(i,l,r) for l in range(6) for r in range(3)] for i in range(len(q))}
-        folds=split_groups(groups,eligible,731+installation)
-        fold_metrics=[]
-        for support_fold,query_fold in (folds,folds[::-1]):
-            support_groups={k:groups[k] for k in support_fold}
-            support_ids={i for k in support_fold for i in groups[k]}
-            query_ids={i for k in query_fold for i in groups[k]}
-            select_special("regular",support_ids,query_ids,equivalence=equiv,near=near,inverse_pairs=set())
-            order=nested_order(support_groups,[row for i in support_ids for row in eligible[i]],731+installation)
-            for budget in BUDGETS:
-                prefix=order[:budget]
-                assert len(prefix)==budget
-                fold_metrics.append(dict(fold=int(support_fold==folds[1]),**coverage(prefix),
-                                         count_by_load="|".join(str(sum(l==r[1] for r in prefix)) for l in range(6))))
-        outputs.append(dict(model=m["label"],index=installation,configurations=len(q),conditions=int(g.shape[0]*g.shape[1]),
-                            observations=int(np.prod(y.shape[:-1])),max_closure_mm=float(structure_error[:3].max()),
-                            max_closure_rad=float(structure_error[3:].max()),pose_reconstruct_mm=float(delta[...,:3].max()),
+        fold_metrics,repeat_metrics=support_audit(sample,installation)
+        outputs.append(dict(result,q_sha256=sha256(q.astype("<f8").tobytes()).hexdigest(),
+                            observation_sha256=sha256(y.astype("<f8").tobytes()).hexdigest(),
+                            observations=int(np.prod(y.shape[:-1])),pose_reconstruct_mm=float(delta[..., :3].max()),
                             pose_reconstruct_rad=float(delta[...,3:].max()),u_load_invariant=True,
-                            elasticity_zero_load_nonzero=bool(np.max(np.abs(e[:,0]))>0),
-                            stability_min=min(s0["scaled_tangent_min_eigenvalue"],s1["scaled_tangent_min_eigenvalue"]),
-                            equilibrium_residual_max=max(s0["normalized_residual"],s1["normalized_residual"]),
-                            numeric_observation_bytes=y.nbytes,support_checks=fold_metrics))
+                            numeric_observation_bytes=y.nbytes,support_checks=fold_metrics,repeat_checks=repeat_metrics))
     return outputs
 
 
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("snapshot",type=Path,nargs="?",default=Path("evidence/usd_snapshot.json.gz"))
-    p.add_argument("output",type=Path,nargs="?",default=Path("evidence/bounded_validation.json"))
+    p.add_argument("output",type=Path)
+    p.add_argument("--stage",required=True,type=Path)
     args=p.parse_args()
+    if args.output.resolve()==(Path(__file__).parent/"evidence/bounded_validation.json").resolve():
+        p.error("Use a new v5.1 output path; the v5 evidence is immutable")
+    authored={x["path"]:x for x in map(json.loads,args.stage.read_text(encoding="utf8").splitlines())}
     library=read_snapshot(args.snapshot)["models"]
     picked=[]
     for tag in FIXTURES:
         brand,name=(tag.split(":",1) if ":" in tag else (None,tag))
         m,=[r for r in library if r["label"]==name and (brand is None or r["brand"]==brand)]
         picked.append(m)
-    records=[r for i,m in enumerate(picked) for r in pilot(m,i)]
-    assert len(records)==12 and sum(r["observations"] for r in records)==86400
+    records=[]
+    for i,m in enumerate(picked):
+        stage=authored.get(m["path"],{})
+        if "bodies" not in stage:
+            records.append(dict(model=m["label"],status="BLOCKED",reason=stage.get("error","missing stage evidence"),
+                                conditions=0,observations=0,support_checks=[],repeat_checks=[]))
+            continue
+        records.extend(pilot(m,i,stage))
     support_rows=[dict(model=r["model"], index=r["index"],**s)
                   for r in records for s in r.pop("support_checks")]
-    with (args.output.parent/"bounded_support_metrics.csv").open("w",encoding="utf8",newline="") as file:
-        writer=csv.DictWriter(file,fieldnames=list(support_rows[0]))
-        writer.writeheader()
-        writer.writerows(support_rows)
-    projection=[comparatives(picked[i]) for i in (0,4,5)]
+    repeat_rows=[dict(model=r["model"], index=r["index"],**s)
+                 for r in records for s in r.pop("repeat_checks")]
+    for file,rows in (("bounded_support_metrics.csv",support_rows),("repeat_support_fixture.csv",repeat_rows)):
+        if rows:
+            with (args.output.parent/file).open("w",encoding="utf8",newline="") as f:
+                writer=csv.DictWriter(f,fieldnames=list(rows[0]))
+                writer.writeheader()
+                writer.writerows(rows)
+    projection=[comparatives(m,authored[m["path"]]) for m in picked if "bodies" in authored.get(m["path"],{})]
     docket=dict(scope="Bounded analytic simulation using USD mass/CoM and synthetic stiffness/noise fixtures.",
                 physical_qualification=False,collision_verified=False,installations=records,projection=projection,
                 support_budget_rows=len(support_rows),
