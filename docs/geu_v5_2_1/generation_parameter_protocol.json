@@ -1,0 +1,215 @@
+{
+  "version": "5.2.1",
+  "base_sha": "11fface27240be132f2e3775e0cab1f80e58bf16",
+  "release_type": "virtual_parameter_review",
+  "parameter_status": "SYNTHETIC_PROPOSED",
+  "technical_review": "TECHNICALLY_VALIDATED",
+  "technical_scope": {
+    "bounded_models": [
+      "UR5e",
+      "M-710iC/50",
+      "R-2000iC/165F"
+    ],
+    "mid_installations": 12,
+    "other_representatives": "partial inventory/scale/legality screening only"
+  },
+  "submitted_scenario": {
+    "G": "mid",
+    "E_stiffness": "mid",
+    "R_amplitude": "mid",
+    "R_length": "mid",
+    "R_output": "independent"
+  },
+  "scenarios_are": "fixed experimental controls; no probabilities over global levels",
+  "parameters": {
+    "G": {
+      "coordinates": 30,
+      "length_indices_zero_based": [
+        0,
+        4,
+        8,
+        12,
+        16,
+        20,
+        1,
+        5,
+        9,
+        13,
+        17,
+        21,
+        24,
+        25,
+        26
+      ],
+      "alpha": {
+        "low": 0.0001,
+        "mid": 0.0003,
+        "high": 0.0009
+      },
+      "beta_rad": {
+        "low": 3e-05,
+        "mid": 0.0001,
+        "high": 0.0003
+      },
+      "mapping": "15 length coordinates in mm = 1000 * alpha * local_m * z; 15 angle coordinates in rad = beta * z",
+      "z": {
+        "family": "independent standard normal truncated symmetrically, then divided by truncated standard deviation",
+        "cutoff_before_standardization": 2.5,
+        "sd_before_standardization": 0.9545974863445806,
+        "correlation": "I30"
+      },
+      "scope": "per installation; geometry scales fixed per representative"
+    },
+    "E": {
+      "parameter": "diagonal rotational virtual-joint stiffness",
+      "status": "SYNTHETIC_PROPOSED",
+      "unit": "N m/rad",
+      "gravity_m_s2": 9.81,
+      "reference_angle_rad_by_stiffness": {
+        "low": 0.003,
+        "mid": 0.001,
+        "high": 0.0003
+      },
+      "installation_common_log_half_width": 0.22314355131420976,
+      "joint_log_half_width": 0.11332868530700327,
+      "distribution": "independent uniforms in the shared and six joint log factors",
+      "marginal_factor_bounds": [
+        0.7142857142857143,
+        1.4
+      ],
+      "sample_level": "installation",
+      "candidate_only": true
+    },
+    "R": {
+      "kernel": "matern32",
+      "normalized_ard_mid": [
+        0.2,
+        0.24,
+        0.28,
+        0.32,
+        0.36,
+        0.4
+      ],
+      "length_factors": {
+        "low": 0.5,
+        "mid": 1.0,
+        "high": 1.5
+      },
+      "translation_std_mm": {
+        "low": 0.015,
+        "mid": 0.05,
+        "high": 0.15
+      },
+      "rotation_std_rad": {
+        "low": 3e-05,
+        "mid": 0.0001,
+        "high": 0.0003
+      },
+      "off_diagonal_correlations": {
+        "independent": 0.0,
+        "common": 0.2
+      },
+      "ensemble_mean": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "independent_sweeps": true,
+      "scope": "one shared global scenario, every representative",
+      "mid_covariance_xyz_mm_rot_rad": [
+        [
+          0.0025000000000000005,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0025000000000000005,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0025000000000000005,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1e-08,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1e-08,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1e-08
+        ]
+      ]
+    }
+  },
+  "owner_receipt": null,
+  "real_world_distribution": "UNVERIFIED",
+  "full_production": "BLOCKED",
+  "evidence_sha256": {
+    "geometry.py": "9426ff3cf34388d3a1573b75125292acf5a7eb05448b672139e1bcb57640aa0c",
+    "elastic_candidate.py": "c57473ba819e2b737c3cafa1521e7f4afbdf318e066cbae444159d73a15ded73",
+    "r_candidate.py": "1b651833529eaad0118322232338f82d87fa2b00aa064b8654de7ca2c83f0030",
+    "candidate_cases.py": "55c444b66ba673f7ea69b05dd09f18154a4d2ca96eb9734be49a4876900c5682",
+    "same_field.py": "95054eeb13b6aa776dbf43cb321c75cf8b574d966ab4098fd09db6c8f19b19fc",
+    "field_acceptance.json": "92a8b306f326e05609b4867a7c46ffcba3e3cb58fb5333a45aaf9a4625b7a20f",
+    "asset_measurement_summary.csv": "374fc459d5ecf8a0afc7f126fb40d0fdd0d9e8398ac440dd227d470a3105c44a",
+    "g_parameter_scale_mapping.csv": "105ccc56205cab1e2a97ab73145f649ae720a539ccc375ff21801417c9743792",
+    "elastic_precheck_79.csv": "22c888f1ea87a155758a5adea669511eb8dd885a5350f89620beffbde714b899",
+    "elastic_solver_metrics.csv": "cc5f26b4a615751dae08e75edf2fda90807df58214a794e9085bed5ecc59da43",
+    "parameter_sensitivity_results.csv": "4197ddac9a89e29a92c8171185136eaed5d596adf324433420bdc6a7cd8829a9",
+    "balance_energy.csv": "45792624d1beae30963709b015a2d1196162b9f3a9c9ba92eeed20c8fabd1af9",
+    "ard_axis_metrics.csv": "b85128dcd8ebf32c953b7bfeedfe816232a5a13a85200c9648ee77c0cbb2bcbd",
+    "kernel_conditioning_metrics.csv": "7c0816591940e0e4f2ef13555e53ed73902be907e120faf1dd7274921338ff5f",
+    "same_field_support_query_fixture.csv": "273f6a36cba6d11c2c2a3a7d02907dee6668f8f0f5582c9017877e96b6e787c1",
+    "parameter_evidence_registry.csv": "b4db3f004061fe62a3bec4bd6d52181c291c3c484f4b31f1b1f3b0e243cb5f37",
+    "usd_geometry_drive.jsonl.gz": "e05eeccc24f868d488809f7bfa362bf39451b6ea247e98cc035fec7a08a04ae7",
+    "usd_physical_attributes.jsonl.gz": "7fd214d3bddabbeb2d9baefe2fa9dda7c27a5900caa138f17ca86dfa60b36be0",
+    "parameter_inventory.csv": "e83e71cd7f99a50210604a7f48edc960d5c8184160335352dbff29f7e0f4e24f",
+    "parameter_distribution_candidates.csv": "f062e492bf200830ad27dffea69b952a41028f23c5d5e98fd9a514c4caf0a1ad",
+    "regression_test_report.md": "be1daa3ec8d6a8444764a7c3a53161bdf11fdb5b7751e9421439dfa110f4ad63",
+    "joint_mode_audit.csv": "3bd42fc5fce63d65801ae52db854fc6458c96516ab9c25e376e2b530d42bfb04",
+    "field_sampling.py": "fa2c9ea500fbb50a64c44baa9ece8708b1ff78e9a32ba4742cad69e6b3303276",
+    "periodic_roundoff_stress.csv": "5b74c6d3967f3193fcac28ff38451ab25dae666b636a85a2411ba7a2b45b1111",
+    "candidate_observation_hashes.csv": "a7948e6241b109f4234f97be00f0aabb81591d7864a353c291c1ead2010b62c3",
+    "evidence_checks.py": "ab0a54061390919b18996978992181dcadff77a0b5b4bc4ca48691d4157c4f8e",
+    "test_parameter_review.py": "02b73dc8b049e7a4106d172031069e33c2dea4115eb8236ed04b52aca5398481",
+    "independent_replay.csv": "672c8dcdbe38a47992006a78cfe4933f55fa15366c4ac9186a825cf742258caa",
+    "original_usd_crosscheck.csv": "00ee04f0eed0d69d17120f81d177c5eb5171b4b866ec67f727d0eb898e369d0d",
+    "endpoint_bound_audit.csv": "b6b2716d06f598a0295449624799506c789c43dd5eb1a715c5e62e942b74f92e",
+    "endpoint_audit.py": "66054dfaddaffcedfa5aa9287a15a20ccd8c3b5ba2aaff260f76f0ee74533408",
+    "elastic_candidate_ranges.csv": "c91ba44f928cf5cef8b861d3fd8b79b95796d43f7adca6213ad5853ab712bbb0",
+    "elastic_ranges.py": "78b45035bcc2c487bd3e7b5b03550415ad709eb527222badf1c7379588b76da5",
+    "payload_supplement.py": "e8484dc09c9ea208a28e6422ac8130069a1a742916be87d5e79a58bc8b84dae6",
+    "payload_reference_supplement.csv": "aaec20727623c200ab3de3a0f0e56430302f0b1852697802273b097b60a5d361",
+    "test_payload.py": "1cf10ee95c1f564bc9c04e256354c73aaf1653803cea9a739c542bb42f66ccbe"
+  }
+}
