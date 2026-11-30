@@ -1,0 +1,56 @@
+{
+  "engine": "Isaac Sim 6.0 headless PhysX CUDA",
+  "scope": "Engine USD replay and incremental payload gravity check",
+  "counts": {
+    "models": 3,
+    "poses": 24
+  },
+  "tolerances": {
+    "xyz_mm": 0.05,
+    "attitude_rad": 0.0001,
+    "load_gravity_Nm": 0.002
+  },
+  "model_checks": [
+    {
+      "model": "UR5e",
+      "usd": "UniversalRobots/ur5e/ur5e.usd",
+      "sha256": "d7a290e94f3de151fdf660007f6a53448cbda8cf558d83fd04a91c00eda5bbc7",
+      "poses": 8,
+      "fk_xyz_max_mm": 0.0002743294731627405,
+      "fk_attitude_max_rad": 9.81344668076058e-07,
+      "payload_gravity_max_Nm": 2.751235967046739e-06,
+      "pose_check_pass": true,
+      "payload_gravity_check_pass": true
+    },
+    {
+      "model": "FANUC M-710iC/50",
+      "usd": "Fanuc/m710ic_50/m710ic_50.usd",
+      "sha256": "70a9169201eddb151fdfbdbd8d845bf0ecdd324b055dcad95a254c4f2c2b3aed",
+      "poses": 8,
+      "fk_xyz_max_mm": 0.0006462713509398732,
+      "fk_attitude_max_rad": 5.976653927562026e-07,
+      "payload_gravity_max_Nm": 6.226811088794193e-05,
+      "pose_check_pass": true,
+      "payload_gravity_check_pass": true
+    },
+    {
+      "model": "KUKA KR210 L150",
+      "usd": "Kuka/KR210_L150/kr210_l150.usd",
+      "sha256": "ba8fe66dcee9aac099ae5e163232e2a93a5eef6ba9d7202ce786998fc9e2e8dd",
+      "poses": 8,
+      "fk_xyz_max_mm": 0.0014646374759758858,
+      "fk_attitude_max_rad": 9.460522946363204e-07,
+      "payload_gravity_max_Nm": 0.0006058953334076023,
+      "pose_check_pass": true,
+      "payload_gravity_check_pass": true
+    }
+  ],
+  "inertia_fallback": {
+    "model": "KUKA KR210 L150",
+    "bodies": [
+      "/World/robot/Link1",
+      "/World/robot/tool0"
+    ]
+  },
+  "production_qualification": false
+}

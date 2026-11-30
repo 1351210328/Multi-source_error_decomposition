@@ -1,0 +1,293 @@
+{
+  "status": "protocol_candidate_physical_evidence_pending",
+  "required": [
+    "nominal_geometry",
+    "q_cmd_rad",
+    "nominal_tcp_pose",
+    "support_position"
+  ],
+  "categorical_order": [
+    "geometry_effective",
+    "elastic",
+    "mass_properties",
+    "load",
+    "robot_noise",
+    "sensor_noise",
+    "support_orientation",
+    "support_feedback"
+  ],
+  "profiles": {
+    "full": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "geometry_hidden": [
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "elastic_hidden": [
+      1,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "mass_properties_hidden": [
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "load_hidden": [
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "robot_noise_hidden": [
+      1,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1
+    ],
+    "sensor_noise_hidden": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1
+    ],
+    "orientation_hidden": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      1
+    ],
+    "feedback_hidden": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0
+    ],
+    "routinely_observed_pose": [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      1,
+      0
+    ],
+    "pose_only": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0
+    ],
+    "position_only": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "visibility_semantics": {
+    "one": "complete category available by its prescribed measurement/fixture, never partial single link or joint",
+    "zero": "all fields and derived identifiers from that category omitted",
+    "orientation_and_feedback": "support only"
+  },
+  "parameters": {
+    "G": {
+      "physical_sources": [
+        "mount survey",
+        "joint calibration",
+        "mechanical drawing and metrology",
+        "tool calibration"
+      ],
+      "numeric_bounds": null,
+      "state": "pending_model_evidence"
+    },
+    "E": {
+      "method": "VJM",
+      "spring_starts": "six diagonal joint terms",
+      "additional_link_terms": "require FE, material/section evidence or measured residual",
+      "numeric_bounds": null,
+      "state": "pending_model_evidence"
+    },
+    "U": {
+      "basis": "centered harmonic plus tensor Fourier plus RBF",
+      "single_harmonics": [
+        1,
+        2
+      ],
+      "pair_harmonics": [
+        1
+      ],
+      "rbf_count": 8,
+      "reference": "fixed normalized 1024-point scrambled Sobol with seed 1191",
+      "constant_term": "disabled; reference feature center per vector chart channel",
+      "prior": "independent Gaussian draws per installation, same conditional recipe across roles, basis-group weights .35/.60 used in numerical fixture",
+      "amplitude_bounds": null,
+      "state": "family specified; quantitative amplitudes, width and physical residual evidence pending"
+    },
+    "noise": {
+      "robot_state": "pending independent arrival repeatability experiments",
+      "sensor_state": "pending independent target metrology",
+      "production_covariance": null
+    }
+  },
+  "support": {
+    "record_budgets": [
+      8,
+      12,
+      16,
+      24,
+      32,
+      48,
+      64,
+      96,
+      128,
+      192,
+      256,
+      384,
+      512
+    ],
+    "two_folds": true,
+    "minimum": "at least 512 actual eligible nonduplicate records in both folds",
+    "profiles_fixed_across_budgets": true,
+    "fit_weighting_for_repeats": "declared before validation"
+  },
+  "experiments": [
+    [
+      "ID",
+      "same-signature independent installs; all protocol profiles",
+      "G/E/U/total errors, calibrated intervals",
+      "within-distribution prediction"
+    ],
+    [
+      "OOD",
+      "whole directed-axis structural clusters; same G/E/U law",
+      "same scores by signature and structure",
+      "unseen kinematic structures"
+    ],
+    [
+      "missing_categories",
+      "paired fixed conditions and whole-category profiles",
+      "point and interval degradation",
+      "physical-category visibility sensitivity"
+    ],
+    [
+      "support_and_coverage",
+      "13 nested budgets, fixed queries, cover metrics",
+      "paired curves, confidence intervals, actual record/configuration/condition counts",
+      "effect of more support and geometry coverage"
+    ],
+    [
+      "inverse_pair",
+      "same nominal TCP, two verified non-equivalent q on opposite sides of panel",
+      "paired U difference and total error",
+      "configuration-sensitive residuals"
+    ],
+    [
+      "local_interpolation",
+      "distinct local neighboring q support/query",
+      "scores versus normalized joint distance",
+      "local residual interpolation"
+    ],
+    [
+      "effective_completion",
+      "paired hidden effective identifiable parameter categories",
+      "normalized error/coverage for estimable components",
+      "identifiable completion"
+    ],
+    [
+      "G_E_interventions",
+      "paired same q/load with G or E removed, seeds fixed",
+      "target response, other-source changes, G/E interaction",
+      "causal recovery and attribution"
+    ],
+    [
+      "identifiability",
+      "fixed reference, Jacobian/G-E subspace, phase and load conditions",
+      "rank, condition number, overlap, distortion",
+      "identifiable quantities and confounding"
+    ],
+    [
+      "U_reconstruction",
+      "ground-truth U at held-out q and paired loads",
+      "six-dimensional field RMSE, smoothness, load consistency",
+      "residual field reconstruction"
+    ],
+    [
+      "baselines_ablation",
+      "total-only, physical reference, shared three-source model, component ablations",
+      "paired error and resource cost",
+      "method contribution"
+    ],
+    [
+      "training_scale",
+      "nested Train-only subsets of installations, fixed validation/test",
+      "sample-efficiency curves",
+      "training corpus size effect"
+    ],
+    [
+      "uncertainty",
+      "frozen fit and independent Validation-Calibration",
+      "systematic and predictive coverage, interval widths and proper score",
+      "calibration under ID/OOD"
+    ],
+    [
+      "real_and_intervention",
+      "independent real supports plus surveyed geometry and controlled payload/CoM changes",
+      "real total pose and separately measurable interventions",
+      "sim-to-real and controlled causal consistency"
+    ]
+  ]
+}
