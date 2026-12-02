@@ -26,7 +26,7 @@
 
 - 基准分支：`review/geu-v5.3.2-final-optimization`，Commit `f2c830ca6b564647d61bcfa539b00f1f8ccd0a29`。
 - main保持 `11fface27240be132f2e3775e0cab1f80e58bf16`，不直接合并或重写历史。
-- 本轮独立分支：`review/three-way-sync-20261202`。当前SHA通过 `git rev-parse HEAD` 查看；部署SHA以 `manifests/` 的实际回执为准。
+- 本轮独立分支：`review/three-way-sync-20261202`，独立Draft PR #8。首个已部署并核验SHA为 `c15da0647523bda3eb8ffd2ebf8d59220392cd0f`（935文件、三端0差异）。最新归档SHA通过 `git rev-parse HEAD` 及PR提交查看；最终部署SHA以 `verification_final.json` 实际回执为准。
 - 本地完整源码已补齐，文件整理采用显式白名单、不可覆盖release和冲突失败规则；迁移前后文件清单、报告与验证记录见[三端同步报告](THREE_WAY_SYNC_REPORT.md)。
 
 下一步：负责人审查冻结候选及统计不确定性；审批通过后才安排正式生产。日常开发遵守[新版流程](DEVELOPMENT_WORKFLOW.md)，先提交GitHub，再按提交SHA部署服务器，只回传轻量报告。

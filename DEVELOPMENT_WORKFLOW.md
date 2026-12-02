@@ -49,7 +49,7 @@ python3 <release>/scripts/run_recorded.py --release <release> --config configs/g
 python scripts/sync_server_reports_to_local.py --path reports/<run>/quality_summary.json --destination docs/progress/server_reports/<run> --apply --receipt manifests/report_transfer_<run>.json
 ```
 
-包装器核验代码与配置，保留开始/结束UTC时间、命令、退出码、日志、Commit SHA 和配置 SHA-256；失败也留下记录。它不能替代正式生成审批。
+包装器核验代码与配置，保留开始/结束UTC时间、命令、退出码、日志、Commit SHA 和配置 SHA-256；失败也留下记录。它不是执行沙箱；实际命令必须显式引用该 release 内的程序及同一配置，不能仅凭记录中的SHA就声称任意外部程序使用了该版本。它不能替代正式生成审批。
 
 当前生产验收入口用 `--raw-ur5 <server-root>/datasets/raw/legacy/internal/UR5_all.csv` 指定真实数据，`--source-root <release>` 指定代码。无需把数据复制进源码。历史入口使用保留的历史环境。
 

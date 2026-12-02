@@ -101,7 +101,7 @@ def run(args, cwd=None, capture=True, check=True):
                             stdout=subprocess.PIPE if capture else None,
                             stderr=subprocess.PIPE if capture else None)
     if check and result.returncode:
-        err = result.stderr.decode("utf-8", "replace") if result.stderr else ""
+        err = ((result.stderr or b"") + (result.stdout or b"")).decode("utf-8", "replace")
         raise SyncError(f"Command failed ({args[0]}, exit {result.returncode}): {err[-2000:]}")
     return result
 
@@ -264,7 +264,9 @@ def ssh_ready(policy):
 
 
 def remote_python(policy, code, capture=True):
-    encoded = base64.b64encode(code.encode()).decode("ascii")
+    # Remote validation uses assertions; refuse environments that disable them.
+    guard = "if not __debug__:\n raise RuntimeError('Python optimization disables required validation')\n"
+    encoded = base64.b64encode((guard + code).encode()).decode("ascii")
     command = "python3 -c " + shlex.quote("import base64;exec(base64.b64decode(" + repr(encoded) + "))")
     return run(["ssh", "-T", "-o", "StrictHostKeyChecking=yes", policy["ssh_alias"], command], capture=capture).stdout
 

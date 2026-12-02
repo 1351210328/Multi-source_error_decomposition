@@ -37,7 +37,8 @@ def main():
         print("DRY RUN: no index, commit or remote changes")
         return
     git(root, "-c", "core.autocrlf=false", "add", "--", *paths)
-    git(root, "diff", "--cached", "--check")
+    # Preserve audited Windows CRLF bytes without treating CR as trailing space.
+    git(root, "-c", "core.whitespace=cr-at-eol", "diff", "--cached", "--check")
     if not git(root, "diff", "--cached", "--name-only").strip():
         print("No content changes; nothing committed or pushed")
         return

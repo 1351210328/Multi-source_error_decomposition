@@ -76,7 +76,8 @@ expected=json.loads(manifest_bytes)
 assert expected['commit']==EXPECTED_COMMIT, 'wrong commit'
 def verify(base):
     m=json.loads((base/'DEPLOYMENT_MANIFEST.json').read_text())
-    assert m==expected, 'existing release manifest conflict'
+    # A branch is a mutable publication reference, not the identity of a release.
+    assert {k:v for k,v in m.items() if k!='branch'}=={k:v for k,v in expected.items() if k!='branch'}, 'existing release manifest conflict'
     for r in expected['files']:
         p=base/r['path']
         assert not any(s.is_symlink() for s in (p,*p.parents)), 'symlink in source path'
