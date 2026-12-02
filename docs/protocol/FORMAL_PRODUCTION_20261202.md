@@ -23,4 +23,27 @@
 
 完整生成结束后，独立审计脚本从已写分片核对清单、全部哈希、数据读回、各角色数量及来源统计，不重新进行物理仿真。`--quick`只代表进度，不能作为完成验收。最终报告应列出实际成功数、缺失/异常、三种统计口径、版本和数据路径；未达完整规模不得标记生产完成。
 
-复现命令、实际发布SHA、运行记录与最终状态由本次生产报告补充。GitHub只归档轻量清单、配置和统计，不上传任何完整数据分片。
+## 实际启动记录
+
+北京时间2026-12-02 17:26:28启动；生产提交 `494b812b004a4e17d77857bf544b916c7cc5687a`。发布975文件逐字节核对通过，服务器启动器安全测试4 PASS（包括Linux重复启动锁）。
+
+- 完整数据：`/home/ubuntu/robot_research/Multi-source_error_decomposition/datasets/generated/ger_v5_3_2_formal_20261202_ce928a52`。
+- 生产日志：`/home/ubuntu/robot_research/Multi-source_error_decomposition/logs/ger_v5_3_2_formal_20261202_ce928a52`。
+- 初始运行编号：`79422736a835457085e913bf64489c8a`。
+- 运行已脱离SSH会话，未启动训练；V8/V9、原始数据、生产前诊断目录和仿真资产仍在原位置。
+- GitHub归档：[Draft PR #9](https://github.com/1351210328/Multi-source_error_decomposition/pull/9)，不直接合并main。
+
+首次启动命令（完整数据仅在服务器）：
+
+```bash
+BASE=/home/ubuntu/robot_research/Multi-source_error_decomposition
+RELEASE=$BASE/code/releases/494b812b004a4e17d77857bf544b916c7cc5687a
+/home/ubuntu/anaconda3/bin/python -B "$RELEASE/scripts/launch_production.py" \
+  --release "$RELEASE" \
+  --output "$BASE/datasets/generated/ger_v5_3_2_formal_20261202_ce928a52" \
+  --records "$BASE/logs/ger_v5_3_2_formal_20261202_ce928a52" --workers 32
+```
+
+恢复时使用同一命令并追加 `--resume`，先检查没有其他活跃生产进程。锁会拒绝同目录重复启动；已完成分片由原生成器验证后跳过。不得改用后续文档提交SHA恢复本次运行。
+
+启动不等于完成。完整性清单、实际数量与最终状态由本次生产完成报告补充。GitHub只归档轻量清单、配置和统计，不上传任何完整数据分片。
