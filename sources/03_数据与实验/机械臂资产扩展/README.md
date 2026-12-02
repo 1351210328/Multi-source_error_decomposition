@@ -11,7 +11,7 @@
 | [asset_inventory.json](asset_inventory.json) | 15相关品牌的130个顶层资产条目，101个工业六轴静态候选 |
 | [官方来源与筛选依据](官方来源与筛选依据.md) | NVIDIA与厂商依据、型号命名与载荷模式、排除及归组规则 |
 | [native_probe_report.json](native_probe_report.json) | 43型号×8个位姿的基础原生查询结果，43通过 |
-| [native_probe.log](native_probe.log) | 本次原生运行日志及物理属性警告 |
+| [native_probe.log](../../../docs/protocol/SERVER_ARTIFACTS.md#artifact-19ac5a40cdd4) | 本次原生运行日志及物理属性警告 |
 | [先导计划](plans/pilot_430/plan_summary.json) | 43型号各10场景，共430，预计86万行 |
 | [标准计划](plans/standard_4300/plan_summary.json) | 4,300场景，按品牌→家族→关节组→型号分配，预计860万行 |
 | [扩展校验](expansion_validation.json) | 清单、原生结果、计划复现、划分与指纹校验 |

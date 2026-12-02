@@ -190,7 +190,7 @@ With an external axis (KL100-2 in this example), the template composes the rail 
 </xacro:kl100_2_joints>
 ```
 
-To support different external axis types (prismatic and revolute), custom `ros2_control` joint parameters were introduced: `type` and `is_external`. An example can be found in [`kl_ros2_control_macro.xacro`](./kuka_kl_support/urdf/kl_ros2_control_macro.xacro). These parameters are optional; if omitted, the driver assumes revolute internal joints.
+To support different external axis types (prismatic and revolute), custom `ros2_control` joint parameters were introduced: `type` and `is_external`. An example can be found in [`kl_ros2_control_macro.xacro`](../../../../../docs/protocol/SERVER_ARTIFACTS.md#artifact-b9d5181de96d). These parameters are optional; if omitted, the driver assumes revolute internal joints.
 
 Although these parameters increase configuration complexity, they are necessary. Without them, the driver could not correctly distinguish between internal and external joints, which is critical for the RobotSensorInterface option package. They also allow the driver to convert between ROS 2 units (meters/radians) and KUKA units (millimetres/degrees).
 
@@ -206,7 +206,7 @@ These parameters are required to keep external-axis integration generic, so cust
 
 #### Support for KL units
 
-To demonstrate external axis integration in the KUKA ecosystem, we provide a support package for KUKA KL units, with the KL100‑2 as the first example, see the [`kuka_kl_support`](./kuka_kl_support/) directory. This package differs from the others: instead of full URDFs, it provides xacro macros used to build a robot URDF with integrated KL units.
+To demonstrate external axis integration in the KUKA ecosystem, we provide a support package for KUKA KL units, with the KL100‑2 as the first example, see the [`kuka_kl_support`](../../../../../docs/protocol/SERVER_ARTIFACTS.md#artifact-bda5ac9c950f) directory. This package differs from the others: instead of full URDFs, it provides xacro macros used to build a robot URDF with integrated KL units.
 
 ## What is verified?
 

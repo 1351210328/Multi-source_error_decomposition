@@ -1,0 +1,13 @@
+#!/bin/sh
+# Git hooks are installed explicitly: git config core.hooksPath .githooks
+# No credential or dataset operation occurs here.
+if [ -n "$GER_SYNC_PYTHON" ]; then
+    exec "$GER_SYNC_PYTHON" scripts/check_git_payload.py
+fi
+if [ -x ../.research_venv/Scripts/python.exe ]; then
+    exec ../.research_venv/Scripts/python.exe scripts/check_git_payload.py
+fi
+if command -v python3 >/dev/null 2>&1; then
+    exec python3 scripts/check_git_payload.py
+fi
+exec python scripts/check_git_payload.py

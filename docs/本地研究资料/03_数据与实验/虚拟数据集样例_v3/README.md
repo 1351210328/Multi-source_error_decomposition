@@ -4,16 +4,16 @@
 
 | CSV | 机型 | 行数 |
 |---|---|---:|
-| [scene_001_ur5.csv](data/scene_001_ur5.csv) | UR5，实例1 | 1,990 |
-| [scene_002_ur20.csv](data/scene_002_ur20.csv) | UR20 | 2,090 |
-| [scene_003_fanuc_crx10ia.csv](data/scene_003_fanuc_crx10ia.csv) | FANUC CRX-10iA | 2,000 |
-| [scene_004_fanuc_m710ic50.csv](data/scene_004_fanuc_m710ic50.csv) | FANUC M-710iC/50 | 2,000 |
-| [scene_005_denso_cobotta_pro1300.csv](data/scene_005_denso_cobotta_pro1300.csv) | DENSO COBOTTA PRO 1300 | 2,000 |
-| [scene_006_kawasaki_rs080n.csv](data/scene_006_kawasaki_rs080n.csv) | Kawasaki RS080N | 2,000 |
-| [scene_007_kuka_kr210_l150.csv](data/scene_007_kuka_kr210_l150.csv) | KUKA KR210 L150，实例1 | 1,870 |
-| [scene_008_fanuc_m900ib280.csv](data/scene_008_fanuc_m900ib280.csv) | FANUC M-900iB/280 | 1,960 |
-| [scene_009_ur5.csv](data/scene_009_ur5.csv) | UR5，实例2 | 2,005 |
-| [scene_010_kuka_kr210_l150.csv](data/scene_010_kuka_kr210_l150.csv) | KUKA KR210 L150，实例2 | 2,045 |
+| [scene_001_ur5.csv](../../../protocol/SERVER_ARTIFACTS.md#artifact-9d8df69c5a32) | UR5，实例1 | 1,990 |
+| [scene_002_ur20.csv](../../../protocol/SERVER_ARTIFACTS.md#artifact-2e6dacd23aed) | UR20 | 2,090 |
+| [scene_003_fanuc_crx10ia.csv](../../../protocol/SERVER_ARTIFACTS.md#artifact-c4479214d8d2) | FANUC CRX-10iA | 2,000 |
+| [scene_004_fanuc_m710ic50.csv](../../../protocol/SERVER_ARTIFACTS.md#artifact-f1ff82ad9625) | FANUC M-710iC/50 | 2,000 |
+| [scene_005_denso_cobotta_pro1300.csv](../../../protocol/SERVER_ARTIFACTS.md#artifact-01e5a39b6cc2) | DENSO COBOTTA PRO 1300 | 2,000 |
+| [scene_006_kawasaki_rs080n.csv](../../../protocol/SERVER_ARTIFACTS.md#artifact-a23e4b5e9940) | Kawasaki RS080N | 2,000 |
+| [scene_007_kuka_kr210_l150.csv](../../../protocol/SERVER_ARTIFACTS.md#artifact-4f26691f5806) | KUKA KR210 L150，实例1 | 1,870 |
+| [scene_008_fanuc_m900ib280.csv](../../../protocol/SERVER_ARTIFACTS.md#artifact-4414ffcb8b72) | FANUC M-900iB/280 | 1,960 |
+| [scene_009_ur5.csv](../../../protocol/SERVER_ARTIFACTS.md#artifact-58cdba599965) | UR5，实例2 | 2,005 |
+| [scene_010_kuka_kr210_l150.csv](../../../protocol/SERVER_ARTIFACTS.md#artifact-44ad7c432fa7) | KUKA KR210 L150，实例2 | 2,045 |
 
 每个CSV固定机型、安装偏移、关节零偏、柔顺系数和未知误差场。每场景200个目标姿态，在完整关节允许范围随机采样并经原生自碰撞与净空筛选，不划分姿态类别；每姿态采5种负载，随机重复1—3次。质心固定为法兰安装面系`(0,0,50)` mm，TCP与误差统一在场景系表达。
 
@@ -25,7 +25,7 @@ DENSO、Kawasaki夹爪冻结；M900辅助平衡机构不纳入六轴状态标签
 
 静态迭代以原生float32关节读回精度为限，停止阈值为最大角度平衡残差`3e-7 rad`，各场景实际残差另存JSON；不将浮点精度内的细微差别解释为重复定位误差。
 
-字段中文解释见[字段说明](../02_虚拟数据字段与标注规范.md)，质量与参数范围见[生成方案](../01_数据集与IsaacSim执行规格.md)。结构信息在[robot_models.json](robot_models.json)，固定场景及重复次数在[scenes](scenes/)，统计在[generation_summary.json](generation_summary.json)，校核在[validation_summary.json](validation_summary.json)。
+字段中文解释见[字段说明](../02_虚拟数据字段与标注规范.md)，质量与参数范围见[生成方案](../01_数据集与IsaacSim执行规格.md)。结构信息在[robot_models.json](robot_models.json)，固定场景及重复次数在[scenes](../../../protocol/SERVER_ARTIFACTS.md#artifact-db58d9978980)，统计在[generation_summary.json](generation_summary.json)，校核在[validation_summary.json](validation_summary.json)。
 
 校核已通过：10,000个姿态—质量条件全部原生回放，保存位置与回放位置最大差小于`1e-8 mm`，来源反事实独立重算最大位置差约`0.000754 mm`，全部最终条件通过当前凸包重叠筛选。重复次数、局部协方差、小噪声抽样与字段一致性均符合设定，原始11个实测文件指纹不变。这是生成器校核，不是模型性能或实机实验结果。
 
