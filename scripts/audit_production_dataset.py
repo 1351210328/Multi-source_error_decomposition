@@ -331,6 +331,38 @@ def ordered_audit_results(jobs, initargs, workers):
             yield from pool.map(run_audit_job, jobs, chunksize=1)
 
 
+def expected_fingerprint(runtime):
+    return dict(protocol_sha256=sha256(runtime.protocol_path), manifest_sha256=sha256(runtime.manifest_path),
+                generator_sha256=sha256(runtime.root / "docs/geu_v5_3_2/production_generator.py"),
+                sampler_sha256=sha256(runtime.root / "docs/geu_v5_2/random_field.py"))
+
+
+def check_fingerprint(dataset, fingerprint):
+    marker = dataset / "generation_fingerprint.json"
+    if marker.is_symlink() or not marker.is_file() or read_json(marker) != fingerprint:
+        raise ValueError("Dataset generation fingerprint mismatch")
+
+
+def expected_request(runtime, model, slot, fingerprint):
+    group = runtime.assets[model][0]
+    signature = group["signature"]
+    seeds = {}
+    for purpose in ("q", "R", "episode"):
+        key = f"production|{signature}|{slot}|{purpose}".encode()
+        seeds[purpose] = int.from_bytes(hashlib.sha256(key).digest()[:8], "big")
+    request = dict(model=model, fk_signature=signature, structure=group["structure"], slot=slot,
+                   role=runtime.slots[model][slot], protocol_sha256=runtime.protocol_hash,
+                   manifest_sha256=runtime.manifest_hash, generator_sha256=runtime.version_hash, seeds=seeds)
+    if fingerprint is not None:
+        rho = runtime.protocol["R"].get("repeat_shared_fraction", 0)
+        payload = json.dumps(["ger-repeat-shared-v1", seeds["R"], signature, slot],
+                             ensure_ascii=True, separators=(",", ":")).encode()
+        shared = int.from_bytes(hashlib.sha256(payload).digest()[:16], "big")
+        request.update(repeat_shared_fraction=rho, R_shared_seed=shared if rho else None,
+                       sampler_sha256=fingerprint["sampler_sha256"])
+    return request
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("source-root", "protocol", "manifest", "dataset", "output"):
@@ -369,6 +401,8 @@ def main():
     run_identity_path = args.dataset / "production_run_identity.json"
     run_identity = read_json(run_identity_path) if run_identity_path.exists() else None
     identity_errors = list(deployment_errors)
+    if run_identity_path.is_symlink():
+        identity_errors.append("Run identity must be a regular file")
     if run_identity is None:
         identity_errors.append("Missing production_run_identity.json; production version ownership is unverified")
     if run_identity is not None:
@@ -379,16 +413,34 @@ def main():
         for key, value in expected_identity.items():
             if run_identity.get("inputs", {}).get(key) != value:
                 identity_errors.append(f"Run identity mismatch: {key}")
+    fingerprint = None
+    if hasattr(generator, "bind_output") or "repeat_shared_fraction" in runtime.protocol["R"]:
+        fingerprint = expected_fingerprint(runtime)
+        try:
+            check_fingerprint(args.dataset, fingerprint)
+        except (OSError, ValueError) as exc:
+            identity_errors.append(str(exc))
+        if "repeat_shared_fraction" in runtime.protocol["R"]:
+            from launch_production import SHARED_FROZEN, SHARED_APPROVED, SHARED_FROZEN_HASH, verify_release
+            from sync_common import SyncError
+            expected_shared = dict(profile="repeat-shared", frozen_protocol=SHARED_FROZEN, approved_protocol=SHARED_APPROVED,
+                                   frozen_protocol_sha256=SHARED_FROZEN_HASH, repeat_shared_fraction=0.3,
+                                   sampler_sha256=fingerprint["sampler_sha256"])
+            inputs = (run_identity or {}).get("inputs", {})
+            if (runtime.protocol["R"]["repeat_shared_fraction"] != 0.3 or
+                    args.protocol != args.source_root / SHARED_APPROVED or
+                    any(inputs.get(k) != v for k, v in expected_shared.items())):
+                identity_errors.append("Shared-field approval or run identity mismatch")
+            try:
+                verified = verify_release(args.source_root, "repeat-shared")
+                if verified["protocol_sha256"] != runtime.protocol_hash:
+                    identity_errors.append("Audited protocol differs from verified approval")
+            except (SyncError, OSError, ValueError, KeyError) as exc:
+                identity_errors.append(f"Shared-field approval validation failed: {exc}")
     expected = {}
     for name, (group, _) in runtime.assets.items():
-        for slot, role in sorted(runtime.slots[name].items()):
-            signature = group["signature"]
-            request = dict(model=name, fk_signature=signature, structure=group["structure"], slot=slot,
-                           role=role, protocol_sha256=runtime.protocol_hash, manifest_sha256=runtime.manifest_hash,
-                           generator_sha256=runtime.version_hash,
-                           seeds={purpose: generator.installation_seed("production", signature, slot, purpose)
-                                  for purpose in ("q", "R", "episode")})
-            expected[f"{signature}.{slot}"] = request
+        for slot in sorted(runtime.slots[name]):
+            expected[f"{group['signature']}.{slot}"] = expected_request(runtime, name, slot, fingerprint)
     directories = {path.name for path in args.dataset.iterdir() if path.is_dir() and not path.name.startswith(".")}
     inventory = compare_inventory(expected, directories)
     missing_set = set(inventory["missing"])
@@ -460,7 +512,7 @@ def main():
                  R_mean=bool(share and .18 <= share["R"] <= .22),
                  R_cap=bool(stats["R_max"] is not None and stats["R_max"] <= .275),
                  all_65_models=len(stats["models"]) == 65)
-    status = "PROGRESS_ONLY" if args.quick else ("PASS" if completeness == "PASS" and all(gates.values()) else "FAIL")
+    status = ("FAIL" if identity_errors or failures else "PROGRESS_ONLY") if args.quick else ("PASS" if completeness == "PASS" and all(gates.values()) else "FAIL")
     args.output.mkdir(parents=True, exist_ok=False)
     parts = write_partitioned(args.output, manifests)
     failed_parts = write_partitioned(args.output, failures, prefix="failed_installations")
@@ -476,6 +528,7 @@ def main():
                    run_identity=run_identity, run_identity_errors=identity_errors,
                    protocol_sha256=runtime.protocol_hash, manifest_sha256=runtime.manifest_hash,
                    generator_sha256=runtime.version_hash, audit_script_sha256=sha256(Path(__file__)),
+                   expected_generation_fingerprint=fingerprint,
                    expected_installations=len(expected), valid_installations=len(records),
                    expected_conditions=len(expected) * conditions, actual_conditions=len(records) * conditions,
                    expected_observations=len(expected) * observations, actual_observations=observed,

@@ -21,6 +21,10 @@ from sync_common import (SyncError, file_hash, json_bytes, main_guard, now,
 
 PROTOCOL = "configs/generation_parameter_protocol.production_20261202.json"
 FROZEN = "configs/generation_parameter_protocol.json"
+SHARED_FROZEN = "configs/generation_parameter_protocol.repeat_shared.json"
+SHARED_APPROVED = "configs/generation_parameter_protocol.repeat_shared.production.json"
+SHARED_FROZEN_HASH = "5034ad705d54cc2a1f393d9e27c9c80132b8a75e065af6f2ed28af58350904a3"
+SAMPLER = "docs/geu_v5_2/random_field.py"
 ASSETS = "configs/split_manifest_v531.json"
 GENERATOR = "docs/geu_v5_3_2/production_generator.py"
 THREADS = {k: "1" for k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS")}
@@ -44,7 +48,12 @@ def safe_paths(release, output, records):
     return release, output, records
 
 
-def verify_release(release):
+def config_pair(profile):
+    return {"legacy": (FROZEN, PROTOCOL), "repeat-shared": (SHARED_FROZEN, SHARED_APPROVED)}[profile]
+
+
+def verify_release(release, profile="legacy"):
+    frozen_path, approved_path = config_pair(profile)
     manifest = json.loads((release / "DEPLOYMENT_MANIFEST.json").read_text(encoding="utf-8"))
     declared = {r["path"]: r for r in manifest["files"]}
     if len(declared) != len(manifest["files"]):
@@ -58,11 +67,11 @@ def verify_release(release):
               if p.is_file() or p.is_symlink()}
     if actual != set(declared) | {"DEPLOYMENT_MANIFEST.json"}:
         raise SyncError("Undeclared files in immutable release")
-    for name in (PROTOCOL, FROZEN, ASSETS, GENERATOR, "scripts/run_recorded.py"):
+    for name in (approved_path, frozen_path, ASSETS, GENERATOR, "scripts/run_recorded.py"):
         if name not in declared:
             raise SyncError("Required file absent from published release: " + name)
-    frozen = json.loads((release / FROZEN).read_text(encoding="utf-8"))
-    approved = json.loads((release / PROTOCOL).read_text(encoding="utf-8"))
+    frozen = json.loads((release / frozen_path).read_text(encoding="utf-8"))
+    approved = json.loads((release / approved_path).read_text(encoding="utf-8"))
     if approved.get("full_generation_authorized") is not True:
         raise SyncError("Formal production has not been authorized")
     ignored = {"full_generation_authorized", "production_authorization"}
@@ -70,6 +79,13 @@ def verify_release(release):
         k: v for k, v in frozen.items() if k not in ignored
     }:
         raise SyncError("Approval copy changed frozen generation content")
+    if profile == "repeat-shared":
+        if file_hash(release / frozen_path) != SHARED_FROZEN_HASH or frozen["R"].get("repeat_shared_fraction") != 0.3:
+            raise SyncError("Incorrect reviewed shared-field configuration")
+        if approved.get("production_authorization", {}).get("accepted_sha256") != SHARED_FROZEN_HASH:
+            raise SyncError("Authorization does not identify the reviewed configuration")
+        if SAMPLER not in declared:
+            raise SyncError("Sampler missing from release")
     assets = json.loads((release / ASSETS).read_text(encoding="utf-8"))
     models = assets["models"]
     keys = [(m["signature"], slot) for m in models
@@ -78,12 +94,17 @@ def verify_release(release):
         raise SyncError("Unexpected frozen representative or structure count")
     if len(keys) != 13000 or len(set(keys)) != 13000:
         raise SyncError("Unexpected production installation count")
-    return {"git_commit": manifest["commit"], "release": str(release),
-            "protocol_sha256": file_hash(release / PROTOCOL),
-            "frozen_protocol_sha256": file_hash(release / FROZEN),
+    inputs = {"git_commit": manifest["commit"], "release": str(release),
+            "protocol_sha256": file_hash(release / approved_path),
+            "frozen_protocol_sha256": file_hash(release / frozen_path),
             "manifest_sha256": file_hash(release / ASSETS),
             "generator_sha256": file_hash(release / GENERATOR),
             "expected_installations": 13000, "expected_observations": 93600000}
+
+    if profile == "repeat-shared":
+        inputs.update(profile=profile, frozen_protocol=frozen_path, approved_protocol=approved_path,
+                      repeat_shared_fraction=0.3, sampler_sha256=file_hash(release / SAMPLER))
+    return inputs
 
 
 def check_output(output, expected, resume):
@@ -128,17 +149,19 @@ def main():
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--records", required=True, type=Path)
     parser.add_argument("--workers", required=True, type=int)
+    parser.add_argument("--profile", choices=("legacy", "repeat-shared"), default="legacy")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--check-only", action="store_true")
     args = parser.parse_args()
     if not 1 <= args.workers <= 64:
         parser.error("workers must be between 1 and 64")
     release, output, records = safe_paths(args.release, args.output, args.records)
-    expected = verify_release(release)
+    frozen_path, approved_path = config_pair(args.profile)
+    expected = verify_release(release, args.profile)
     expected["output"] = str(output)
     check_output(output, expected, args.resume)
     command = [sys.executable, str(release / GENERATOR), "--source-root", str(release),
-               "--protocol", str(release / PROTOCOL), "--manifest", str(release / ASSETS),
+               "--protocol", str(release / approved_path), "--manifest", str(release / ASSETS),
                "--output", str(output), "--workers", str(args.workers), "--production", "--resume"]
     if args.check_only:
         print(json.dumps({"status": "CHECKED_NOT_STARTED", "inputs": expected,
@@ -159,7 +182,7 @@ def main():
             write_exclusive(output / "production_run_identity.json", json_bytes(identity))
         environment = dict(os.environ, **THREADS, PYTHONDONTWRITEBYTECODE="1")
         recorded = [sys.executable, str(release / "scripts/run_recorded.py"), "--release", str(release),
-                    "--config", PROTOCOL, "--config", ASSETS, "--record-directory", str(records), "--", *command]
+                    "--config", approved_path, "--config", frozen_path, "--config", ASSETS, "--record-directory", str(records), "--", *command]
         result = subprocess.run(recorded, cwd=release, env=environment, check=False)
         raise SystemExit(result.returncode)
 
