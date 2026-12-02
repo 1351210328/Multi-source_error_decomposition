@@ -1,0 +1,54 @@
+{
+  "version": "5.3.1",
+  "architecture": "G/E/R",
+  "base_branch": "review/geu-v5.3-real-data-calibration",
+  "base_commit": "b60b26b58e2f2089f092601aba77b7d6296af9cf",
+  "representatives": 65,
+  "structures": 57,
+  "aliases_audit_only": 17,
+  "full_generation_authorized": false,
+  "planned_observations": 93600000,
+  "parameters": {
+    "alpha": 0.000275,
+    "beta_rad": 0.0001,
+    "dref_rad": 0.00118,
+    "e_installation_common_log_half_width": 0.22314355131420976,
+    "e_joint_log_half_width": 0.1133286853070032,
+    "g_standard_distribution": "independent standard normal truncated at +/-2.5, rescaled to unit variance",
+    "g_truncation": 2.5,
+    "g_length_scale_rule": "alpha * local_geometry_scale_m * 1000 for chart length coordinates",
+    "g_angle_scale_rule": "beta_rad for chart angle coordinates",
+    "r_amplitude_sampling": "fixed after calibration, no additional installation-level hyperparameter",
+    "r_translation_reference_mm": 0.22,
+    "r_rotation_rad": 0.0001,
+    "r_gamma": 0.15,
+    "r_size_clip_min": 0.8,
+    "r_size_clip_max": 1.25,
+    "r_reference_length_m": 1.0982622801092154
+  },
+  "R": {
+    "kernel": "matern32",
+    "length": [0.30, 0.36, 0.42, 0.48, 0.54, 0.60],
+    "covariance_rule": "diag((sigma_translation*size_scale)^2 x3, sigma_rotation^2 x3)",
+    "field_sampling": "one complete field on all 400 configurations per installation and repeat",
+    "load_sharing": "same q and repeat share R over six loads",
+    "repeat_independence": "independent fields for repeats 1, 2, 3"
+  },
+  "E": {
+    "stiffness_rule": "T_axis / dref_rad * exp(a_i + h_i_j)",
+    "common_log_factor": "Uniform[-ln(1.25), ln(1.25)]",
+    "joint_log_factor": "Uniform[-ln(1.12), ln(1.12)]",
+    "positive_stiffness_required": true
+  },
+  "calibration": {
+    "real_targets": ["RMS", "P50", "P90", "P95"],
+    "real_anchor": "UR5_all",
+    "real_loss": "weighted squared log-ratio of virtual and real statistics",
+    "real_weights": {"RMS": 0.40, "P50": 0.20, "P90": 0.20, "P95": 0.20},
+    "source_ratio_target": 0.20,
+    "source_ratio_max_per_model": 0.275,
+    "common_random_numbers": true,
+    "status": "TECHNICALLY_VALIDATED_SYNTHETIC_CANDIDATE",
+    "owner_approval": "PENDING"
+  }
+}
