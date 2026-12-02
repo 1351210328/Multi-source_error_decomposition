@@ -47,3 +47,40 @@ RELEASE=$BASE/code/releases/494b812b004a4e17d77857bf544b916c7cc5687a
 恢复时使用同一命令并追加 `--resume`，先检查没有其他活跃生产进程。锁会拒绝同目录重复启动；已完成分片由原生成器验证后跳过。不得改用后续文档提交SHA恢复本次运行。
 
 启动不等于完成。完整性清单、实际数量与最终状态由本次生产完成报告补充。GitHub只归档轻量清单、配置和统计，不上传任何完整数据分片。
+
+## 主批结束及完整审计结果
+
+主批于2026-12-02 18:26:59（北京时间）结束，运行约60.49分钟；32进程，实际提交 **12,998安装、31,195,200工况、93,585,600观测**。计划规模13,000安装、93,600,000观测没有修改。
+
+正式全量完整性：**FAIL / INCOMPLETE**。M-710iC/45M槽30的局部构型为98/100；R-1000iA/80F槽13为99/100。负责人决定“保持原代码，保留失败槽待审查”，未应用修复、未重试或补生成，不得直接用上述恢复命令补填这两个槽。两个代表仍在冻结清单，角色和其他安装保持不变。
+
+全部已提交安装的只读审计通过：38,994个NPZ哈希和读回、1,013,844个折/重复/支持预算组合；覆盖65个型号，额外目录0、数据审计异常0、版本身份异常0。审计版本为 `77f2bbd8b4ef62100d8aa76c681049adae909f83`，16进程耗时309.10秒。先前串行审计完成首500个有效记录后为提高速度中断，其日志及退出码-15保留；没有重新生成数据。
+
+实际型号等权 G/E/R = **21.9909% / 58.6851% / 19.3240%**。最大R为Syncro 10的26.1892%；全部观测能量汇总R为15.2601%，安装比例平均R为19.9739%，三种口径分开报告。来源指标全部通过，但不能替代完整性要求。
+
+数据总占用（含收据）17,480,858,340字节，共51,995文件；完整数据仅在上述服务器独立目录。本地/GitHub保存配置、清单、统计和报告，V8/V9及历史资产目录未写入。
+
+- [最终中文生产结束报告](../../reports/ger_v5_3_2_formal_20261202_ce928a52/FINAL_PRODUCTION_REPORT.md)
+- [完整审计摘要](../../reports/ger_v5_3_2_formal_20261202_ce928a52/final_audit_parallel/production_audit_summary.json)
+- [65型号来源统计](../../reports/ger_v5_3_2_formal_20261202_ce928a52/final_audit_parallel/production_model_statistics.csv)
+- [数据划分统计](../../reports/ger_v5_3_2_formal_20261202_ce928a52/final_audit_parallel/production_split_statistics.csv)
+- [实际参数映射](../../reports/ger_v5_3_2_formal_20261202_ce928a52/production_parameter_mapping.csv)
+- [回归验证记录](PRODUCTION_REGRESSION_REPORT_20261202.md)
+- [存储与安全记录](../../reports/ger_v5_3_2_formal_20261202_ce928a52/data_storage_safety_summary.json)
+
+分段安装清单 `final_audit_parallel/installation_manifest-001.jsonl` 至 `-013.jsonl` 覆盖全部13,000个预期键，每项包含实际状态；两项MISSING明确保留。
+
+本次实际完整审计命令如下（仅只读检查，报告目录必须新建）：
+
+```bash
+AUDIT_RELEASE=$BASE/code/releases/77f2bbd8b4ef62100d8aa76c681049adae909f83
+/home/ubuntu/anaconda3/bin/python -B "$AUDIT_RELEASE/scripts/audit_production_dataset.py" \
+  --source-root "$RELEASE" \
+  --protocol "$RELEASE/configs/generation_parameter_protocol.production_20261202.json" \
+  --manifest "$RELEASE/configs/split_manifest_v531.json" \
+  --dataset "$BASE/datasets/generated/ger_v5_3_2_formal_20261202_ce928a52" \
+  --output "$BASE/reports/ger_v5_3_2_formal_20261202_ce928a52/final_audit_parallel" \
+  --code-commit 494b812b004a4e17d77857bf544b916c7cc5687a --workers 16
+```
+
+原始主运行、诊断、串行审计中断及并行审计的回执分别保留。上述命令是执行记录，不自动触发再次审计或补生成。
