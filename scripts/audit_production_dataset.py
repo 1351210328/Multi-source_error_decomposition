@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter, defaultdict
+from concurrent.futures import ProcessPoolExecutor
 import csv
 from datetime import datetime, timezone
 import hashlib
@@ -262,6 +263,74 @@ def check_episode_indices(directory, runtime, model, receipt):
     return checked
 
 
+def audit_installation(key, request, dataset, runtime, generator, quick, quotas, observations, conditions):
+    """Read one installation; return its evidence without mutating shared totals."""
+    directory = dataset / key
+    entry = dict(directory=key, model=request["model"], fk_signature=request["fk_signature"],
+                 structure=request["structure"], slot=request["slot"], role=request["role"])
+    try:
+        if directory.is_symlink() or (directory / "receipt.json").is_symlink():
+            raise ValueError("Dataset shard/receipt must not be a symbolic link")
+        receipt = read_json(directory / "receipt.json")
+        field = runtime.spec(request["model"])
+        check_receipt(receipt, request, runtime.p, field.covariance, field.length, quotas, observations)
+        episode_count = 0
+        if not quick:
+            for name in SHARDS:
+                if (directory / name).is_symlink():
+                    raise ValueError("NPZ shard must not be a symbolic link")
+            generator.validate_shard(directory, receipt)
+            episode_count = check_episode_indices(directory, runtime, request["model"], receipt)
+            actual_bytes = sum((directory / name).stat().st_size for name in SHARDS)
+            if actual_bytes != receipt["bytes"]:
+                raise ValueError("Recorded NPZ byte count differs from files")
+        else:
+            actual_bytes = receipt["bytes"]
+        record = dict(model=request["model"], role=request["role"], observations=observations,
+                      energy_mm2=receipt["energy_mm2"])
+        static = receipt["static"]
+        entry.update(status="RECEIPT_ONLY" if quick else "VERIFIED", observations=observations,
+                     conditions=conditions, bytes=actual_bytes, energy_mm2=receipt["energy_mm2"],
+                     receipt_sha256=sha256(directory / "receipt.json"), shards=receipt["shards"],
+                     static_status=static["status"])
+        return dict(entry=entry, record=record, static=static, actual_bytes=actual_bytes,
+                    episode_count=episode_count, error=None)
+    except Exception as exc:
+        entry.update(status="FAIL", error=f"{type(exc).__name__}: {exc}")
+        return dict(entry=entry, record=None, static=None, actual_bytes=0, episode_count=0,
+                    error=dict(directory=key, model=request["model"], slot=request["slot"], error=entry["error"]))
+
+
+_AUDIT_CONTEXT = None
+
+
+def initialize_audit_worker(source_root, protocol, manifest, dataset, quick):
+    global _AUDIT_CONTEXT
+    generator = load_generator(source_root)
+    runtime = generator.Runtime(source_root, protocol, manifest)
+    from geu_v5.sampling import QUOTAS
+    conditions = runtime.recipe["configurations_per_installation"] * runtime.recipe["loads_per_configuration"]
+    observations = conditions * runtime.recipe["repeats_per_condition"]
+    _AUDIT_CONTEXT = (dataset, runtime, generator, quick, QUOTAS, observations, conditions)
+
+
+def run_audit_job(job):
+    if _AUDIT_CONTEXT is None:
+        raise RuntimeError("Audit worker was not initialized")
+    return audit_installation(*job, *_AUDIT_CONTEXT)
+
+
+def ordered_audit_results(jobs, initargs, workers):
+    """Preserve manifest order and therefore every floating point aggregation."""
+    if workers == 1:
+        initialize_audit_worker(*initargs)
+        yield from map(run_audit_job, jobs)
+    else:
+        with ProcessPoolExecutor(max_workers=workers, initializer=initialize_audit_worker,
+                                 initargs=initargs) as pool:
+            yield from pool.map(run_audit_job, jobs, chunksize=1)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("source-root", "protocol", "manifest", "dataset", "output"):
@@ -270,11 +339,14 @@ def main():
     parser.add_argument("--quick", action="store_true")
     parser.add_argument("--bootstrap", type=int, default=1000)
     parser.add_argument("--bootstrap-seed", type=int, default=532202612)
+    parser.add_argument("--workers", type=int, default=1, help="Parallel read-only installation auditors (default: 1)")
     args = parser.parse_args()
     if not re.fullmatch(r"[0-9a-f]{40}", args.code_commit):
         parser.error("--code-commit must be the exact deployed 40-digit lowercase Git SHA")
     if not 0 <= args.bootstrap <= 10000:
         parser.error("--bootstrap must be between 0 and 10000")
+    if not 1 <= args.workers <= 64:
+        parser.error("--workers must be between 1 and 64")
     for key in ("source_root", "protocol", "manifest", "dataset", "output"):
         setattr(args, key, getattr(args, key).resolve())
     if not args.dataset.is_dir():
@@ -292,7 +364,6 @@ def main():
         [args.protocol, args.manifest, args.source_root / "docs/geu_v5_3_2/production_generator.py"])
     generator = load_generator(args.source_root)
     runtime = generator.Runtime(args.source_root, args.protocol, args.manifest)
-    from geu_v5.sampling import QUOTAS
     if runtime.protocol.get("full_generation_authorized") is not True:
         parser.error("Formal production audit requires the approved production protocol")
     run_identity_path = args.dataset / "production_run_identity.json"
@@ -335,35 +406,26 @@ def main():
     physical = dict(max_deflection_rad=0.0, max_residual_rad=0.0, min_tangent_scaled=None,
                     max_closure_mm_or_rad=0.0, scope="Validated installation receipts only; no physics recomputation")
     episode_checks = 0
+    jobs = [(key, request) for key, request in expected.items() if key not in missing_set]
+    results = ordered_audit_results(jobs, (args.source_root, args.protocol, args.manifest,
+                                         args.dataset, args.quick), args.workers)
     for index, (key, request) in enumerate(expected.items(), 1):
-        directory = args.dataset / key
         entry = dict(directory=key, model=request["model"], fk_signature=request["fk_signature"],
                      structure=request["structure"], slot=request["slot"], role=request["role"])
         if key in missing_set:
             entry["status"] = "MISSING"
             manifests.append(entry)
             continue
-        try:
-            if directory.is_symlink() or (directory / "receipt.json").is_symlink():
-                raise ValueError("Dataset shard/receipt must not be a symbolic link")
-            receipt = read_json(directory / "receipt.json")
-            field = runtime.spec(request["model"])
-            check_receipt(receipt, request, runtime.p, field.covariance, field.length, QUOTAS, observations)
-            if not args.quick:
-                for name in SHARDS:
-                    if (directory / name).is_symlink():
-                        raise ValueError("NPZ shard must not be a symbolic link")
-                generator.validate_shard(directory, receipt)
-                episode_checks += check_episode_indices(directory, runtime, request["model"], receipt)
-                actual_bytes = sum((directory / name).stat().st_size for name in SHARDS)
-                if actual_bytes != receipt["bytes"]:
-                    raise ValueError("Recorded NPZ byte count differs from files")
-            else:
-                actual_bytes = receipt["bytes"]
-            record = dict(model=request["model"], role=request["role"], observations=observations,
-                          energy_mm2=receipt["energy_mm2"])
-            records.append(record)
-            static = receipt["static"]
+        result = next(results)
+        if result["entry"]["directory"] != key:
+            raise RuntimeError("Parallel audit lost frozen manifest ordering")
+        entry = result["entry"]
+        if result["error"] is not None:
+            failures.append(result["error"])
+        else:
+            records.append(result["record"])
+            static = result["static"]
+            episode_checks += result["episode_count"]
             physical["max_deflection_rad"] = max(physical["max_deflection_rad"], max(static["dmax_per_joint_rad"]))
             physical["max_residual_rad"] = max(physical["max_residual_rad"], static["equilibrium_residual_max_rad"])
             physical["max_closure_mm_or_rad"] = max(physical["max_closure_mm_or_rad"], static["closure_max_mm_or_rad"])
@@ -371,18 +433,15 @@ def main():
             physical["min_tangent_scaled"] = min(previous, static["tangent_scaled_min"]) if previous is not None else static["tangent_scaled_min"]
             totals = by_role[request["role"]]
             for field_name, value in (("installations", 1), ("conditions", conditions),
-                                      ("observations", observations), ("bytes", actual_bytes)):
+                                      ("observations", observations), ("bytes", result["actual_bytes"])):
                 totals[field_name] += value
-            entry.update(status="RECEIPT_ONLY" if args.quick else "VERIFIED", observations=observations,
-                         conditions=conditions, bytes=actual_bytes, energy_mm2=receipt["energy_mm2"],
-                         receipt_sha256=sha256(directory / "receipt.json"), shards=receipt["shards"],
-                         static_status=static["status"])
-        except Exception as exc:
-            entry.update(status="FAIL", error=f"{type(exc).__name__}: {exc}")
-            failures.append(dict(directory=key, model=request["model"], slot=request["slot"], error=entry["error"]))
         manifests.append(entry)
-        if index % 500 == 0:
-            print(json.dumps(dict(audited=index, expected=len(expected), valid=len(records), failed=len(failures)), ensure_ascii=False), flush=True)
+        if index % 100 == 0:
+            print(json.dumps(dict(audited=index, expected=len(expected), valid=len(records), failed=len(failures),
+                                  workers=args.workers, elapsed_s=time.perf_counter() - started), ensure_ascii=False), flush=True)
+    # Exhaust the iterator so ProcessPoolExecutor shuts down before reporting.
+    if next(results, None) is not None:
+        raise RuntimeError("Unexpected extra audit worker result")
     stats = aggregate_sources(records, bootstrap=0 if args.quick else args.bootstrap, seed=args.bootstrap_seed)
     for role, totals in by_role.items():
         if not totals["installations"]:
@@ -408,6 +467,7 @@ def main():
     summary = dict(status=status, completeness_status=completeness,
                    mode="receipt_only_progress" if args.quick else "full_checksums_and_npz_readback",
                    physics_recomputed=False, dataset_modified=False, started_utc=started_utc,
+                   workers=args.workers, aggregation_order="frozen manifest model/slot order",
                    finished_utc=datetime.now(timezone.utc).isoformat(), elapsed_s=time.perf_counter() - started,
                    dataset=str(args.dataset), source_root=str(args.source_root), code_commit=args.code_commit,
                    code_commit_source="Compared with production run identity and DEPLOYMENT_MANIFEST; release file checksums verified",

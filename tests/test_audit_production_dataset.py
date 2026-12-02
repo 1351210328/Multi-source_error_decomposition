@@ -1,4 +1,4 @@
-"""Small offline audit tests: no assets, physics generation, SSH or dataset access."""
+"""Offline temporary receipt fixtures; no physics generation, SSH or production datasets."""
 from pathlib import Path
 import copy
 import json
@@ -7,7 +7,8 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from audit_production_dataset import aggregate_sources, compare_inventory, completion_status, check_receipt, check_deployment, sha256
+from audit_production_dataset import (aggregate_sources, compare_inventory, completion_status, check_receipt,
+                                      check_deployment, sha256, load_generator, ordered_audit_results)
 
 
 def record(model, g, e, r, observations=7200):
@@ -86,6 +87,49 @@ class ProductionAuditTests(unittest.TestCase):
             code.write_text("value = 2\n", encoding="utf-8")
             _, errors = check_deployment(root, "a" * 40, [code])
             self.assertTrue(any("checksum mismatch" in error for error in errors))
+
+    def test_serial_and_process_workers_keep_order_errors_and_source_statistics(self):
+        # Exercise real Runtime initialization and process IPC with tiny receipt
+        # fixtures. This test deliberately creates no NPZ or physical simulation;
+        # full NPZ/episode readback remains exercised on the server dataset.
+        root = Path(__file__).resolve().parents[1]
+        protocol, manifest = root / "configs/generation_parameter_protocol.json", root / "configs/split_manifest_v531.json"
+        generator = load_generator(root)
+        runtime = generator.Runtime(root, protocol, manifest)
+        from geu_v5.sampling import QUOTAS
+        model = next(iter(runtime.assets))
+        group = runtime.assets[model][0]
+        field = runtime.spec(model)
+        jobs = []
+        with tempfile.TemporaryDirectory(prefix="ger-audit-process-") as temporary:
+            dataset = Path(temporary)
+            for slot in range(3):
+                request = dict(model=model, fk_signature=group["signature"], structure=group["structure"], slot=slot,
+                               role=runtime.slots[model][slot], protocol_sha256=runtime.protocol_hash,
+                               manifest_sha256=runtime.manifest_hash, generator_sha256=runtime.version_hash,
+                               seeds={purpose: generator.installation_seed("production", group["signature"], slot, purpose)
+                                      for purpose in ("q", "R", "episode")})
+                key = f"{group['signature']}.{slot}"
+                (dataset / key).mkdir()
+                receipt = dict(request=request, observations=7200 if slot != 1 else 2400,
+                               shards={name: "0" * 64 for name in ("observations.npz", "truth.npz", "episodes.npz")},
+                               sample=dict(complete=True, counts=QUOTAS), energy_mm2=dict(G=2 + slot, E=5, R=2),
+                               G=[0.] * 30, R_covariance=field.covariance, R_length=list(field.length), bytes=100,
+                               static=dict(status="PASS", legal_all_states=True,
+                                           **{key: runtime.p[key] for key in ("alpha", "beta_rad", "dref_rad")},
+                                           k_nm_rad=[1e4] * 6, dmax_per_joint_rad=[.001] * 6,
+                                           tangent_scaled_min=.9, equilibrium_residual_max_rad=1e-12,
+                                           closure_max_mm_or_rad=1e-12))
+                (dataset / key / "receipt.json").write_text(json.dumps(receipt), encoding="utf-8")
+                jobs.append((key, request))
+            initargs = (root, protocol, manifest, dataset, True)
+            serial = list(ordered_audit_results(jobs, initargs, 1))
+            parallel = list(ordered_audit_results(jobs, initargs, 2))
+            self.assertEqual(serial, parallel)
+            self.assertEqual([row["entry"]["slot"] for row in parallel], [0, 1, 2])
+            self.assertEqual([row["entry"]["status"] for row in parallel], ["RECEIPT_ONLY", "FAIL", "RECEIPT_ONLY"])
+            self.assertEqual(aggregate_sources([row["record"] for row in serial if row["record"]]),
+                             aggregate_sources([row["record"] for row in parallel if row["record"]]))
 
 
 if __name__ == "__main__":
