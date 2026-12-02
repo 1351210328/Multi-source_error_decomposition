@@ -1,271 +1,383 @@
-"""Unified streaming G/E/R production generator for v5.3.2.
-
-The generator is intentionally independent of model-training code. It reads a
-frozen protocol and frozen manifest, imports only the retained physics modules,
-and writes one installation shard plus a checkpoint and support-query index.
-"""
+"""Frozen G/E/R installation generator. The CLI defaults to bounded diagnostics."""
 from __future__ import annotations
 
 import argparse
 import csv
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import replace
 import hashlib
 import json
 import os
-import sys
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+import sys
+import tempfile
+import time
 
 import numpy as np
-from scipy.stats import qmc
-
-SUPPORT_BUDGETS = (8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512)
-LOAD_COUNT = 6
-REPEAT_COUNT = 3
-CONFIG_COUNT = 400
-GLOBAL_SEED = 53201
 
 
-def sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(1024 * 1024), b""):
-            h.update(block)
-    return h.hexdigest()
+def digest(path):
+    with Path(path).open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest() if hasattr(hashlib, "file_digest") else hashlib.sha256(stream.read()).hexdigest()
 
 
-def load_json(path: Path) -> dict[str, Any]:
-    return json.loads(path.read_text(encoding="utf-8"))
+def read_json(path):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
-def configure_imports(source_root: Path) -> None:
-    paths = [
-        source_root / "docs" / "geu_v5_3_1",
-        source_root / "docs" / "geu_v5_2_1",
-        source_root / "docs" / "geu_v5_2",
-        source_root / "docs" / "geu_v5",
-    ]
-    for path in reversed(paths):
-        sys.path.insert(0, str(path))
+def write_json(path, value):
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="\n",
+                                     dir=path.parent, delete=False) as stream:
+        temp = Path(stream.name)
+        json.dump(value, stream, ensure_ascii=False, indent=2, allow_nan=False)
+        stream.write("\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+    try:
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
 
 
-@dataclass(frozen=True)
 class Runtime:
-    source_root: Path
-    protocol_path: Path
-    manifest_path: Path
-    protocol: dict[str, Any]
-    manifest: dict[str, Any]
-    models_by_name: dict[str, tuple[dict[str, Any], dict[str, Any]]]
-    stages_by_path: dict[str, dict[str, Any]]
+    def __init__(self, root, protocol, manifest):
+        self.root = root
+        self.protocol_path, self.manifest_path = protocol, manifest
+        docs = root / "docs"
+        self.version_hash = digest(Path(__file__))
+        self.protocol_hash, self.manifest_hash = digest(protocol), digest(manifest)
+        sys.path[:0] = [str(docs / f"geu_v{v}") for v in ("5_3_1", "5_2_1", "5_2", "5")]
+        from field_cases import models
+        from parameterized_cases import load_protocol
+        from geu_v5.tasks import BUDGETS
+
+        self.protocol = load_protocol(protocol)
+        self.p = self.protocol["parameters"]
+        self.manifest = read_json(manifest)
+        self.recipe = self.manifest["recipe"]
+        if list(BUDGETS) != self.recipe["support_budgets"]:
+            raise ValueError("Support budgets differ from the frozen task contract")
+        if [self.recipe[k] for k in ("installations_per_representative",
+                                    "configurations_per_installation", "loads_per_configuration",
+                                    "repeats_per_condition")] != [200, 400, 6, 3]:
+            raise ValueError("Unexpected installation recipe")
+        index = {g["signature"]: (g, m) for g, m in models()}
+        self.assets = {}
+        self.slots = {}
+        partitions = {"ID": set(), "OOD": set()}
+        for row in self.manifest["models"]:
+            group, asset = index[row["signature"]]
+            for key in ("path", "structure", "partition"):
+                if group[key] != row[key]:
+                    raise ValueError(f"Frozen registry mismatch for {row['model']}: {key}")
+            name = row["model"]
+            partitions[row["partition"]].add(row["structure"])
+            if name != asset["label"] or name in self.assets:
+                raise ValueError("Unexpected or repeated representative")
+            self.assets[name] = (group, asset)
+            roles = {slot: role for role, slots in row["installations_by_role"].items()
+                     for slot in slots}
+            if sorted(roles) != list(range(200)):
+                raise ValueError(f"Invalid production slots for {name}")
+            self.slots[name] = roles
+        if len(self.assets) != 65 or set(self.assets) != self.p["r_covariance_by_model"].keys():
+            raise ValueError("R mappings must cover the frozen representatives exactly")
+        if partitions["ID"] & partitions["OOD"] or len(partitions["ID"] | partitions["OOD"]) != 57:
+            raise ValueError("Invalid structure partition")
+        if self.p["r_length"] != self.protocol["R"]["length"]:
+            raise ValueError("Inconsistent R lengths")
+        if "g_truncation" not in self.p:
+            raise ValueError("Missing frozen G truncation")
+        self.stages = {}
+        with (docs / "geu_v5_1/stage_mass.jsonl").open(encoding="utf-8") as stream:
+            for line in stream:
+                row = json.loads(line)
+                self.stages[row["path"]] = row
+
+    def case(self, name, slot):
+        from candidate_cases import setup_candidate
+        from geometry import TRUNCATION
+        if self.p["g_truncation"] != TRUNCATION:
+            raise ValueError("Frozen protocol and standardized G sampler disagree")
+        group, model = self.assets[name]
+        return setup_candidate(model, group, self.stages[group["path"]], slot)
+
+    def spec(self, name):
+        from random_field import Field
+        item = self.p["r_covariance_by_model"][name]
+        sigma = np.array([item["sigma_translation_mm"]] * 3 + [item["sigma_rotation_rad"]] * 3)
+        if not (sigma > 0).all():
+            raise ValueError(f"Invalid R standard deviation for {name}")
+        return Field(self.protocol["R"]["kernel"], tuple(self.p["r_length"]),
+                     tuple(map(tuple, np.diag(sigma ** 2))))
 
 
-def load_runtime(source_root: Path, protocol_path: Path, manifest_path: Path) -> Runtime:
-    configure_imports(source_root)
-    from field_cases import models as all_models
-
-    protocol = load_json(protocol_path)
-    params = protocol.get("parameters", {})
-    required = ("alpha", "beta_rad", "dref_rad", "r_length", "r_covariance_by_model")
-    missing = [key for key in required if key not in params]
-    if missing:
-        raise ValueError(f"protocol missing required fields: {missing}")
-    if len(params["r_length"]) != 6:
-        raise ValueError("r_length must contain six values")
-    covariance = params["r_covariance_by_model"]
-    if len(covariance) != 65:
-        raise ValueError(f"expected 65 R covariance entries, got {len(covariance)}")
-    manifest = load_json(manifest_path)
-    active = manifest.get("models", [])
-    if len(active) != 65:
-        raise ValueError(f"expected 65 frozen manifest models, got {len(active)}")
-    entries = {(group["signature"], model["label"]): (group, model) for group, model in all_models()}
-    models_by_name = {}
-    for item in active:
-        key = (item["signature"], item["model"])
-        if key not in entries:
-            raise ValueError(f"manifest model is absent from physics registry: {key}")
-        group, model = entries[key]
-        if group["structure"] != item["structure"]:
-            raise ValueError(f"structure signature mismatch for {item['model']}")
-        models_by_name[item["model"]] = (group, model)
-    stage_path = source_root / "docs" / "geu_v5_1" / "stage_mass.jsonl"
-    stages = [json.loads(line) for line in stage_path.read_text(encoding="utf-8").splitlines() if line.strip()]
-    return Runtime(
-        source_root=source_root,
-        protocol_path=protocol_path,
-        manifest_path=manifest_path,
-        protocol=protocol,
-        manifest=manifest,
-        models_by_name=models_by_name,
-        stages_by_path={row["path"]: row for row in stages},
-    )
+def installation_seed(namespace, signature, slot, purpose):
+    return int.from_bytes(hashlib.sha256(f"{namespace}|{signature}|{slot}|{purpose}".encode()).digest()[:8], "big")
 
 
-def q_grid(case: Any, model_index: int, slot: int, seed: int, count: int = CONFIG_COUNT) -> np.ndarray:
-    lo = np.asarray(case.limits[:, 0], dtype=float)
-    hi = np.asarray(case.limits[:, 1], dtype=float)
-    if count == 400:
-        u = qmc.Sobol(6, scramble=True, seed=seed + 1009 * model_index + slot).random(512)
-        return lo + (0.06 + 0.88 * u[:400]) * (hi - lo)
-    u = qmc.Sobol(6, scramble=True, seed=seed + 1009 * model_index + slot).random(count)
-    return lo + (0.06 + 0.88 * u) * (hi - lo)
+def full_grid(runtime, case, seed):
+    from geu_v5.installation import LOADS, LOAD_COM, GRAVITY, MODES, LOAD_SCREEN, deform, load_screen
+    from geu_v5.physics import chain_frames, gravity_torques
+    from geu_v5.sampling import generate
+    from geometry import perturb_scaled
+    from parameterized_cases import _stiffness
+
+    chain = case.chain
+    p = runtime.p
+    before, _ = perturb_scaled(chain, case.z, p["alpha"], p["beta_rad"])
+    stiffness = _stiffness(case, p)
+
+    def valid(q):
+        if not len(q):
+            return np.zeros(0, dtype=bool)
+        legal = np.ones(len(q), dtype=bool)
+        for arm in (chain["before"], before):
+            _, delta, _ = deform(q, chain, arm, case.mass, case.com, case.rating, stiffness)
+            target = np.broadcast_to(q[:, None], delta.shape)
+            for angle in (target, target + delta):
+                legal &= ((angle >= case.limits[:, 0]) & (angle <= case.limits[:, 1])).all(axis=(1, 2))
+                if case.model in LOAD_SCREEN:
+                    legal &= load_screen(case.model, chain, angle, arm, case.rating)[0].all(axis=1)
+            legal &= (np.abs(delta) < .01).all(axis=(1, 2))
+        return legal
+
+    def score(q):
+        body, axis, origin = chain_frames(q, chain["before"], chain["axes"], chain["after"])
+        flange = body[:, -1] @ chain["flange"]
+        tau = gravity_torques(body[:, None], axis[:, None], origin[:, None], case.mass,
+                              case.com, flange[:, None], LOADS * case.rating, LOAD_COM, GRAVITY)
+        return np.max(np.abs(tau), axis=(1, 2))
+
+    grid = generate(chain, case.limits, MODES, seed, valid, score)
+    if not grid.metrics["complete"]:
+        raise ValueError(f"Incomplete frozen sampling quotas: {grid.metrics['counts']}")
+    return grid
 
 
-def source_states(case: Any, q: np.ndarray, protocol: dict[str, Any]):
-    from parameterized_cases import ge_case
-    return ge_case(case, q, protocol, return_states=True)
-
-
-def generate_installation(runtime: Runtime, model_index: int, model_name: str, slot: int,
-                          output_dir: Path, *, seed: int, resume: bool,
-                          fail_after_records: int | None = None) -> dict[str, Any]:
-    from candidate_cases import setup_candidate
-    from field_sampling import sample
+def generate_physics(runtime, case, q, field_seed, *, pairs=None):
     from geu_v5.installation import MODES
-    from observations import labels
-    from random_field import Field
+    from parameterized_cases import ge_case
+    from field_sampling import sample
+    from observations import labels, recover
+    from same_field import Installation
 
-    group, model = runtime.models_by_name[model_name]
-    stage = runtime.stages_by_path[group["path"]]
-    case = setup_candidate(model, group, stage, slot)
-    shard = output_dir / f"{model_name.replace('/', '_')}.slot{slot:03d}.jsonl"
-    checkpoint = shard.with_suffix(".checkpoint.json")
-    if resume and checkpoint.exists():
-        state = load_json(checkpoint)
-        if state.get("status") == "complete" and shard.exists():
-            return state
-    partial = shard.with_suffix(".jsonl.partial")
-    if not resume and partial.exists():
-        partial.unlink()
-    start_record = 0
-    if resume and checkpoint.exists():
-        start_record = int(load_json(checkpoint).get("records_written", 0))
-    params = runtime.protocol["parameters"]
-    item = params["r_covariance_by_model"][model_name]
-    sigma = np.asarray([item["sigma_translation_mm"]] * 3 + [item["sigma_rotation_rad"]] * 3, dtype=float)
-    covariance = np.diag(sigma * sigma)
-    spec = Field("matern32", tuple(params["r_length"]), tuple(map(tuple, covariance)))
-    q = q_grid(case, model_index, slot, seed)
-    t00, g, e, diagnostics, states = source_states(case, q, runtime.protocol)
-    r = sample(q, case.limits, MODES, spec, global_seed=seed, representative=case.signature, slot=slot)
-    truth, poses = labels(t00, g, e, r)
-    closure = float(np.max(np.abs(g[:, :, None, :] + e[:, :, None, :] + r[:, None, :, :] - truth["total"])))
-    if closure > 1e-8:
-        raise RuntimeError(f"G/E/R label closure failed: {closure}")
-    output_dir.mkdir(parents=True, exist_ok=True)
-    mode = "a" if start_record else "w"
-    records_written = start_record
-    with partial.open(mode, encoding="utf-8") as handle:
-        for q_index in range(start_record // LOAD_COUNT // REPEAT_COUNT, CONFIG_COUNT):
-            for load_index in range(LOAD_COUNT):
-                for repeat in range(REPEAT_COUNT):
-                    record_index = (q_index * LOAD_COUNT + load_index) * REPEAT_COUNT + repeat
-                    if record_index < start_record:
-                        continue
-                    record = {
-                        "model": model_name,
-                        "fk_signature": group["signature"],
-                        "structure_signature": group["structure"],
-                        "partition": group["partition"],
-                        "installation_slot": slot,
-                        "configuration_index": q_index,
-                        "load_index": load_index,
-                        "repeat": repeat,
-                        "q_rad": q[q_index].tolist(),
-                        "G": truth["G"][q_index, load_index].tolist(),
-                        "E": truth["E"][q_index, load_index].tolist(),
-                        "R": truth["R"][q_index, repeat].tolist(),
-                        "total": truth["total"][q_index, load_index, repeat].tolist(),
-                        "pose_matrix": poses[q_index, load_index, repeat].reshape(-1).tolist(),
-                    }
-                    handle.write(json.dumps(record, separators=(",", ":"), ensure_ascii=False) + "\n")
-                    records_written += 1
-                    if fail_after_records is not None and records_written >= fail_after_records:
-                        checkpoint.write_text(json.dumps({"status": "partial", "records_written": records_written}, indent=2), encoding="utf-8")
-                        raise RuntimeError("intentional failure injection")
-    partial.replace(shard)
-    support = {}
-    support_pool = [{"configuration_index": i // REPEAT_COUNT, "repeat": i % REPEAT_COUNT}
-                    for i in range(CONFIG_COUNT * REPEAT_COUNT)]
-    for budget in SUPPORT_BUDGETS:
-        support[str(budget)] = {
-            "support": support_pool[:budget],
-            "query": support_pool[budget:],
-        }
-    index = {
-        "model": model_name,
-        "slot": slot,
-        "configurations": CONFIG_COUNT,
-        "loads": LOAD_COUNT,
-        "repeats": REPEAT_COUNT,
-        "support_budgets": support,
-        "same_field_protocol": "support and query use the same complete R field per repeat",
-    }
-    shard.with_suffix(".support_index.json").write_text(json.dumps(index, ensure_ascii=False, indent=2), encoding="utf-8")
-    state = {
-        "status": "complete",
-        "model": model_name,
-        "slot": slot,
-        "records_written": records_written,
-        "sha256": sha256(shard),
-        "protocol_sha256": sha256(runtime.protocol_path),
-        "manifest_sha256": sha256(runtime.manifest_path),
-        "seed": seed,
-        "diagnostics": {"ge_closure": closure, "solver_status": diagnostics.get("status", "FAIL")},
-    }
-    checkpoint.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
-    return state
+    nominal, g, e, diag, states = ge_case(case, q, runtime.protocol, return_states=True)
+    if diag["status"] != "PASS":
+        raise ValueError(f"Static gates failed: {diag}")
+    identity = dict(global_seed=field_seed, representative=case.signature, slot=case.slot)
+    spec = runtime.spec(case.model)
+    if pairs is not None:
+        episode = Installation(q, case.limits, MODES, pairs, nominal, g, e, spec, identity=identity)
+        truth, pose = episode.truth, episode.pose
+    else:
+        truth, pose = labels(nominal, g, e, sample(q, case.limits, MODES, spec, **identity))
+        episode = None
+    recovered = recover(nominal, pose)
+    if np.max(np.abs(recovered - truth["total"])) >= 1e-8:
+        raise ValueError("Pose does not reconstruct the SE(3) labels")
+    position = states[..., :3, 3]
+    p00, p10, p01, p11 = np.moveaxis(position, 2, 0)
+    dg = ((p10 - p00) + (p11 - p01)) * 500
+    de = ((p01 - p00) + (p11 - p10)) * 500
+    dr = (pose[..., :3, 3] - p11[:, :, None]) * 1000
+    total = (pose[..., :3, 3] - p00[:, :, None]) * 1000
+    if np.max(np.abs(dg[:, :, None] + de[:, :, None] + dr - total)) > 1e-8:
+        raise ValueError("TCP source decomposition failed to close")
+    energies = {key: float(np.mean(np.sum(data ** 2, axis=-1)))
+                for key, data in zip(("G", "E", "R"), (dg, de, dr))}
+    return nominal, truth, pose, diag, episode, energies, total
 
 
-def validate_shard(path: Path) -> dict[str, Any]:
-    records = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
-    keys = {(r["configuration_index"], r["load_index"], r["repeat"]) for r in records}
-    expected = CONFIG_COUNT * LOAD_COUNT * REPEAT_COUNT
-    if len(records) != expected or len(keys) != expected:
-        raise ValueError(f"shard cardinality mismatch: {len(records)} != {expected}")
-    by_q_repeat = {}
-    for record in records:
-        by_q_repeat.setdefault((record["configuration_index"], record["repeat"]), {})[record["load_index"]] = record["R"]
-    for values in by_q_repeat.values():
-        if len(values) != LOAD_COUNT or len({json.dumps(v) for v in values.values()}) != 1:
-            raise ValueError("six-load R sharing contract failed")
-    return {"records": len(records), "unique_keys": len(keys), "load_shared_R": True}
+def encode_episodes(episode, seed):
+    from geu_v5.tasks import BUDGETS
+    tables = {}
+    for index in episode.episodes(seed):
+        key = f"fold{index.fold}_R{index.repeats}"
+        if index.budget == BUDGETS[-1]:
+            tables[key + "_support"] = np.array(index.support, dtype=np.int16)
+            tables[key + "_query"] = np.array(index.query, dtype=np.int16)
+    tables["budgets"] = np.array(BUDGETS)
+    return tables
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--source-root", type=Path, required=True)
-    parser.add_argument("--protocol", type=Path, required=True)
-    parser.add_argument("--manifest", type=Path, required=True)
-    parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--models", nargs="*", default=None)
+def write_npz(path, **data):
+    with path.open("xb") as stream:
+        np.savez_compressed(stream, **data)
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def validate_shard(directory, receipt=None):
+    receipt = receipt or read_json(directory / "receipt.json")
+    for fname, expected in receipt["shards"].items():
+        if digest(directory / fname) != expected:
+            raise ValueError(f"Shard checksum changed: {directory / fname}")
+    with np.load(directory / "observations.npz") as public, np.load(directory / "truth.npz") as truth:
+        if set(public.files) != {"q_rad", "nominal_m", "pose_m", "payload_kg", "payload_com_m"}:
+            raise ValueError("Unexpected observation fields")
+        if (public["q_rad"].shape != (400, 6) or public["pose_m"].shape != (400, 6, 3, 4, 4)
+                or truth["R"].shape != (400, 3, 6)
+                or not all(np.isfinite(public[key]).all() for key in public.files)):
+            raise ValueError("Invalid observation shapes or units")
+        total = truth["G"][:, :, None] + truth["E"][:, :, None] + truth["R"][:, None]
+        if not np.isfinite(total).all() or not np.array_equal(total, truth["total"]):
+            raise ValueError("Corrupt tangent labels")
+    return receipt
+
+
+def model_input(directory, fold, repeats, budget, *, support):
+    """Query input only contains commanded data and episode-local sweep identifiers."""
+    with np.load(directory / "episodes.npz") as index, np.load(directory / "observations.npz") as data:
+        if fold not in (0, 1) or repeats not in (1, 2, 3) or budget not in index["budgets"]:
+            raise ValueError("Unregistered episode")
+        key = f"fold{fold}_R{repeats}"
+        refs = index[key + "_support"][:budget] if support else index[key + "_query"]
+        q, load, sweep = refs.T
+        result = dict(q_cmd_rad=data["q_rad"][q], nominal_pose_m=data["nominal_m"][q, load],
+                      episode_sweep=sweep)
+        if support:
+            result["obs_pose_m"] = data["pose_m"][q, load, sweep]
+        return result
+
+
+def generate_installation(runtime, name, slot, output, *, resume=False, failure=False):
+    from geu_v5.installation import LOADS, LOAD_COM
+
+    started = time.perf_counter()
+    group, _ = runtime.assets[name]
+    namespace = "production" if slot < 200 else "preflight-dec02-2026"
+    role = runtime.slots[name][slot] if slot < 200 else "diagnostic"
+    signature = group["signature"]
+    seeds = {purpose: installation_seed(namespace, signature, slot, purpose)
+             for purpose in ("q", "R", "episode")}
+    request = dict(model=name, fk_signature=signature, structure=group["structure"], slot=slot,
+                   role=role, protocol_sha256=runtime.protocol_hash, manifest_sha256=runtime.manifest_hash,
+                   generator_sha256=runtime.version_hash, seeds=seeds)
+    directory = output / f"{signature}.{slot}"
+    if directory.exists():
+        if not resume:
+            raise FileExistsError(directory)
+        receipt = validate_shard(directory)
+        if receipt["request"] != request:
+            raise ValueError("Refusing to resume with changed inputs")
+        return receipt
+
+    case = runtime.case(name, slot)
+    grid = full_grid(runtime, case, seeds["q"])
+    nominal, truth, pose, diag, episode, energies, _ = generate_physics(
+        runtime, case, grid.q, seeds["R"], pairs=grid.pairs)
+    episodes = encode_episodes(episode, seeds["episode"])
+    from geometry import physical_scales
+    temporary = Path(tempfile.mkdtemp(prefix=f".{signature}.{slot}.", dir=output))
+    import shutil
+    try:
+        write_npz(temporary / "observations.npz", q_rad=grid.q, nominal_m=nominal, pose_m=pose,
+                  payload_kg=LOADS * case.rating, payload_com_m=LOAD_COM)
+        if failure:
+            raise RuntimeError("Injected failure before shard commit")
+        write_npz(temporary / "truth.npz", **truth)
+        write_npz(temporary / "episodes.npz", **episodes)
+        shards = {path.name: digest(path) for path in temporary.iterdir()}
+        receipt = dict(request=request, shards=shards, observations=7200, energy_mm2=energies,
+                       bytes=sum(path.stat().st_size for path in temporary.iterdir()),
+                       sample=grid.metrics, static=diag, elapsed_s=time.perf_counter() - started,
+                       G=(case.z * physical_scales(case.chain, runtime.p["alpha"], runtime.p["beta_rad"])).tolist(),
+                       R_covariance=runtime.spec(name).covariance, R_length=runtime.spec(name).length)
+        write_json(temporary / "receipt.json", receipt)
+        validate_shard(temporary, receipt)
+        try:
+            temporary.rename(directory)
+        except OSError:
+            if not directory.exists():
+                raise
+            committed = validate_shard(directory)
+            if committed["request"] != request or committed["shards"] != shards:
+                raise
+            return committed
+        return receipt
+    finally:
+        if temporary.exists():
+            shutil.rmtree(temporary)
+
+
+def mappings(runtime, output):
+    from geometry import physical_scales
+    rows = []
+    p = runtime.p
+    half = p["e_installation_common_log_half_width"] + p["e_joint_log_half_width"]
+    for name in runtime.assets:
+        case = runtime.case(name, 0)
+        center = case.bound / p["dref_rad"]
+        rows.append(dict(model=name, fk_signature=case.signature, payload_kg=case.rating,
+                         moving_mass_with_fixture_kg=float(case.mass.sum()),
+                         G_scales=json.dumps(physical_scales(case.chain, p["alpha"], p["beta_rad"]).tolist()),
+                         torque_bound_Nm=json.dumps(case.bound.tolist()),
+                         K_center=json.dumps(center.tolist()), K_min=json.dumps((center * np.exp(-half)).tolist()),
+                         K_max=json.dumps((center * np.exp(half)).tolist()),
+                         R_covariance=json.dumps(runtime.spec(name).covariance)))
+    with (output / "parameter_mapping.csv").open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+_WORKER = None
+
+
+def initialize(root, protocol, manifest):
+    global _WORKER
+    _WORKER = Runtime(root, protocol, manifest)
+
+
+def run_job(job):
+    name, slot, output, resume = job
+    try:
+        return generate_installation(_WORKER, name, slot, output, resume=resume)
+    except Exception as exc:
+        return {"model": name, "slot": slot, "error": f"{type(exc).__name__}: {exc}"}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for flag in ("source-root", "protocol", "manifest", "output"):
+        parser.add_argument(f"--{flag}", type=Path, required=True)
+    parser.add_argument("--models", nargs="+")
     parser.add_argument("--slots", type=int, default=1)
+    parser.add_argument("--start", type=int, default=21000)
     parser.add_argument("--workers", type=int, default=1)
-    parser.add_argument("--seed", type=int, default=GLOBAL_SEED)
     parser.add_argument("--resume", action="store_true")
-    parser.add_argument("--validate-only", action="store_true")
-    parser.add_argument("--fail-after-records", type=int, default=None)
+    parser.add_argument("--production", action="store_true")
     args = parser.parse_args()
-    if args.validate_only:
-        result = {str(path): validate_shard(path) for path in args.output_dir.glob("*.jsonl")}
-        print(json.dumps(result, ensure_ascii=False, indent=2))
-        return
-    runtime = load_runtime(args.source_root, args.protocol, args.manifest)
-    names = args.models or list(runtime.models_by_name)
-    jobs = [(index, name, slot) for index, name in enumerate(names) for slot in range(args.slots)]
-    results = []
-    with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
-        futures = [pool.submit(generate_installation, runtime, i, name, slot, args.output_dir,
-                               seed=args.seed, resume=args.resume,
-                               fail_after_records=args.fail_after_records) for i, name, slot in jobs]
-        for future in as_completed(futures):
-            results.append(future.result())
-    (args.output_dir / "run_summary.json").write_text(json.dumps({"status": "complete", "jobs": results}, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(json.dumps({"status": "complete", "jobs": len(results), "records": sum(r["records_written"] for r in results)}, ensure_ascii=False, indent=2))
+    if args.production and read_json(args.protocol).get("full_generation_authorized") is not True:
+        parser.error("Production requires an owner-approved protocol")
+    if not args.production and (args.start < 200 or not 1 <= args.slots <= 16):
+        parser.error("Diagnostics require an independent starting slot and at most 16 slots per model")
+    runtime = Runtime(args.source_root, args.protocol, args.manifest)
+    names = args.models or list(runtime.assets)
+    if len(set(names)) != len(names) or not set(names) <= runtime.assets.keys():
+        parser.error("Use unique frozen representative names")
+    if args.production and (args.models or args.slots != 1 or args.start != 21000):
+        parser.error("Production uses the complete frozen manifest")
+    args.output.mkdir(parents=True, exist_ok=True)
+    mappings(runtime, args.output)
+    jobs = [(name, slot, args.output, args.resume) for name in names
+            for slot in (sorted(runtime.slots[name]) if args.production else range(args.start, args.start + args.slots))]
+    started = time.perf_counter()
+    successes, failures = [], []
+    with ProcessPoolExecutor(max_workers=args.workers, initializer=initialize,
+                             initargs=(args.source_root, args.protocol, args.manifest)) as pool:
+        for result in pool.map(run_job, jobs):
+            if "error" in result:
+                failures.append(result)
+                print(json.dumps(result, ensure_ascii=False), flush=True)
+            else:
+                successes.append(result)
+    write_json(args.output / "run_summary.json",
+               dict(passed=len(successes), failed=failures, elapsed_s=time.perf_counter() - started,
+                    workers=args.workers, production=args.production))
+    raise SystemExit(bool(failures))
 
 
 if __name__ == "__main__":
     main()
-
