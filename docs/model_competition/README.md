@@ -1,5 +1,12 @@
 # 多架构 Train / Validation 研究
 
+主视图由 Validation 选出 D。完整运行覆盖 7,419 个 Train 和 2,120 个 Validation 安装。
+
+- [比较与预算曲线](VALIDATION_COMPARISON.md) · [模块消融](ABLATION_RESULTS.md) · [最终候选意见](FINAL_MODEL_RECOMMENDATION.md)
+- [主实验统计](../../reports/model_competition/ger_20261204_48dafda/) · [补充实验统计](../../reports/model_competition/ger_20261204_48dafda_ablation/)
+
+归档目录保留服务器报告前缀。除 run_manifest.json、training_summary.json、model_comparison.json、validation_metrics.csv、jobs_receipt.json 外，评测说明中的汇总表和细表文件名在归档时加上 validation_ 前缀。按型号和结构细分的非主视图大表保留在服务器报告目录。
+
 - [四种架构及对照](MODEL_ARCHITECTURES.md) · [Deep Sets](SETS.md) · [物理模型](PHYSICS.md)
 - [统一评分与统计](EVALUATION.md) · [协议](../../configs/model_competition/protocol.json)
 - [基线拟合](../../src/model_competition/baseline.py) · [三种子与物理拟合、评估](../../src/model_competition/run.py) · [运行编排](../../src/model_competition/pipeline.py)
