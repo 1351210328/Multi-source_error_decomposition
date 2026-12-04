@@ -62,7 +62,7 @@ def gp_panel(records, limit, rng):
     return selected
 
 
-def fit(dataset, settings):
+def fit(dataset, settings, *, competition=None):
     """Train-only estimation of all coefficients, scales and observation discrepancy."""
     records = dataset.records("Train")
     if len(records) < 3 or any(record.role != "Train" for record in records):
@@ -76,6 +76,7 @@ def fit(dataset, settings):
     # Hold out complete Train installations to estimate system model discrepancy.
     fold_ids = np.empty(len(records), dtype=int)
     fold_ids[rng.permutation(len(records))] = np.arange(len(records)) % 3
+    distances = []
     for index, record in enumerate(records):
         grid = dataset.grid(record)
         source, r = dataset.train_labels(record)
@@ -94,24 +95,41 @@ def fit(dataset, settings):
             ids = rng.choice(len(grid.q), min(len(grid.q), settings.gp_configurations), replace=False)
             span = np.ptp(grid.robot["joint_limits_rad"]["value"], axis=1)
             gp_data.append((grid.q[ids], r[ids], span))
+            if competition is not None:
+                distances.append(pdist(grid.q / span))
+        if competition is not None and index % 250 == 0:
+            print("train moments", index, flush=True)
     scales = {name: normalize_scale(value / len(records)) for name, value in scales.items()}
     joint_scale = q_moments.freeze().scale
     feature_scale = feature_moments.freeze()
     kernels = {}
     diagnostics = {}
     for view in ("visible", "hidden"):
+        if competition is not None:
+            print("GP", view, len(gp_data), flush=True)
         fields = [(q / (span if view == "visible" else joint_scale), r) for q, r, span in gp_data]
         kernels[view], diagnostics[view] = fit_kernel(fields, max_iterations=settings.gp_iterations)
-    cuts = np.quantile(np.concatenate([pdist(q/span) for q, _, span in gp_data]), [1/3, 2/3])
+    cuts = np.quantile(np.concatenate(distances or [pdist(q/span) for q, _, span in gp_data]),
+                       [1/3, 2/3], overwrite_input=True)
+    distances.clear()
 
     moments = [RidgeMoments.empty(len(feature_scale.center) + 1) for _ in range(3)]
+    y_cross = np.zeros((len(feature_scale.center) + 1, 6))
     for record, fold in zip(records, fold_ids, strict=True):
         grid = dataset.grid(record)
-        source, _ = dataset.train_labels(record)
+        source, r = dataset.train_labels(record)
+        if competition is not None:
+            target = source[..., :6] + source[..., 6:] + r.mean(axis=1)[:, None, :]
         for view in TRAIN_VIEWS:
             x = design(feature_scale, grid.feature_rows(view))
             moments[fold].add(x, source.reshape(-1, 12))
+            if competition is not None:
+                y_cross += x.T @ target.reshape(-1, 6)
     total = RidgeMoments(sum(item.gram for item in moments), sum(item.cross for item in moments))
+    if competition is not None:
+        competition["B0"] = RidgeMoments(total.gram, y_cross).coefficients(
+            settings.ridge_alphas[0], scales["Y"])
+        print("train crossfit", flush=True)
     target_scale = np.r_[scales["G"], scales["E"]]
     crossfit = [
         {alpha: RidgeMoments(total.gram - moment.gram, total.cross - moment.cross).coefficients(

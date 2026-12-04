@@ -1,5 +1,6 @@
 """Fit a repeat-shared separable GP and condition it on linear observations."""
 from dataclasses import dataclass
+from functools import lru_cache
 
 import numpy as np
 from scipy.linalg import cholesky, cho_solve, solve_triangular
@@ -43,10 +44,11 @@ def fit_kernel(fields, *, max_iterations=60):
 
     # Each field likelihood is divided by its configuration count, not by the
     # number of load rows. Repeat means and contrasts diagonalize C(eta).
-    def profile(parameters):
-        length, eta = np.exp(parameters[0]), parameters[1]
-        common, private = 1 + 2 * eta, 1 - eta
-        totals = np.zeros(2)
+    @lru_cache(maxsize=8)
+    def spatial_statistics(length):
+        # Eta and its finite differences reuse both spatial sufficient statistics.
+        shared_energy = np.zeros(6)
+        private_energy = np.zeros(6)
         volume = 0.
         for distances, field in samples:
             spatial = matern32(distances, length)
@@ -54,11 +56,17 @@ def fit_kernel(fields, *, max_iterations=60):
             factor = cholesky(spatial, lower=True)
             z = solve_triangular(factor, field, lower=True).reshape(-1, 3, 6)
             mean = z.mean(axis=1, keepdims=True)
-            energy = (3 * (mean[:, 0] ** 2).sum(axis=0) / common +
-                      ((z - mean) ** 2).sum(axis=(0, 1)) / private)
-            totals += energy.reshape(2, 3).sum(axis=1) / len(field)
-            volume += (36 * np.log(factor.diagonal()).sum() / len(field) +
-                       6 * (np.log(common) + 2 * np.log(private)))
+            shared_energy += 3 * (mean[:, 0] ** 2).sum(axis=0) / len(field)
+            private_energy += ((z - mean) ** 2).sum(axis=(0, 1)) / len(field)
+            volume += 36 * np.log(factor.diagonal()).sum() / len(field)
+        return shared_energy, private_energy, volume
+
+    def profile(parameters):
+        length, eta = np.exp(parameters[0]), parameters[1]
+        common, private = 1 + 2 * eta, 1 - eta
+        shared, residual, volume = spatial_statistics(length)
+        totals = (shared / common + residual / private).reshape(2, 3).sum(axis=1)
+        volume += len(samples) * 6 * (np.log(common) + 2 * np.log(private))
         variances = totals / (9 * len(samples))
         if np.any(variances <= 0):
             raise ValueError("Cannot fit GP to a zero-variance training output group")
