@@ -51,7 +51,8 @@ def field_for(case,q,cfg,model_label):
     p=cfg['parameters']; by=p['r_covariance_by_model']
     item=by[model_label]
     sigma=np.asarray([float(item['sigma_translation_mm'])]*3+[float(item['sigma_rotation_rad'])]*3)
-    spec=Field('matern32',tuple(p['r_length']),tuple(map(tuple,np.diag(sigma*sigma))))
+    spec=Field('matern32',tuple(p['r_length']),tuple(map(tuple,np.diag(sigma*sigma))),
+               cfg["R"].get("repeat_shared_fraction", 0))
     return sample(q,case.limits,MODES,spec,global_seed=int(p.get('field_seed',53200)),representative=case.signature,slot=case.slot)
 
 def evaluate_ur5(cfg, q=None):

@@ -1,4 +1,4 @@
-"""One separable joint-space Gaussian field per independent arrival sweep."""
+"""One separable joint-space Gaussian field per arrival sweep."""
 from dataclasses import dataclass
 import hashlib
 import json
@@ -14,7 +14,12 @@ class Field:
     length: tuple
     covariance: tuple
 
+    repeat_shared_fraction: float = 0.0
+
     def __post_init__(self):
+        rho = self.repeat_shared_fraction
+        if type(rho) not in (int, float) or not 0 <= rho <= 1:
+            raise ValueError("repeat_shared_fraction must be a finite number in [0, 1]")
         length = np.asarray(self.length, dtype=float)
         cov = np.asarray(self.covariance, dtype=float)
         if self.kernel not in {"matern32", "matern52", "rbf"}:
@@ -99,6 +104,12 @@ def seed(global_seed, representative, slot, sweep):
     return int.from_bytes(hashlib.sha256(key.encode()).digest()[:16], "big")
 
 
+def shared_seed(global_seed, representative, slot):
+    key = json.dumps(["ger-repeat-shared-v1", global_seed, representative, slot],
+                     ensure_ascii=True, separators=(",", ":"))
+    return int.from_bytes(hashlib.sha256(key.encode()).digest()[:16], "big")
+
+
 def sample(q, bounds, modes, spec, *, global_seed, representative, slot, sweeps=3):
     """Draw [configuration, sweep, component] from the full installation grid."""
     if type(sweeps) is not int or sweeps < 1:
@@ -109,9 +120,17 @@ def sample(q, bounds, modes, spec, *, global_seed, representative, slot, sweeps=
     cov = np.asarray(spec.covariance, dtype=float)
     sigma = np.sqrt(np.diag(cov))
     output = sigma[:, None]*factor(cov / np.outer(sigma, sigma))
-    draws = []
-    for k in range(sweeps):
-        rng = np.random.default_rng(seed(global_seed, representative, slot, k))
-        draws.append(((spatial @ rng.standard_normal((len(grid),6))) @ output.T)[inverse])
-    return np.stack(draws, axis=1)
+    def draw(stream_seed):
+        rng = np.random.default_rng(stream_seed)
+        return ((spatial @ rng.standard_normal((len(grid),6))) @ output.T)[inverse]
 
+    # Existing integer sweep IDs keep exactly their historical RNG streams.
+    draws = np.stack([draw(seed(global_seed, representative, slot, k))
+                      for k in range(sweeps)], axis=1)
+    rho = spec.repeat_shared_fraction
+    if rho == 0:
+        return draws
+    shared = draw(shared_seed(global_seed, representative, slot))[:, None, :]
+    if rho == 1:
+        return np.repeat(shared, sweeps, axis=1)
+    return np.sqrt(rho) * shared + np.sqrt(1 - rho) * draws
