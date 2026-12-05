@@ -2,6 +2,7 @@
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+from functools import partial
 import sys
 from time import perf_counter
 import traceback
@@ -14,7 +15,7 @@ from src.models.ger_neural import NeuralCenter
 from src.models.ger_v0.data import ROOT, Production, digest, json_read
 from src.models.ger_v0.model import Model
 from src.models.ger_v0.train import revision
-from .crossfit import estimate
+from .crossfit import estimate, _extract
 from .graph_inputs import load_graph, prepare_graph
 from .interface import Predictor
 from .metrics import train_reference
@@ -76,6 +77,19 @@ def graph_job(job):
     return prepare_graph(FitScope(data, rows), base, meta["scales"], folder)
 
 
+@torch.inference_mode()
+def probe_installation(row, *, data, network):
+    ge, _ = data.train_labels(row)
+    losses = []
+    for ep in train_episodes(data, row):
+        target = ge[tuple(ep.query.T)]
+        estimates = network.prefix_centers(ep, ep.support[:512], "full")
+        losses.extend(np.mean(((q-target)/network.ge_scale)**2) for _, q in estimates.values())
+    if len(losses) != 26 or not np.isfinite(losses).all():
+        raise ValueError("Incomplete Train probe")
+    return float(np.mean(losses))
+
+
 class Pilot:
     seed = 17
 
@@ -125,12 +139,18 @@ class Pilot:
             if json_read(directory / "graph_receipt.json")["fit_hash"] != key_hash(rows):
                 raise ValueError("Physics dependency does not match fit complement")
             identity["graph"] = digest(directory / "graph_receipt.json")
-            fallback_path = self.args.fallback / (name+".pt")
+            timing_only = getattr(self.args, "action", "") == "benchmark"
+            fallback_path = self.args.fallback / ("epoch2.pt" if timing_only else name+".pt")
             b = load_state(fallback_path)
             dep = b["identity"]
-            if (dep["config"]["model"] != "B" or
-                    any(dep[k] != identity[k] for k in ("fold","fit_hash","inputs","fingerprint","seed"))):
+            if dep["config"]["model"] != "B" or dep["seed"] != self.seed:
                 raise ValueError("Wrong B dependency")
+            if timing_only:
+                if (not dep.get("diagnostic") or index or
+                        dep["train"] != [r.directory for r in self.train[:4]]):
+                    raise ValueError("Timing requires the matched B probe")
+            elif any(dep[k] != identity[k] for k in ("fold","fit_hash","inputs","fingerprint","protocol")):
+                raise ValueError("Mismatched B fold or input statistics")
             fallback = NeuralCenter("B", base, meta["scales"], dep["config"])
             fallback.load_state_dict(b["model"])
             fallback.eval().requires_grad_(False)
@@ -200,16 +220,9 @@ class Pilot:
         n = len(panel["core"])
         return coordinates(panel["core"], np.full(n, 1/n))[0].tolist()
 
-    @torch.inference_mode()
-    def train_probe(self, network, epoch):
-        total = 0.
-        for row in self.train:
-            ge, _ = self.data.train_labels(row)
-            for ep in train_episodes(self.data, row):
-                target = ge[tuple(ep.query.T)]
-                result = network.loss_fold(ep, ep.support[:512], "full", target, epoch)
-                total += result["prior_ge"].item()
-        return total / (len(self.train)*2)
+    def train_probe(self, network):
+        callback = partial(probe_installation, data=self.data, network=network)
+        return float(np.mean(list(_extract(callback, self.train, self.args.workers))))
 
     def run_trial(self, config, out):
         start = perf_counter()
@@ -237,7 +250,7 @@ class Pilot:
             networks, logs = self.fit_epoch(config, epoch, folder, previous)
             final = epoch == config["epochs"]
             summary = self.evaluate_epoch(networks, folder, final=final)
-            summary["train_probe"] = self.train_probe(networks[0][0], epoch)
+            summary["train_probe"] = self.train_probe(networks[0][0])
             if final:
                 summary["cross"] = self.evaluate_epoch(networks, folder, final=True, mode="X6b")
                 summary["params"] = sum(p.numel() for p in networks[0][0].parameters())
@@ -274,7 +287,7 @@ def endpoint(root, config):
     directory = root / config_hash(config)
     pointer = json_read(directory / f"completed_{config['epochs']:03}.json")
     folder = directory / pointer["path"]
-    for name in ("full.npz", "report.json", "main.pt"):
+    for name in ("full.npz", "report.json", "main.pt", "main.json"):
         if digest(folder / name) != pointer["files"][name]:
             raise ValueError("Endpoint hash mismatch")
     summary = json_read(folder / "report.json")
@@ -286,6 +299,14 @@ def endpoint(root, config):
 
 def choose(configs, root, stage):
     candidates, folders = zip(*(endpoint(root, c) for c in configs))
+    provenance = []
+    for folder, cfg in zip(folders, configs, strict=True):
+        info = json_read(folder.parent / "config.json")
+        if info.pop("config") != cfg or info["commit"] != revision() or info["seed"] != 17:
+            raise ValueError("Wrong configuration, release or seed")
+        provenance.append(info)
+    if any(info != provenance[0] for info in provenance[1:]):
+        raise ValueError("Mismatched training or scoring dependencies")
     decision = shortlist(candidates, 2 if stage == "screen" else 1)
     if decision["review"]:
         return dict(decision=decision, next=[], status_detail="owner_review")
@@ -298,7 +319,10 @@ def choose(configs, root, stage):
             for epoch in (8, 9):
                 parent = folders[index].parent
                 prior = json_read(parent / f"completed_{epoch:03}.json")["path"]
-                previous.append(json_read(parent / prior / "main.json")["losses"])
+                path = parent / prior / "main.json"
+                if digest(path) != json_read(parent / f"completed_{epoch:03}.json")["files"]["main.json"]:
+                    raise ValueError("Diagnostic trajectory changed")
+                previous.append(json_read(path)["losses"])
             inactive = configs[index]["model"] == "F" and all(
                 row["kl"]/configs[index]["latent"] < .001 and row["loading_rms"] < .001
                 for row in previous)

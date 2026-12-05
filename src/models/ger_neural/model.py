@@ -190,6 +190,9 @@ class NeuralCenter(nn.Module):
                 return {n: (estimates[:n], estimates[len(support):], *extra) for n in BUDGETS}
             return self._dependency[0].eval().prefix_centers(episode, support, view, with_factor=with_factor)
         encoded = self._encode(data)
+        if self.kind in ("B", "E", "F") and self.variant != "B8" and self.config.get("packed", True):
+            from .batched import packed_prefixes
+            return packed_prefixes(self, encoded, with_factor=with_factor)
         results = {}
         for n in BUDGETS:
             estimates, info = self._decode_both(data, encoded, n)
@@ -247,6 +250,10 @@ class NeuralCenter(nn.Module):
         if np.shape(target) != (len(data.raw)-len(data.obs), 12):
             raise ValueError("Expected one unscaled G/E label per Train query row")
         labels = self._tensor(target/self.ge_scale)
+        if (len(budgets) > 1 and self.kind in ("B", "E", "F") and self.variant != "B8"
+                and self.config.get("packed", True)):
+            from .batched import packed_loss
+            return packed_loss(self, encoded, labels, epoch, budgets)
         if self.kind == "B" and self.variant not in {"B1", "B2", "B5", "B7", "B8"}:
             x, obs, _ = encoded
             contexts = self._prefix_contexts(x[:len(obs)], obs, budgets)
