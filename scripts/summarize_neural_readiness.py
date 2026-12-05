@@ -63,7 +63,7 @@ def test_groups():
                 if isinstance(cls, ast.ClassDef):
                     expected.update(f"{path.stem}.{cls.name}.{fn.name}" for fn in cls.body
                                     if isinstance(fn, ast.FunctionDef) and fn.name.startswith("test_"))
-    isolation = ("masked_request_and_data_boundary", "frozen_membership", "held_group",
+    isolation = ("rating_hidden", "masked_request_and_data_boundary", "frozen_membership", "held_group",
                  "f_prior_isolation", "public_grid_equivalence", "train_scoped_physics",
                  "no_access_to_held", "train_boundary", "complement_isolation", "prefix_boundary")
     return dict(unit_test=expected,
@@ -333,9 +333,9 @@ def main():
                 row.update(status="INVALID", error=error_text(exc))
             if row["status"] == "INVALID":
                 errors.append(f"{attempt} {row['error']}")
-    table(out / "resource_benchmark.csv", benches)
+    table(out / "resource_benchmark_report.csv", benches)
     rows, checkpoints_by_config = trials(run, protocol, errors)
-    table(out / "hyperparameter_selection.csv", rows)
+    table(out / "hyperparameter_selection_report.csv", rows)
     write(out / "checkpoint_manifest.json",
           dict(run=run.name, created_utc=stamp, protocol_sha256=sha(CONFIG / "protocol.json"),
                script_sha256=sha(Path(__file__)), attempts=attempts, trials=checkpoints_by_config,
@@ -367,8 +367,8 @@ def main():
     lines += ["", "测量使用独立的短程资源探针。CSV 按尝试列出实际安装数、设备、时间和内存，CPU 峰值仅统计父进程。"
               "初筛与精搜只计入完成权重、监控及终点评分哈希核验的轮次。未闭合权重单列。"
               "完整 V1 与 X6b 监控按各自分母报告。F 晋级以独立门槛回执为准。", "",
-              "配置进度与指标见 [筛选表](hyperparameter_selection.csv)，"
-              "资源见 [测量表](resource_benchmark.csv)，"
+              "配置进度与指标见 [筛选表](hyperparameter_selection_report.csv)，"
+              "资源见 [测量表](resource_benchmark_report.csv)，"
               "运行版本、分轮摘要与哈希见 [清单](checkpoint_manifest.json)。", "",
               "## 已记录的异常", ""]
     lines.extend([f"- {item}" for item in errors] or ["现有运行回执未记录错误。缺失及未闭合任务见表。"])

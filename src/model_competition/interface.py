@@ -40,6 +40,8 @@ def predict(model, public, view):
     if view in ("native", "no_load") and any(row.mass is not None or row.com is not None
                                                for row in request.support + request.query):
         raise ValueError("Payload is hidden")
+    if view == "no_load" and "payload_rating_kg" in public["robot_nominal"]:
+        raise ValueError("Payload rating is hidden")
     if view in ("native", "no_physical"):
         allowed = {"payload_rating_kg"} if view == "no_physical" else set()
         if (set(public["robot_nominal"]) - allowed or

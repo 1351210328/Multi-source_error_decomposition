@@ -24,6 +24,12 @@ def config_hash(config):
                                      separators=(",", ":")).encode()).hexdigest()
 
 
+def task_slot(item, epoch, fold):
+    """The stable installation position, independent of this epoch's shuffle."""
+    cycle = int(item) + epoch - 1
+    return 2 * cycle + (fold + epoch - 1 + int(item) // 8) % 2
+
+
 def seed_all(seed):
     random.seed(seed)
     np.random.seed(seed)
@@ -146,17 +152,19 @@ class Trainer:
         sums, counts = Counter(), Counter()
         steps, grad_norm, grad_max = 0, 0., 0.
         seconds = Counter()
+        routes = Counter()
+        frozen_batches = 0
         for begin in range(0, len(records), batch):
             indices = order[begin:begin+batch]
             self.optimizer.zero_grad(set_to_none=True)
-            for index, item in enumerate(indices, begin):
+            for item in indices:
                 row = records[item]
                 t = perf_counter()
                 episodes = train_episodes(data, row)
                 ge, r = data.train_labels(row)
                 seconds["read"] += perf_counter()-t
                 for fold, ep in enumerate(episodes):
-                    schedule = 2*(index+epoch-1) + (fold+epoch-1+index//8) % 2
+                    schedule = task_slot(item, epoch, fold)
                     view, kind, support = training_order((ep, episodes[1-fold]), row, schedule)
                     if view in ("native", "no_load"):
                         ep = masked_order(ep, row.directory)
@@ -172,7 +180,11 @@ class Trainer:
                         raise FloatingPointError("Non-finite training objective")
                     sums.update(dict(zip(losses, values.tolist(), strict=True)))
                     counts[view+"/"+kind] += 1
-                    if losses["loss"].requires_grad:
+                    active = losses["loss"].requires_grad
+                    if not active and self.config["model"] != "G":
+                        raise RuntimeError("Unexpected detached training objective")
+                    routes[view + ("/active" if active else "/frozen_fallback")] += 1
+                    if active:
                         t = perf_counter()
                         (losses["loss"] / (2*len(indices))).backward()
                         self.synchronize()
@@ -180,7 +192,10 @@ class Trainer:
             norm = torch.nn.utils.clip_grad_norm_(self.model.parameters(), self.config["clip_norm"],
                                                    error_if_nonfinite=True).item()
             if not any(p.grad is not None for p in self.model.parameters()):
-                raise RuntimeError("Entire installation batch lacks an active training path")
+                # A batch entirely routed to frozen B has no gradients or decay.
+                # Its examples still contribute to the objective and coverage ledger.
+                frozen_batches += 1
+                continue
             grad_norm += norm
             grad_max = max(grad_max, norm)
             self.optimizer.step()
@@ -189,10 +204,11 @@ class Trainer:
             steps += 1
         change = sum((p.detach()-old).double().square().sum() for p,old in
                      zip(self.model.parameters(), initial, strict=True)).sqrt().item()
-        if not math.isfinite(change) or change <= 0 or sum(counts.values()) != 2*len(records):
+        if not steps or not math.isfinite(change) or change <= 0 or sum(counts.values()) != 2*len(records):
             raise RuntimeError("Missing tasks or invalid weight update")
         self.epoch = epoch
         return dict(losses={k:v/(2*len(records)) for k,v in sums.items()}, tasks=dict(counts),
+                    routes=dict(routes), frozen_batches=frozen_batches,
                     failed=0, invalid=0, update_count=steps, gradient_norm=grad_norm/steps,
                     gradient_peak=grad_max, parameter_change=change,
                     learning_rate=self.schedule.get_last_lr()[0], scheduler_step=self.schedule.last_epoch,

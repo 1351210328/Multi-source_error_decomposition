@@ -10,7 +10,7 @@ import torch
 
 from src.model_competition.interface import Predictor, predict
 from src.model_competition.pilot import screen, refine
-from src.model_competition.training import Trainer, seed_all, load_state
+from src.model_competition.training import Trainer, seed_all, load_state, task_slot
 from src.models.ger_neural import NeuralCenter
 from src.models.ger_v0.data import VIEWS
 from test_neural import fixture
@@ -46,6 +46,41 @@ class Integration(TestCase):
                 request["query"][0]["actual"] = 999
                 with self.assertRaises(ValueError):
                     predict(inference, request, view)
+
+    def test_rating_hidden(self):
+        request = self.ep.request(8, "A", "no_load")
+        request["robot_nominal"]["payload_rating_kg"] = {"mask": True, "value": 3.}
+        with self.assertRaisesRegex(ValueError, "rating"):
+            predict(None, request, "no_load")
+
+    def test_task_cycle(self):
+        for item in (0, 1, 9, 565, 847):
+            odd, directions = [], []
+            for epoch in range(1, 41):
+                slots = [task_slot(item, epoch, fold) for fold in (0, 1)]
+                self.assertEqual(sum(s % 2 for s in slots), 1)
+                directions.append(slots[0] % 2)
+                odd.extend(s for s in slots if s % 2)
+            self.assertTrue(all(x != y for x, y in zip(directions, directions[1:])))
+            self.assertEqual(len({(s // 2 % 8, s // 16 % 5) for s in odd}), 40)
+
+    def test_frozen_fallback_batch(self):
+        net = NeuralCenter("B", self.base, self.scales, self.config)
+        config = dict(self.config, model="G", batch=1)
+        trainer = Trainer(net, config, dict(seed=17), 2, "cpu")
+        data = SimpleNamespace(train_labels=lambda _: (np.zeros((264,2,12)), None))
+        rows = [SimpleNamespace(role="Train", directory=str(i)) for i in range(2)]
+        active = next(net.parameters()).square().mean()
+        frozen = {"loss": active.detach()}
+        with patch("src.model_competition.training.train_episodes", return_value=[self.ep]*2), \
+                patch("src.model_competition.training.training_order",
+                      return_value=("full", "prefix", self.ep.support)), \
+                patch.object(net, "loss_fold", side_effect=[frozen, frozen, {"loss":active}, frozen]):
+            report = trainer.run_epoch(data, rows)
+        self.assertEqual(report["frozen_batches"], 1)
+        self.assertEqual(report["routes"]["full/frozen_fallback"], 3)
+        self.assertEqual(report["update_count"], 1)
+        self.assertEqual(report["scheduler_step"], 1)
 
     def test_exact_resume(self):
         def build(seed):
