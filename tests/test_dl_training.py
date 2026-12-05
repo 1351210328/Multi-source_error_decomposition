@@ -27,7 +27,8 @@ class Integration(TestCase):
             candidates = screen(kind)
             self.assertEqual(len(candidates), 4)
             self.assertEqual(len({str(c) for c in candidates}), 4)
-            self.assertEqual(refine(candidates[0])[1]["epochs"], 30)
+            self.assertEqual({c["epochs"] for c in candidates}, {3})
+            self.assertEqual(refine(candidates[0])[1]["epochs"], 6)
 
     def test_interface(self):
         for view in VIEWS:

@@ -26,6 +26,13 @@ def require(ok, reason):
         raise ValueError(reason)
 
 
+def check_scope(protocol):
+    expected = dict(formal_seeds=list(SEEDS), train=7419, validation=2120, monitor=424,
+                    pilot=212, pilot_seed=17, outer_folds=3, inner_folds=5, loo_per_model=1,
+                    screen_epochs=3, refine_epochs=6, formal_probe=848, formal_epoch_cap=60)
+    require(all(protocol.get(k) == v for k, v in expected.items()), "Unexpected frozen scope")
+
+
 class Evidence:
     """Pin inputs as they are read. The formal entry point rechecks this map."""
 
@@ -73,7 +80,7 @@ def refinement(config, key, base, decision, folder):
     if harmed:
         pair = next(row for row in evidence["pairs"] if row["a"] == base.name and row["b"] == key)
         harmed = min(pair["upper"][:4]) < 0
-    original = json_read(base / "completed_010.json")
+    original = json_read(base / f"completed_{config['epochs']:03}.json")
     initial = json_read(base / original["path"] / "report.json")["train_probe"]
     probe = json_read(folder / "report.json")["train_probe"]
     return pilot.refine(config, harmed and probe < initial, inactive)
@@ -90,7 +97,18 @@ def stage(evidence, path, trials, configs, name, attestation=None):
     else:
         original = path
     result, receipt = evidence.result(original)
-    require(len(configs) == 4 and "choose" in receipt["command"], "Expected four registered choices")
+    if original != path:
+        _, manual = evidence.result(path)
+        require(manual["approval_sha256"] == resolution["approval_sha256"]
+                and manual["original_sha256"] == digest(original)
+                and all(manual[k] == receipt[k] for k in ("commit", "protocol", "seed", "fingerprint")),
+                "Manual decision receipt mismatch")
+    protocol = evidence.read(pilot.CONFIG)
+    check_scope(protocol)
+    require(name in ("screen", "refine") and len(configs) == 4 and "choose" in receipt["command"]
+            and receipt["protocol"] == digest(pilot.CONFIG)
+            and all(cfg["epochs"] == protocol[f"{name}_epochs"] for cfg in configs),
+            "Expected four registered choices from this protocol and stage")
     candidates, folders = zip(*(pilot.endpoint(trials, cfg) for cfg in configs))
     identities = []
     for cfg, folder in zip(configs, folders, strict=True):
@@ -126,12 +144,15 @@ def resolve(path, trials, approval):
     evidence = Evidence()
     result, receipt = evidence.result(path)
     keys = result["decision"]["evidence"][0]["scores"]
-    require(all(re.fullmatch("[a-f0-9]{64}", k) for k in keys), "Invalid trial key")
+    require(len(keys) == 4 and all(re.fullmatch("[a-f0-9]{64}", k) for k in keys), "Invalid trial key")
     configs = [evidence.read(trials / key / "config.json")["config"] for key in keys]
     kind = configs[0]["model"]
-    if configs[0]["epochs"] == 10:
+    protocol = evidence.read(pilot.CONFIG)
+    check_scope(protocol)
+    if configs[0]["epochs"] == protocol["screen_epochs"]:
         name, configs = "screen", pilot.screen(kind)
     else:
+        require(configs[0]["epochs"] == protocol["refine_epochs"], "Wrong diagnostic endpoint")
         name = "refine"
         args = receipt["command"]
         parent = Path(args[args.index("--selection")+1])
@@ -142,14 +163,30 @@ def resolve(path, trials, approval):
     return out
 
 
-def epoch_cap(curves, reserve):
-    require(type(reserve) is bool and curves and all(len(x) == 30 and all(math.isfinite(v) for v in x)
-                                                   for x in curves), "Missing 30-epoch Train probe")
-    if all(min(x[15:]) >= min(x[:15]) for x in curves):
-        return 30
-    if reserve and any(min(x[25:]) < min(x[:25]) for x in curves):
-        return 100
-    return 60
+def publish_resolution(path, output, result):
+    """Preserve the trial release for the matching LOO verifier and record the resolver separately."""
+    receipt = json_read(path.parent / "receipt.json")
+    target = output.parent / "receipt.json"
+    if target.exists() or target == output:
+        raise FileExistsError(target)
+    original = digest(path)
+    approval = json_read(Path(result["resolution"]["approval"]))
+    owner(approval, "choice_sha256", original)
+    require(receipt["result_sha256"] == original and receipt["status"] == "complete"
+            and digest(Path(result["resolution"]["approval"])) == result["resolution"]["approval_sha256"],
+            "Manual decision inputs changed")
+    metadata = {key:receipt[key] for key in ("commit", "protocol", "seed", "fingerprint")}
+    record(output, result)
+    record(target, dict(metadata, status="complete", run_id=output.parent.name,
+                        original_sha256=original, approval_sha256=result["resolution"]["approval_sha256"],
+                        resolver_commit=revision(), result_sha256=digest(output)))
+
+
+def epoch_cap(curves, protocol):
+    check_scope(protocol)
+    require(curves and all(len(x) == protocol["refine_epochs"] and all(math.isfinite(v) for v in x)
+                           for x in curves), "Missing six-epoch Train probe")
+    return protocol["formal_epoch_cap"]
 
 
 def dependency(evidence, folder, training, config):
@@ -186,9 +223,7 @@ def check_reports(evidence, reports, protocol):
                                                               for k in expected), f"Incomplete {group}")
     for filename in ("resource_benchmark_report.csv", "hyperparameter_selection_report.csv"):
         evidence.pin(reports / filename, index["reports"][filename])
-    require(protocol["formal_seeds"] == list(SEEDS) and protocol["train"] == 7419
-            and protocol["validation"] == 2120 and protocol["pilot"] == 848
-            and protocol["monitor"] == 424, "Unexpected frozen scope")
+    check_scope(protocol)
     return index
 
 
@@ -217,11 +252,15 @@ def check_trial(evidence, root, cfg, protocol, index, prereq, reference):
 
 def check_loo(evidence, path, selection, chosen, protocol):
     result, receipt = evidence.result(path)
-    require(receipt["selection"] == digest(selection) and result["model"] == chosen["candidate"]["model"]
+    check_scope(protocol)
+    count = 53 * protocol["loo_per_model"]
+    require(receipt["protocol"] == digest(pilot.CONFIG)
+            and receipt["selection"] == digest(selection) and result["model"] == chosen["candidate"]["model"]
+            and result["loo_per_model"] == protocol["loo_per_model"]
             and result["budgets"] == protocol["budgets"]
             and result["methods"] == ["five_fold", "leave_one_command_out"]
-            and all(result[k]["installations"] == 212 for k in ("Train", "Validation")),
-            "Missing paired 212/212 LOO probe")
+            and all(result[k]["installations"] == count for k in ("Train", "Validation")),
+            "Missing paired 53/53 LOO probe")
     evidence.pin(path.parent / "paired.npz", result["paired_sha256"])
     for name in [f"{fold}.{ext}" for fold in pilot.FOLDS for ext in ("pt", "json")] + ["X6b/stats.json"]:
         evidence.pin(Path(chosen["checkpoint"]) / name, result["checkpoints"][name])
@@ -239,8 +278,8 @@ def review(plan, evidence):
     pre = evidence.read(prerequisite, index["attempts"]["prerequisites"]["receipt_sha256"])
     require(fingerprint == pre["fingerprint"] == evidence.read(reference)["fingerprint"]
             and pre["status"] == "complete" and pre["config_sha256"] == digest(pilot.CONFIG)
-            and [x["fit"] for x in pre["fits"]] == [848, 565, 565, 566]
-            and [x["held"] for x in pre["fits"]] == [0, 283, 283, 282]
+            and [x["fit"] for x in pre["fits"]] == [212, 141, 141, 142]
+            and [x["held"] for x in pre["fits"]] == [0, 71, 71, 70]
             and all(fit["kernel"][key]["converged"] and fit["kernel"][key]["eta"] == .3
                     for fit in pre["fits"] for key in ("visible", "hidden")),
             "Invalid pilot preprocessing or fingerprint")
@@ -293,7 +332,8 @@ def review(plan, evidence):
         chosen[kind] = final
     model = plan["model"]
     require(model in chosen, "Requested model did not qualify")
-    cap = epoch_cap(list(curves.values()), plan.get("reserve_100", False))
+    require(not plan.get("reserve_100") and set(chosen) == set(curves), "Invalid formal cohort or cap")
+    cap = epoch_cap(list(curves.values()), protocol)
     training = {key:dict(value["candidate"], epochs=cap) for key,value in chosen.items()}
     config = dict(model=model, training=training[model], training_sha256=config_hash(training[model]),
                   seeds=list(SEEDS), commit=revision(), f_promoted="F" in chosen, dataset=str(data),
@@ -312,6 +352,7 @@ def review(plan, evidence):
 def verify(config):
     """Validate before formal.main attaches its separately verified preparation receipt."""
     _validate_launch(config)
+    require(config["training"]["epochs"] == 60, "Formal cap must be 60")
     review_config = dict(config)
     path = Path(review_config.pop("approval_path"))
     approval = json_read(path)
@@ -374,7 +415,10 @@ def main():
     else:
         result = build(args.plan, args.approval)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    record(args.output, result)
+    if args.resolve:
+        publish_resolution(args.resolve.resolve(), args.output.resolve(), result)
+    else:
+        record(args.output, result)
     print(result.get("readiness", "RESOLVED"), digest(args.output))
     if result.get("readiness") == "BLOCKED":
         print(result["reason"])

@@ -22,6 +22,10 @@ class Panels(unittest.TestCase):
         data = SimpleNamespace(records=catalog.__getitem__)
         train, monitor = panels(data)
         self.assertEqual((len(train), len(monitor)), (848, 424))
+        reduced, same_monitor = panels(data, pilot=True)
+        self.assertEqual(reduced, [r for i, r in enumerate(train) if i % 16 < 4])
+        self.assertEqual(monitor, same_monitor)
+        self.assertEqual([len(partition(reduced, i)[1]) for i in range(3)], [71, 71, 70])
         held = []
         for i in range(3):
             fit, test = partition(train, i)

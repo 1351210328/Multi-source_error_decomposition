@@ -17,7 +17,11 @@ def panel_key(record):
     return sha256(value.encode()).digest(), slot(record)
 
 
-def panels(data):
+def panels(data, *, pilot=False):
+    protocol = json_read(ROOT / "configs/deep_learning_competition/protocol.json")
+    size = protocol["pilot" if pilot else "formal_probe"]
+    if size % 53 or not 0 < size <= 848:
+        raise ValueError("Expected equal strata nested in the frozen Train probe")
     slots = {}
     for model in json_read(ROOT / "configs/split_manifest_v531.json")["models"]:
         for role, numbers in model["installations_by_role"].items():
@@ -33,11 +37,11 @@ def panels(data):
             groups[record.signature, source].append(record)
     train, monitor = [], []
     for (_, role), rows in sorted(groups.items()):
-        count = 16 if role == "Train" else 4
+        count = size // 53 if role == "Train" else 4
         if len(rows) < count:
             raise ValueError("Panel stratum incomplete")
         (train if role == "Train" else monitor).extend(sorted(rows, key=panel_key)[:count])
-    if len(train) != 848 or len(monitor) != 424:
+    if len(train) != size or len(monitor) != 424:
         raise ValueError("Frozen panel size mismatch")
     return train, monitor
 

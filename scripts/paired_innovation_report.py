@@ -50,7 +50,7 @@ def support_moments(paths):
     return np.array(values).reshape(2, len(BUDGETS), 2, 8, 6).mean(0)
 
 
-def endpoints(folder, workers):
+def endpoints(folder, workers, train_count):
     identity = read(folder/"config.json")
     pointer = read(folder / f"completed_{identity['config']['epochs']:03}.json")
     root = folder / pointer["path"]
@@ -60,7 +60,7 @@ def endpoints(folder, workers):
         raise ValueError("Incomplete endpoint")
     modes = ("X6a", "X6b")
     pairs = [[checked(root/mode/f"oof_{i:05d}.npz", files, root) for mode in modes]
-             for i in range(848)]
+             for i in range(train_count)]
     with ProcessPoolExecutor(max_workers=workers) as pool:
         moments = np.mean(list(pool.map(support_moments, pairs, chunksize=4)), axis=0)
     result = dict(config=identity["config"], commit=identity["commit"], seed=identity["seed"],
@@ -109,9 +109,10 @@ def main():
     from scripts.summarize_neural_readiness import config_hash
     if config_hash(read(folder/"config.json")["config"]) != args.key:
         raise ValueError("Config digest mismatch")
-    result = endpoints(folder, args.workers)
+    protocol = read(CONFIG/"protocol.json")
+    result = endpoints(folder, args.workers, protocol["pilot"])
     result.update(config_sha256=args.key, protocol_sha256=sha(CONFIG/"protocol.json"),
-                  train_oof=848, monitor=424, full=2120, budgets=list(BUDGETS),
+                  train_oof=protocol["pilot"], monitor=424, full=2120, budgets=list(BUDGETS),
                   core_order=CORE, joint_order=["Joint NLL", "ES", "VS"],
                   covariance_order=["marginal","near","mid","far"], tasks=["A","B"],
                   levels=[.5,.8,.95], units=["mm"]*3+["rad"]*3,

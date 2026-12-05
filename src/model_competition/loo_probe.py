@@ -28,6 +28,9 @@ from .validation import public_request
 
 
 def sample(records, role):
+    count = json_read(CONFIG)["loo_per_model"]
+    if type(count) is not int or count < 1 or role not in ("Train", "Validation"):
+        raise ValueError("Invalid diagnostic sampling specification")
     grouped = defaultdict(list)
     seen = set()
     for row in records:
@@ -35,20 +38,28 @@ def sample(records, role):
             raise ValueError("Invalid or repeated diagnostic key")
         grouped[row.signature].append(row)
         seen.add(row.directory)
-    if len(grouped) != 53 or min(map(len, grouped.values())) < 4:
+    if len(grouped) != 53 or min(map(len, grouped.values())) < count:
         raise ValueError("Incomplete diagnostic strata")
-    return [r for key in sorted(grouped) for r in sorted(grouped[key], key=panel_key)[:4]]
+    return [r for key in sorted(grouped) for r in sorted(grouped[key], key=panel_key)[:count]]
 
 
 def _selected(pilot, selection):
+    protocol = json_read(CONFIG)
+    epoch = protocol["refine_epochs"]
+    receipt = json_read(selection.parent / "receipt.json")
+    if (receipt["status"] != "complete" or receipt["result_sha256"] != digest(selection)
+            or receipt["protocol"] != digest(CONFIG) or receipt["commit"] != revision()
+            or receipt["fingerprint"] != pilot.data.fingerprint or receipt["seed"] != protocol["pilot_seed"]):
+        raise ValueError("Refinement decision provenance mismatch")
     chosen = json_read(selection)
     config = chosen["candidate"]
     key = config_hash(config)
     folder = Path(chosen["checkpoint"])
     if (chosen["decision"]["review"] or chosen["decision"]["selected"] != [key]
-            or config["epochs"] != 30 or folder.parent.name != key or config.get("ablation")):
+            or config["epochs"] != epoch or folder.parent.name != key or config.get("ablation")
+            or chosen["endpoints"][key] != str(folder)):
         raise ValueError("Expected the approved refinement checkpoint")
-    pointer = json_read(folder.parent / "completed_030.json")
+    pointer = json_read(folder.parent / f"completed_{epoch:03}.json")
     if pointer["path"] != folder.name:
         raise ValueError("Checkpoint pointer changed")
     files = [f"{name}.{extension}" for name in FOLDS for extension in ("pt", "json")]
@@ -66,7 +77,8 @@ def _selected(pilot, selection):
         network.load_state_dict(saved["model"])
         networks.append(network.eval().to(pilot.args.device))
     stats = {int(n): Stats.from_dict(d) for n, d in json_read(folder / files[-1]).items()}
-    if set(stats) != set(BUDGETS):
+    if set(stats) != set(BUDGETS) or any(
+            (s.budget, s.mode, s.scheme) != (n, "X6b", protocol["scheme"]) for n, s in stats.items()):
         raise ValueError("Incomplete five-fold statistics")
     return networks, stats, hashes
 
@@ -192,6 +204,7 @@ def run(pilot, selection, out, workers):
             keys=np.array([r.directory for r, _, _ in jobs]),
             fold_model=np.array([f for _, _, f in jobs]), budgets=BUDGETS))
     report = dict(checkpoints=hashes, train=key_hash(train), monitor=key_hash(monitor),
+                  loo_per_model=json_read(CONFIG)["loo_per_model"],
                   model=networks[0].kind, workers=workers, seconds=elapsed,
                   peak_worker_rss=max(rss for _, rss in results), paired_sha256=digest(path),
                   methods=["five_fold", "leave_one_command_out"], budgets=BUDGETS,
@@ -204,6 +217,8 @@ def run(pilot, selection, out, workers):
     for role, values in zip(("Train", "Validation"), np.split(totals, 2), strict=True):
         paired = values[..., :32].reshape(len(values), 2, 13, 2, 16)
         report[role] = dict(installations=len(values),
+                            total_complement_fits=paired[..., 0].sum((0, 1, 2)).astype(int).tolist(),
+                            total_center_worker_s=paired[..., 1].sum((0, 1, 2)).tolist(),
                             mean=paired.mean((0, 1)).tolist(),
                             peak_gpu_bytes=paired[..., 2].max((0, 1)).tolist(),
                             innovation_rms_delta=np.sqrt(values[..., 32:].mean((0, 1))).tolist(),

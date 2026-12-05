@@ -26,13 +26,16 @@ from .training import Trainer, config_hash, load_state, publish, record, seed_al
 from .tasks import train_episodes
 from .validation import evaluate, combine, public_request
 
+PROTOCOL = json_read(CONFIG)
+SCREEN_EPOCHS = PROTOCOL["screen_epochs"]
+REFINE_EPOCHS = PROTOCOL["refine_epochs"]
 FOLDS = ("main", "shadow0", "shadow1", "shadow2")
 HISTORY = ROOT / "reports/model_competition/ger_20261204_48dafda/run_manifest.json"
 
 
 def screen(kind):
     baseline = json_read(CONFIG.parent / f"{kind}.json")
-    return [dict(baseline, epochs=10, **change) for change in
+    return [dict(baseline, epochs=SCREEN_EPOCHS, **change) for change in
             ({}, {"learning_rate": .0001}, {"learning_rate": .001}, {"batch": 2})]
 
 
@@ -44,7 +47,7 @@ def refine(config, overfit=False, inactive=False):
         variant = dict(dropout=.1)
     if kind == "F" and inactive:
         variant = dict(kl_weight=.001)
-    return [dict(config, epochs=30), dict(config, epochs=30, **variant)]
+    return [dict(config, epochs=REFINE_EPOCHS), dict(config, epochs=REFINE_EPOCHS, **variant)]
 
 
 def inputs(folder, rows):
@@ -69,7 +72,7 @@ def historical(path):
 def graph_job(job):
     args, index = job
     data = Production(args.dataset)
-    train = panels(data)[0]
+    train = panels(data, pilot=True)[0]
     rows, _ = partition(train, index-1)
     base, meta = inputs(args.inputs / FOLDS[index], rows)
     folder = args.output / FOLDS[index]
@@ -96,7 +99,7 @@ class Pilot:
     def __init__(self, args):
         self.args = args
         self.data = Production(args.dataset)
-        self.train, self.monitor = panels(self.data)
+        self.train, self.monitor = panels(self.data, pilot=True)
         keys = {r.directory for r in self.monitor}
         self.rest = [r for r in self.data.records("Validation") if r.directory not in keys]
         self.pre = json_read(args.inputs / "receipt.json")
@@ -275,7 +278,7 @@ class Pilot:
                              historical(args.history), args.output / "measurement", args.device, args.workers)
         if args.stage == "refine":
             configs = json_read(args.selection)["next"]
-            if len(configs) != 4 or any(c["model"] != args.kind or c["epochs"] != 30 for c in configs):
+            if len(configs) != 4 or any(c["model"] != args.kind or c["epochs"] != REFINE_EPOCHS for c in configs):
                 raise ValueError("Missing or inconsistent parent decisions")
         if args.action == "trial":
             config = configs[args.index]
@@ -316,7 +319,7 @@ def choose(configs, root, stage):
         index = [c.key for c in candidates].index(key)
         if stage == "screen":
             previous = [json_read(folders[index]/"main.json")["losses"]]
-            for epoch in (8, 9):
+            for epoch in range(SCREEN_EPOCHS - 2, SCREEN_EPOCHS):
                 parent = folders[index].parent
                 prior = json_read(parent / f"completed_{epoch:03}.json")["path"]
                 path = parent / prior / "main.json"

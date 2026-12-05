@@ -9,7 +9,7 @@ import numpy as np
 from scripts import build_full_training_manifest as launch
 from src.model_competition import pilot
 from src.model_competition.training import config_hash, record
-from src.models.ger_v0.data import digest
+from src.models.ger_v0.data import digest, json_read
 
 
 class LaunchTests(unittest.TestCase):
@@ -20,16 +20,43 @@ class LaunchTests(unittest.TestCase):
         self.plan = self.root / "plan.json"
         record(self.plan, dict(model="B"))
 
-    def test_caps_and_strict_improvements(self):
-        plateau = [1.] * 30
-        middle = [2.] * 20 + [1.] * 10
-        tail = [2.] * 29 + [1.]
-        self.assertEqual(launch.epoch_cap([plateau], True), 30)
-        self.assertEqual(launch.epoch_cap([plateau, middle], True), 60)
-        self.assertEqual(launch.epoch_cap([middle, tail], True), 100)
-        self.assertEqual(launch.epoch_cap([tail], False), 60)
-        with self.assertRaises(ValueError):
-            launch.epoch_cap([tail[:-1]], True)
+    def test_fixed_cap_and_diagnostic_scope(self):
+        protocol = json_read(pilot.CONFIG)
+        self.assertEqual(launch.epoch_cap([[1.] * 6], protocol), 60)
+        self.assertEqual(launch.epoch_cap([[2.] * 5 + [1.]], protocol), 60)
+        for curve in ([1.] * 5, [1.] * 30, [1.] * 5 + [np.nan]):
+            with self.assertRaises(ValueError):
+                launch.epoch_cap([curve], protocol)
+        for key, value in dict(pilot=848, monitor=212, validation=424, screen_epochs=10,
+                               refine_epochs=30, loo_per_model=4, formal_probe=212, formal_epoch_cap=30).items():
+            with self.assertRaises(ValueError):
+                launch.check_scope(dict(protocol, **{key:value}))
+
+    def test_loo_requires_both_stratified_panels(self):
+        protocol = json_read(pilot.CONFIG)
+        chosen = dict(candidate=dict(model="B"), checkpoint=str(self.root))
+        hashes = {}
+        for name in [f"{fold}.{ext}" for fold in pilot.FOLDS for ext in ("pt", "json")] + ["X6b/stats.json"]:
+            path = self.root / name
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(b"fixture")
+            hashes[name] = digest(path)
+        for left, right in ((53, 53), (212, 212), (53, 52), (52, 53)):
+            location = self.root / f"loo_{left}_{right}"
+            location.mkdir()
+            (location / "paired.npz").write_bytes(b"fixture")
+            path = location / "result.json"
+            record(path, dict(model="B", budgets=protocol["budgets"], checkpoints=hashes, loo_per_model=1,
+                              methods=["five_fold", "leave_one_command_out"],
+                              paired_sha256=digest(location / "paired.npz"),
+                              Train=dict(installations=left), Validation=dict(installations=right)))
+            record(location / "receipt.json", dict(protocol=digest(pilot.CONFIG), status="complete",
+                                                    selection=digest(self.plan), result_sha256=digest(path)))
+            if left == right == 53:
+                launch.check_loo(launch.Evidence(), path, self.plan, chosen, protocol)
+            else:
+                with self.assertRaises(ValueError):
+                    launch.check_loo(launch.Evidence(), path, self.plan, chosen, protocol)
 
     def test_missing_receipts_and_invalid_owner(self):
         denied = launch.build(self.plan)
@@ -100,32 +127,41 @@ class LaunchTests(unittest.TestCase):
         configs = pilot.screen("B")
         for i, cfg in enumerate(configs):
             parent = self.root / config_hash(cfg)
-            folder = parent / "epoch_010_abc"
+            self.assertEqual(cfg["epochs"], 3)
+            folder = parent / "epoch_003_abc"
             folder.mkdir(parents=True)
             record(parent / "config.json", dict(commit="diagnostic", seed=17, config=cfg))
             (folder / "main.pt").write_bytes(b"fixture")
-            record(folder / "main.json", dict(epoch=10))
+            record(folder / "main.json", dict(epoch=3))
             record(folder / "report.json", dict(train_probe=1., median_latency=[1.]*13, params=1))
             core = np.ones((2120, 13, 14))
             core[..., i] = .5
             np.savez_compressed(folder / "full.npz", core=core, ids=np.arange(2120),
                                 models=np.repeat(np.arange(53), 40), system_es=np.ones((2120, 13)))
-            record(parent / "completed_010.json", dict(path=folder.name,
+            record(parent / "completed_003.json", dict(path=folder.name,
                                                        files={p.name:digest(p) for p in folder.iterdir()}))
         result = self.root / "result.json"
         decision = launch.shortlist([pilot.endpoint(self.root,c)[0] for c in configs], 2)
         self.assertEqual(len(decision["review"]), 4)
         record(result, dict(decision=decision, next=[]))
         record(self.root / "receipt.json", dict(status="complete", command=["choose"], commit="diagnostic",
-                                                result_sha256=digest(result)))
+                                                seed=17, fingerprint="fixture",
+                                                protocol=digest(pilot.CONFIG), result_sha256=digest(result)))
         approval = self.root / "review.json"
         record(approval, dict(owner="fixture", choice_sha256=digest(result), rationale="paired tradeoff",
                               selected=[config_hash(c) for c in configs[:2]]))
         resolved = launch.resolve(result, self.root, approval)
         self.assertEqual(resolved["next"], pilot.refine(configs[0]) + pilot.refine(configs[1]))
+        self.assertEqual({c["epochs"] for c in resolved["next"]}, {6})
         self.assertEqual(resolved["decision"]["review"], [])
-        signed = self.root / "resolved.json"
-        record(signed, resolved)
+        signed = self.root / "manual/result.json"
+        signed.parent.mkdir()
+        launch.publish_resolution(result, signed, resolved)
+        receipt = json_read(signed.parent / "receipt.json")
+        self.assertEqual(receipt["result_sha256"], digest(signed))
+        self.assertEqual(receipt["commit"], "diagnostic")
+        with self.assertRaises(FileExistsError):
+            launch.publish_resolution(result, signed, resolved)
         self.assertEqual(launch.stage(launch.Evidence(), signed, self.root, configs, "screen")["next"],
                          resolved["next"])
         approval.write_text("{}", encoding="utf8")

@@ -1,5 +1,7 @@
 """Frozen Phase 3 command-LOO diagnostic versus literal, uncached folds."""
 from dataclasses import replace
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
 
@@ -7,7 +9,10 @@ import numpy as np
 from numpy.testing import assert_allclose
 import torch
 
-from src.model_competition.loo_probe import _folds, _nominal, sample
+from src.model_competition.loo_probe import CONFIG, _folds, _nominal, _selected, sample
+from src.model_competition.training import config_hash, record
+from src.models.ger_v0.data import digest, json_read
+from src.models.ger_v0.train import revision
 from src.models.ger_neural import NeuralCenter, fit_graph_stats
 from src.models.ger_probability import centers, held_out_requests
 from src.models.ger_v0.public import Observation, Request
@@ -19,15 +24,43 @@ else:
 
 
 class LeaveOneOutTests(unittest.TestCase):
-    def test_hashed_four_per_type(self):
+    def test_hashed_one_per_type(self):
         rows = [SimpleNamespace(directory=f"{i}.{j}", role="Train", signature=str(i))
-                for i in range(53) for j in range(16)]
-        self.assertEqual(len(sample(rows, "Train")), 212)
+                for i in range(53) for j in range(4)]
+        self.assertEqual(len(sample(rows, "Train")), 53)
+        self.assertEqual(len({r.signature for r in sample(rows, "Train")}), 53)
         self.assertEqual(sample(rows, "Train"), sample(rows[::-1], "Train"))
+        monitor = [SimpleNamespace(directory=f"{i}.{j}", role="Validation", signature=str(i))
+                   for i in range(53) for j in range(8)]
+        self.assertEqual(len(sample(monitor, "Validation")), 53)
         with self.assertRaises(ValueError):
             sample(rows, "Validation")
         with self.assertRaises(ValueError):
-            sample(rows[16:], "Train")
+            sample(rows[4:], "Train")
+
+    def test_selected_refinement_pointer_and_decision_hash(self):
+        protocol = json_read(CONFIG)
+        self.assertEqual(protocol["refine_epochs"], 6)
+        pilot = SimpleNamespace(data=SimpleNamespace(fingerprint="diagnostic"))
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            selection = root / "result.json"
+            cfg = dict(model="G", epochs=protocol["refine_epochs"])
+            key = config_hash(cfg)
+            folder = root / key / "epoch_006_run"
+            folder.mkdir(parents=True)
+            record(selection, dict(candidate=cfg, checkpoint=str(folder), endpoints={key: str(folder)},
+                                   decision=dict(review=[], selected=[key])))
+            record(root / "receipt.json", dict(status="complete", protocol=digest(CONFIG),
+                    fingerprint="diagnostic", commit=revision(), result_sha256=digest(selection),
+                    seed=protocol["pilot_seed"]))
+            record(folder.parent / "completed_006.json", dict(path="other_run"))
+            with self.assertRaisesRegex(ValueError, "pointer changed"):
+                _selected(pilot, selection)
+            with selection.open("a") as file:
+                file.write(" ")
+            with self.assertRaisesRegex(ValueError, "provenance mismatch"):
+                _selected(pilot, selection)
 
     def test_cached_nominal_only_and_complement_isolation(self):
         self.addCleanup(torch.set_num_threads, torch.get_num_threads())

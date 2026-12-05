@@ -73,7 +73,7 @@ def prepare_one(job):
     dataset, output, fold = job
     start = perf_counter()
     data = Production(dataset)
-    train, monitor = panels(data)
+    train, monitor = panels(data, pilot=True)
     fit, held = partition(train, fold)
     folder = output / ("main" if fold == -1 else f"shadow{fold}")
     folder.mkdir()
@@ -107,7 +107,7 @@ def main():
     try:
         data = Production(args.dataset)
         receipt["fingerprint"] = data.fingerprint
-        train, monitor = panels(data)
+        train, monitor = panels(data, pilot=True)
         write_json(out / "started.json", receipt)
         write_json(out / "panels.json", {"train": [r.directory for r in train],
                                          "monitor": [r.directory for r in monitor]})

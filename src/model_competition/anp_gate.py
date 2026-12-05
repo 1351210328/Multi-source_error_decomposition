@@ -17,8 +17,8 @@ def matched_e(config):
     legal = [c for parent in screen("F") for overfit, inactive in
              ((False, False), (True, False), (False, True))
              for c in refine(parent, overfit, inactive)]
-    if config not in legal:
-        raise ValueError("Expected a registered 30-epoch ANP refinement")
+    if config not in legal or config["epochs"] < 3:
+        raise ValueError("Expected a registered ANP refinement with a three-epoch diagnostic window")
     return dict({k: v for k, v in config.items()
                  if k not in ("latent", "kl_weight", "kl_warmup")}, model="E")
 
@@ -67,7 +67,7 @@ def decide(selection, root, pilot=None):
         raise ValueError("Cannot train unmatched controls")
     for config in result["required"]:
         path = root / config_hash(config)
-        if not (path / "completed_030.json").exists():
+        if not (path / f"completed_{config['epochs']:03}.json").exists():
             if pilot is None:
                 result["missing"].append(config)
             else:

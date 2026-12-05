@@ -1,10 +1,10 @@
 # G/E/R 深度模型实现报告
 
-本报告对应研究分支 `research/deep-learning-architecture-roadmap-20261205` 的代码快照 [02f6a7b](https://github.com/1351210328/Multi-source_error_decomposition/tree/02f6a7bb5da6a815d5a618aa756dd7b733fba252)，设计基准 [215a220](https://github.com/1351210328/Multi-source_error_decomposition/tree/215a2207640f4ee18c26ccd6722dc08c94e4924d)。实现范围覆盖模型、逐轮训练、概率估计、筛选、检查点与正式 V1 驱动。实测证据及尚需核验的差异见[实现审计](../../reports/deep_learning_pretraining_readiness/implementation_audit.md)。所有参数规模均按仓库初始配置计算，正式配置以筛选后签署的清单为准。
+本报告对应研究分支 `research/deep-learning-architecture-roadmap-20261205` 的网络与轮转基准 [02f6a7b](https://github.com/1351210328/Multi-source_error_decomposition/tree/02f6a7bb5da6a815d5a618aa756dd7b733fba252)，设计基准 [215a220](https://github.com/1351210328/Multi-source_error_decomposition/tree/215a2207640f4ee18c26ccd6722dc08c94e4924d)。当前筛选按协议修订号 `deadline_20261206_1500_CST` 执行，旧批次单列。实现范围覆盖模型、逐轮训练、概率估计、筛选、检查点与正式 V1 驱动。实测证据及尚需核验的差异见[实现审计](../../reports/deep_learning_pretraining_readiness/implementation_audit.md)。所有参数规模均按仓库初始配置计算，正式配置以筛选后签署的清单为准。
 
 ## 数据流与信任边界
 
-[协议](../../configs/deep_learning_competition/protocol.json)固定有效 Train 7,419、合并 Validation 2,120，诊断分别取 848 和 424 个安装。53 个型号分层，面板种子 731。型号和安装标识只供调度、配对、审计使用。13 档支持预算从 8 到 512，同一安装两折，A/B 共用首轮支持。视图包括 `full`、`no_physical`、`no_load`、`no_orientation`、`native`。Test 不进入本阶段的数据入口。
+[协议](../../configs/deep_learning_competition/protocol.json)固定有效 Train 7,419、合并 Validation 2,120，Phase 3 采用每型 4 个 Train 安装共 212 个、监控 424 个 Validation 安装。逐构型留一（LOO）在这两个面板各取每型 1 个，即 Train 与 Validation 各 53 个。正式阶段保留 848 个 Train 安装作诊断探针。53 个型号分层，面板种子 731。型号和安装标识只供调度、配对、审计使用。13 档支持预算从 8 到 512，同一安装两折，A/B 共用首轮支持。视图包括 `full`、`no_physical`、`no_load`、`no_orientation`、`native`。Test 不进入本阶段的数据入口。
 
 1. [面板与拟合范围](../../src/model_competition/panels.py)给主模型和三个安装外影子模型各自的 FitScope。每个影子只用其互补 Train 拟合归一化、核及相关前置统计。外层按安装留出，任务两折分开支持和查询，X6b 在单个支持前缀内再按构型留出，三个层次各有独立用途。
 2. [输入适配](../../src/models/ger_neural/inputs.py)从公开请求或受控面板构建名义行和支持观测。每行 290 维公开特征经相应 Train 尺度变换。支持另含 6 维观测及 2 个可见性位。全姿态使用左扰动 $\operatorname{chartLog}(T_{\rm obs}T_{00}^{-1})$。仅位置观测保留位置差和掩码，条件化时调用局部观测映射。平移与旋转分别使用 mm、rad。
@@ -55,12 +55,12 @@ $$
 
 视图和支持组成按稳定安装序号、轮次和任务折轮转。洗牌只改变访问顺序。G 的冻结回退任务计入损失与覆盖，整批无有效梯度时跳过权重衰减和调度步并记录批次数。整轮没有有效更新时训练器报错。
 
-[训练器](../../src/model_competition/training.py)采用 AdamW，初值学习率 $3\times10^{-4}$、权重衰减 $10^{-4}$、有效批量 4、裁剪 2、dropout 0。每轮保存可恢复状态。单轮已闭合的配置、文件哈希和状态是恢复依据。未完成目录保留现场。[筛选器](../../src/model_competition/pilot.py)按种子 17 比较 4 个 10 轮配置，入围两个父配置分别产生两个 30 轮精筛配置。相同端点以完整 2,120 安装 X6a V1 比较。424 面板跟踪动态，端点 X6b 提供配对诊断。
+[训练器](../../src/model_competition/training.py)采用 AdamW，初值学习率 $3\times10^{-4}$、权重衰减 $10^{-4}$、有效批量 4、裁剪 2、dropout 0。每轮保存可恢复状态。单轮已闭合的配置、文件哈希和状态是恢复依据。未完成目录保留现场。[筛选器](../../src/model_competition/pilot.py)按种子 17 比较 4 个 3 轮配置，入围两个父配置分别产生两个从头训练的 6 轮精筛配置。相同端点以完整 2,120 安装 X6a V1 比较。424 面板跟踪动态，端点 X6b 提供配对诊断。
 
-[F 门槛](../../src/model_competition/anp_gate.py)在 30 轮端点匹配 E。末三轮每维 KL 与载荷 RMS 均低于 0.001 时触发 F7 复核。晋级要求 G/E 主坐标或系统 ES 获益、主坐标和保护格无显著受损且潜变量活跃。未决取舍保留审核记录。
+[F 门槛](../../src/model_competition/anp_gate.py)在第 6 轮端点匹配 E，保留同一输入、学习率、批量、隐层和 dropout，移除 F 专属潜变量配置。第 4 至 6 轮每维 KL 与载荷 RMS 均低于 0.001 时触发 F7 复核，保持 0、5、10 轮预热设置与 6 轮共同端点。10 轮预热组终点评估时仅到目标 KL 权重的 60%，只能解释为部分预热。仅替代预热组通过时转负责人复核。晋级要求 G/E 主坐标或系统 ES 获益、主坐标和保护格无显著受损且潜变量活跃。未决取舍保留审核记录。
 
 [选择器](../../src/model_competition/selection.py)将十类指标展开为 G/E 各平移和旋转 4 坐标，A/B 各含位置、测地角、R 平移、R 旋转和联合 NLL 共 10 坐标。13 档产生 182 个保护格。平方量先汇总再开根，NLL 保留符号。按型号分层做 2,000 次安装配对 Bootstrap，计算逐项区间和每对候选的 95% 同时带。另列经验 Pareto 前沿。显著主坐标获益且无反向受损时建立有向边，合并强连通分量并保留无入边分量。无可区分证据时轮次优先早、配置优先参数少再看耗时。真实取舍留给负责人。
 
-[正式 V1 入口](../../src/model_competition/full_training.py)按共同轮次管理 17、29、43 三种子。每轮监控 424，每 5 轮完整 V1。相对最近定期监控基准，同一坐标连续两轮均值改善且每轮至少两种子改善，每窗口最多额外触发一次。待评分事件阻塞后续决策。新点进入保留集且相对原保留集每点均有显著主坐标改善时清零计数，只有定期检查无改进时递增。最少观察 15 轮，连续 3 次后停止，首个基准在第 5 轮时最早第 20 轮停止。复核末轮和保留轮次已训练的相邻轮。V1 完成后仍有 V2/V4、必要消融、最终签署和独立 Test 边界。
+[正式 V1 入口](../../src/model_competition/full_training.py)按共同轮次管理 17、29、43 三种子，默认上限 60 轮。每轮监控 424，每 5 轮完整 V1。相对最近定期监控基准，同一坐标连续两轮均值改善且每轮至少两种子改善，每窗口最多额外触发一次。待评分事件阻塞后续决策。新点进入保留集且相对原保留集每点均有显著主坐标改善时清零计数，只有定期检查无改进时递增。最少观察 15 轮，连续 3 次后停止，首个基准在第 5 轮时最早第 20 轮停止。复核末轮和保留轮次已训练的相邻轮。V1 完成后仍有 V2/V4、必要消融、最终签署和独立 Test 边界。
 
 [消融注册表](../../configs/deep_learning_competition/ablations.json)由[配置驱动器](../../src/model_competition/neural_ablation.py)区分重训、固定权重重放、分层、独立头或核拟合及匹配对照。B/E/F/G/X 分别 8/7/8/11/8 项。X1 使用可微总量控制，X3 单独拟合逐点头，X6a 与 X6b 绑定各自统计。不同执行方式必须分别解释。代码快照的实证范围见[审计记录](../../reports/deep_learning_pretraining_readiness/implementation_audit.md)。
