@@ -1,6 +1,20 @@
 # 全量训练准入记录
 
-**Phase 3 运行中，READY_FOR_FULL_TRAINING = BLOCKED。** 2026-12-05 22:51（北京时间）。[初始清单](../../reports/deep_learning_pretraining_readiness/full_training_launch_manifest.json)由准入工具实际生成，首个未满足条件为 B 初筛选择回执。此处采用严格的顺序检查，解决首项后仍须通过其余检查。
+**Phase 3 短程筛选运行中，READY_FOR_FULL_TRAINING = BLOCKED。** 2026-12-05 23:24（北京时间）。
+
+负责人于 23:17 要求缩短尚未开始的试验，以 12 月 6 日 15:00 为完成目标。执行版 [90c0c12](https://github.com/1351210328/Multi-source_error_decomposition/commit/90c0c126864346339fdcdd3fa15f28f8d058edd5)，运行目录 `/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/deep_learning_pretraining_readiness/phase3_short_20261205_2320`。Linux 全套 118 项通过。原调度器已停止派发，旧运行中 B 第二组及 E/F 首组各自按原计划收尾，调度层退出码 241 单独登记。旧试验不参与新短程选择。
+
+|项目|短程协议|
+|---|---|
+|样本|原 848 个 Train 按既有顺序每型取前 4，共 212。三折影子分别拟合 141/141/142 个，留出 71/71/70 个。八个真场核均收敛，物理前置按新范围重建|
+|训练|同一族四个种子 17 初始配置各 3 轮，同阶段选两个父配置，分别从头拟合原配置及一个变体各 6 轮。四族合计 144 轮，匹配 E 和触发式 F7 另计|
+|选择|424 安装仅监控，各配置终点 X6a 使用完整 2,120 安装、双折、13 档、任务 A/B。保留 14 主坐标、182 保护格、配对统计和人工取舍|
+|诊断|212 个折外安装双臂，424 个监控安装配对。五折与逐构型留一敏感性各侧每型取 1 个，共 53+53|
+|限制|短程对学习率、KL 预热和慢收敛架构更敏感。第 6 轮仅为共同比较端点。原 15 轮平台规则缺少观测长度，正式上限取默认 60，正式数据量、正式探针、种子及停止规则沿用原设计|
+
+## 旧 848 安装批次归档
+
+以下记录对应 2026-12-05 22:51 的长程快照。[初始清单](../../reports/deep_learning_pretraining_readiness/full_training_launch_manifest.json)由准入工具实际生成，首个未满足条件为 B 初筛选择回执。此处采用严格的顺序检查，解决首项后仍须通过其余检查。
 
 |状态|判定|依据|
 |---|---|---|

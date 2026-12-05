@@ -2,11 +2,11 @@
 
 ## 版本、输入和签核
 
-[封版协议](../experiments/DEEP_LEARNING_HYPERPARAMETER_PROTOCOL.md)对应 `215a2207640f4ee18c26ccd6722dc08c94e4924d`。本批诊断执行版为 `02f6a7bb5da6a815d5a618aa756dd7b733fba252`，清单构建与准入检查版为 `a5134dcc8c13b2bda274ec4fcd77cf9280ba6f82`。发布后用项目三端核对工具确认部署目录和配置摘要。下列命令供服务器 Linux 环境使用，正式 prepare 和 run 均等待负责人验收。Test 需要另行授权。
+[封版协议](../experiments/DEEP_LEARNING_HYPERPARAMETER_PROTOCOL.md)对应 `215a2207640f4ee18c26ccd6722dc08c94e4924d`。本批诊断执行版为 `90c0c126864346339fdcdd3fa15f28f8d058edd5`，清单构建与准入检查版为 `90c0c126864346339fdcdd3fa15f28f8d058edd5`。发布后用项目三端核对工具确认部署目录和配置摘要。下列命令供服务器 Linux 环境使用，正式 prepare 和 run 均等待负责人验收。Test 需要另行授权。
 
 - `RELEASE` 指向通过核对的 `/home/ubuntu/robot_research/Multi-source_error_decomposition/code/releases/<commit>`，命令在该目录执行。训练、恢复和签核均绑定同一正式执行版。只归档报告的提交无需切换执行版。
-- `RUN=/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/deep_learning_pretraining_readiness/dl_20261205_02f6a7b`。保留最早两个提交的只读前置和参考，按字节核对副本。旧目录 `dl_20261205_9da68dc` 下的初筛已中断，训练结果全数排除。
-- [核查计划](../../configs/deep_learning_competition/launch_review.json)给出数据、四族筛选、测量、F 门槛、留一敏感性和工作区路径。初次快照用于核对阻断原因。筛选完成后用新快照路径和实际回执生成各族独立 plan，配置由 GitHub 发布。为每次签署指定全新的审查输出名。所有服务器侧计划、批准文件和依赖按原路径保存。
+- `RUN=/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/deep_learning_pretraining_readiness/phase3_short_20261205_2320`。重新拟合 212 安装主范围和三个影子补集的核与物理前置。旧目录 `dl_20261205_9da68dc` 已因调度问题停用。`dl_20261205_02f6a7b` 的长程试验保留独立回执，退出新一轮配置比较。
+- [核查计划](../../configs/deep_learning_competition/launch_review.json)给出数据、四族筛选、测量、F 门槛、留一敏感性和工作区路径。本次使用 2026-12-05 23:17 经负责人要求缩短的 Phase 3 协议。每型取原 16 个诊断安装的前 4 个，共 212。初筛 3 轮，精搜 6 轮，每轮监控 424，两个阶段各配置终点完整 2,120。LOO 取 Train 和 Validation 每型各 1 个。短轨迹不足以判断 15 轮平台，正式上限统一沿用默认 60 轮。正式 Train 7,419、探针 848、三种子和正式早停按封版执行。筛选完成后用新快照路径和实际回执生成各族独立 plan，配置由 GitHub 发布。为每次签署指定全新的审查输出名。所有服务器侧计划、批准文件和依赖按原路径保存。
 
 ## 诊断续跑和取舍
 
@@ -15,7 +15,7 @@
 ```bash
 export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
 export CUBLAS_WORKSPACE_CONFIG=:4096:8
-RUN=/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/deep_learning_pretraining_readiness/dl_20261205_02f6a7b
+RUN=/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/deep_learning_pretraining_readiness/phase3_short_20261205_2320
 DATA=/home/ubuntu/robot_research/Multi-source_error_decomposition/datasets/generated/ger_v5_3_2_formal_repeat_shared_cb0c5719
 HISTORY=/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/model_competition/ger_20261204_48dafda
 common=(--dataset "$DATA" --inputs "$RUN/prerequisites" --prepared "$RUN/prep1")
