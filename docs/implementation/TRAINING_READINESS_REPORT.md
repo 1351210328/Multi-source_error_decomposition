@@ -1,6 +1,6 @@
 # 全量训练准入记录
 
-**本页是 Phase 3 运行中快照，READY_FOR_FULL_TRAINING = BLOCKED。** 2026-12-05 22:11（北京时间）。[初始清单](../../reports/deep_learning_pretraining_readiness/full_training_launch_manifest.json)由准入工具实际生成，首个未满足条件为 B 初筛选择回执。此处采用严格的顺序检查，解决首项后仍须通过其余检查。
+**Phase 3 运行中，READY_FOR_FULL_TRAINING = BLOCKED。** 2026-12-05 22:51（北京时间）。[初始清单](../../reports/deep_learning_pretraining_readiness/full_training_launch_manifest.json)由准入工具实际生成，首个未满足条件为 B 初筛选择回执。此处采用严格的顺序检查，解决首项后仍须通过其余检查。
 
 |状态|判定|依据|
 |---|---|---|
@@ -16,6 +16,19 @@
 - 诊断前置对 848 个 Train 安装和 565/565/566 个互补安装分别拟合两种可见性核，真实 R 三重复，主范围可见核估计共享系数 0.29936，推理固定 0.3。评价参考使用 7,419 Train，监控 424。同版本历史检查点只读核验。GP 和统计 C 的代数测试通过，概率校准需实证。A/C/D 新版评分留待正式阶段。Test 持续封存。
 - [资源探针](../../reports/deep_learning_pretraining_readiness/initial_a5134dc/resource_benchmark_report.csv)为每族 4 安装训练两轮、额外 4 安装统计和 24 安装评估。四族重放精确一致，覆盖 512 支持和五视图，已执行 B2/E2/F3/G5 小型开关。探针权重只用于验证路径。详细 SHA 见[清单](../../reports/deep_learning_pretraining_readiness/initial_a5134dc/checkpoint_manifest.json)。
 - [初始快照](../../reports/deep_learning_pretraining_readiness/initial_a5134dc/pilot_training_report.md)时间为 22:07:35。随后 B 首轮 848 安装全部完成，每档 1,696 折任务，848 原生前缀与其余 8 类各 106，三折共 22,048 条 X6a 请求。424 监控耗时 15.03 s（36 进程）。B 主训练头两轮损失 0.91038 和 0.71047。E、F 首轮主训练分别用时 239.5、318.8 s。该记录只检查运行动态。
+
+## 首个 10 轮端点
+
+[端点快照](../../reports/deep_learning_pretraining_readiness/first_endpoint_02f6a7b/pilot_training_report.md)中 B 初始配置完成 10 轮，E 和 F 分别闭合 3 和 2 轮。B 含影子、监控、折外统计与终点诊断共 2,335 秒。36 进程完整 V1 的监控与补齐合计 70.17 秒。训练损失由 0.91038 降至 0.6174，主模型 10 轮合计 617.93 秒。该阶段固定第 10 轮做同阶段配置比较，仍无正式最佳轮。
+
+|完整 X6a V1，2,120 安装|位置 RMSE mm|测地角 RMSE °|R 平移 NRMSE|R 旋转 NRMSE|Joint NLL|
+|---|---:|---:|---:|---:|---:|
+|任务 A|1.88053|0.060309|0.92993|0.99599|0.864136|
+|任务 B|2.00439|0.060575|0.99362|0.99838|0.886922|
+
+G 平移/旋转为 0.94736/0.92777，E 平移/旋转为 0.45987/0.33622。原始十类指标见[配置表](../../reports/deep_learning_pretraining_readiness/first_endpoint_02f6a7b/hyperparameter_selection_report.csv)。这些是单种子诊断成绩。
+
+同一 424 面板上，X6b 相对 X6a 的任务 A/B Joint NLL 变化约 −0.0000067/−0.0000060。任务 A 在预算 8 略升、512 略降。两臂的同点六轴 95% 同时覆盖率约 91.6%–91.7%，低于目标。任务 A 的 ES 从 4.66147 变为 4.66148，近距协方差误差从 0.05614 变为 0.05611。方向混合，不能由此断言交叉拟合改善校准。双臂核验了 848 个折外安装、两折和 13 档的支持行键、同构型分组及创新恒等式。逐档表内 monitor_core 和 full_x6a 借用统一选择器顺序，前 14 项为预算汇总，后 182 项按预算展开。轴向宽度和偏差保留 mm/rad，协方差误差为标准化矩阵跨安装平均后的 Frobenius 范数。[配对统计](../../reports/deep_learning_pretraining_readiness/paired/innovation_report_b7315a8350c7.json)
 
 ## 验收表
 
