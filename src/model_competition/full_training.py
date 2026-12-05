@@ -220,7 +220,9 @@ def main():
     parser.add_argument("action", choices=("prepare", "run"))
     parser.add_argument("--manifest", type=Path, required=True)
     args = parser.parse_args()
+    from scripts.build_full_training_manifest import verify
     config = json_read(args.manifest)
+    verify(config)
     torch.set_num_threads(1)
     if args.action == "prepare":
         prepare(config)

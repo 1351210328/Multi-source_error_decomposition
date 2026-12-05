@@ -1,0 +1,385 @@
+"""Resolve Phase 3 tradeoffs or turn reviewed evidence into one formal launch file.
+
+Run as python -B -m scripts.build_full_training_manifest. All paths in choices
+and gate are relative to the pilot run. No training or scoring callback is run.
+The first --plan pass produces a blocked review with a digest for the owner.
+Use a new --output and an owner attestation bound to that digest on the next pass.
+"""
+import argparse
+import math
+from pathlib import Path
+import re
+from zipfile import BadZipFile
+
+from scripts.summarize_neural_readiness import benchmark, test_groups, trial
+from src.model_competition import anp_gate, pilot
+from src.model_competition.formal import SEEDS, verify_artifacts
+from src.model_competition.full_training import _checkpoint_folder, _validate_launch
+from src.model_competition.selection import shortlist
+from src.model_competition.training import config_hash, record
+from src.models.ger_v0.data import ROOT, digest, json_read
+from src.models.ger_v0.train import revision
+
+
+def require(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+
+class Evidence:
+    """Pin inputs as they are read. The formal entry point rechecks this map."""
+
+    def __init__(self):
+        self.artifacts = {}
+
+    def pin(self, path, expected=None):
+        path = Path(path).resolve(strict=True)
+        value = digest(path)
+        require(expected is None or value == expected, f"Hash mismatch: {path}")
+        require(self.artifacts.setdefault(str(path), value) == value, f"File changed: {path}")
+        return value
+
+    def read(self, path, expected=None):
+        self.pin(path, expected)
+        return json_read(path)
+
+    def result(self, path, status="complete"):
+        receipt = self.read(path.parent / "receipt.json")
+        require(receipt["status"] == status, f"Unfinished receipt: {path.parent}")
+        return self.read(path, receipt["result_sha256"]), receipt
+
+
+def owner(attestation, field, expected):
+    require(all(isinstance(attestation.get(k), str) and attestation[k].strip()
+                for k in ("owner", "rationale")), "Named owner and rationale required")
+    require(attestation[field] == expected, "Approval refers to a different review")
+
+
+def resolve_keys(decision, selected, limit):
+    fixed, front = set(decision["selected"]), set(decision["review"])
+    require(front and len(selected) == len(set(selected)) == limit
+            and fixed <= set(selected) <= fixed | front, "Selection outside unresolved front or quota")
+    return dict(decision, selected=selected, review=[])
+
+
+def refinement(config, key, base, decision, folder):
+    """Same preregistered conditional variant as pilot.choose for a manual parent."""
+    inactive = False
+    if config["model"] == "F":
+        kl, loading = anp_gate.trajectory(folder, config)
+        inactive = max(kl + loading) < .001
+    evidence = decision["evidence"][0]
+    harmed = key in evidence["gains"][base.name]
+    if harmed:
+        pair = next(row for row in evidence["pairs"] if row["a"] == base.name and row["b"] == key)
+        harmed = min(pair["upper"][:4]) < 0
+    original = json_read(base / "completed_010.json")
+    initial = json_read(base / original["path"] / "report.json")["train_probe"]
+    probe = json_read(folder / "report.json")["train_probe"]
+    return pilot.refine(config, harmed and probe < initial, inactive)
+
+
+def stage(evidence, path, trials, configs, name, attestation=None):
+    """Replay the existing paired decision from stored endpoints, never model inference."""
+    saved = evidence.read(path)
+    if "resolution" in saved:
+        require(attestation is None, "Already resolved")
+        resolution = saved["resolution"]
+        original = Path(resolution["original"])
+        attestation = evidence.read(Path(resolution["approval"]), resolution["approval_sha256"])
+    else:
+        original = path
+    result, receipt = evidence.result(original)
+    require(len(configs) == 4 and "choose" in receipt["command"], "Expected four registered choices")
+    candidates, folders = zip(*(pilot.endpoint(trials, cfg) for cfg in configs))
+    identities = []
+    for cfg, folder in zip(configs, folders, strict=True):
+        identity = evidence.read(folder.parent / "config.json")
+        require(identity.pop("config") == cfg and identity["seed"] == 17
+                and identity["commit"] == receipt["commit"], "Mismatched choice provenance")
+        identities.append(identity)
+    require(all(x == identities[0] for x in identities), "Unpaired choice inputs")
+    limit = 2 if name == "screen" else 1
+    decision = shortlist(candidates, limit)
+    require(all(result["decision"][k] == decision[k] for k in ("selected", "review")),
+            "Recorded decision differs from endpoints")
+    if attestation is not None:
+        owner(attestation, "choice_sha256", digest(original))
+        decision = resolve_keys(decision, attestation["selected"], limit)
+    require(not decision["review"], f"Owner must resolve {name} tradeoff")
+    out = dict(decision=decision, next=[], endpoints={c.key:str(f) for c,f in zip(candidates, folders)})
+    by_key = {c.key:(cfg, folder) for c,cfg,folder in zip(candidates, configs, folders, strict=True)}
+    for key in decision["selected"]:
+        config, folder = by_key[key]
+        if name == "screen":
+            out["next"].extend(refinement(config, key, folders[0].parent, decision, folder))
+        else:
+            out.update(candidate=config, checkpoint=str(folder))
+    if original != path or attestation is None:
+        require(all(out.get(k) == saved.get(k) for k in ("candidate", "checkpoint", "next"))
+                and saved["decision"]["selected"] == decision["selected"] and not saved["decision"]["review"],
+                "Selection or derived configurations changed")
+    return out
+
+
+def resolve(path, trials, approval):
+    evidence = Evidence()
+    result, receipt = evidence.result(path)
+    keys = result["decision"]["evidence"][0]["scores"]
+    require(all(re.fullmatch("[a-f0-9]{64}", k) for k in keys), "Invalid trial key")
+    configs = [evidence.read(trials / key / "config.json")["config"] for key in keys]
+    kind = configs[0]["model"]
+    if configs[0]["epochs"] == 10:
+        name, configs = "screen", pilot.screen(kind)
+    else:
+        name = "refine"
+        args = receipt["command"]
+        parent = Path(args[args.index("--selection")+1])
+        configs = stage(evidence, parent, trials, pilot.screen(kind), "screen")["next"]
+    out = stage(evidence, path, trials, configs, name, evidence.read(approval))
+    out["resolution"] = dict(original=str(path), approval=str(approval),
+                             approval_sha256=digest(approval))
+    return out
+
+
+def epoch_cap(curves, reserve):
+    require(type(reserve) is bool and curves and all(len(x) == 30 and all(math.isfinite(v) for v in x)
+                                                   for x in curves), "Missing 30-epoch Train probe")
+    if all(min(x[15:]) >= min(x[:15]) for x in curves):
+        return 30
+    if reserve and any(min(x[25:]) < min(x[:25]) for x in curves):
+        return 100
+    return 60
+
+
+def dependency(evidence, folder, training, config):
+    """G follows exactly the same retained B epoch and seed as FullTraining.set_seed."""
+    bound = evidence.read(folder / "identity.json")["config"]
+    _validate_launch(bound)
+    require(bound["training"] == training and bound["output"] == str(folder)
+            and all(bound[k] == config[k] for k in ("dataset", "reference", "prerequisites", "commit")),
+            "B formal run differs from reviewed configuration")
+    summary = evidence.read(folder / "v1.json")
+    require(summary["status"] == "V1_COMPLETE" and summary["model"] == "B"
+            and summary["seeds"] == list(SEEDS), "G requires completed three-seed B")
+    epoch = min(summary["decision"]["keep"], key=int)
+    for seed in SEEDS:
+        files = summary["retained_artifacts"][epoch][str(seed)]
+        receipt = evidence.read(folder / f"monitor_{int(epoch):03d}_{seed}/receipt.json")
+        require(receipt["artifacts"] == files and receipt["seed"] == seed
+                and receipt["epoch"] == int(epoch), "Mismatched B seed or epoch")
+        weights = _checkpoint_folder(files)
+        for fold in pilot.FOLDS:
+            path = weights / f"{fold}.pt"
+            evidence.pin(path, files[str(path)])
+            evidence.pin(path.with_suffix(".json"), files[str(path.with_suffix(".json"))])
+    config["fallback"] = str(folder)
+
+
+def check_reports(evidence, reports, protocol):
+    index = evidence.read(reports / "checkpoint_manifest.json")
+    require(index["protocol_sha256"] == digest(pilot.CONFIG), "Changed readiness protocol")
+    for group, expected in test_groups().items():
+        filename = f"{group}_report.json"
+        report = evidence.read(reports / filename, index["reports"][filename])
+        require(expected and report["status"] == "PASS" and all(report["cases"].get(k) == "ok"
+                                                              for k in expected), f"Incomplete {group}")
+    for filename in ("resource_benchmark_report.csv", "hyperparameter_selection_report.csv"):
+        evidence.pin(reports / filename, index["reports"][filename])
+    require(protocol["formal_seeds"] == list(SEEDS) and protocol["train"] == 7419
+            and protocol["validation"] == 2120 and protocol["pilot"] == 848
+            and protocol["monitor"] == 424, "Unexpected frozen scope")
+    return index
+
+
+def check_trial(evidence, root, cfg, protocol, index, prereq, reference):
+    key = config_hash(cfg)
+    folder = root / key
+    row, verified = {}, {}
+    trial(folder, row, verified, protocol)
+    require(row["status"] == "COMPLETE" and index["trials"][key] == verified[key],
+            f"Missing or changed diagnostic trajectory: {key}")
+    identity = evidence.read(folder / "config.json")
+    require(identity["inputs"] == digest(prereq) and identity["reference"] == digest(reference)
+            and identity["config"] == cfg and identity["seed"] == 17, "Mismatched trial scope")
+    curve = []
+    for epoch, meta in enumerate(verified[key]["epochs"], 1):
+        pointer = evidence.read(folder / f"completed_{epoch:03}.json", meta["pointer_sha256"])
+        location = folder / pointer["path"]
+        report = evidence.read(location / "report.json", pointer["files"]["report.json"])
+        curve.append(report["train_probe"])
+        if epoch == cfg["epochs"]:
+            evidence.pin(location / "full.npz", pointer["files"]["full.npz"])
+            for branch in pilot.FOLDS:
+                evidence.pin(location / f"{branch}.pt", meta["weights"][branch])
+    return curve
+
+
+def check_loo(evidence, path, selection, chosen, protocol):
+    result, receipt = evidence.result(path)
+    require(receipt["selection"] == digest(selection) and result["model"] == chosen["candidate"]["model"]
+            and result["budgets"] == protocol["budgets"]
+            and result["methods"] == ["five_fold", "leave_one_command_out"]
+            and all(result[k]["installations"] == 212 for k in ("Train", "Validation")),
+            "Missing paired 212/212 LOO probe")
+    evidence.pin(path.parent / "paired.npz", result["paired_sha256"])
+    for name in [f"{fold}.{ext}" for fold in pilot.FOLDS for ext in ("pt", "json")] + ["X6b/stats.json"]:
+        evidence.pin(Path(chosen["checkpoint"]) / name, result["checkpoints"][name])
+
+
+def review(plan, evidence):
+    run, reports, data, work = (Path(plan[name]).resolve() for name in ("run", "reports", "dataset", "work"))
+    require(not any(work.is_relative_to(p) for p in (run, reports, data, ROOT)),
+            "Independent formal workspace required")
+    protocol = evidence.read(pilot.CONFIG)
+    index = check_reports(evidence, reports, protocol)
+    reference = run / "prep1/reference.json"
+    prerequisite = run / "prerequisites/receipt.json"
+    fingerprint = evidence.read(data / "generation_fingerprint.json")
+    pre = evidence.read(prerequisite, index["attempts"]["prerequisites"]["receipt_sha256"])
+    require(fingerprint == pre["fingerprint"] == evidence.read(reference)["fingerprint"]
+            and pre["status"] == "complete" and pre["config_sha256"] == digest(pilot.CONFIG)
+            and [x["fit"] for x in pre["fits"]] == [848, 565, 565, 566]
+            and [x["held"] for x in pre["fits"]] == [0, 283, 283, 282]
+            and all(fit["kernel"][key]["converged"] and fit["kernel"][key]["eta"] == .3
+                    for fit in pre["fits"] for key in ("visible", "hidden")),
+            "Invalid pilot preprocessing or fingerprint")
+    prep, prep_receipt = evidence.result(run / "prep1/result.json")
+    require(prep_receipt["fingerprint"] == fingerprint and len(prep["graph"]) == len(pilot.FOLDS),
+            "Mismatched graph preparation")
+    for fold, fit, graph in zip(pilot.FOLDS, pre["fits"], prep["graph"], strict=True):
+        require(graph["fit_hash"] == fit["fit_hash"], "Mismatched graph fitting complement")
+        evidence.pin(prerequisite.parent / fold / "inputs.npz", fit["input_sha256"])
+        evidence.pin(reference.parent / fold / "graph.npz", graph["graph_sha256"])
+        evidence.pin(reference.parent / fold / "graph_stats.json", graph["stats_sha256"])
+    trials = run / "trials"
+    chosen, curves = {}, {}
+    for kind in "BEGF":
+        paths = plan["choices"][kind]
+        bench = run / paths["benchmark"]
+        measurement = benchmark(bench, kind)
+        require(measurement["status"] == "complete" and measurement["device"].startswith("cuda")
+                and measurement["train_gpu_peak_bytes"] > 0, f"Invalid {kind} resource probe")
+        evidence.pin(bench / "receipt.json", index["attempts"][bench.name]["receipt_sha256"])
+        evidence.pin(bench / "measurement/benchmark.json", measurement["benchmark_sha256"])
+        for name in ("epoch1", "epoch2"):
+            evidence.pin(bench / "measurement" / f"{name}.pt", index["attempts"][bench.name]["weights"][name])
+        configs = pilot.screen(kind)
+        first = stage(evidence, run / paths["screen"], trials, configs, "screen")
+        selection = run / paths["refine"]
+        final = stage(evidence, selection, trials, first["next"], "refine")
+        selected = final["candidate"]
+        for cfg in configs + first["next"]:
+            curve = check_trial(evidence, trials, cfg, protocol, index, prerequisite, reference)
+            if cfg == selected:
+                curves[kind] = curve
+        if kind == "G":
+            fallback = evidence.read(Path(final["checkpoint"]).parent / "config.json")["fallback"]
+            require(Path(fallback).resolve() == Path(chosen["B"]["checkpoint"]).resolve(),
+                    "G pilot did not use the selected B fallback")
+        if kind == "F":
+            gate = anp_gate.decide(final, trials)
+            require(gate["status"] in ("promote", "exit"), "F promotion decision unresolved")
+            decision, receipt = evidence.result(run / plan["gate"], gate["status"])
+            require(receipt["selection"] == digest(selection)
+                    and decision["candidate_sha256"] == config_hash(selected)
+                    and decision["status"] == gate["status"], "Unmatched F gate")
+            for cfg in gate["required"]:
+                check_trial(evidence, trials, cfg, protocol, index, prerequisite, reference)
+            if gate["status"] == "exit":
+                del curves[kind]
+                continue
+        check_loo(evidence, run / paths["loo"], selection, final, protocol)
+        chosen[kind] = final
+    model = plan["model"]
+    require(model in chosen, "Requested model did not qualify")
+    cap = epoch_cap(list(curves.values()), plan.get("reserve_100", False))
+    training = {key:dict(value["candidate"], epochs=cap) for key,value in chosen.items()}
+    config = dict(model=model, training=training[model], training_sha256=config_hash(training[model]),
+                  seeds=list(SEEDS), commit=revision(), f_promoted="F" in chosen, dataset=str(data),
+                  reference=str(reference), prerequisites=str(work / "prerequisites"), output=str(work / model),
+                  device=plan.get("device", "cuda"), workers=plan.get("workers", 16),
+                  cohort={key:config_hash(value) for key,value in training.items()},
+                  test_authorized=False, artifacts=evidence.artifacts)
+    require(not Path(config["output"]).exists(), "Use the issued manifest to resume an existing run")
+    require(type(config["workers"]) is int and config["workers"] > 0 and
+            re.fullmatch(r"cuda(?::\d+)?", config["device"]), "Invalid device or workers")
+    if model == "G":
+        dependency(evidence, work / "B", training["B"], config)
+    return config
+
+
+def verify(config):
+    """Validate before formal.main attaches its separately verified preparation receipt."""
+    _validate_launch(config)
+    review_config = dict(config)
+    path = Path(review_config.pop("approval_path"))
+    approval = json_read(path)
+    hashes = dict(review_config["artifacts"])
+    require(hashes.pop(str(path)) == digest(path), "Missing owner receipt")
+    review_config["artifacts"] = hashes
+    for key in ("owner_approval", "rationale", "readiness", "approval_sha256"):
+        del review_config[key]
+    binding = config_hash(review_config)
+    owner(approval, "approval_sha256", binding)
+    require(binding == config["approval_sha256"] and approval["owner"] == config["owner_approval"]
+            and approval["rationale"] == config["rationale"], "Manifest differs from owner review")
+
+
+def build(plan_path, approval=None):
+    evidence = Evidence()
+    result = dict(readiness="BLOCKED", test_authorized=False)
+    try:
+        plan = evidence.read(plan_path)
+        result.update(model=plan.get("model"), commit=revision())
+        config = review(plan, evidence)
+        verify_artifacts(config["artifacts"])
+        binding = config_hash(config)
+        result.update(approval_sha256=binding, review=config)
+        require(approval is not None, "Owner attestation required for this review digest")
+        signature = json_read(approval)
+        owner(signature, "approval_sha256", binding)
+        approved = dict(config, approval_sha256=binding, owner_approval=signature["owner"],
+                        approval_path=str(approval.resolve()),
+                        rationale=signature["rationale"], readiness="PASS",
+                        artifacts={**config["artifacts"], str(approval.resolve()):digest(approval)})
+        verify(approved)
+        return approved
+    except (KeyError, IndexError, OSError, TypeError, ValueError, RuntimeError, StopIteration,
+            AttributeError, EOFError, BadZipFile) as error:
+        result["reason"] = f"{type(error).__name__}: {error}"
+        return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--plan", type=Path)
+    mode.add_argument("--resolve", type=Path)
+    mode.add_argument("--verify", type=Path)
+    parser.add_argument("--trials", type=Path)
+    parser.add_argument("--approval", type=Path)
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    if args.verify:
+        verify(json_read(args.verify))
+        print("VERIFIED", digest(args.verify))
+        return
+    if not args.output:
+        parser.error("--output required")
+    if args.resolve:
+        if not args.trials or not args.approval:
+            parser.error("--resolve requires --trials and --approval")
+        result = resolve(args.resolve.resolve(), args.trials.resolve(), args.approval.resolve())
+    else:
+        result = build(args.plan, args.approval)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    record(args.output, result)
+    print(result.get("readiness", "RESOLVED"), digest(args.output))
+    if result.get("readiness") == "BLOCKED":
+        print(result["reason"])
+        raise SystemExit(2)
+
+
+if __name__ == "__main__":
+    main()

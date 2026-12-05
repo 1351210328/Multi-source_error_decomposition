@@ -57,7 +57,7 @@ def error_text(value):
 
 def test_groups():
     expected = set()
-    for pattern in ("test_neural*.py", "test_dl*.py", "test_innovation*.py"):
+    for pattern in ("test_neural*.py", "test_dl*.py", "test_innovation*.py", "test_launch_manifest.py"):
         for path in (ROOT / "tests").glob(pattern):
             for cls in ast.parse(path.read_text(encoding="utf8")).body:
                 if isinstance(cls, ast.ClassDef):
