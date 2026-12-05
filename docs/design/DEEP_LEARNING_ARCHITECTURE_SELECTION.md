@@ -4,9 +4,11 @@
 
 ## 1. 可以复核的起点
 
+本次 Phase 1.1 接续同分支 [4265e03064fb6fe82f741285e5402ec82475d5e9](https://github.com/1351210328/Multi-source_error_decomposition/commit/4265e03064fb6fe82f741285e5402ec82475d5e9)。原分支起点与运行版本列在下表。本轮沿用原评分面板和第 11 节选型列，正式训练的检查频率与耐心按[分层监控协议](../experiments/DEEP_LEARNING_HYPERPARAMETER_PROTOCOL.md)执行。
+
 | 来源 | 固定版本与用途 |
 |---|---|
-| `research/multi-architecture-competition-20261204` | [2e143c0b37a03a7c725740995a384aa09a421d35](https://github.com/1351210328/Multi-source_error_decomposition/tree/2e143c0b37a03a7c725740995a384aa09a421d35) 本分支直接起点，包含代码、消融和归档 |
+| `research/multi-architecture-competition-20261204` | [2e143c0b37a03a7c725740995a384aa09a421d35](https://github.com/1351210328/Multi-source_error_decomposition/tree/2e143c0b37a03a7c725740995a384aa09a421d35) 原研究分支的创建起点，包含代码、消融和归档 |
 | 正式运行 | 基线训练 `48dafdabd6910e220381e5c9896697a4d92a4b00`，[主运行 596715f5c2c7bf563fa48a0859c443bfac1f9f93 的账本](../../reports/model_competition/ger_20261204_48dafda/run_manifest.json) 与 [训练汇总](../../reports/model_competition/ger_20261204_48dafda/training_summary.json)，补充消融 `a9738ec8c6291bafb4cad82926e2844f240e520f` |
 | `research/v0-baseline-20261204` | `b91fad5e4548fbb8e344694f7b435af369cf9e96`，沿用[方法方案](MODEL_METHOD_RESEARCH_PLAN.md)的输入边界和[正式实验](../experiments/EXPERIMENTAL_DESIGN.md)的条件预测任务 |
 | `research/evaluation-metrics-20261204` | [44fefeec32447fa697bbeed4ad0fb1e79c373135 的指标定义](https://github.com/1351210328/Multi-source_error_decomposition/blob/44fefeec32447fa697bbeed4ad0fb1e79c373135/docs/EVALUATION_METRICS.md)，只读引用。新版三维组尺度与旧六轴预测表分别计算 |
@@ -43,6 +45,14 @@
 |F 潜变量 ANP 混合扩展，条件立项|给定相同支持，仍有多少跨查询一致的系统分量歧义|E 加约 0.05–0.07 M|若潜变量坍缩、分量预测无益且系统区间无信息，终止扩展，保留阴性结果|
 
 E 与标准 ANP 的确定路径均可用查询注意力。固定 E 主干后只增加 F 的全局变量，才可归因。先在小规模比较 F 与移除潜变量的 E 及等参数确定头，推进条件见[消融方案](DEEP_LEARNING_ABLATION_DESIGN.md)。G 的选择依据是已有物理中心强、解释仍有偏差。暂缓端到端预测刚度，因有限混合观测对等效参数存在零空间。常规序列 RNN 和带行号 Transformer 会引入虚假的支持顺序，规则栅格 CNN 需要人为离散六维稀疏空间，单点异方差网络缺少跨点块。它们没有提供与上述问题对应的额外对照。
+
+### 四条路径共同遵循的训练和推理边界
+
+A 的两套 Matérn 3/2 核由 Train 三轮真实 R 拟合，岭回归的安装外预测误差只估计共享与行级错差。主比较冻结两套核、错差及标准化。B/E 用查询 G/E 监督，F 用变分重建与 KL，G 用来源监督和残差收缩。G 的八节点复合链以七对双向边连接基座、六个关节及其子连杆、法兰负载模块。C 的群体先验和 B 回退权重冻结，C 的安装 MAP 随合法支持重算。[损失和拟合依据](DEEP_LEARNING_LOSS_DESIGN.md)
+
+神经中心决定观测创新，GP 在推理时输出 R 条件分布。Joint NLL 在主比较中参与评价与检查点选择，梯度不进入网络。F 的系统潜变量协方差和训练种子离散另报，R 的协方差只针对场。D 保留系统与场的联合后验作为概率参照。
+
+正式 B/E/G 及晋级 F 均须用相同检查点完成 X6a 同集创新和 X6b 构型分组交叉创新。初始五折，同构型负载整组留出，查询 G/E 使用全支持。先按 X6a 在完整 V1 选权，随后比较两臂。只有完成这项诊断，才可另立 R 概率梯度试验。[消融矩阵](DEEP_LEARNING_ABLATION_DESIGN.md)
 
 ## 3. G 的融合取舍
 
