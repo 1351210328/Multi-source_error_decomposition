@@ -1,6 +1,30 @@
 # 全量训练准入记录
 
-**Phase 3 短程筛选待负责人取舍，READY_FOR_FULL_TRAINING = BLOCKED。** 2026-12-06 05:05（北京时间）。
+**截至 2026-12-06 14:27，B 和 E 已闭合，F 已退出，G 精搜进行中。READY_FOR_FULL_TRAINING = BLOCKED。**
+
+负责人于 12:17 确认 E/G 初筛和 F 精搜推荐，授权后续同阶段取舍。选择记录已通过结果摘要复验。E 选 0c20aeda，学习率 0.001、batch 4、dropout 0、宽 96、两层 ISAB、4 头、32 个诱导点。相对 6886425f，两项柔顺、A/B 测地角和 A 的 R 平移与联合 NLL 有显著收益，几何平移/旋转 NRMSE 从 0.95150/0.92764 增至 0.96253/0.94023。E 训练损失 0.95803 → 0.64746，53+53 留一敏感性耗时 165.56 秒。服务器新增准入预检与回执测试后 Linux 123/123 通过。[选择与曲线](../../reports/deep_learning_pretraining_readiness/short_decisions_1427/pilot_choice_summary.json) · [E 配对结果](../../reports/deep_learning_pretraining_readiness/paired/innovation_report_0c20aeda46a8.json) · [F 配对结果](../../reports/deep_learning_pretraining_readiness/paired/innovation_report_7e618f9c6a08.json)
+
+## F 晋级检验
+
+负责人选择 7e618f9c，匹配 E 为 0c20aeda。两者均使用种子 17、6 轮、学习率 0.001、batch 4、dropout 0、宽 96、4 头、32 个诱导点和两层 ISAB。F 额外使用潜维 16、KL 权重 0.01、预热 5 轮。末三轮每维 KL 为 0.01505、0.01291、0.01127，载荷 RMS 为 0.07321、0.07504、0.07442，未触发 F7。
+
+下表为 F 减匹配 E。以 2,120 安装按型号分层做 2,000 次配对重采样。95% 同时带覆盖 14 主坐标、182 个逐预算保护格和系统 ES。负数表示 F 的该项损失更低。
+
+|指标|差值|同时带|
+|---|---:|---:|
+|G 平移 NRMSE|−0.001873|[−0.003136, −0.000611]|
+|E 平移 NRMSE|−0.008430|[−0.009344, −0.007517]|
+|E 旋转 NRMSE|+0.003720|[+0.001588, +0.005851]|
+|任务 A 位置 mm|−0.07736|[−0.09372, −0.06099]|
+|任务 B 位置 mm|−0.07721|[−0.09437, −0.06005]|
+|任务 A 测地角 °|+0.000432|[+0.000225, +0.000639]|
+|任务 B 测地角 °|+0.000414|[+0.000206, +0.000623]|
+|任务 A 的 R 平移 NRMSE|+0.000526|[+0.000082, +0.000970]|
+|系统 ES|−0.69570|[−0.71224, −0.67916]|
+
+**F 退出本次正式候选。** 源项和系统 ES 存在收益，同时 4 个主坐标与 42 个保护格有退化证据。A/B Joint NLL 的同时带均跨零。保留 F 的代码、精搜检查点和诊断记录。该决定仅针对短程预登记门槛。服务器 `gateF/result.json` 保存完整配对矩阵。
+
+## 05:05 审阅前快照
 
 负责人于 23:17 要求缩短尚未开始的试验，以 12 月 6 日 15:00 为完成目标。执行版 [90c0c12](https://github.com/1351210328/Multi-source_error_decomposition/commit/90c0c126864346339fdcdd3fa15f28f8d058edd5)，运行目录 `/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/deep_learning_pretraining_readiness/phase3_short_20261205_2320`。Linux 全套 118 项通过。原调度器已停止派发，旧运行中 B 第二组及 E/F 首组各自按原计划收尾，调度层退出码 241 单独登记。旧试验不参与新短程选择。
 
