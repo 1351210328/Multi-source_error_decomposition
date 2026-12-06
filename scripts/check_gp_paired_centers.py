@@ -23,7 +23,7 @@ from src.models.ger_v0.train import revision
 
 
 @torch.inference_mode()
-def probe():
+def probe(archive=None):
     spec=json_read(LAUNCH)
     pilot=Path(json_read(LAUNCH.with_name("plan_prepare_v3.json"))["run"])
     root=Path(spec["prerequisites"])
@@ -49,6 +49,9 @@ def probe():
     skip={r.directory for r in pilot_train}
     measurements=[]
     laws=[]
+    projections=[]
+    if archive is not None:
+        archive.mkdir(exist_ok=False)
     for fold in range(3):
         fit,held=partition(rows,fold)
         held=[r for r in held if r.directory not in skip]
@@ -68,8 +71,9 @@ def probe():
         for j,row in enumerate(examples):
             episode=train_episodes(data,row)[0]
             ge,r=data.train_labels(row)
-            for view in ("full","no_physical","no_orientation"):
-                for n in (8,64,512):
+            views=("full","no_physical","no_orientation") if archive is None else ("full","no_physical","no_orientation","no_load","native")
+            for view in views:
+                for n in ((8,) if view in ("no_load","native") else (8,64,512)):
                     request=Request.parse(episode.request(n,"A",view))
                     keys=episode.support[:n]
                     for name,net in nets.items():
@@ -89,6 +93,29 @@ def probe():
                             both=condition(base,request,sg,qg,stat,mode)
                             laws.append([fold,*key,n,config_hash(stat.to_dict())])
                             ids=np.arange(min(8,len(request.query_q)))
+                            if archive is not None:
+                                cell=archive/f"{fold}_{name}_{view}_{mode}_{n}.json"
+                                record(cell,dict(stat=stat.to_dict(),model=name,fold=fold,seed=17,epoch=6,
+                                     gp=digest(folder/"inputs.npz"),weights=frozen[name][2],
+                                     fit_ids=[x.directory for x in examples[:3]],holdout=row.directory))
+                                keep=np.flatnonzero(np.isin(request.indices,ids))
+                                cut=replace(request,query=tuple(request.query[k] for k in keep),
+                                            indices=request.indices[keep],query_q=request.query_q[ids])
+                                cs,cq=centers(cut,net.centers,mode)
+                                block=condition(base,cut,cs,cq,stat,mode)
+                                for task in "AB":
+                                    whole=both.predict(task).field
+                                    partial=block.predict(task).field
+                                    dm=whole.mean[ids]-partial.mean
+                                    dc=whole.covariance(ids)-partial.covariance()
+                                    # Float32 neural centers may change by rounding when batch shapes change.
+                                    from src.models.ger_probability.crossfit import kernel_for
+                                    sd=kernel_for(base,request)[0].scale
+                                    standardized=np.max(np.abs(dm)/sd)
+                                    relative=np.max(np.abs(dc)/np.outer(np.tile(sd,len(ids)),np.tile(sd,len(ids))))
+                                    if standardized>2e-4 or relative>2e-5:
+                                        raise ValueError((name,view,mode,n,task,standardized,relative))
+                                    projections.append([fold,name,view,mode,n,task,standardized,relative,digest(cell)])
                             for t,task in enumerate("AB"):
                                 field=both.predict(task).field
                                 cov=field.covariance(ids)
@@ -105,12 +132,13 @@ def probe():
                                     coverage95=float(np.mean(abs(z)<1.95996398454)),
                                     cross_block_norm=float(np.linalg.norm(cov[:6,6:12]))))
     return dict(commit=revision(),pilot_weights={n:x[2] for n,x in frozen.items()},scope="integration only",
-                installations=12,fit_per_shadow=3,score_per_shadow=1,stats=laws,measurements=measurements)
+                projections=projections,installations=12,fit_per_shadow=3,score_per_shadow=1,stats=laws,measurements=measurements)
 
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("output",type=Path)
+    p.add_argument("--archive",type=Path)
     a=p.parse_args()
     torch.set_num_threads(1)
-    record(a.output,probe())
+    record(a.output,probe(a.archive))
