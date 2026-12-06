@@ -27,7 +27,7 @@ METRICS = ["joint_nll","es","vs","cov_t","cov_r","coverage50","coverage80","cove
            "cross_t","cross_r","reduction","mean_rmse_t","mean_rmse_r"]
 
 
-def extract(root, dest):
+def extract(root, dest, *, canonical=False):
     dataset = Production(root)
     rows = partition(dataset.records("Train"),-1)[0]
     rng = np.random.default_rng(731)
@@ -54,6 +54,13 @@ def extract(root, dest):
         items=dict(q=grid.q[ids],r=field[ids],all_q=grid.q,xyz=xyz,all_r=field,
                    features=features,extent=extent,limits=np.ptp(robot.limits,axis=1),
                    queries=query_ids,length=robot.features[174:181].sum(),support=support,blocks=np.array(blocks))
+        if canonical:
+            from src.models.ger_probability.geometry import size_features
+            values = []
+            for view in ("full","no_load","no_orientation","no_physical","native"):
+                features = size_features(Robot.from_public(grid.robot_view(view)))
+                values.append([np.nan,np.nan] if features is None else features)
+            items["canonical"] = np.asarray(values)
         if i==0:
             for k,v in items.items():
                 v=np.asarray(v)
