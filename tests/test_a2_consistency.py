@@ -48,7 +48,8 @@ class A2Tests(unittest.TestCase):
         base,r,ge=self.prepared()
         for view in VIEWS:
             robot=Robot.from_public(self.grid.robot_view(view))
-            request=replace(r,robot=robot)
+            observations = tuple(replace(o,orientation=None) for o in r.observations) if view=="no_orientation" else r.observations
+            request=replace(r,robot=robot,observations=observations)
             for mode in ("X6a","X6b"):
                 stats=replace(specification(base,12,mode,"C"),normalized=True,
                               visible_limits=robot.limits is not None)

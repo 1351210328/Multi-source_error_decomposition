@@ -57,7 +57,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     spec = json_read(LAUNCH)
     release_checks(spec)
-    require(LAUNCH.name == "launch_prepare_v3.json", "Unexpected source release")
+    require(spec.get("descriptor") == "flange_sobol128_centered_v1", "Unexpected A2 preparation")
     data = Production(Path(spec["dataset"]))
     name = args.scope
     folder = Path(spec["prerequisites"]) / name

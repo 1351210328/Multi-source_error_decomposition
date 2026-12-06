@@ -242,8 +242,15 @@ def verify_prerequisites(spec):
         base = Model.load(folder / "inputs.npz")
         load_graph(folder, base)
         for branch in ("visible", "hidden"):
-            k = getattr(base, branch + "_kernel")
+            from src.models.ger_probability.geometry import CANONICAL
+            cfg = base.geometry[branch]
             meta = info["kernel"][branch]
+            require(cfg.get("descriptor") == meta.get("descriptor") == spec["descriptor"] == CANONICAL
+                    and cfg["population_scale"] == meta["population_scale"]
+                    and np.shape(cfg["population_scale"]) == (6,)
+                    and np.all(np.isfinite(cfg["population_scale"])) and np.min(cfg["population_scale"]) > 0,
+                    "Invalid A2 public geometry or population prior")
+            k = getattr(base, branch + "_kernel")
             require(k.eta == meta["eta"] == 0.3 and np.shape(k.length) == (6,)
                     and meta["family"] == ["K1", "A2"] and np.array_equal(k.length, meta["length"])
                     and base.geometry[branch]["amplitude"] == meta["amplitudes"]["A2"], "GP law mismatch")
