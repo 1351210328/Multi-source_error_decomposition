@@ -2,6 +2,8 @@
 
 本报告对应研究分支 `research/deep-learning-architecture-roadmap-20261205` 的网络与轮转基准 [02f6a7b](https://github.com/1351210328/Multi-source_error_decomposition/tree/02f6a7bb5da6a815d5a618aa756dd7b733fba252)，设计基准 [215a220](https://github.com/1351210328/Multi-source_error_decomposition/tree/215a2207640f4ee18c26ccd6722dc08c94e4924d)。当前筛选按协议修订号 `deadline_20261206_1500_CST` 执行，旧批次单列。实现范围覆盖模型、逐轮训练、概率估计、筛选、检查点与正式 V1 驱动。实测证据及尚需核验的差异见[实现审计](../../reports/deep_learning_pretraining_readiness/implementation_audit.md)。所有参数规模均按仓库初始配置计算，正式配置以筛选后签署的清单为准。
 
+GP 公共接口现按一次请求的公开命令、名义 TCP 和可见行程构造六维 ARD 核及平移/旋转标准差。更新后的方案 C 统计使用逐请求标准化单位，同构型跨负载共享。参见 [GP 修订](GP_ARD_AND_SIZE_CONDITIONED_AMPLITUDE_REPORT.md)。
+
 ## 数据流与信任边界
 
 [协议](../../configs/deep_learning_competition/protocol.json)固定有效 Train 7,419、合并 Validation 2,120，Phase 3 采用每型 4 个 Train 安装共 212 个、监控 424 个 Validation 安装。逐构型留一（LOO）在这两个面板各取每型 1 个，即 Train 与 Validation 各 53 个。正式阶段保留 848 个 Train 安装作诊断探针。53 个型号分层，面板种子 731。型号和安装标识只供调度、配对、审计使用。13 档支持预算从 8 到 512，同一安装两折，A/B 共用首轮支持。视图包括 `full`、`no_physical`、`no_load`、`no_orientation`、`native`。Test 不进入本阶段的数据入口。

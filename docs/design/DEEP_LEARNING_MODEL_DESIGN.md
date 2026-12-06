@@ -1,10 +1,10 @@
 # 从混合位姿支持到分量与随机场的模型设计
 
-本页给出下一轮可实现规格。只有 B 的原始网络和 A/C/D 公共组件已有实现。E、F、G 为设计假设。[选择依据](DEEP_LEARNING_ARCHITECTURE_SELECTION.md) · [损失](DEEP_LEARNING_LOSS_DESIGN.md) · [控制实验](DEEP_LEARNING_ABLATION_DESIGN.md)
+本页保留原始架构研究设计。B/E/G 已实现，F 在短程筛选后退出正式队列。当前 GP 的空间度量、公开尺寸幅值和折外误差单位以 [v3 实现与冻结规则](../implementation/GP_ARD_AND_SIZE_CONDITIONED_AMPLITUDE_REPORT.md)为准。[选择依据](DEEP_LEARNING_ARCHITECTURE_SELECTION.md) · [损失](DEEP_LEARNING_LOSS_DESIGN.md) · [控制实验](DEEP_LEARNING_ABLATION_DESIGN.md)
 
 ## 1. 共享请求、坐标与掩码
 
-严格复用[接口 §3](../experiments/EXPERIMENTAL_DESIGN.md)和 [Request](../../src/models/ger_v0/public.py)。每个安装独立。先按冻结折与选样规则截取首轮 $n$ 条支持，再做集合运算。$n\in\{8,12,16,24,32,48,64,96,128,192,256,384,512\}$。$Q$ 有 $u$ 行，按首次出现映射到 $M$ 个唯一构型。A/B 指同轮异点与跨轮异点任务，复用同一支持与系统中心。查询不参加支持统计。安装、型号、角色、种子、原始行号、真实参数、查询实测与分量、支持分量均在请求白名单之外。构型索引仅用于组织结果。
+严格复用[接口 §3](../experiments/EXPERIMENTAL_DESIGN.md)和 [Request](../../src/models/ger_v0/public.py)。每个安装独立。先按冻结折与选样规则截取首轮 $n$ 条支持，再做集合运算。$n\in\{8,12,16,24,32,48,64,96,128,192,256,384,512\}$。$Q$ 有 $u$ 行，按首次出现映射到 $M$ 个唯一构型。A/B 指同轮异点与跨轮异点任务，复用同一支持与系统中心。查询实测不参加支持统计。v3 的距离与幅值描述符可以使用该请求的公开查询命令和名义 TCP。安装、型号、角色、种子、原始行号、真实参数、查询实测与分量、支持分量均在请求白名单之外。构型索引仅用于组织结果。
 
 |输入|形状、单位与变换|
 |---|---|
@@ -250,7 +250,7 @@ R_t=\sqrt{\eta}F+\sqrt{1-\eta}W_t,\quad t=1,2,3,\qquad
 \operatorname{Cov}(R_t(U),R_v(P))=[\eta+(1-\eta)\mathbf1_{t=v}]K_{UP}.
 $$
 
-各独立基场具有同一空间核。生成共享比例为 0.3，预测使用 A 从三轮 Train 真场得到的 $\eta$。行程可见按行程宽度，否则按 Train 关节标准差缩放。令 $d$ 为缩放后欧氏距离除以拟合长度，$k=(1+\sqrt3d)\exp(-\sqrt3d)$，$K=k\otimes\operatorname{diag}(\sigma_t^2 I_3,\sigma_r^2 I_3)$。统一拟合核近似生成器的分型号幅值和各轴长度。$K_{yr}=c_aK_{PU}$，同轮 A 的 $c_A=1$，跨轮 B 的 $c_B=\eta$；两任务边际均为 $K_{PP}$，第三轮用于 Train 估计。
+各独立基场具有同一空间核。v3 拟合及推理固定 $\eta=0.3$。公开行程可见时取其跨度，隐藏时用本次公开命令极差与本折 Train 先验收缩估计。令 $d^2=\sum_j[(q_j-p_j)/(\mathrm{span}_j\ell_j)]^2$，可见分支 $k=(1+\sqrt3d)\exp(-\sqrt3d)$；隐藏分支用两点尺度混合的二阶矩。K1 的六个长度及 A2 的幅值模型分别在各个训练补集估计。$K=k\otimes D(s)^2$，其中 $s$ 只由公开构型及名义 TCP 形成。$K_{yr}=c_aK_{PU}$，同轮 A 的 $c_A=1$，跨轮 B 的 $c_B=\eta$；两任务边际均为 $K_{PP}$，第三轮用于 Train 估计。
 
 两臂分别取 $\hat S_s$ 为同集或逐行折外中心。令 $\delta=S_s-\hat S_s$，$o=h(S_s+Jr)+\epsilon$。在各自中心求块对角导数 $H$，则
 
@@ -281,7 +281,7 @@ $m_y=0$，$m_d$ 必须由 Train 估计。仅在已去偏时可直接乘 $d_s$。
 
 ### 7.2 可正定求解的交叉结构
 
-以六轴原单位建模 $\delta=b+A r+u$。$b$ 为逐轴常数复制到各行，$u$ 为去掉可解释部分的剩余中心误差。每个平移或旋转轴组 $g$ 使用相同的标量系数，跨组独立为降维限制。记 $k_U$ 为单位幅值 Matérn 矩阵，$P_v$ 为其去掉自身后逐行归一的邻域矩阵；X6b 还屏蔽同一留出折的全部列。空邻域取零。对每一轴，规定
+以下等式给出当前请求还原为六轴原单位后的表达；存储的偏差、方差和折外估计在该请求的 $D(s)^{-1}$ 坐标下。建模 $\delta=b+A r+u$。$b$ 为逐轴常数复制到各行，$u$ 为去掉可解释部分的剩余中心误差。每个平移或旋转轴组 $g$ 使用相同的标量系数，跨组独立为降维限制。记 $k_U$ 为单位幅值 Matérn 矩阵，$P_v$ 为其去掉自身后逐行归一的邻域矩阵；X6b 还屏蔽同一留出折的全部列。空邻域取零。对每一轴，规定
 
 $$
 A_g=J_0(\alpha_g I+\beta_gP_v),\quad

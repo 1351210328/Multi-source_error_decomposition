@@ -1,27 +1,29 @@
-# 正式训练启动手册 · Train-only v2
+# 正式训练启动手册 · ARD 与尺寸条件幅值 v3
 
 ## 版本和授权
 
-在服务器独立目录使用下列执行版本。拟合版基于已核验的 7476c37，经负责人批准增加独立准备入口，拟合全程固定重复共享系数。79ff671 是独立目标复核工具发布版，3c36a19 是独立归档审查版。运行时代码及模型身份始终取拟合版，报告提交只保存证据。
+在服务器独立目录使用 Train 结构留出选出的 K1+A2。拟合、独立目标复算和重放工具均绑定 76607dddcbff8dc741384989661f35582e10f7dd。运行时代码及模型身份取该执行版，归档提交另行绑定实际产物。历史 v2 保留在原目录。[模型与单位](GP_ARD_AND_SIZE_CONDITIONED_AMPLITUDE_REPORT.md) · [留簇实测](../../reports/deep_learning_pretraining_readiness/final/GP_CROSS_VALIDATION_REPORT.md)
 
-- [正式输入](../../configs/deep_learning_competition/formal/launch_prepare_v2.json)和[签核计划](../../configs/deep_learning_competition/formal/plan_prepare_v2.json)使用 ger_frozen_20261206_v2。B/E/G 配置与 protocol.json 的原始摘要保持锁定。旧版仅供追溯。
-- [启动验收记录](../../reports/deep_learning_pretraining_readiness/final/FINAL_TRAINING_READINESS.json)固定执行版、输入清单和实际 complete.json；[公共产物签封](../../reports/deep_learning_pretraining_readiness/final/PREPARE_HASH_MANIFEST.json)绑定各折文件。签核前将配置和签封的摘要与归档比对。每次审批取对应架构的新审核摘要，签署文件含 owner、rationale、approval_sha256，存放在控制目录。训练和 Test 分开授权。
+- [正式输入](../../configs/deep_learning_competition/formal/launch_prepare_v3.json)和[签核计划](../../configs/deep_learning_competition/formal/plan_prepare_v3.json)使用 ger_frozen_20261206_v3_ard。B/E/G 配置与 protocol.json 的原始摘要保持锁定。旧版仅供追溯。
+- [启动验收记录](../../reports/deep_learning_pretraining_readiness/final/gp_v3/FINAL_TRAINING_READINESS.json)固定执行版、输入清单和实际 complete.json；[公共产物签封](../../reports/deep_learning_pretraining_readiness/final/gp_v3/PREPARE_HASH_MANIFEST.json)绑定各折文件。签核前将配置和签封的摘要与归档比对。每次审批取对应架构的新审核摘要，签署文件含 owner、rationale、approval_sha256，存放在控制目录。训练和 Test 分开授权。
 - 共享拟合已执行。禁止再次调度旧 prepare 或空目录预检。复核使用已生成产物。以下启动命令仅在负责人签核后执行。未授权阶段不执行 run。
 
 ## 只读复核
 
 ```bash
 P=/home/ubuntu/robot_research/Multi-source_error_decomposition
-RELEASE=$P/code/releases/af9e968ec332ff33507a77d2aa5bfd3cc2cd5165
-AUD=$P/code/releases/3c36a19859870183ced699e21ac66c3d95da9a1d/scripts/audit_train_only.py
+# PUBLICATION 取含 gp_v3 签封与最终验收 JSON 的已核验归档发布目录。
+: "${PUBLICATION:?Set verified publication release directory}"
+RELEASE=$P/code/releases/76607dddcbff8dc741384989661f35582e10f7dd
+AUD=$RELEASE/scripts/audit_train_only.py
 cd "$RELEASE" || exit 1
 export PYTHONPATH="$RELEASE" OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 export CUBLAS_WORKSPACE_CONFIG=:4096:8
-W=/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/deep_learning_formal/ger_frozen_20261206_v2
+W=/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/deep_learning_formal/ger_frozen_20261206_v3_ard
 CTRL="${W}_control"
-SEAL="$P/reports/deep_learning_pretraining_readiness/final/PREPARE_HASH_MANIFEST.json"
+SEAL="$PUBLICATION/reports/deep_learning_pretraining_readiness/final/gp_v3/PREPARE_HASH_MANIFEST.json"
 F=configs/deep_learning_competition/formal
-PLAN="$F/plan_prepare_v2.json"
+PLAN="$F/plan_prepare_v3.json"
 python -B "$AUD" --seal "$SEAL" --output "$CTRL/recheck_$(date +%s%N).json" || exit 1
 ```
 
