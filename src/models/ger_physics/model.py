@@ -76,7 +76,7 @@ class PhysicsModel:
         idx = np.arange(count)
         observed = [obs.local_model(row.tcp, center) for obs, row, center in
                     zip(parsed.observations, parsed.support, prepared.center(idx), strict=True)]
-        post = prepared.infer(idx, q[:count], observed, parsed.query_q)
+        post = prepared.infer(idx, q[:count], observed, parsed.query_q, (q, np.stack([r.tcp[:3,3] for r in rows])))
         return prepared.result(post, np.arange(count, len(rows)), parsed.indices)
 
     def predict(self, request):
@@ -96,11 +96,16 @@ class Prepared:
             return self.fallback[indices, :6] + self.fallback[indices, 6:]
         return self.design[indices] @ self.model.mean
 
-    def infer(self, indices, q, observed, query):
+    def infer(self, indices, q, observed, query, public_geometry=None):
         base = self.model.baseline
         span, kernel = base.joint_scale, base.hidden_kernel
         if self.robot.limits is not None:
             span, kernel = np.ptp(self.robot.limits, axis=1), base.visible_kernel
+        if getattr(base, "geometry", None) is not None:
+            from src.models.ger_probability.geometry import specialize
+            if public_geometry is None:
+                raise ValueError("Physics conditioning requires public query geometry")
+            kernel, span = specialize(base, self.robot.limits, *public_geometry)
         if self.design is None:
             design, mean, chol = np.zeros((len(indices), 6, 1)), np.zeros(1), np.eye(1)
             shared, row = base.shared_error, base.row_error
@@ -136,7 +141,9 @@ class Prepared:
             innovation = chart_log(actual @ np.linalg.inv(nominal)) - centers
             observed = list(zip(innovation, [np.eye(6)] * budget, strict=True))
         query = None if fit_only else grid.q[episode.configs]
-        post = self.infer(indices, grid.q[q], observed, query)
+        visible_q = np.union1d(q, episode.configs)
+        public = (grid.q[visible_q], grid.nominal[visible_q, 0, :3, 3])
+        post = self.infer(indices, grid.q[q], observed, query, public)
         if fit_only:
             return post
         query_rows = episode.query[:, 0] * len(grid.loads) + episode.query[:, 1]

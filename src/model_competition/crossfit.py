@@ -31,6 +31,8 @@ def _hash_arrays(arrays):
 def _shadow_hash(shadow):
     model, base, cuts = shadow
     arrays = {name: t.detach().cpu().numpy() for name, t in model.state_dict().items()}
+    if getattr(base, "geometry", None) is not None:
+        arrays["geometry"] = np.frombuffer(json.dumps(base.geometry, sort_keys=True).encode(), dtype="u1")
     arrays.update(joint=base.joint_scale, feature_center=base.feature_scale.center,
                   feature_scale=base.feature_scale.scale, ge_scale=model.ge_scale, y_scale=model.y_scale)
     for branch, kernel in (("visible", base.visible_kernel), ("hidden", base.hidden_kernel)):

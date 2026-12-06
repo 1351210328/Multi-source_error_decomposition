@@ -1,4 +1,5 @@
 """Fit only the graph's fold-local physics nuisance parameters and nominal moments."""
+import json
 from hashlib import sha256
 from pathlib import Path
 from time import perf_counter
@@ -18,14 +19,16 @@ REGULARIZATION = ROOT / "configs/model_competition/C.json"
 
 def input_hash(base):
     checksum = sha256()
+    if getattr(base,"geometry",None) is not None:
+        checksum.update(json.dumps(base.geometry, sort_keys=True).encode())
     for kernel in (base.visible_kernel, base.hidden_kernel):
-        checksum.update(np.asarray([kernel.length, kernel.eta, *kernel.scale], dtype="<f8").tobytes())
+        checksum.update(np.asarray(np.r_[kernel.length, kernel.eta, kernel.scale], dtype="<f8").tobytes())
     for values in (base.feature_scale.center, base.feature_scale.scale, base.joint_scale):
         checksum.update(np.asarray(values, dtype="<f8").tobytes())
     return checksum.hexdigest()
 
 
-def prepare_graph(scope, base, scales, folder):
+def prepare_graph(scope, base, scales, folder, *, verified_stats=None):
     if not isinstance(scope, FitScope) or len(scope.by_key) != len(scope.train):
         raise ValueError("Expected a unique Train fitting complement")
     folder = Path(folder)
@@ -36,7 +39,8 @@ def prepare_graph(scope, base, scales, folder):
     if any((folder / name).exists() for name in ("graph.npz", "graph_stats.json", "graph_receipt.json")):
         raise FileExistsError("Graph prerequisites already exist")
     started = perf_counter()
-    stats = fit_graph_stats(scope.grid(r) for r in scope.records("Train"))
+    stats = (fit_graph_stats(scope.grid(r) for r in scope.records("Train"))
+             if verified_stats is None else verified_stats)
     inputs = {name: np.asarray(value, dtype=float) for name, value in scales.items()}
     physics, report = fit_response(scope, base, inputs, json_read(REGULARIZATION))
     for a in (physics.mean, physics.chol, physics.shared, physics.row, physics.mixing, *stats.values()):

@@ -1,6 +1,8 @@
 """Independent supervised G/E regressions and the V0 public inference entry point."""
 from dataclasses import dataclass
 
+import json
+
 import numpy as np
 from scipy.linalg import solve
 
@@ -110,6 +112,7 @@ class Model:
     hidden_kernel: Kernel
     shared_error: np.ndarray
     row_error: np.ndarray
+    geometry: dict | None = None
 
     def system(self, x):
         return design(self.feature_scale, x) @ self.coefficients
@@ -117,9 +120,8 @@ class Model:
     def condition(self, request):
         """Fit the support posterior once; a second target can reuse it."""
         parsed = Request.parse(request)
-        kernel = self.visible_kernel if parsed.robot.limits is not None else self.hidden_kernel
-        span = (np.diff(parsed.robot.limits, axis=1)[:, 0]
-                if parsed.robot.limits is not None else self.joint_scale)
+        from src.models.ger_probability.crossfit import kernel_for
+        kernel, span = kernel_for(self, parsed)
         centers = self.system(features(parsed.support, parsed.robot))
         means = centers[:, :6] + centers[:, 6:]
         observations = [obs.local_model(row.tcp, center)
@@ -136,7 +138,7 @@ class Model:
     def save(self, path):
         with path.open("xb") as stream:
             np.savez_compressed(
-                stream, schema=1, center=self.feature_scale.center, scale=self.feature_scale.scale,
+                stream, schema=2, geometry=json.dumps(self.geometry, sort_keys=True), center=self.feature_scale.center, scale=self.feature_scale.scale,
                 coefficients=self.coefficients, joint_scale=self.joint_scale,
                 shared_error=self.shared_error, row_error=self.row_error,
                 visible=np.r_[self.visible_kernel.length, self.visible_kernel.eta, self.visible_kernel.scale],
@@ -146,12 +148,17 @@ class Model:
     @classmethod
     def load(cls, path):
         with np.load(path, allow_pickle=False) as data:
-            if data["schema"].item() != 1:
+            if data["schema"].item() not in (1, 2):
                 raise ValueError("Unknown V0 artifact format")
             visible, hidden = data["visible"], data["hidden"]
             return cls(FeatureScale(data["center"], data["scale"]), data["coefficients"],
-                       data["joint_scale"], Kernel(*visible[:2], visible[2:]),
-                       Kernel(*hidden[:2], hidden[2:]), data["shared_error"], data["row_error"])
+                       data["joint_scale"], cls._kernel(visible),
+                       cls._kernel(hidden), data["shared_error"], data["row_error"],
+                       json.loads(data["geometry"].item()) if "geometry" in data else None)
+
+    @staticmethod
+    def _kernel(row):
+        return Kernel(float(row[0]) if len(row)==8 else row[:-7], float(row[-7]), row[-6:])
 
 
 @dataclass(frozen=True)

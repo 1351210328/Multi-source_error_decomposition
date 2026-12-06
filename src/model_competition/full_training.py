@@ -242,7 +242,7 @@ def main():
     gate(LAUNCH, config)
     torch.set_num_threads(1)
     if args.action == "prepare":
-        prepare(config)
+        parser.error("Use the sealed v3 Train-only prerequisite entry before signing run")
     else:
         runner = FullTraining(config)
         complete = Path(config["prerequisites"]).resolve() / "complete.json"

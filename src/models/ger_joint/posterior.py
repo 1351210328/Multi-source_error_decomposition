@@ -28,8 +28,8 @@ class ResponseField(ConditionalField):
         if self.reduction.ndim == 3:
             blocks = super().covariance_pairs(pairs)
         else:
-            distance = np.linalg.norm(self.coordinates[left] - self.coordinates[right], axis=1)
-            diagonal = matern32(distance, self.kernel.length)[:, None] - np.einsum(
+            correlation = self.kernel.paired(self.coordinates[left], self.coordinates[right])
+            diagonal = correlation[:, None] - np.einsum(
                 "arp,arp->pa", self.reduction[:, :, left, 0], self.reduction[:, :, right, 0])
             blocks = (diagonal * self.kernel.scale**2)[:, None, :] * np.eye(6)
         extra = np.einsum("rpa,rpb->pab", self.correction[:, left], self.correction[:, right])

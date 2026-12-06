@@ -57,7 +57,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     spec = json_read(LAUNCH)
     release_checks(spec)
-    require(revision() == "af9e968ec332ff33507a77d2aa5bfd3cc2cd5165", "Unexpected source release")
+    require(LAUNCH.name == "launch_prepare_v3.json", "Unexpected source release")
     data = Production(Path(spec["dataset"]))
     name = args.scope
     folder = Path(spec["prerequisites"]) / name

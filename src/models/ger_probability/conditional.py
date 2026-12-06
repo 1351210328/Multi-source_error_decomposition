@@ -124,6 +124,11 @@ def condition(base, request, support_ge, query_ge, stats, mode="X6a", scheme="C"
         if stats is None or (stats.mode, stats.scheme, stats.budget, stats.visible_limits) != (
                 mode, scheme, n, request.robot.limits is not None):
             raise ValueError("Mismatched center-error statistics")
+        if stats.normalized != (getattr(base, "geometry", None) is not None):
+            raise ValueError("Incompatible innovation-statistics units")
+        if stats.normalized:
+            stats = replace(stats, normalized=False, bias=stats.bias*kernel.scale,
+                            variance=stats.variance*kernel.scale[::3, None]**2)
         moments = _moments(stats, kernel, unique, support, query)
         if operators is None:
             field = _full(kernel, query, moments, inverse, count, innovations - stats.bias)

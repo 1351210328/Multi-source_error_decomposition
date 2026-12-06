@@ -16,7 +16,7 @@ from .selection import coordinates
 from .training import config_hash, load_state, versions
 
 FORMAL = ROOT / "configs/deep_learning_competition/formal"
-LAUNCH = FORMAL / "launch_prepare_v2.json"
+LAUNCH = FORMAL / "launch_prepare_v3.json"
 
 
 def require(ok, reason):
@@ -138,8 +138,19 @@ def gate(path, config=None):
             "Model or selector unavailable")
     if config is None:
         from scripts.build_full_training_manifest import preflight
-        require(not os.path.lexists(spec["work"]), "Formal output already occupied")
-        replay = preflight(FORMAL / "plan_prepare_v2.json")
+        work = Path(spec["work"])
+        if work.exists():
+            root = Path(spec["prerequisites"])
+            require(set(work.iterdir()) == {root} and root.parent == work and not root.is_symlink(),
+                    "Unexpected files in the prepared training output")
+            from .formal import verify_artifacts
+            complete = json_read(root / "complete.json")
+            require(complete["status"] == "complete" and complete["identity"]["commit"] == revision(),
+                    "Incomplete or foreign prerequisites")
+            verify_artifacts(complete["hashes"])
+            for fold in ("main", "shadow0", "shadow1", "shadow2"):
+                verify_artifacts(json_read(root / fold / "hashes.json"))
+        replay = preflight(FORMAL / "plan_prepare_v3.json")
         for kind, task in replay["tasks"].items():
             task.pop("approval_sha256", None)
             require(task["training"] == json_read(FORMAL / f"{kind}.json"), kind)

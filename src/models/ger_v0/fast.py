@@ -27,9 +27,9 @@ class AxisField(ConditionalField):
 
     def covariance_pairs(self, pairs):
         i, j = pairs.T
-        dist = np.linalg.norm(self.coordinates[i] - self.coordinates[j], axis=1)
+        correlation = self.kernel.paired(self.coordinates[i], self.coordinates[j])
         reduction = np.einsum("asi,asi->ia", self.reduction[:, :, i], self.reduction[:, :, j])
-        values = matern32(dist, self.kernel.length)[:, None] - reduction
+        values = correlation[:, None] - reduction
         return (values * self.kernel.scale**2)[:, :, None] * np.eye(6)
 
 
@@ -83,6 +83,11 @@ def condition(base, grid, view, episode, support, system_s, system_q):
     span, kernel = base.joint_scale, base.hidden_kernel
     if limits.get("mask"):
         span, kernel = np.ptp(limits["value"], axis=1), base.visible_kernel
+    if getattr(base, "geometry", None) is not None:
+        from src.models.ger_probability.geometry import specialize
+        rows = np.union1d(q, episode.configs)
+        kernel, span = specialize(base, limits["value"] if limits.get("mask") else None,
+                                  grid.q[rows], grid.nominal[rows, 0, :3, 3])
     coordinates = grid.q[q] / span
     query = grid.q[episode.configs] / span
     nominal = grid.nominal[q, load]

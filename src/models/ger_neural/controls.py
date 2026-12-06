@@ -15,6 +15,11 @@ def conditional_mean(base, data, physical, n, y_scale):
     kernel, span = base.hidden_kernel, base.joint_scale
     if data.robot.limits is not None:
         kernel, span = base.visible_kernel, np.ptp(data.robot.limits, axis=1)
+    if getattr(base, "geometry", None) is not None:
+        from src.models.ger_probability.geometry import specialize
+        rows = np.r_[np.arange(n), np.arange(len(data.obs), len(data.q))]
+        kernel, span = specialize(base, data.robot.limits, data.q[rows],
+                                  data.raw[rows, 12:24].reshape(-1,3,4)[:,:,3])
     support = data.q[:n] / span
     query = data.q[len(data.obs):] / span
     system = physical[:, :6] + physical[:, 6:]

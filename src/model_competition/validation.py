@@ -32,6 +32,9 @@ def baseline_pair(model, request):
         span, kernel = model.joint_scale, model.hidden_kernel
         if robot.limits is not None:
             span, kernel = np.ptp(robot.limits, axis=1), model.visible_kernel
+        if getattr(model, "geometry", None) is not None:
+            from src.models.ger_probability.crossfit import kernel_for
+            kernel, span = kernel_for(model, request)
         system = model.system(features(rows, robot))
         center = system[:n, :6] + system[:n, 6:]
     elif isinstance(model, PhysicsModel):
@@ -54,7 +57,7 @@ def baseline_pair(model, request):
         support = ConditionedSupport(kernel, q[:n] / span, observed, model.shared_error, model.row_error)
         context = EpisodePrediction(request, system[n:], support, span)
     else:
-        post = prepared.infer(np.arange(n), q[:n], observed, request.query_q)
+        post = prepared.infer(np.arange(n), q[:n], observed, request.query_q, (q, np.stack([r.tcp[:3,3] for r in rows])))
         context = prepared.result(post, np.arange(n, len(rows)), request.indices)
     return context.predict("A"), context.predict("B")
 

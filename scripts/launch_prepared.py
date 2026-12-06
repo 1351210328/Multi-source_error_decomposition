@@ -7,10 +7,9 @@ from pathlib import Path
 import subprocess
 import sys
 
-FIT = "af9e968ec332ff33507a77d2aa5bfd3cc2cd5165"
-AUDIT = "3c36a19859870183ced699e21ac66c3d95da9a1d"
 PUBLICATION = Path(__file__).resolve().parents[1]
 FINAL = PUBLICATION / "reports/deep_learning_pretraining_readiness/final"
+GP_FINAL = FINAL / "gp_v3"
 
 
 def sha(path):
@@ -23,12 +22,13 @@ def main():
     parser.add_argument("action", choices=("verify", "run"))
     parser.add_argument("--manifest", required=True, type=Path)
     args = parser.parse_args()
-    ready = json.loads((FINAL / "FINAL_TRAINING_READINESS.json").read_bytes())
-    release = PUBLICATION.parent / FIT
-    seal = FINAL / "PREPARE_HASH_MANIFEST.json"
+    ready = json.loads((GP_FINAL / "FINAL_TRAINING_READINESS.json").read_bytes())
+    fit_release = ready["training_release"]
+    release = PUBLICATION.parent / fit_release
+    seal = GP_FINAL / "PREPARE_HASH_MANIFEST.json"
     config = json.loads(args.manifest.read_bytes())
     kind = config["model"]
-    if (kind not in ["B", "E", "G"] or config["commit"] != FIT or
+    if (kind not in ["B", "E", "G"] or config["commit"] != fit_release or
             ready["status"]["READY_FOR_FULL_TRAINING"] != "PASS" or
             config.get("test_authorized") is not False or
             sha(seal) != ready["seal_sha256"] or
@@ -45,7 +45,7 @@ def main():
     # Preserve an independent recheck receipt for each launch or resume.
     from uuid import uuid4
     control = signed.parent
-    checked(PUBLICATION.parent / AUDIT / "scripts/audit_train_only.py", "--seal", seal,
+    checked(release / "scripts/audit_train_only.py", "--seal", seal,
             "--output", control / ("recheck_" + uuid4().hex + ".json"))
     checked("scripts/run_recorded.py", "--release", release, "--record-directory", control / "logs",
             "--config", ready["launch"], "--config", f"configs/deep_learning_competition/formal/{kind}.json",

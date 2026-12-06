@@ -82,6 +82,11 @@ def neighbors(unique, spatial, mode):
 
 def kernel_for(base, request):
     limits = request.robot.limits
+    if getattr(base, "geometry", None) is not None:
+        from .geometry import specialize
+        rows = request.support + request.query
+        return specialize(base, limits, np.stack([row.q for row in rows]),
+                          np.stack([row.tcp[:3, 3] for row in rows]))
     if limits is None:
         return base.hidden_kernel, base.joint_scale
     return base.visible_kernel, np.ptp(limits, axis=1)

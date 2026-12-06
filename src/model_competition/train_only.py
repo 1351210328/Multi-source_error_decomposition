@@ -12,7 +12,8 @@ import numpy as np
 from src.models.ger_v0.data import Production, digest, json_read
 from src.models.ger_v0.train import revision
 from .formal import verify_artifacts
-from .full_training import CONFIG, _hashes, _prepare_one
+from .full_training import CONFIG, _hashes
+from .gp_reprepare import rebuild
 from .graph_inputs import load_graph
 from .panels import partition
 from .pilot import FOLDS, inputs
@@ -30,7 +31,7 @@ def verify_fold(folder, fit, held):
     physics, _ = load_graph(folder, base)
     np.linalg.cholesky(physics.chol @ physics.chol.T)
     for kernel in (base.visible_kernel, base.hidden_kernel):
-        require(kernel.eta == .3 and .005 < kernel.length < 50, "Invalid kernel")
+        require(kernel.eta == .3 and np.all((np.asarray(kernel.length) > .005) & (np.asarray(kernel.length) < 50)), "Invalid kernel")
         repeat = .7 * np.eye(3) + .3 * np.ones((3, 3))
         np.linalg.cholesky(np.kron(repeat, np.diag(kernel.scale**2)))
     require(all(k["converged"] and k["eta_fixed"] and k["installations"] == len(fit)
@@ -50,7 +51,7 @@ def fit_fold(index):
     temp.mkdir()
     start = perf_counter()
     print("start", folder, temp, flush=True)
-    _prepare_one(data, fit, temp)
+    rebuild(data, fit, FOLDS[index], temp, spec)
     record(temp / "scope.json", dict(commit=revision(), run_id=spec["run_id"], seed=731,
            train_hash=key_hash(rows), fit_hash=key_hash(fit), held_hash=key_hash(held),
            fit=len(fit), held=len(held), launch=digest(LAUNCH), seconds=perf_counter()-start,

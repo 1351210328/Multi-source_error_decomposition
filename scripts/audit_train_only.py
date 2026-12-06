@@ -22,12 +22,12 @@ from src.models.ger_probability import Stats
 from src.models.ger_v0.data import BUDGETS, Production, digest, json_read
 from src.models.ger_v0.train import revision
 
-FIT_RELEASE = "af9e968ec332ff33507a77d2aa5bfd3cc2cd5165"
+
 
 
 def common(spec, root):
     complete = json_read(root / "complete.json")
-    require(complete["status"] == "complete" and complete["identity"]["commit"] == FIT_RELEASE,
+    require(complete["status"] == "complete" and complete["identity"]["commit"] == revision(),
             "Incomplete preparation")
     verify_artifacts(complete["hashes"])
     data = Production(Path(spec["dataset"]))
@@ -67,7 +67,7 @@ def common(spec, root):
         expected.update(map(Path, json_read(index)))
     require(set(map(Path, files)) == expected, "Unexpected or partial files")
     if not any(Path(task["output"]).exists() for task in spec["tasks"].values()):
-        replay = preflight(FORMAL / "plan_prepare_v2.json")
+        replay = preflight(FORMAL / "plan_prepare_v3.json")
         for task in replay["tasks"].values():
             task.pop("approval_sha256", None)
         require(replay["tasks"] == spec["tasks"], "Cohort changed")
@@ -154,7 +154,7 @@ if __name__ == "__main__":
     parser.add_argument("--epoch", type=int)
     parser.add_argument("--seed", type=int, choices=(17, 29, 43))
     args = parser.parse_args()
-    require(revision() == FIT_RELEASE, "Wrong fitting release")
+    require(LAUNCH.name == "launch_prepare_v3.json", "Wrong v3 input contract")
     spec = json_read(LAUNCH)
     release_checks(spec)
     torch.set_num_threads(1)

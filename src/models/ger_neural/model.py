@@ -126,7 +126,9 @@ class NeuralCenter(nn.Module):
             return self._tensor(np.zeros((len(indices), 12)), torch.float64)
         support = np.arange(n)
         observed = data.innovations(prepared.center(support), self.y_scale)
-        posterior = prepared.infer(support, data.q[:n], observed, None)
+        visible = np.r_[support, np.arange(len(data.obs), len(data.q))]
+        public = (data.q[visible], data.raw[visible, 12:24].reshape(-1,3,4)[:,:,3])
+        posterior = prepared.infer(support, data.q[:n], observed, None, public)
         center = split(prepared.design[indices], posterior.mean, self.physics.mixing)
         return self._tensor(center, torch.float64)
 

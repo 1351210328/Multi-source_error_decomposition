@@ -16,18 +16,30 @@ def matern32(distance, length):
 
 @dataclass(frozen=True)
 class Kernel:
-    length: float
+    length: float | np.ndarray
     eta: float
     scale: np.ndarray  # six positive standard deviations in mm/rad
 
+    spread: float = 0.
+
     def __post_init__(self):
-        if (not np.isfinite(self.length) or self.length <= 0 or not 0 <= self.eta < 1 or
+        length = np.asarray(self.length, dtype=float)
+        if (length.shape not in ((), (6,)) or not np.isfinite(length).all() or np.any(length <= 0)
+                or not np.isfinite(self.spread) or self.spread < 0 or not 0 <= self.eta < 1 or
                 self.scale.shape != (6,) or not np.isfinite(self.scale).all() or
                 np.any(self.scale <= 0)):
             raise ValueError("Invalid learned GP parameters")
 
     def spatial(self, a, b):
-        return matern32(cdist(a, b), self.length)
+        return self.correlation(cdist(a/self.length, b/self.length))
+
+    def correlation(self, distance):
+        if self.spread:
+            return .5*(matern32(distance, np.exp(self.spread))+matern32(distance, np.exp(-self.spread)))
+        return matern32(distance, 1.)
+
+    def paired(self, a, b):
+        return self.correlation(np.linalg.norm((a-b)/self.length, axis=-1))
 
 
 def fit_kernel(fields, *, max_iterations=60, fixed_eta=None):
@@ -131,8 +143,8 @@ class ConditionalField:
     def covariance_pairs(self, pairs):
         """Extract cross-point 6x6 blocks without constructing the full grid covariance."""
         left, right = pairs.T
-        difference = np.linalg.norm(self.coordinates[left] - self.coordinates[right], axis=1)
-        normalized = (matern32(difference, self.kernel.length)[:, None, None] * np.eye(6) -
+        correlation = self.kernel.paired(self.coordinates[left], self.coordinates[right])
+        normalized = (correlation[:, None, None] * np.eye(6) -
                       np.einsum("rpa,rpb->pab", self.reduction[:, left], self.reduction[:, right]))
         return normalized * np.outer(self.kernel.scale, self.kernel.scale)
 

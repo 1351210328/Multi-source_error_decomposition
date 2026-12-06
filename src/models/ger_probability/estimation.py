@@ -22,6 +22,8 @@ class Stats:
     variance: np.ndarray  # [translation/rotation, installation/spatial/configuration/row]
     audit: dict = field(default_factory=dict)
 
+    normalized: bool = False
+
     def __post_init__(self):
         if self.mode not in ("X6a", "X6b") or self.scheme not in ("B", "C"):
             raise ValueError("Invalid center-error specification")
@@ -220,6 +222,9 @@ class Estimator:
             raise ValueError("Supply the target base to combine different fold scales")
         if not np.all(scale.reshape(2, 3) == scale[::3, None]):
             raise ValueError("Expected grouped translation/rotation scales")
+        normalized = base is not None and getattr(base, "geometry", None) is not None
+        if normalized:
+            scale = np.ones(6)
         pooled = _Moments()
         for cell in self.cells.values():
             pooled.merge(cell, 1. / cell.weight)
@@ -233,5 +238,5 @@ class Estimator:
                 audit["parent"] = parent_audit
             result[budget] = Stats(self.mode, self.scheme, budget, self.visible,
                                    coeff[:, :3].ravel() * scale, coeff[:, 3:],
-                                   variance * scale[::3, None]**2, audit)
+                                   variance * scale[::3, None]**2, audit, normalized)
         return result
