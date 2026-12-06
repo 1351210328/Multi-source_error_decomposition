@@ -47,7 +47,7 @@
 
 ## 冻结参数与启动验收
 
-服务器运行 `ger_frozen_20261206_v3_ard`，执行版 `76607dddcbff8dc741384989661f35582e10f7dd`。完整 Train 公共拟合与物理分摊运行 7 分 55 秒；结构筛选、独立目标复算、测试及复核另计。complete.json 的 SHA-256 为 `ecc2449d947e29f3faa94e536bbc0fb8945efc1fd4564e98089b00a6fe648db1`。各参数、输入、分组与物理图的 SHA-256 见[签封](../../reports/deep_learning_pretraining_readiness/final/gp_v3/PREPARE_HASH_MANIFEST.json)。
+服务器运行 `ger_frozen_20261206_v3_ard`，GP 前置参数生成提交为 `76607dddcbff8dc741384989661f35582e10f7dd`。完整 Train 公共拟合与物理分摊运行 7 分 55 秒；结构筛选、独立目标复算、测试及复核另计。complete.json 的 SHA-256 为 `ecc2449d947e29f3faa94e536bbc0fb8945efc1fd4564e98089b00a6fe648db1`。各参数、输入、分组与物理图的 SHA-256 见[签封](../../reports/deep_learning_pretraining_readiness/final/gp_v3/PREPARE_HASH_MANIFEST.json)。
 
 |范围|拟合 / 留出安装|可见六轴长度|隐藏六轴长度|可见旋转标准差 rad|
 |---|---:|---|---|---:|
@@ -86,4 +86,4 @@ Main 可见分支的公开描述符为 $x=\mathrm{clip}(\log(\mathrm{RMS半径}/
 |11 旧测试与新增回归|Linux 执行版共 127 项全过，原冻结模型 67、物理 8、概率 10、隔离 12 的重叠分组分别核对|
 |12–13 启动约束与准入|新发布目录、v3 启动清单、B/E/G 三种子和 G 的同种子 B 绑定已复核；技术准入通过，训练待签核，Test 封存|
 
-[最终启动状态与依赖摘要](../../reports/deep_learning_pretraining_readiness/final/gp_v3/FINAL_TRAINING_READINESS.json) · [服务器预检](../../reports/deep_learning_pretraining_readiness/final/gp_v3/resource_preflight_report.json) · [实测回归分组](../../reports/deep_learning_pretraining_readiness/final/gp_v3/regression_test_report.json)
+[最终启动状态与依赖摘要](../../reports/deep_learning_pretraining_readiness/final/gp_v3/FINAL_TRAINING_READINESS.json) · [正式训练服务器预检](../../reports/deep_learning_pretraining_readiness/final/FINAL_PREFLIGHT_REPORT.json) · [实测回归分组](../../reports/deep_learning_pretraining_readiness/final/gp_v3/regression_test_report.json)
