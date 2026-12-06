@@ -8,7 +8,7 @@ import numpy as np
 
 from src.models.ger_neural import fit_graph_stats
 from src.models.ger_physics.model import PhysicsModel
-from src.models.ger_physics.train import fit_response
+from src.models.ger_physics.train import fit_response, fit_allocation
 from src.models.ger_v0.data import ROOT, digest, json_read
 from src.models.ger_v0.train import write_json
 
@@ -28,7 +28,7 @@ def input_hash(base):
     return checksum.hexdigest()
 
 
-def prepare_graph(scope, base, scales, folder, *, verified_stats=None):
+def prepare_graph(scope, base, scales, folder, *, verified_stats=None, verified_prior=None, allocation_workers=1):
     if not isinstance(scope, FitScope) or len(scope.by_key) != len(scope.train):
         raise ValueError("Expected a unique Train fitting complement")
     folder = Path(folder)
@@ -42,7 +42,12 @@ def prepare_graph(scope, base, scales, folder, *, verified_stats=None):
     stats = (fit_graph_stats(scope.grid(r) for r in scope.records("Train"))
              if verified_stats is None else verified_stats)
     inputs = {name: np.asarray(value, dtype=float) for name, value in scales.items()}
-    physics, report = fit_response(scope, base, inputs, json_read(REGULARIZATION))
+    config = json_read(REGULARIZATION)
+    if verified_prior is None:
+        physics, report = fit_response(scope, base, inputs, config)
+    else:
+        verified_prior.mixing = np.eye(12)
+        physics, report = fit_allocation(scope, verified_prior, inputs, config, workers=allocation_workers)
     for a in (physics.mean, physics.chol, physics.shared, physics.row, physics.mixing, *stats.values()):
         if not np.isfinite(a).all():
             raise FloatingPointError("Non-finite graph inputs")

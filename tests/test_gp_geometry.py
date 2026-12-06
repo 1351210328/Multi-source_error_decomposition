@@ -85,3 +85,20 @@ class GPGeometry(unittest.TestCase):
             est=Estimator(mode)
             est.add(base,request,ge,ge+.1,r)
             self.assertTrue(est.fit(base)[len(ge)].normalized)
+
+    def test_512_rows_share_a_request_law(self):
+        base,request,ge,r=fixture(512)
+        base.geometry={"hidden":dict(amplitude=rule(),span_prior=[2.]*6,
+                                     effective_span=True,span_uncertainty=.15)}
+        base.hidden_kernel=replace(base.hidden_kernel,length=np.linspace(.4,.8,6))
+        for mode in ("X6a","X6b"):
+            estimator=Estimator(mode)
+            estimator.add(base,request,ge,ge+np.tile(r,(1,2))*.05,r)
+            stats=estimator.fit(base)[512]
+            episode=condition(base,request,ge,np.zeros((len(request.query),12)),stats,mode)
+            for task in ("A","B"):
+                field=episode.predict(task).field
+                np.linalg.cholesky(field.covariance())
+                self.assertTrue(np.isfinite(field.logpdf(np.zeros_like(field.mean))))
+                assert_allclose(field.covariance_pairs(np.array([[0,1]]))[0],
+                                field.covariance()[:6,6:12])

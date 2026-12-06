@@ -1,6 +1,7 @@
 """Refit a selected spatial law on the exact installation complement, then rebuild C."""
 from dataclasses import replace
 from pathlib import Path
+from tempfile import TemporaryFile
 
 import numpy as np
 from scipy.spatial.distance import pdist
@@ -10,7 +11,7 @@ from src.models.ger_v0.data import ROOT, digest, json_read
 from src.models.ger_v0.probability import Kernel
 from .formal import verify_artifacts
 from .gp_structure_fit import fit
-from .graph_inputs import prepare_graph
+from .graph_inputs import load_graph, prepare_graph
 from .panels import FitScope
 from .pilot import inputs
 from .training import record
@@ -60,8 +61,16 @@ def rebuild(data, rows, name, folder, spec):
                             scale=size.tolist(),family=[kind,amp])
         if branch=="hidden" and model["effective_span"]:
             prior=np.array(model["span_prior"])
-            distances=[pdist(q/effective_span(ext,len(q),prior)) for q,ext in zip(grids,cache["extent"])]
-            cuts[branch]=np.quantile(np.concatenate(distances),[1/3,2/3],overwrite_input=True).tolist()
+            pairs = sum(len(q)*(len(q)-1)//2 for q in grids)
+            with TemporaryFile(dir=folder) as scratch:
+                distances = np.memmap(scratch, dtype="float64", mode="w+", shape=(pairs,))
+                offset = 0
+                for q, extent in zip(grids, cache["extent"], strict=True):
+                    count = len(q)*(len(q)-1)//2
+                    pdist(q/effective_span(extent,len(q),prior), out=distances[offset:offset+count])
+                    offset += count
+                cuts[branch] = np.quantile(distances,[1/3,2/3],overwrite_input=True).tolist()
+                del distances
     updated=replace(base,visible_kernel=kernel["visible"],hidden_kernel=kernel["hidden"],
                     joint_scale=(np.std(cache["q"].reshape(-1,6),axis=0) if kind=="K0" else base.joint_scale),
                     geometry=geometry)
@@ -69,4 +78,9 @@ def rebuild(data, rows, name, folder, spec):
     result=dict(meta,kernel=report,cuts=cuts,input_sha256=digest(folder/"inputs.npz"),
                 reused_v2_sha256=seal["files"][str(old/"inputs.npz")],geometry=geometry)
     record(folder/"metadata.json",result)
-    prepare_graph(scope,updated,meta["scales"],folder,verified_stats=json_read(old/"graph_stats.json"))
+    # Projection prior and graph node/edge moments use nominal features and G/E only.
+    # The GP first enters support MAP in fit_allocation. Recompute its complete normal equations.
+    prior, nominal_stats = load_graph(old, base)
+    prior.baseline = updated
+    prepare_graph(scope, updated, meta["scales"], folder, verified_stats=nominal_stats,
+                  verified_prior=prior, allocation_workers=spec["allocation_workers"])

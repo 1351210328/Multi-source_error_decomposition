@@ -56,13 +56,49 @@ def fit_response(dataset, baseline, scales, config):
                          np.maximum(shared, 0.), np.maximum(row, (1e-3*scales["R"])**2),
                          np.eye(12))
 
+    return fit_allocation(dataset, model, scales, config)
+
+
+def fit_allocation(dataset, model, scales, config, *, workers=1):
+    """Fit the GP-dependent source allocation for an already validated physical prior."""
+    records = dataset.records("Train")
+    if not np.array_equal(model.mixing, np.eye(12)):
+        raise ValueError("Allocation fitting requires the unmixed physical prior")
+    scale = np.r_[scales["G"], scales["E"]]
+    if workers == 1:
+        gram, cross, counts = _allocation_moments(dataset, model, scales, 0, 1)
+    else:
+        import multiprocessing as mp
+        from functools import partial
+        # Fork shares only read-only fold data; workers keep their own sufficient statistics.
+        ctx = mp.get_context("fork")
+        with ctx.Pool(workers, initializer=_bind_allocation, initargs=(dataset, model, scales)) as pool:
+            pieces = pool.map(partial(_allocation_shard, stride=workers), range(workers))
+        gram, cross, counts = pieces[0]
+        for g, c, n in pieces[1:]:
+            gram += g
+            cross += c
+            counts.update(n)
+    gram.flat[::13] += config["allocation_ridge"] * sum(counts.values())
+    correction = solve(gram, cross, assume_a="pos") / scale[:, None]
+    model.mixing += np.column_stack((correction, -correction))
+    return model, {"train_installations": len(records), "support_tasks_by_budget": dict(counts),
+                   "deterministic": True, "latent_dimension": len(model.mean),
+                   "response_parameters": sum(a.size for a in
+                                              (model.mean, model.chol, model.shared, model.row, model.mixing)),
+                   "shared_discrepancy": model.shared.tolist(), "row_discrepancy": model.row.tolist()}
+
+
+def _allocation_moments(dataset, model, scales, start, stride):
+    records = dataset.records("Train")
     # Fit the two off-diagonal blocks under exact conservation of the total response.
     gram = np.zeros((12, 12))
     cross = np.zeros((12, 6))
     counts = Counter()
     scale = np.r_[scales["G"], scales["E"]]
     precision_g, precision_e = 1/scales["G"]**2, 1/scales["E"]**2
-    for index, record in enumerate(records):
+    for index in range(start, len(records), stride):
+        record = records[index]
         if index % 250 == 0:
             print("physics support conditioning", index, flush=True)
         episodes = train_episodes(dataset, record)
@@ -81,11 +117,13 @@ def fit_response(dataset, baseline, scales, config):
             gram += x.T @ x / len(x)
             cross += x.T @ delta / len(x)
             counts[budget] += 1
-    gram.flat[::13] += config["allocation_ridge"] * sum(counts.values())
-    correction = solve(gram, cross, assume_a="pos") / scale[:, None]
-    model.mixing += np.column_stack((correction, -correction))
-    return model, {"train_installations": len(records), "support_tasks_by_budget": dict(counts),
-                   "deterministic": True, "latent_dimension": len(model.mean),
-                   "response_parameters": sum(a.size for a in
-                                              (model.mean, model.chol, model.shared, model.row, model.mixing)),
-                   "shared_discrepancy": model.shared.tolist(), "row_discrepancy": model.row.tolist()}
+    return gram, cross, counts
+
+
+def _bind_allocation(dataset, model, scales):
+    global _allocation_inputs
+    _allocation_inputs = dataset, model, scales
+
+
+def _allocation_shard(start, stride):
+    return _allocation_moments(*_allocation_inputs, start, stride)

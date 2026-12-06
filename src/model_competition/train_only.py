@@ -113,7 +113,12 @@ def main():
             require(json_read(path) == value, "Previous preparation differs")
         else:
             record(path, value)
-    with ProcessPoolExecutor(max_workers=4) as pool:
+    available = next(int(line.split()[1]) for line in Path("/proc/meminfo").read_text().splitlines()
+                     if line.startswith("MemAvailable:")) / 2**20
+    require(available >= 12, "WAIT_FOR_PREPARATION_MEMORY")
+    workers = min(4, max(1, int((available-4)//12)))
+    print("available_GiB", available, "scope_workers", workers, flush=True)
+    with ProcessPoolExecutor(max_workers=workers) as pool:
         list(pool.map(fit_fold, range(4)))
     files = [root / name / "hashes.json" for name in FOLDS]
     hashes = {str(p):digest(p) for p in files + [root / "groups.json", root / "reference.json",

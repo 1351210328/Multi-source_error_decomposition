@@ -54,7 +54,16 @@ def inspect_data(spec):
 
     def check(row):
         require(set(row.shards) == {"episodes.npz", "truth.npz", "observations.npz"}, row.directory)
-        return sum(data._path(row, name).stat().st_size for name in row.shards)
+        if row.role == "Train":
+            return sum(data._path(row, name).stat().st_size for name in row.shards)
+        # The read-only prepare gate checks audited Validation membership and file metadata.
+        # Content SHA is enforced by Production._path on the first authorized scoring read.
+        sizes = []
+        for name in row.shards:
+            path = data.root / row.directory / name
+            require(path.resolve() == path and data.root in path.parents and path.is_file(), row.directory)
+            sizes.append(path.stat().st_size)
+        return sum(sizes)
 
     with ThreadPoolExecutor(8) as pool:
         size = sum(pool.map(check, records))

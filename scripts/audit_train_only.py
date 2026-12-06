@@ -19,6 +19,7 @@ from src.model_competition.preflight import FORMAL, LAUNCH, check_b, check_confi
 from src.model_competition.train_only import verify_fold
 from src.model_competition.training import load_state, record
 from src.models.ger_probability import Stats
+from src.models.ger_probability.geometry import specialize
 from src.models.ger_v0.data import BUDGETS, Production, digest, json_read
 from src.models.ger_v0.train import revision
 
@@ -50,8 +51,8 @@ def common(spec, root):
         prior = model.chol @ model.chol.T
         for branch, kernel in (("visible", base.visible_kernel), ("hidden", base.hidden_kernel)):
             grid = data.grid(fit[0])
-            span = (np.ptp(grid.robot["joint_limits_rad"]["value"], axis=1)
-                    if branch == "visible" else base.joint_scale)
+            limits = np.asarray(grid.robot["joint_limits_rad"]["value"]) if branch == "visible" else None
+            kernel, span = specialize(base, limits, grid.q, grid.nominal[:, 0, :3, 3])
             q = grid.q / span
             matrix = kernel.spatial(q, q)
             np.testing.assert_allclose(matrix, matrix.T, atol=1e-12)
