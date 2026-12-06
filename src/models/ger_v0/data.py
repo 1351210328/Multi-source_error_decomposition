@@ -132,11 +132,21 @@ class Production:
         if len(self.catalog["Validation"]) != 2120:
             raise ValueError("Unexpected combined Validation inventory")
 
+        self.allowed = {r.directory: r for rows in self.catalog.values() for r in rows}
+
     def records(self, role):
+        if role not in ROLE.values():
+            print(f"Denied dataset role: {role}", file=sys.stderr)
+            raise KeyError(role)
         return self.catalog[role]
 
     def _path(self, record, filename):
+        if self.allowed.get(record.directory) != record or filename not in record.shards:
+            print(f"Denied unaudited shard: {record.directory}/{filename}", file=sys.stderr)
+            raise PermissionError("Only audited Train and Validation shards allowed")
         path = self.root / record.directory / filename
+        if path.resolve() != path:
+            raise PermissionError("Dataset path substitution")
         if self.root not in path.resolve().parents:
             raise ValueError("Shard path outside dataset")
         if path not in self.verified:

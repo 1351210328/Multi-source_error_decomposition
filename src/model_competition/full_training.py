@@ -1,5 +1,6 @@
 """Post-acceptance CLI for the common full Train + V1 loop. Test has no entry here."""
 import argparse
+import json
 from pathlib import Path
 import sys
 from time import perf_counter
@@ -16,10 +17,13 @@ from .graph_inputs import prepare_graph
 from .interface import Predictor
 from .panels import FitScope, panels, partition
 from .pilot import FOLDS, Pilot, inputs
-from .prepare_neural import CONFIG, fit_inputs, key_hash
+from .prepare_neural import fit_inputs, key_hash
 from .tasks import train_episodes
 from .training import load_state, record, versions
 from .validation import combine, evaluate
+
+
+CONFIG = ROOT / "configs/deep_learning_competition/formal/protocol.json"
 
 
 def _hashes(folder):
@@ -217,12 +221,25 @@ class FullTraining(Pilot):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("prepare", "run"))
-    parser.add_argument("--manifest", type=Path, required=True)
+    parser.add_argument("action", choices=("preflight", "prepare", "run"))
+    parser.add_argument("--manifest", type=Path)
+    parser.add_argument("--config", type=Path)
     args = parser.parse_args()
+    from .preflight import LAUNCH, gate
+    if args.action == "preflight":
+        if args.manifest or not args.config:
+            parser.error("Use preflight --config with the frozen launch manifest")
+        report = gate(args.config)
+        print(json.dumps(report, sort_keys=True))
+        if report["status"] != "PASS":
+            raise SystemExit(2)
+        return
+    if not args.manifest or args.config:
+        parser.error("Signed --manifest required")
     from scripts.build_full_training_manifest import verify
     config = json_read(args.manifest)
     verify(config)
+    gate(LAUNCH, config)
     torch.set_num_threads(1)
     if args.action == "prepare":
         prepare(config)
