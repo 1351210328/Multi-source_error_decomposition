@@ -101,7 +101,10 @@ class Prepared:
         span, kernel = base.joint_scale, base.hidden_kernel
         if self.robot.limits is not None:
             span, kernel = np.ptp(self.robot.limits, axis=1), base.visible_kernel
-        if getattr(base, "geometry", None) is not None:
+        from src.models.ger_probability.geometry import canonical_law, is_canonical
+        if is_canonical(base):
+            kernel, span = canonical_law(base, self.robot, q)
+        elif getattr(base, "geometry", None) is not None:
             from src.models.ger_probability.geometry import specialize
             if public_geometry is None:
                 raise ValueError("Physics conditioning requires public query geometry")

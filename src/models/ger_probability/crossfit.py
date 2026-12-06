@@ -81,6 +81,9 @@ def neighbors(unique, spatial, mode):
 
 
 def kernel_for(base, request):
+    from .geometry import canonical_law, is_canonical
+    if is_canonical(base):
+        return canonical_law(base, request.robot, np.stack([r.q for r in request.support]))
     limits = request.robot.limits
     if getattr(base, "geometry", None) is not None:
         from .geometry import specialize

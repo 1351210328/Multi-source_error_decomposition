@@ -134,3 +134,20 @@ def fit(data, ids, branch, kinds, oracle=None):
                             span_uncertainty=uncertainty,effective_span=effective,
                             power_quantiles=np.quantile(power,[.1,.5,.9],axis=0).tolist())
     return result
+
+
+def refit_amplitude(data, ids, branch, frozen, features):
+    """Keep the selected K1 lengths and the original 64-site whitening target."""
+    raw = data["r"][ids]
+    prior = np.array(frozen["span_prior"])
+    span = (data["limits"][ids] if branch == "visible" else
+            effective_span(data["extent"][ids],400,prior))
+    power = energies(data["q"][ids]/span[:,None,:],whiten(raw),np.asarray(frozen["length"]))
+    shrunk = (576*power+12*power.mean(0))/588
+    valid = np.isfinite(features[ids]).all(1)
+    pop = np.repeat(np.sqrt(shrunk.mean(0)),3)
+    if valid.any():
+        rule = regress(features[ids][valid],shrunk[valid],None,"A2")
+    else:
+        rule = regress(np.zeros((len(ids),2)),shrunk,None,"A0")
+    return rule, pop, power

@@ -17,7 +17,7 @@ from .selection import coordinates
 from .training import config_hash, load_state, versions
 
 FORMAL = ROOT / "configs/deep_learning_competition/formal"
-PREPARE_LAUNCH = FORMAL / "launch_prepare_v3.json"
+PREPARE_LAUNCH = FORMAL / "launch_prepare_v4.json"
 LAUNCH = FORMAL / "launch_manifest.json"
 
 

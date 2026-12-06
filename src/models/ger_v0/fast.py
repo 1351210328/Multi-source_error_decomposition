@@ -83,7 +83,11 @@ def condition(base, grid, view, episode, support, system_s, system_q):
     span, kernel = base.joint_scale, base.hidden_kernel
     if limits.get("mask"):
         span, kernel = np.ptp(limits["value"], axis=1), base.visible_kernel
-    if getattr(base, "geometry", None) is not None:
+    from src.models.ger_v0.public import Robot
+    from src.models.ger_probability.geometry import canonical_law, is_canonical
+    if is_canonical(base):
+        kernel, span = canonical_law(base, Robot.from_public(grid.robot_view(view)), grid.q[q])
+    elif getattr(base, "geometry", None) is not None:
         from src.models.ger_probability.geometry import specialize
         rows = np.union1d(q, episode.configs)
         kernel, span = specialize(base, limits["value"] if limits.get("mask") else None,

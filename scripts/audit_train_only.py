@@ -52,7 +52,10 @@ def common(spec, root):
         for branch, kernel in (("visible", base.visible_kernel), ("hidden", base.hidden_kernel)):
             grid = data.grid(fit[0])
             limits = np.asarray(grid.robot["joint_limits_rad"]["value"]) if branch == "visible" else None
-            kernel, span = specialize(base, limits, grid.q, grid.nominal[:, 0, :3, 3])
+            from src.models.ger_probability.geometry import canonical_law
+            from src.models.ger_v0.public import Robot
+            robot = Robot.from_public(grid.robot_view("full" if branch == "visible" else "no_physical"))
+            kernel, span = canonical_law(base, robot, grid.q)
             q = grid.q / span
             matrix = kernel.spatial(q, q)
             np.testing.assert_allclose(matrix, matrix.T, atol=1e-12)
@@ -67,13 +70,13 @@ def common(spec, root):
         expected.add(index)
         expected.update(map(Path, json_read(index)))
     require(set(map(Path, files)) == expected, "Unexpected or partial files")
-    if not any(Path(task["output"]).exists() for task in spec["tasks"].values()):
+    if not spec.get("descriptor") and not any(Path(task["output"]).exists() for task in spec["tasks"].values()):
         replay = preflight(FORMAL / "plan_prepare_v3.json")
         for task in replay["tasks"].values():
             task.pop("approval_sha256", None)
         require(replay["tasks"] == spec["tasks"], "Cohort changed")
     return dict(commit=revision(), run_id=spec["run_id"], files=files, scopes=results, groups=groups,
-                launch_sha256=digest(LAUNCH), fingerprint=data.fingerprint, shared="PASS",
+                launch_sha256=digest(FORMAL / "launch_prepare_v4.json"), fingerprint=data.fingerprint, shared="PASS",
                 launch_authorized=False, test_authorized=False)
 
 
