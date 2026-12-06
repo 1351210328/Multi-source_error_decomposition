@@ -1,6 +1,6 @@
 # 深度学习全量训练准入记录
 
-最新启动状态以[正式封版预检](../../reports/deep_learning_pretraining_readiness/final/FINAL_PREFLIGHT_REPORT.md)为准。下文为 Phase 3 当时的技术准入记录。
+当前 Train-only v2 已完成，见[准备回执](../../reports/deep_learning_pretraining_readiness/final/TRAIN_ONLY_PREPARE_REPORT.md)。上一版静态启动状态以[正式封版预检](../../reports/deep_learning_pretraining_readiness/final/FINAL_PREFLIGHT_REPORT.md)为准。下文为 Phase 3 当时的技术准入记录。
 
 **DESIGN_FROZEN、READY_FOR_PHASE2、READY_FOR_PHASE3、READY_FOR_FULL_TRAINING 均为 PASS。** 本次验收覆盖开发、数值测试、短程筛选、全量 V1 端点评分和正式作业预检。正式训练授权与 Test 授权均为 false。负责人验收后按[执行手册](FORMAL_TRAINING_EXECUTION_GUIDE.md)签发训练清单。
 
