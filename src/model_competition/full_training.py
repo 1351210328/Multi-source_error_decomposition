@@ -140,7 +140,7 @@ class FullTraining(Pilot):
         verify_artifacts(receipt["hashes"])
         identity = receipt["identity"]
         if (receipt["status"] != "complete" or identity["fingerprint"] != self.data.fingerprint
-                or identity["protocol"] != digest(CONFIG) or identity["commit"] != config["commit"]
+                or identity["protocol"] != digest(CONFIG) or identity["commit"] != config["preparation_commit"]
                 or identity["dependencies"] != versions()
                 or identity["reference"] != digest(Path(config["reference"]))
                 or json_read(pre / "reference.json") != json_read(Path(config["reference"]))):
@@ -153,6 +153,14 @@ class FullTraining(Pilot):
                 raise ValueError("Invalid formal training scope")
             verify_artifacts(json_read(pre / name / "hashes.json"))
             self.fits.append((rows, *inputs(pre / name, rows)))
+
+    def build(self, config, index):
+        network, identity = super().build(config, index)
+        fold = self.args.prepared / FOLDS[index]
+        identity.update(run_id=self.config["run_id"], launch_sha256=self.config["launch_sha256"],
+                        gp_seal=self.config["gp_seal"], graph_receipt=digest(fold / "graph_receipt.json"),
+                        formal_config_sha256=self.config["formal_config_sha256"])
+        return network, identity
 
     def set_seed(self, seed):
         self.seed = seed
@@ -193,6 +201,11 @@ class FullTraining(Pilot):
                        device=self.args.device, seed=seed, epoch=epoch,
                        gpu=torch.cuda.get_device_name(self.args.device)
                        if str(self.args.device).startswith("cuda") else None)
+        record(folder / "innovation_binding.json", dict(
+            model=self.config["model"], seed=seed, epoch=epoch, mode="X6a",
+            gp_seal=self.config["gp_seal"], formal_config_sha256=self.config["formal_config_sha256"],
+            stats_sha256=digest(folder / "X6a/stats.json"),
+            weights={fold:digest(folder / (fold + ".pt")) for fold in FOLDS}))
         record(folder / "monitor.json", summary)
         return _load_panel(folder / "X6a_monitor.npz"), _hashes(folder)
 
@@ -221,32 +234,39 @@ class FullTraining(Pilot):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("preflight", "prepare", "run"))
+    parser.add_argument("action", choices=("preflight", "dry-run", "run"))
     parser.add_argument("--manifest", type=Path)
-    parser.add_argument("--config", type=Path)
+    parser.add_argument("--config", type=Path, required=True)
     args = parser.parse_args()
     from .preflight import LAUNCH, gate
-    if args.action == "preflight":
-        if args.manifest or not args.config:
-            parser.error("Use preflight --config with the frozen launch manifest")
+    if args.config.resolve() != LAUNCH:
+        parser.error("Only the published formal/launch_manifest.json is accepted")
+    if args.action in ("preflight", "dry-run"):
+        if args.manifest:
+            parser.error("An owner signature is only used for run")
         report = gate(args.config)
+        report.update(action=args.action, training_started=False)
         print(json.dumps(report, sort_keys=True))
         if report["status"] != "PASS":
             raise SystemExit(2)
         return
-    if not args.manifest or args.config:
-        parser.error("Signed --manifest required")
+    if not args.manifest:
+        parser.error("A separately owner-signed --manifest is required")
     from scripts.build_full_training_manifest import verify
     config = json_read(args.manifest)
     verify(config)
-    gate(LAUNCH, config)
+    gate(args.config, config)
     torch.set_num_threads(1)
-    if args.action == "prepare":
-        parser.error("Use the sealed v3 Train-only prerequisite entry before signing run")
-    else:
+    # A resumed worker and a second dispatcher must never publish competing events.
+    import fcntl
+    output = Path(config["output"])
+    lock_dir = output.parent.with_name(output.parent.name + "_locks")
+    lock_dir.mkdir(exist_ok=True)
+    if lock_dir.resolve() != lock_dir:
+        raise ValueError("Unexpected training lock directory")
+    with (lock_dir / (config["model"] + ".lock")).open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         runner = FullTraining(config)
-        complete = Path(config["prerequisites"]).resolve() / "complete.json"
-        config["artifacts"][str(complete)] = digest(complete)
         run_formal(config, runner.out, runner.train_epoch, runner.score_full)
 
 

@@ -12,7 +12,7 @@ import torch
 from src.model_competition.graph_inputs import load_graph
 from src.model_competition.panels import panels, partition
 from src.model_competition.pilot import inputs
-from src.model_competition.preflight import LAUNCH
+from src.model_competition.preflight import PREPARE_LAUNCH as LAUNCH
 from src.model_competition.tasks import train_episodes
 from src.model_competition.training import config_hash, load_state, record
 from src.models.ger_neural import NeuralCenter

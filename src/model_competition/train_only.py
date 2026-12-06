@@ -17,7 +17,7 @@ from .gp_reprepare import rebuild
 from .graph_inputs import load_graph
 from .panels import partition
 from .pilot import FOLDS, inputs
-from .preflight import LAUNCH, release_checks, require
+from .preflight import PREPARE_LAUNCH as LAUNCH, release_checks, require
 from .prepare_neural import key_hash
 from .training import record, versions
 

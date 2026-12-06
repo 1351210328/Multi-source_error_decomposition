@@ -155,7 +155,7 @@ if __name__ == "__main__":
     parser.add_argument("--epoch", type=int)
     parser.add_argument("--seed", type=int, choices=(17, 29, 43))
     args = parser.parse_args()
-    require(LAUNCH.name == "launch_prepare_v3.json", "Wrong v3 input contract")
+    from src.model_competition.preflight import verify_prerequisites, verify_pin
     spec = json_read(LAUNCH)
     release_checks(spec)
     torch.set_num_threads(1)
@@ -163,12 +163,13 @@ if __name__ == "__main__":
     target = args.output.resolve()
     require(not target.exists() and not any(target.is_relative_to(p) for p in
             (root, Path(spec["dataset"]), FORMAL.parents[1])), "Unsafe destination")
-    evidence = common(spec, root)
+    verify_pin(spec)
+    evidence = verify_prerequisites(spec)
     if args.seal:
-        require(json_read(args.seal) == evidence, "Shared inputs changed after acceptance")
+        require(args.seal.resolve() == (FORMAL.parents[2] / spec["seal"]).resolve()
+                and digest(args.seal) == spec["seal_sha256"], "Unreviewed v3 seal")
     if args.manifest:
-        require(args.seal, "Reviewed seal required for paired replay")
-        require(args.seed and args.epoch, "Explicit seed and epoch required")
+        require(args.seal and args.seed and args.epoch, "Seal, seed and retained epoch required")
         dynamic(spec, args.manifest, args.seed, args.epoch, target)
     else:
         record(target, evidence)

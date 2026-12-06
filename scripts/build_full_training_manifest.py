@@ -385,6 +385,16 @@ def preflight(plan_path):
                 tasks=tasks, phase3_evidence="PASS", launch_authorized=False, test_authorized=False)
 
 
+def authorize_scope(approval, binding):
+    if "cohort_sha256" in approval:
+        from src.model_competition.preflight import LAUNCH, cohort_digest
+        require(approval.get("action") == "authorize_formal_training" and
+                approval.get("test_authorized") is False, "Wrong owner scope")
+        owner(approval, "cohort_sha256", cohort_digest(json_read(LAUNCH)))
+    else:
+        owner(approval, "approval_sha256", binding)
+
+
 def verify(config):
     """Validate before formal.main attaches its separately verified preparation receipt."""
     _validate_launch(config)
@@ -398,7 +408,7 @@ def verify(config):
     for key in ("owner_approval", "rationale", "readiness", "approval_sha256"):
         del review_config[key]
     binding = config_hash(review_config)
-    owner(approval, "approval_sha256", binding)
+    authorize_scope(approval, binding)
     require(binding == config["approval_sha256"] and approval["owner"] == config["owner_approval"]
             and approval["rationale"] == config["rationale"], "Manifest differs from owner review")
 
@@ -407,17 +417,35 @@ def build(plan_path, approval=None, model=None):
     evidence = Evidence()
     result = dict(readiness="BLOCKED", test_authorized=False)
     try:
-        plan = evidence.read(plan_path)
-        if model is not None:
-            plan = dict(plan, model=model)
-        result.update(model=plan.get("model"), commit=revision())
-        config = review(plan, evidence)
+        from src.model_competition.preflight import LAUNCH, gate, check_b
+        require(plan_path.resolve() == LAUNCH and model in ("B", "E", "G"), "Canonical v3 task required")
+        require(gate(plan_path)["status"] == "PASS", "Preflight did not pass")
+        spec = evidence.read(LAUNCH)
+        task = spec["tasks"][model]
+        seal = evidence.read(ROOT / spec["seal"], spec["seal_sha256"])
+        for path, checksum in seal["files"].items():
+            evidence.pin(path, checksum)
+        evidence.pin(spec["execution_pin"])
+        evidence.pin(Path(spec["dataset"]) / "generation_fingerprint.json")
+        evidence.pin(LAUNCH.parent / (model + ".json"), task["config_sha256"])
+        result.update(model=model, commit=revision())
+        config = {k:spec[k] for k in ("run_id", "seeds", "dataset", "prerequisites", "device",
+                                      "workers", "reference", "test_authorized", "preparation_commit")}
+        config.update(model=model, commit=revision(), training=task["training"], output=task["output"],
+                      training_sha256=task["training_sha256"], formal_config_sha256=task["config_sha256"],
+                      f_promoted=False, gp_seal=spec["seal_sha256"], launch_sha256=digest(LAUNCH),
+                      cohort={k:v["training_sha256"] for k,v in spec["tasks"].items()},
+                      artifacts=evidence.artifacts)
+        require(not Path(config["output"]).exists(), "Resume only with the original signed manifest")
+        if model == "G":
+            dependency(evidence, Path(spec["tasks"]["B"]["output"]), spec["tasks"]["B"]["training"], config)
+            check_b(config, spec)
         verify_artifacts(config["artifacts"])
         binding = config_hash(config)
         result.update(approval_sha256=binding, review=config)
         require(approval is not None, "Owner attestation required for this review digest")
         signature = json_read(approval)
-        owner(signature, "approval_sha256", binding)
+        authorize_scope(signature, binding)
         approved = dict(config, approval_sha256=binding, owner_approval=signature["owner"],
                         approval_path=str(approval.resolve()),
                         rationale=signature["rationale"], readiness="PASS",

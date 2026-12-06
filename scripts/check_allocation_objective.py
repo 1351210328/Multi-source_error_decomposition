@@ -8,7 +8,7 @@ import numpy as np
 from src.model_competition.graph_inputs import REGULARIZATION, load_graph
 from src.model_competition.panels import FitScope, partition
 from src.model_competition.pilot import FOLDS, inputs
-from src.model_competition.preflight import LAUNCH, release_checks, require
+from src.model_competition.preflight import PREPARE_LAUNCH as LAUNCH, release_checks, require
 from src.model_competition.tasks import query_targets, train_episodes
 from src.model_competition.train_only import verify_fold
 from src.model_competition.training import record

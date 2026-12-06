@@ -1,111 +1,11 @@
 {
-  "candidate": [
-    "K1",
-    "A2"
-  ],
-  "complete_sha256": "ecc2449d947e29f3faa94e536bbc0fb8945efc1fd4564e98089b00a6fe648db1",
-  "evidence": {
-    "GP_CROSS_VALIDATION_REPORT.md": "9e620da0dc224c61615bfbab46f42d6b83901f20b84c4321c4608f576e6d31e5",
-    "GP_MODEL_COMPARISON.json": "825592e21da3f8bda5918e4995346a3b7f3b596d3442b48e496995aba28ae7e5",
-    "GP_SIZE_GENERALIZATION.csv": "e23ef58caf3f723c51998feabf716afe63b27a678a7c811271fb9c4a365fef43",
-    "PREPARE_HASH_MANIFEST.json": "24637cab77cc3d463672c39ed02d7f4e2c6033a57bc3676bf5b4ec64802a537b",
-    "covariance_quality_report.json": "7398a5594f72d5e3f6ecb35f0ea47a16398be60304e31eeb39d3c0b2f2d9acf6",
-    "main_physics_report.json": "273cd9b3f795edd3b75127c8bd0b03242f39b4901756657b99e32db21d30a342",
-    "paired_probability_report.json": "586451441a8fc1cc7e43312e06beb5a1119a626a790e61ca28287521aed984b7",
-    "regression_test_report.json": "39d6f380721b93476fbab4a4f31f268f6b44b82979497999ebed487c1a5fe674",
-    "resource_preflight_report.json": "7edbbf54a72513836d41d8a8e107581847075b1b4ccef54b12f475e44b38889d",
-    "shadow0_physics_report.json": "853d93863e54edde36cfcdb74a344d5e4c7b10b14fe3d7fdfd301e4766ac3e19",
-    "shadow1_physics_report.json": "027fef6373bcf88ff37cf3b329c647939c4b98364322c04a2f9f83788107fa41",
-    "shadow2_physics_report.json": "c6d4022a8d8d0ae486711f0c1dd9eca487b6c63bf25d4ff56e1f03b36399bee2",
-    "train_only_run_receipt.json": "4f616e25f0a3ea6c10ceba863480634001a223c43f580b4b3b0cfcf585820657"
-  },
-  "launch": "configs/deep_learning_competition/formal/launch_prepare_v3.json",
+  "execution_commit": "DEPLOYMENT_MANIFEST.json#commit",
+  "execution_pin": "/home/ubuntu/robot_research/Multi-source_error_decomposition/reports/deep_learning_pretraining_readiness/final/formal_release_v3_01/execution_release_receipt.json",
+  "launch": "configs/deep_learning_competition/formal/launch_manifest.json",
   "launch_authorized": false,
-  "launch_sha256": "29f4361dd4f9216fd76b43aa7764fd48084f326987616b9967a4cc8f4ba39929",
-  "model_specific_parameters": {
-    "X6a": "dynamic: matched formal epoch, seed and model",
-    "X6b": "dynamic: matched retained checkpoints",
-    "pilot": "paired integration diagnostic only; excluded from all launch inputs"
-  },
-  "prepared_directory": "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/deep_learning_formal/ger_frozen_20261206_v3_ard/prerequisites",
+  "launch_sha256": "85b4b512d256ccb5b3dcb38c6128b6ae7a47e7a0fb2e85abd862b53686655a21",
+  "preparation_commit": "76607dddcbff8dc741384989661f35582e10f7dd",
+  "publication_status": "SERVER_RECEIPT_PENDING",
   "run_id": "ger_frozen_20261206_v3_ard",
-  "runtime_receipt": "532a1089c686499ca202e575168662d0",
-  "seal_sha256": "24637cab77cc3d463672c39ed02d7f4e2c6033a57bc3676bf5b4ec64802a537b",
-  "seeds": [
-    17,
-    29,
-    43
-  ],
-  "status": {
-    "GP_ARD_READY": "PASS",
-    "PROBABILITY_INTEGRATION_READY": "PASS",
-    "READY_FOR_FULL_TRAINING": "PASS",
-    "SIZE_CONDITIONED_AMPLITUDE_READY": "PASS",
-    "TEST_AUTHORIZATION": false,
-    "TRAINING_AUTHORIZATION": "PENDING_OWNER_APPROVAL",
-    "TRAIN_ONLY_REPREPARE_COMPLETE": "PASS"
-  },
-  "tasks": {
-    "B": {
-      "output": "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/deep_learning_formal/ger_frozen_20261206_v3_ard/B",
-      "requires": [
-        "shared_preparation"
-      ],
-      "training": {
-        "batch": 4,
-        "clip_norm": 2,
-        "dropout": 0,
-        "epochs": 60,
-        "hidden": 128,
-        "learning_rate": 0.001,
-        "model": "B",
-        "weight_decay": 0.0001
-      },
-      "training_sha256": "700b7bc40eb80071803cc381f896b6c9dcead798ae156ae754f857de4f9bccd6"
-    },
-    "E": {
-      "output": "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/deep_learning_formal/ger_frozen_20261206_v3_ard/E",
-      "requires": [
-        "shared_preparation"
-      ],
-      "training": {
-        "batch": 4,
-        "clip_norm": 2,
-        "dropout": 0,
-        "epochs": 60,
-        "heads": 4,
-        "hidden": 96,
-        "inducing": 32,
-        "isab_layers": 2,
-        "learning_rate": 0.001,
-        "model": "E",
-        "query_chunk": 64,
-        "weight_decay": 0.0001
-      },
-      "training_sha256": "f8bba1b467565aa9296006695c52b92416a19520b838c35f014bf9f313e72115"
-    },
-    "G": {
-      "output": "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/deep_learning_formal/ger_frozen_20261206_v3_ard/G",
-      "requires": [
-        "shared_preparation",
-        "B/v1.json and retained seed-matched B checkpoints"
-      ],
-      "training": {
-        "batch": 4,
-        "clip_norm": 2,
-        "dropout": 0,
-        "edge_width": 32,
-        "epochs": 60,
-        "hidden": 96,
-        "learning_rate": 0.0001,
-        "model": "G",
-        "residual_weight": 0.01,
-        "steps": 3,
-        "weight_decay": 0.0001
-      },
-      "training_sha256": "558d1ee3f16e51fb46cbae9d6afde4d10e8f52f82b44f0f536641f26bd30c8c9"
-    }
-  },
-  "test_authorized": false,
-  "training_release": "76607dddcbff8dc741384989661f35582e10f7dd"
+  "test_authorized": false
 }
