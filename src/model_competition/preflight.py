@@ -16,7 +16,7 @@ from .selection import coordinates
 from .training import config_hash, load_state, versions
 
 FORMAL = ROOT / "configs/deep_learning_competition/formal"
-LAUNCH = FORMAL / "launch_manifest.json"
+LAUNCH = FORMAL / "launch_prepare_v2.json"
 
 
 def require(ok, reason):
@@ -139,7 +139,7 @@ def gate(path, config=None):
     if config is None:
         from scripts.build_full_training_manifest import preflight
         require(not os.path.lexists(spec["work"]), "Formal output already occupied")
-        replay = preflight(FORMAL / "plan.json")
+        replay = preflight(FORMAL / "plan_prepare_v2.json")
         for kind, task in replay["tasks"].items():
             task.pop("approval_sha256", None)
             require(task["training"] == json_read(FORMAL / f"{kind}.json"), kind)

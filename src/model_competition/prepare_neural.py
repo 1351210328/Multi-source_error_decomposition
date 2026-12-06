@@ -1,7 +1,6 @@
 """Fit Train-only neural input statistics and GP prerequisites, never baseline contenders."""
 import argparse
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import replace
 import hashlib
 import json
 from pathlib import Path
@@ -56,10 +55,10 @@ def fit_inputs(scope):
             if group == "hidden":
                 hidden_distances.append(pdist(normalized))
             inputs.append((normalized[ids], field))
-        kernel, info = fit_kernel(inputs, max_iterations=60)
-        report[group] = dict(info, estimated_eta=kernel.eta, eta=.3, length=kernel.length,
+        kernel, info = fit_kernel(inputs, max_iterations=60, fixed_eta=.3)
+        report[group] = dict(info, eta_fixed=True, eta=kernel.eta, length=kernel.length,
                              scale=kernel.scale.tolist())
-        kernels.append(replace(kernel, eta=.3))
+        kernels.append(kernel)
     # This container exposes only the neural scales and kernels. Ridge ablations
     # require an independently verified reference, never this empty coefficient array.
     frozen = features.freeze()

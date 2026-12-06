@@ -48,6 +48,7 @@ class Panels(unittest.TestCase):
                                                         rng.normal(size=(80, 3, 6))))
         bundle, scales, kernels, cuts = fit_inputs(scope)
         self.assertEqual(bundle.visible_kernel.eta, .3)
+        self.assertTrue(all(k["eta_fixed"] and k["eta"] == .3 for k in kernels.values()))
         self.assertEqual(kernels["hidden"]["installations"], 3)
         self.assertTrue(np.all(scales["G"] > 0))
         self.assertLess(*cuts["visible"])

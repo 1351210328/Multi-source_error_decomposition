@@ -30,7 +30,7 @@ class Kernel:
         return matern32(cdist(a, b), self.length)
 
 
-def fit_kernel(fields, *, max_iterations=60):
+def fit_kernel(fields, *, max_iterations=60, fixed_eta=None):
     """Profile likelihood in length and eta, estimating both output variances."""
     samples = []
     for q, r in fields:
@@ -73,8 +73,13 @@ def fit_kernel(fields, *, max_iterations=60):
         loss = .5 * (volume / len(samples) + 9 * np.log(variances).sum() + 18)
         return float(loss), variances
 
-    result = minimize(lambda parameters: profile(parameters)[0], [np.log(.5), .15],
-                      bounds=[(np.log(.005), np.log(50.)), (0., .995)],
+    if fixed_eta is not None and not 0 <= fixed_eta < 1:
+        raise ValueError("Invalid fixed repeat correlation")
+    initial = .15 if fixed_eta is None else fixed_eta
+    # Equal bounds remove eta from the finite-difference search.
+    limits = (0., .995) if fixed_eta is None else (fixed_eta, fixed_eta)
+    result = minimize(lambda parameters: profile(parameters)[0], [np.log(.5), initial],
+                      bounds=[(np.log(.005), np.log(50.)), limits],
                       method="L-BFGS-B", options={"maxiter": max_iterations})
     loss, variances = profile(result.x)
     kernel = Kernel(float(np.exp(result.x[0])), float(result.x[1]),
