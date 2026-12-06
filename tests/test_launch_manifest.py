@@ -7,6 +7,7 @@ from unittest.mock import patch
 import numpy as np
 
 from scripts import build_full_training_manifest as launch
+from scripts import summarize_neural_readiness as snapshot
 from src.model_competition import pilot
 from src.model_competition.training import config_hash, record
 from src.models.ger_v0.data import digest, json_read
@@ -31,6 +32,54 @@ class LaunchTests(unittest.TestCase):
                                refine_epochs=30, loo_per_model=4, formal_probe=212, formal_epoch_cap=30).items():
             with self.assertRaises(ValueError):
                 launch.check_scope(dict(protocol, **{key:value}))
+
+    def test_preflight_matches_unsigned_review_and_defers_g_dependency(self):
+        path = self.root / "cohort.json"
+        record(path, dict(model="B", dataset=str(self.root / "data"),
+                          work=str(self.root / "work"), run=str(self.root / "pilot")))
+        configs = {k:dict(pilot.screen(k)[0], epochs=60) for k in "BEG"}
+        with patch.object(launch, "review_trials", return_value=configs):
+            schedule = launch.preflight(path)
+            self.assertFalse(schedule["launch_authorized"])
+            self.assertFalse(schedule["test_authorized"])
+            self.assertEqual(set(schedule["tasks"]), set(configs))
+            for kind in "BE":
+                review = launch.build(path, model=kind)
+                self.assertEqual(review["readiness"], "BLOCKED")
+                self.assertEqual(review["approval_sha256"], schedule["tasks"][kind]["approval_sha256"])
+                self.assertEqual(review["review"]["model"], kind)
+            self.assertNotIn("approval_sha256", schedule["tasks"]["G"])
+            for kind in "GF":
+                self.assertNotIn("approval_sha256", launch.build(path, model=kind))
+            (self.root / "work" / "G").mkdir(parents=True)
+            with self.assertRaises(ValueError):
+                launch.preflight(path)
+
+    def test_resolved_csv_preserves_raw_review_and_checks_approval(self):
+        paths = {}
+        rows = []
+        for stage, chosen in (("screen", ["a", "b"]), ("refine", ["c"])):
+            folder = self.root / stage
+            folder.mkdir()
+            original = folder / "original.json"
+            approval = folder / "approval.json"
+            record(original, dict(review=chosen))
+            record(approval, dict(selected=chosen))
+            result = folder / "result.json"
+            paths[stage] = str(result.relative_to(self.root))
+            record(result, dict(decision=dict(selected=chosen, review=[],
+                                              evidence=[dict(scores=dict.fromkeys(chosen))]),
+                                resolution=dict(original=str(original), approval=str(approval))))
+            record(folder / "receipt.json", dict(status="complete", result_sha256=digest(result),
+                                                 original_sha256=digest(original), approval_sha256=digest(approval)))
+            rows.extend(dict(config_sha256=key, decision="review", stage=stage, model="E") for key in chosen)
+        plan = dict(run=str(self.root), choices={"E":paths})
+        with patch.object(snapshot, "MODELS", "E"):
+            snapshot.resolved_choices(self.root, rows, plan)
+            self.assertTrue(all(r["decision"] == "review" and r["resolved_decision"] == "selected" for r in rows))
+            approval.write_text("{}", encoding="utf8")
+            with self.assertRaises(ValueError):
+                snapshot.resolved_choices(self.root, rows, plan)
 
     def test_loo_requires_both_stratified_panels(self):
         protocol = json_read(pilot.CONFIG)

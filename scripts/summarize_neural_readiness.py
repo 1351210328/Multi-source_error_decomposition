@@ -288,11 +288,44 @@ def trials(run, protocol, errors):
     return rows, manifest
 
 
+def resolved_choices(run, rows, plan):
+    """Keep the automatic decision alongside the final, receipt-bound shortlist."""
+    if Path(plan["run"]).resolve() != run:
+        raise ValueError("Plan belongs to a different pilot")
+    for kind in MODELS:
+        for stage in ("screen", "refine"):
+            path = run / plan["choices"][kind][stage]
+            receipt = read(path.parent / "receipt.json")
+            if receipt.get("status") != "complete" or receipt["result_sha256"] != sha(path):
+                raise ValueError(f"Missing or changed {kind} {stage} receipt")
+            payload = read(path)
+            decision = payload["decision"]
+            candidates = decision["evidence"][0]["scores"]
+            selected = set(decision["selected"])
+            if decision["review"] or len(selected) != (2 if stage == "screen" else 1):
+                raise ValueError(f"Unresolved {kind} {stage}")
+            if "resolution" in payload:
+                resolution = payload["resolution"]
+                approval = Path(resolution["approval"])
+                if (sha(approval) != receipt["approval_sha256"]
+                        or sha(Path(resolution["original"])) != receipt["original_sha256"]
+                        or set(read(approval)["selected"]) != selected):
+                    raise ValueError("Decision differs from authorization")
+            for row in rows:
+                key = row["config_sha256"]
+                if key in candidates:
+                    if row["model"] != kind or row["stage"] != stage:
+                        raise ValueError("Decision refers to another model or stage")
+                    row["resolved_decision"] = "selected" if key in selected else "excluded"
+                    row["selection_sha256"] = receipt["result_sha256"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--test-sha", default="")
+    parser.add_argument("--plan", type=Path, help="Include resolved decisions for a completed pilot")
     args = parser.parse_args()
     run, out = args.run.resolve(strict=True), args.output.resolve()
     if not run.is_dir() or (args.test_sha and not re.fullmatch("[0-9a-f]{7,40}", args.test_sha)):
@@ -335,6 +368,8 @@ def main():
                 errors.append(f"{attempt} {row['error']}")
     table(out / "resource_benchmark_report.csv", benches)
     rows, checkpoints_by_config = trials(run, protocol, errors)
+    if args.plan:
+        resolved_choices(run, rows, read(args.plan))
     table(out / "hyperparameter_selection_report.csv", rows)
     write(out / "checkpoint_manifest.json",
           dict(run=run.name, created_utc=stamp, protocol_sha256=sha(CONFIG / "protocol.json"),

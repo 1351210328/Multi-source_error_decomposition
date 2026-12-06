@@ -2,11 +2,11 @@
 
 ## 版本、输入和签核
 
-[封版协议](../experiments/DEEP_LEARNING_HYPERPARAMETER_PROTOCOL.md)对应 `215a2207640f4ee18c26ccd6722dc08c94e4924d`。本批诊断执行版为 `90c0c126864346339fdcdd3fa15f28f8d058edd5`，清单构建与准入检查版为 `90c0c126864346339fdcdd3fa15f28f8d058edd5`。发布后用项目三端核对工具确认部署目录和配置摘要。下列命令供服务器 Linux 环境使用，正式 prepare 和 run 均等待负责人验收。Test 需要另行授权。
+[封版协议](../experiments/DEEP_LEARNING_HYPERPARAMETER_PROTOCOL.md)对应 `215a2207640f4ee18c26ccd6722dc08c94e4924d`。本批诊断执行版为 `90c0c126864346339fdcdd3fa15f28f8d058edd5`，正式执行版取最终 `full_training_launch_manifest.json` 的 `commit`，与诊断权重来源分别记录。发布后用项目三端核对工具确认部署目录和配置摘要。下列命令供服务器 Linux 环境使用，正式 prepare 和 run 均等待负责人验收。Test 需要另行授权。
 
 - `RELEASE` 指向通过核对的 `/home/ubuntu/robot_research/Multi-source_error_decomposition/code/releases/<commit>`，命令在该目录执行。训练、恢复和签核均绑定同一正式执行版。只归档报告的提交无需切换执行版。
 - `RUN=/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/deep_learning_pretraining_readiness/phase3_short_20261205_2320`。重新拟合 212 安装主范围和三个影子补集的核与物理前置。旧目录 `dl_20261205_9da68dc` 已因调度问题停用。`dl_20261205_02f6a7b` 的长程试验保留独立回执，退出新一轮配置比较。
-- [核查计划](../../configs/deep_learning_competition/launch_review.json)给出数据、四族筛选、测量、F 门槛、留一敏感性和工作区路径。本次使用 2026-12-05 23:17 经负责人要求缩短的 Phase 3 协议。每型取原 16 个诊断安装的前 4 个，共 212。初筛 3 轮，精搜 6 轮，每轮监控 424，两个阶段各配置终点完整 2,120。LOO 取 Train 和 Validation 每型各 1 个。短轨迹不足以判断 15 轮平台，正式上限统一沿用默认 60 轮。正式 Train 7,419、探针 848、三种子和正式早停按封版执行。筛选完成后用新快照路径和实际回执生成各族独立 plan，配置由 GitHub 发布。为每次签署指定全新的审查输出名。所有服务器侧计划、批准文件和依赖按原路径保存。
+- [核查计划](../../configs/deep_learning_competition/launch_review.json)给出数据、四族筛选、测量、F 门槛、留一敏感性和工作区路径。本次使用 2026-12-05 23:17 经负责人要求缩短的 Phase 3 协议。每型取原 16 个诊断安装的前 4 个，共 212。初筛 3 轮，精搜 6 轮，每轮监控 424，两个阶段各配置终点完整 2,120。LOO 取 Train 和 Validation 每型各 1 个。短轨迹不足以判断 15 轮平台，正式上限统一沿用默认 60 轮。正式 Train 7,419、探针 848、三种子和正式早停按封版执行。所有入选架构复用同一 plan，`--model` 显式指定目标，审批摘要绑定实际模型和完整配置。为每次签署指定全新的审查输出名。所有服务器侧计划、批准文件和依赖按原路径保存。
 
 ## 诊断续跑和取舍
 
@@ -36,7 +36,7 @@ python -B -m scripts.build_full_training_manifest --resolve "$CHOICE" \
 ```bash
 CUDA_VISIBLE_DEVICES=2 python -B -m src.model_competition.anp_gate "${common[@]}" \
   --history "$HISTORY" --run-missing --trials "$RUN/trials" --workers 24 \
-  --selection "$RUN/refineF1/choice/result.json" --output "$RUN/gateF"
+  --selection "$RUN/manual_refineF1/result.json" --output "$RUN/gateF"
 python -B -m src.model_competition.loo_probe "${common[@]}" --workers 24 \
   --selection "$RUN/refineB1/choice/result.json" --output "$RUN/looB"
 ```
@@ -46,16 +46,22 @@ python -B -m src.model_competition.loo_probe "${common[@]}" --workers 24 \
 在准入工具发布版，从已有文件生成轻量快照。下列 `REPORTS` 使用新的绝对目录，`TEST_SHA` 对应已通过 Linux 全套复测的提交。将 plan 中 reports 指向该快照。清单构建会复核阶段端点、权重摘要、诊断曲线、固定 GP、三折和 LOO 配对。缺件或未签核时写 BLOCKED 并退出 2。只有证据完整才有可签的 approval_sha256。负责人记录 owner、rationale 及该摘要。签核记录按摘要绑定，身份由项目审批流程确认。
 
 ```bash
-python -B scripts/summarize_neural_readiness.py --run "$RUN" --output "$REPORTS" --test-sha "$TEST_SHA"
-python -B -m scripts.build_full_training_manifest --plan "$PLAN" --output "$REVIEW"
+PLAN=configs/deep_learning_competition/launch_review.json
+python -B scripts/summarize_neural_readiness.py --run "$RUN" --output "$REPORTS" --test-sha "$TEST_SHA" --plan "$PLAN"
+python -B scripts/export_pilot_choices.py --plan "$PLAN" --output "$CHOICES"
+python -B -m scripts.build_full_training_manifest --preflight "$PLAN" --output "$SCHEDULE"
+python -B -m scripts.build_full_training_manifest --plan "$PLAN" --model "$KIND" --output "$REVIEW"
 ```
 
-以下为**验收通过后**的操作。每个架构单独签发，先 B，E 和晋级 F 可在资源允许时并行。B 的 v1.json 和保留共同轮相应三种子主权重及影子必须就位，才能签发 G。清单、日志均放在运行输出目录外。prepare 对同一版本共享前置只执行一次。每个作业使用独立记录目录。切换模型时同步更换 PLAN、APPROVAL、MANIFEST、GPU、LOG 和 KIND。
+快照 CSV 的 decision 记录原始自动选择，resolved_decision 对应含授权取舍的最终选择。预检会重放所有配置比较、核验完整证据并输出任务依赖、参数与 SHA。预检结果不能传给训练入口。B、E 和晋级 F 的审批摘要可直接从任务表读取。G 在正式 B 完成后再运行单模型审查命令，绑定实际权重。单模型审查缺签名时按预期返回 2，须核对 reason 为 Owner attestation required 及对应摘要。每次签名为保存在发布目录外的新 JSON 文件，字段为 owner、rationale、approval_sha256，保留原件供每次恢复验证。
+
+以下为**验收通过后**的操作。每个架构单独签发，先 B，E 和晋级 F 可在资源允许时并行。B 的 v1.json 和保留共同轮相应三种子主权重及影子必须就位，才能签发 G。清单、日志均放在运行输出目录外。prepare 对同一版本共享前置只执行一次。每个作业使用独立记录目录。切换模型时同步更换 APPROVAL、MANIFEST、GPU、LOG 和 KIND。
 
 ```bash
-python -B -m scripts.build_full_training_manifest --plan "$PLAN" --approval "$APPROVAL" --output "$MANIFEST"
+python -B -m scripts.build_full_training_manifest --plan "$PLAN" --model "$KIND" --approval "$APPROVAL" --output "$MANIFEST"
 python -B -m scripts.build_full_training_manifest --verify "$MANIFEST"
-export CUDA_VISIBLE_DEVICES="$GPU"
+export CUDA_VISIBLE_DEVICES="$GPU" CUBLAS_WORKSPACE_CONFIG=:4096:8
+export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
 wrapper=(python -B scripts/run_recorded.py --release "$RELEASE"
   --config configs/deep_learning_competition/protocol.json
   --config "configs/deep_learning_competition/$KIND.json" --config configs/split_manifest_v531.json)

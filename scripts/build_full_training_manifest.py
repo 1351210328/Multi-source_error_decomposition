@@ -266,12 +266,13 @@ def check_loo(evidence, path, selection, chosen, protocol):
         evidence.pin(Path(chosen["checkpoint"]) / name, result["checkpoints"][name])
 
 
-def review(plan, evidence):
+def review_trials(plan, evidence):
     run, reports, data, work = (Path(plan[name]).resolve() for name in ("run", "reports", "dataset", "work"))
     require(not any(work.is_relative_to(p) for p in (run, reports, data, ROOT)),
             "Independent formal workspace required")
     protocol = evidence.read(pilot.CONFIG)
     index = check_reports(evidence, reports, protocol)
+    require(not index["errors"], "Resolve diagnostic report errors before launch")
     reference = run / "prep1/reference.json"
     prerequisite = run / "prerequisites/receipt.json"
     fingerprint = evidence.read(data / "generation_fingerprint.json")
@@ -330,13 +331,19 @@ def review(plan, evidence):
                 continue
         check_loo(evidence, run / paths["loo"], selection, final, protocol)
         chosen[kind] = final
-    model = plan["model"]
-    require(model in chosen, "Requested model did not qualify")
     require(not plan.get("reserve_100") and set(chosen) == set(curves), "Invalid formal cohort or cap")
     cap = epoch_cap(list(curves.values()), protocol)
-    training = {key:dict(value["candidate"], epochs=cap) for key,value in chosen.items()}
+    return {key:dict(value["candidate"], epochs=cap) for key,value in chosen.items()}
+
+
+def launch_config(plan, evidence, training):
+    model = plan["model"]
+    require(model in training, "Requested model did not qualify")
+    work = Path(plan["work"]).resolve()
+    data = Path(plan["dataset"]).resolve()
+    reference = Path(plan["run"]).resolve() / "prep1/reference.json"
     config = dict(model=model, training=training[model], training_sha256=config_hash(training[model]),
-                  seeds=list(SEEDS), commit=revision(), f_promoted="F" in chosen, dataset=str(data),
+                  seeds=list(SEEDS), commit=revision(), f_promoted="F" in training, dataset=str(data),
                   reference=str(reference), prerequisites=str(work / "prerequisites"), output=str(work / model),
                   device=plan.get("device", "cuda"), workers=plan.get("workers", 16),
                   cohort={key:config_hash(value) for key,value in training.items()},
@@ -344,9 +351,38 @@ def review(plan, evidence):
     require(not Path(config["output"]).exists(), "Use the issued manifest to resume an existing run")
     require(type(config["workers"]) is int and config["workers"] > 0 and
             re.fullmatch(r"cuda(?::\d+)?", config["device"]), "Invalid device or workers")
-    if model == "G":
-        dependency(evidence, work / "B", training["B"], config)
     return config
+
+
+def review(plan, evidence):
+    training = review_trials(plan, evidence)
+    config = launch_config(plan, evidence, training)
+    if config["model"] == "G":
+        dependency(evidence, Path(plan["work"]).resolve() / "B", training["B"], config)
+    return config
+
+
+def preflight(plan_path):
+    """Verify the Phase 3 cohort once. No member of this schedule authorizes a job."""
+    evidence = Evidence()
+    plan = evidence.read(plan_path)
+    training = review_trials(plan, evidence)
+    verify_artifacts(evidence.artifacts)
+    tasks = {}
+    for model in training:
+        config = launch_config(dict(plan, model=model), evidence, training)
+        task = dict(training=config["training"], training_sha256=config["training_sha256"],
+                    output=config["output"], requires=["shared_preparation"])
+        if model == "G":
+            task["requires"].append("B/v1.json and retained seed-matched B checkpoints")
+        else:
+            task["approval_sha256"] = config_hash(config)
+        tasks[model] = task
+    return dict(commit=revision(), plan=str(plan_path.resolve()), plan_sha256=digest(plan_path),
+                prerequisites=str(Path(plan["work"]).resolve() / "prerequisites"),
+                verified_files=len(evidence.artifacts), evidence_sha256=config_hash(evidence.artifacts),
+                seeds=list(SEEDS), workers=plan.get("workers", 16), device=plan.get("device", "cuda"),
+                tasks=tasks, phase3_evidence="PASS", launch_authorized=False, test_authorized=False)
 
 
 def verify(config):
@@ -367,11 +403,13 @@ def verify(config):
             and approval["rationale"] == config["rationale"], "Manifest differs from owner review")
 
 
-def build(plan_path, approval=None):
+def build(plan_path, approval=None, model=None):
     evidence = Evidence()
     result = dict(readiness="BLOCKED", test_authorized=False)
     try:
         plan = evidence.read(plan_path)
+        if model is not None:
+            plan = dict(plan, model=model)
         result.update(model=plan.get("model"), commit=revision())
         config = review(plan, evidence)
         verify_artifacts(config["artifacts"])
@@ -396,24 +434,34 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--plan", type=Path)
+    mode.add_argument("--preflight", type=Path)
     mode.add_argument("--resolve", type=Path)
     mode.add_argument("--verify", type=Path)
     parser.add_argument("--trials", type=Path)
     parser.add_argument("--approval", type=Path)
+    parser.add_argument("--model", choices=list("BEFG"))
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
+    if args.model and not args.plan:
+        parser.error("--model requires --plan")
     if args.verify:
         verify(json_read(args.verify))
         print("VERIFIED", digest(args.verify))
         return
     if not args.output:
         parser.error("--output required")
+    if args.preflight:
+        schedule = preflight(args.preflight)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        record(args.output, schedule)
+        print("EVIDENCE VERIFIED", digest(args.output))
+        return
     if args.resolve:
         if not args.trials or not args.approval:
             parser.error("--resolve requires --trials and --approval")
         result = resolve(args.resolve.resolve(), args.trials.resolve(), args.approval.resolve())
     else:
-        result = build(args.plan, args.approval)
+        result = build(args.plan, args.approval, args.model)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if args.resolve:
         publish_resolution(args.resolve.resolve(), args.output.resolve(), result)
