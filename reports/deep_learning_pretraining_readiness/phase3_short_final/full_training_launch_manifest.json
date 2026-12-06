@@ -1,0 +1,81 @@
+{
+  "commit": "975ee380211ef0c659dfb323075153fcec591b1e",
+  "device": "cuda",
+  "evidence_sha256": "229697eef7da2d52b6a03a71d12d68fd3b8930217b6ee0246d1040ae465841b0",
+  "launch_authorized": false,
+  "phase3_evidence": "PASS",
+  "plan": "/home/ubuntu/robot_research/Multi-source_error_decomposition/code/releases/975ee380211ef0c659dfb323075153fcec591b1e/configs/deep_learning_competition/launch_review.json",
+  "plan_sha256": "c4718e9fc34380c62aeeff5c49579804212f2ea771773ebd4a93e33c17699ded",
+  "prerequisites": "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/deep_learning_formal/ger_after_acceptance_01/prerequisites",
+  "seeds": [
+    17,
+    29,
+    43
+  ],
+  "tasks": {
+    "B": {
+      "approval_sha256": "ab935bcae77f1451dcaf4af5558891c47f2a6380b13af017fad5f2806476f0df",
+      "output": "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/deep_learning_formal/ger_after_acceptance_01/B",
+      "requires": [
+        "shared_preparation"
+      ],
+      "training": {
+        "batch": 4,
+        "clip_norm": 2,
+        "dropout": 0,
+        "epochs": 60,
+        "hidden": 128,
+        "learning_rate": 0.001,
+        "model": "B",
+        "weight_decay": 0.0001
+      },
+      "training_sha256": "700b7bc40eb80071803cc381f896b6c9dcead798ae156ae754f857de4f9bccd6"
+    },
+    "E": {
+      "approval_sha256": "158dc99f9c7f2c8b3973e8b1a467569607b6c082cf587ed03edbe75a804db82f",
+      "output": "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/deep_learning_formal/ger_after_acceptance_01/E",
+      "requires": [
+        "shared_preparation"
+      ],
+      "training": {
+        "batch": 4,
+        "clip_norm": 2,
+        "dropout": 0,
+        "epochs": 60,
+        "heads": 4,
+        "hidden": 96,
+        "inducing": 32,
+        "isab_layers": 2,
+        "learning_rate": 0.001,
+        "model": "E",
+        "query_chunk": 64,
+        "weight_decay": 0.0001
+      },
+      "training_sha256": "f8bba1b467565aa9296006695c52b92416a19520b838c35f014bf9f313e72115"
+    },
+    "G": {
+      "output": "/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/deep_learning_formal/ger_after_acceptance_01/G",
+      "requires": [
+        "shared_preparation",
+        "B/v1.json and retained seed-matched B checkpoints"
+      ],
+      "training": {
+        "batch": 4,
+        "clip_norm": 2,
+        "dropout": 0,
+        "edge_width": 32,
+        "epochs": 60,
+        "hidden": 96,
+        "learning_rate": 0.0001,
+        "model": "G",
+        "residual_weight": 0.01,
+        "steps": 3,
+        "weight_decay": 0.0001
+      },
+      "training_sha256": "558d1ee3f16e51fb46cbae9d6afde4d10e8f52f82b44f0f536641f26bd30c8c9"
+    }
+  },
+  "test_authorized": false,
+  "verified_files": 579,
+  "workers": 24
+}

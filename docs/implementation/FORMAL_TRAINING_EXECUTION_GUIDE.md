@@ -8,6 +8,27 @@
 - `RUN=/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/deep_learning_pretraining_readiness/phase3_short_20261205_2320`。重新拟合 212 安装主范围和三个影子补集的核与物理前置。旧目录 `dl_20261205_9da68dc` 已因调度问题停用。`dl_20261205_02f6a7b` 的长程试验保留独立回执，退出新一轮配置比较。
 - [核查计划](../../configs/deep_learning_competition/launch_review.json)给出数据、四族筛选、测量、F 门槛、留一敏感性和工作区路径。本次使用 2026-12-05 23:17 经负责人要求缩短的 Phase 3 协议。每型取原 16 个诊断安装的前 4 个，共 212。初筛 3 轮，精搜 6 轮，每轮监控 424，两个阶段各配置终点完整 2,120。LOO 取 Train 和 Validation 每型各 1 个。短轨迹不足以判断 15 轮平台，正式上限统一沿用默认 60 轮。正式 Train 7,419、探针 848、三种子和正式早停按封版执行。所有入选架构复用同一 plan，`--model` 显式指定目标，审批摘要绑定实际模型和完整配置。为每次签署指定全新的审查输出名。所有服务器侧计划、批准文件和依赖按原路径保存。
 
+## 本批次验收入口
+
+[核验后的调度清单](../../reports/deep_learning_pretraining_readiness/phase3_short_final/full_training_launch_manifest.json)列出 B、E、G 的正式配置与输出目录。F 已退出。下列环境变量用于验收后签发。先选择 B 或 E 和实际可用的 GPU。负责人须将签核 JSON 放在对应 APPROVAL 路径，保持每份文件独立。G 在 B 的三种子 V1 就绪后生成新的 REVIEW，再对其摘要签署。复用同一执行版和签署文件恢复时沿用已有 MANIFEST，只更新日志目录。
+
+```bash
+RELEASE=/home/ubuntu/robot_research/Multi-source_error_decomposition/code/releases/975ee380211ef0c659dfb323075153fcec591b1e
+cd "$RELEASE" || exit 1
+PLAN=configs/deep_learning_competition/launch_review.json
+KIND=B
+GPU=0
+CONTROL=/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/deep_learning_formal/ger_after_acceptance_01/control
+APPROVAL="$CONTROL/$KIND/approval.json"
+REVIEW="$CONTROL/$KIND/review.json"
+MANIFEST="$CONTROL/$KIND/manifest.json"
+LOG="$CONTROL/$KIND/logs"
+export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
+export CUBLAS_WORKSPACE_CONFIG=:4096:8
+```
+
+既有诊断和准入快照已完成。验收后直接使用下文“审查与授权后启动”的签发、核验和启动命令。每个模型各执行一次签发和核验，共享 prepare 仅由 B 执行，E 等待其完成后直接 run，G 还需等待 B/v1.json。诊断命令供追溯，原运行目录和报告目录均已占用。
+
 ## 诊断续跑和取舍
 
 诊断使用发布版的 `scripts/run_neural_pilot_stage.py`。相同试验保持 trials、训练 SHA、补集、评分参考、回退和种子一致，重试使用全新 output。读取已闭合轮次并核验文件，未闭合轮次从上个完整轮重做。每个 GPU 仅分派一个持锁任务，启动前核对显存、磁盘与其他计算任务。每一阶段保留外层 run_recorded 日志和内层各配置回执。
@@ -53,19 +74,21 @@ python -B -m scripts.build_full_training_manifest --preflight "$PLAN" --output "
 python -B -m scripts.build_full_training_manifest --plan "$PLAN" --model "$KIND" --output "$REVIEW"
 ```
 
-快照 CSV 的 decision 记录原始自动选择，resolved_decision 对应含授权取舍的最终选择。预检会重放所有配置比较、核验完整证据并输出任务依赖、参数与 SHA。预检结果不能传给训练入口。B、E 和晋级 F 的审批摘要可直接从任务表读取。G 在正式 B 完成后再运行单模型审查命令，绑定实际权重。单模型审查缺签名时按预期返回 2，须核对 reason 为 Owner attestation required 及对应摘要。每次签名为保存在发布目录外的新 JSON 文件，字段为 owner、rationale、approval_sha256，保留原件供每次恢复验证。
+快照 CSV 的 decision 记录原始自动选择，resolved_decision 对应含授权取舍的最终选择。预检会重放所有配置比较、核验完整证据并输出任务依赖、参数与 SHA。预检结果不能传给训练入口。本次 B、E 的审批摘要可直接从任务表读取。G 在正式 B 完成后再运行单模型审查命令，绑定实际权重。单模型审查缺签名时按预期返回 2，须核对 reason 为 Owner attestation required 及对应摘要。每次签名为保存在发布目录外的新 JSON 文件，字段为 owner、rationale、approval_sha256，保留原件供每次恢复验证。
 
-以下为**验收通过后**的操作。每个架构单独签发，先 B，E 和晋级 F 可在资源允许时并行。B 的 v1.json 和保留共同轮相应三种子主权重及影子必须就位，才能签发 G。清单、日志均放在运行输出目录外。prepare 对同一版本共享前置只执行一次。每个作业使用独立记录目录。切换模型时同步更换 APPROVAL、MANIFEST、GPU、LOG 和 KIND。
+以下为**验收通过后**的操作。每个架构单独签发，先 B，共享前置就绪后 E 可与 B 并行。B 的 v1.json 和保留共同轮相应三种子主权重及影子必须就位，才能签发 G。清单、日志均放在运行输出目录外。prepare 对同一版本共享前置只执行一次。每个作业使用独立记录目录。切换模型时同步更换 APPROVAL、MANIFEST、GPU、LOG 和 KIND。
 
 ```bash
-python -B -m scripts.build_full_training_manifest --plan "$PLAN" --model "$KIND" --approval "$APPROVAL" --output "$MANIFEST"
-python -B -m scripts.build_full_training_manifest --verify "$MANIFEST"
+python -B -m scripts.build_full_training_manifest --plan "$PLAN" --model "$KIND" --approval "$APPROVAL" --output "$MANIFEST" || exit 1
+python -B -m scripts.build_full_training_manifest --verify "$MANIFEST" || exit 1
 export CUDA_VISIBLE_DEVICES="$GPU" CUBLAS_WORKSPACE_CONFIG=:4096:8
 export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
 wrapper=(python -B scripts/run_recorded.py --release "$RELEASE"
   --config configs/deep_learning_competition/protocol.json
   --config "configs/deep_learning_competition/$KIND.json" --config configs/split_manifest_v531.json)
-"${wrapper[@]}" --record-directory "$LOG/prepare" -- python -B -m src.model_competition.full_training prepare --manifest "$MANIFEST"
+if [ "$KIND" = B ]; then
+  "${wrapper[@]}" --record-directory "$LOG/prepare" -- python -B -m src.model_competition.full_training prepare --manifest "$MANIFEST" || exit 1
+fi
 "${wrapper[@]}" --record-directory "$LOG/run" -- python -B -m src.model_competition.full_training run --manifest "$MANIFEST"
 ```
 
