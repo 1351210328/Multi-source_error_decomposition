@@ -1,6 +1,6 @@
 # B/E/G 正式训练执行手册
 
-从最终发布清单的 `execution_commit` 进入服务器 `code/releases/<execution_commit>`，设置 `PYTHONPATH=$PWD` 和 `PYTHONDONTWRITEBYTECODE=1`。部署清单、发布目录名以及独立的执行回执必须指向同一提交。GP 生成提交为 `76607dddcbff8dc741384989661f35582e10f7dd`。归档提交发布实际服务器验收记录。[最终发布清单](../../reports/deep_learning_pretraining_readiness/final/FINAL_RELEASE_MANIFEST.json)
+从最终发布清单的 `execution_commit` 进入服务器 `code/releases/<execution_commit>`，设置 `PYTHONPATH=$PWD` 和 `PYTHONDONTWRITEBYTECODE=1`。部署清单、发布目录名以及独立的执行回执必须指向同一提交。GP 生成提交为 `913b440a44f9ab95e5330049724e17061c1f8606`。归档提交发布实际服务器验收记录。[最终发布清单](../../reports/deep_learning_pretraining_readiness/final/FINAL_RELEASE_MANIFEST.json)
 
 ## 授权前复核
 
@@ -10,7 +10,7 @@ python -B -m src.model_competition.full_training preflight --config "$cfg"
 python -B -m src.model_competition.full_training dry-run --config "$cfg"
 ```
 
-两条命令均核验执行版本、环境、资源、数据和全部 32 个签封文件。每次复算 Train 和 Validation 分片内容摘要，只读取两种 Test 的审计目录。输出队列按架构组织，三个种子的正式选择在同一架构作业内同步。资源紧张时延迟派发。[正式训练清单](../../configs/deep_learning_competition/formal/launch_manifest.json) · [GP v3 签封](../../reports/deep_learning_pretraining_readiness/final/gp_v3/PREPARE_HASH_MANIFEST.json)
+两条命令均核验执行版本、环境、资源、数据和全部 32 个签封文件。每次复算 Train 和 Validation 分片内容摘要，只读取两种 Test 的审计目录。输出队列按架构组织，三个种子的正式选择在同一架构作业内同步。资源紧张时延迟派发。[正式训练清单](../../configs/deep_learning_competition/formal/launch_manifest.json) · [GP v4 签封](../../reports/deep_learning_pretraining_readiness/final/a2_v4/PREPARE_HASH_MANIFEST.json)
 
 ## 负责人批准后的签发与恢复
 
@@ -33,5 +33,5 @@ python -B -m scripts.launch_prepared run --config "$cfg" --manifest "$CONTROL/$M
 2. 在 7,419 个 Train 安装上独立训练 B/E 的 17、29、43。每个 Epoch 用对应折外权重估计 X6a，记录权重、种子、折、配置、GP 签封、轮次和统计文件。
 3. 每轮监控 424 个 Validation 安装，每五轮完整 V1 覆盖 2,120 个。最少 15 轮，连续三次完整 V1 无有效改进后早停。复核候选和相邻轮次；14 个比较坐标、182 个保护格、安装级配对 Bootstrap 2,000 次。
 4. B 完成 V1 后选最早共同保留 Epoch。G 使用相同种子与折的四套 B 权重，签发时核对完整 V1 记录、权重及配置 SHA、C 图统计和 GP 签封。执行 G 的三个种子。F 退出，A/C/D 保留历史结果。
-5. 在保留检查点上独立运行 X6b 构型分组五折配对诊断及必要消融。配对重放入口为 `python -B -m scripts.audit_train_only --manifest <signed> --seal reports/deep_learning_pretraining_readiness/final/gp_v3/PREPARE_HASH_MANIFEST.json --seed <seed> --epoch <epoch> --output <new-directory>`。
+5. 在保留检查点上独立运行 X6b 构型分组五折配对诊断及必要消融。配对重放入口为 `python -B -m scripts.audit_train_only --manifest <signed> --seal reports/deep_learning_pretraining_readiness/final/a2_v4/PREPARE_HASH_MANIFEST.json --seed <seed> --epoch <epoch> --output <new-directory>`。
 6. 入围模型执行完整 V2/V4，按冻结的 Validation 规则选模并冻结权重、概率参数及评价版本。Test-ID/Test-OOD 另行申请授权。

@@ -1,6 +1,6 @@
 # B/E/G 正式训练准入
 
-本轮使用 [唯一 v3 训练清单](../../configs/deep_learning_competition/formal/launch_manifest.json) 和 [发布验收记录](../../reports/deep_learning_pretraining_readiness/final/FINAL_TRAINING_READINESS.json)。执行提交与 GP 生产提交分别核验。三架构使用原筛选配置，正式训练及 Test 的授权分开管理。[执行手册](FORMAL_TRAINING_EXECUTION_GUIDE.md)
+本轮使用 [唯一 v4 A2 训练清单](../../configs/deep_learning_competition/formal/launch_manifest.json) 和 [发布验收记录](../../reports/deep_learning_pretraining_readiness/final/FINAL_TRAINING_READINESS.json)。执行提交与 GP 生产提交分别核验。三架构使用原筛选配置，正式训练及 Test 的授权分开管理。[执行手册](FORMAL_TRAINING_EXECUTION_GUIDE.md)
 
 ## 历史 Phase 3 筛选记录（historical / superseded / not_for_launch）
 
