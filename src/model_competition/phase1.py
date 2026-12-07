@@ -19,12 +19,14 @@ from .tasks import train_episodes
 from .training import record
 from .validation import evaluate
 
-PLAN = ROOT / "configs/deep_learning_competition/phase1_seed17.json"
+PLAN = LAUNCH
+BASE = FORMAL / "v4_prerequisite_manifest.json"
 
 
 def plan():
-    scope, spec = json_read(PLAN), json_read(LAUNCH)
-    require(scope["base_manifest_sha256"] == digest(LAUNCH)
+    scope, spec = json_read(PLAN), json_read(BASE)
+    require(scope["base_manifest_sha256"] == digest(BASE)
+            and scope["prerequisites_manifest"] == BASE.name and scope["launch_authorized"] is False
             and scope["gp_run_id"] == spec["run_id"]
             and scope["models"] == list("BEG") and scope["seeds"] == [17]
             and scope["budgets"] == [512] and scope["view"] == "full"
@@ -143,7 +145,7 @@ def main():
     release_checks(spec)
     gp = verify_prerequisites(spec)
     pin = json_read(Path(spec["execution_pin"]))
-    require(pin["execution_commit"] == scope["gp_release"] and pin["launch_sha256"] == digest(LAUNCH)
+    require(pin["execution_commit"] == scope["gp_release"] and pin["launch_sha256"] == digest(BASE)
             and digest(Path(pin["release"]) / "DEPLOYMENT_MANIFEST.json") == pin["deployment_sha256"],
             "Previous v4 execution pin changed")
     inventory = inspect_data(spec)

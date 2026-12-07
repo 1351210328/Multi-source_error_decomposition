@@ -261,6 +261,7 @@ def verify_prerequisites(spec):
 def gate(path, config=None):
     require(path.resolve() == LAUNCH, "Only the formal manifest is accepted")
     spec = json_read(LAUNCH)
+    require(spec.get("purpose") != "phase1_auto_training", "Use scripts/auto_train_phase1.py")
     release_checks(spec)
     require(spec["launch_authorized"] is False and spec["test_authorized"] is False
             and sorted(spec["tasks"]) == list("BEG") and spec["seeds"] == [17, 29, 43],

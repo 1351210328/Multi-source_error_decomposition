@@ -12,7 +12,7 @@ from src.models.ger_v0.data import Production, json_read
 
 class ReleaseTests(unittest.TestCase):
     def setUp(self):
-        self.spec = json_read(pf.LAUNCH)
+        self.spec = json_read(pf.FORMAL / "v4_prerequisite_manifest.json")
 
     def test_config_and_nine_seed_tasks(self):
         queue = pf.task_queue(self.spec)
