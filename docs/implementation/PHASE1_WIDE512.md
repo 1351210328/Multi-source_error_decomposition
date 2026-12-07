@@ -10,7 +10,7 @@
 
 表中按线性层权重与偏置、可学习的归一化参数、诱导点和池化种子静态求和。G 另依赖本次宽版、同种子、同折的冻结 B，两者合计携带 6,986,264 个神经参数。GP v4、方案 C 和物理中心另行处理。X6a 的权重相关统计随新版训练生成。
 
-权威清单绑定了三份新配置的文件 SHA-256，以及独立运行 ID `ger_phase1_auto17_512_v4_ep20_wide512_gpu34_batch_20261207_01`。正式入口核对原有协议、20 轮上限和本次宽度修改。B/E/G 的 batch 分别为 256、96、16 个安装，支持预算为 512，种子为 17，B/E/G 的学习率分别为 0.001、0.001、0.0001。GPU 与耗时的历史测量来自窄网络，本版峰值显存、吞吐和预测精度均待实测。[权威清单](../../configs/deep_learning_competition/formal/launch_manifest.json) · [宽网络配置](../../configs/deep_learning_competition/formal/phase1_ep20_wide512_batch/)
+以下为 20 轮宽网络的历史配置记录。当前 5 轮发布与授权见[第一阶段训练计划](PHASE1_TRAINING_PLAN.md)。当时清单绑定了三份新配置的文件 SHA-256，以及独立运行 ID `ger_phase1_auto17_512_v4_ep20_wide512_gpu34_batch_20261207_01`。正式入口核对原有协议、20 轮上限和本次宽度修改。B/E/G 的 batch 分别为 256、96、16 个安装，支持预算为 512，种子为 17，B/E/G 的学习率分别为 0.001、0.001、0.0001。GPU 与耗时的历史测量来自窄网络，本版峰值显存、吞吐和预测精度均待实测。[权威清单](../../configs/deep_learning_competition/formal/launch_manifest.json) · [宽网络配置](../../configs/deep_learning_competition/formal/phase1_ep20_wide512_batch/)
 
 旧版调度器已退出，B/E 的训练及其包装进程已由 Linux 暂停，G 未启动。暂停保留进程地址空间和 GPU 上下文。服务器清理了可核实的历史中断训练、对应失败运行记录和一次派发未执行的尝试，逐一路径复核后共移除 18 个目录、95 个文件。成功筛选结果以及当前暂停任务的检查点仍在原处。本次仅修改源码、配置与说明，未启动新版训练、试运行或测试进程。Test 继续封存。
 

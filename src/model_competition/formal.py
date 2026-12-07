@@ -77,7 +77,7 @@ def _decision(output, config, train_epoch, score_full, *, phase1=False):
         panels = [_event(output, seed, epoch, "full", score_full) for seed in seeds]
         return Candidate(str(epoch), epoch, panels)
 
-    monitor = Monitor(phase1=phase1)
+    monitor = Monitor(phase1=phase1, minimum_epochs=min(15, config["training"]["epochs"]) if phase1 else 15)
     for epoch in range(1, config["training"]["epochs"] + 1):
         small = [_event(output, seed, epoch, "monitor", train_epoch) for seed in seeds]
         if monitor.observe(epoch, small) and monitor.complete(full(epoch)):

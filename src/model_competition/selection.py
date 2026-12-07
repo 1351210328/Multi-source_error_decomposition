@@ -188,7 +188,8 @@ def f_gate(f, e, kl, loading):
 class Monitor:
     """Sequential three-seed trainer. A pending full event blocks further decisions."""
 
-    def __init__(self, *, phase1=False):
+    def __init__(self, *, phase1=False, minimum_epochs=15):
+        self.minimum_epochs = minimum_epochs
         self.seed_count = 1 if phase1 else 3
         self.budget_count = 1 if phase1 else 13
         self.last = 0
@@ -242,7 +243,7 @@ class Monitor:
             self.stale = 0
         elif candidate.epoch % 5 == 0:
             self.stale += 1
-        self.stopped = self.last >= 15 and self.stale >= 3
+        self.stopped = self.last >= self.minimum_epochs and self.stale >= 3
         return self.stopped
 
     def review(self):

@@ -35,12 +35,12 @@ def plan():
             and scope["mode"] == "X6a" and scope["scheme"] == "C"
             and [scope[k] for k in ("train","validation","monitor","bootstrap","max_epochs",
                                     "full_interval","minimum_epochs","patience")] ==
-                [7419,2120,424,2000,20,5,15,3]
+                [7419,2120,424,2000,5,5,5,3]
             and scope["test_authorized"] is False and spec["test_authorized"] is False, "Invalid phase 1 scope")
     from .training import config_hash
     for kind in scope["models"]:
         binding = scope["configs"][kind]
-        path = FORMAL / "phase1_ep20_wide512_batch" / (kind+".json")
+        path = FORMAL / "phase1_ep5_wide512_batch" / (kind+".json")
         require(path == ROOT / binding["path"] and digest(path) == binding["sha256"], "Config binding mismatch")
         training = json_read(path)
         task = spec["tasks"][kind]
