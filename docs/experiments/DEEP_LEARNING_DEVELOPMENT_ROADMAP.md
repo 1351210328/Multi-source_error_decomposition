@@ -1,5 +1,13 @@
 # 深度学习模型开发路线图
 
+## 当前第一阶段
+
+技术路线已进入单种子固定预算竞争。B/E/G 使用 7,419 个有效 Train 安装、种子 17、512 条支持与 full 视图。B/E 可并行，G 等待 B-17 选权；最终在 2,120 个 Validation 安装上作配对比较。自动调度在模型冻结或 Pareto 候选待审时结束。新计划暂缓多预算、多视图、X6b、消融及第二阶段。[当前训练计划](../implementation/PHASE1_TRAINING_PLAN.md) · [发布操作](../implementation/AUTO_TRAINING_ORCHESTRATOR.md)
+
+## 历史设计与全项目路线（historical / not_for_launch）
+
+以下保留原研发阶段的设计依据和远期实验顺序。
+
 本文是后续开发与实验计划。归档基线为 `2e143c0b37a03a7c725740995a384aa09a421d35`。下文的历史数值来自已完成的虚拟数据 Validation。新候选仍待实现、训练和验证。
 
 ## 1. 开发起点与数据账本

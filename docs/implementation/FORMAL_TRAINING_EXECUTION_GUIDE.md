@@ -1,5 +1,15 @@
 # B/E/G 正式训练执行手册
 
+当前唯一正式入口为 `python -B scripts/auto_train_phase1.py start`。在已验收的 Linux 发布目录执行。首次由负责人确认本次运行授权；后台进程写入 PID 和 ACTIVE 状态后即可断开 SSH。日常操作分别使用 `dry-run`、`status`、`stop` 和 `resume`。[自动调度操作手册](AUTO_TRAINING_ORCHESTRATOR.md) · [单种子 512 训练计划](PHASE1_TRAINING_PLAN.md)
+
+执行顺序为 v4 前置指纹核验、B/E 并行、B-17 完整 V1 选权、G 绑定对应权重、三模型完整 Validation 比较、权重冻结或负责人审阅。Test 保持封存。
+
+## 历史手动与三种子操作（superseded / not_for_launch）
+
+<details>
+<summary>展开旧不可变版本的历史复现命令</summary>
+
+
 从最终发布清单的 `execution_commit` 进入服务器 `code/releases/<execution_commit>`，设置 `PYTHONPATH=$PWD` 和 `PYTHONDONTWRITEBYTECODE=1`。部署清单、发布目录名以及独立的执行回执必须指向同一提交。GP 生成提交为 `913b440a44f9ab95e5330049724e17061c1f8606`。归档提交发布实际服务器验收记录。[最终发布清单](../../reports/deep_learning_pretraining_readiness/final/FINAL_RELEASE_MANIFEST.json)
 
 ## 授权前复核
@@ -35,3 +45,5 @@ python -B -m scripts.launch_prepared run --config "$cfg" --manifest "$CONTROL/$M
 4. B 完成 V1 后选最早共同保留 Epoch。G 使用相同种子与折的四套 B 权重，签发时核对完整 V1 记录、权重及配置 SHA、C 图统计和 GP 签封。执行 G 的三个种子。F 退出，A/C/D 保留历史结果。
 5. 在保留检查点上独立运行 X6b 构型分组五折配对诊断及必要消融。配对重放入口为 `python -B -m scripts.audit_train_only --manifest <signed> --seal reports/deep_learning_pretraining_readiness/final/a2_v4/PREPARE_HASH_MANIFEST.json --seed <seed> --epoch <epoch> --output <new-directory>`。
 6. 入围模型执行完整 V2/V4，按冻结的 Validation 规则选模并冻结权重、概率参数及评价版本。Test-ID/Test-OOD 另行申请授权。
+
+</details>

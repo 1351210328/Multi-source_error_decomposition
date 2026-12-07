@@ -1,6 +1,10 @@
-# B/E/G 正式训练准入
+# B/E/G 第一阶段训练准入
 
-本轮使用 [唯一 v4 A2 训练清单](../../configs/deep_learning_competition/formal/launch_manifest.json) 和 [发布验收记录](../../reports/deep_learning_pretraining_readiness/final/FINAL_TRAINING_READINESS.json)。执行提交与 GP 生产提交分别核验。三架构使用原筛选配置。规范 A2 在公开链和限位可见时使用固定 FK 网格，其余视图采用群体先验。正式训练及 Test 的授权分开管理。[A2 专项验证](A2_GEOMETRY_FEATURE_CONSISTENCY_REPORT.md) · [执行手册](FORMAL_TRAINING_EXECUTION_GUIDE.md)
+当前计划使用 GP v4、种子 17、固定 512、full、双折 A/B 与 X6a。已交付独立后台调度器。正式训练授权等待负责人确认，Test 封存。B/E 可并行，G 依赖已冻结的同种子 B。上次手动任务经负责人授权终止，旧目录保留。资源是否允许启动以服务器实时采样为准。
+
+Linux 发布回归 26/26 通过，生产 dry-run 和只读 preflight 均完成，GP v4 四范围 32 个前置文件复核通过。[本次测试回执](../../reports/phase1_model_competition/scheduler_f4358a74/ORCHESTRATOR_TEST_REPORT.json)
+
+[本轮计划](PHASE1_TRAINING_PLAN.md) · [执行手册](AUTO_TRAINING_ORCHESTRATOR.md) · [资源与成本](../../reports/phase1_model_competition/RESOURCE_TIME_ESTIMATE.md)
 
 ## 历史 Phase 3 筛选记录（historical / superseded / not_for_launch）
 
