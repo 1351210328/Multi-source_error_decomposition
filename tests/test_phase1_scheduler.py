@@ -48,6 +48,32 @@ class Resources(unittest.TestCase):
         s["gpus"][2]["free_mib"]=6000
         self.assertEqual(res.allocate({},"BE",s,RULES),[])
 
+    def test_pinned_pair_ignores_other_cards_and_accepts_idle_residents(self):
+        s=hw(4)
+        rules=dict(RULES,gpu_allowlist={"B":["mock-2"],"E":["mock-3"],"G":["mock-2","mock-3"]},
+                   allow_resident_processes_at_zero=True,max_gpu_util_pct=0,paired_start=True)
+        for card in s["gpus"]:
+            card["processes"]=[dict(pid=1)]
+        self.assertEqual(res.allocate({},"BE",s,rules),[("B","mock-2"),("E","mock-3")])
+        s["gpus"][2]["util_pct"]=1
+        self.assertEqual(res.allocate({},"BE",s,rules),[])
+        self.assertEqual(res.allocate({"E":dict(state="RUNNING",gpu="mock-3")},"G",s,rules),[])
+        s["gpus"][2]["util_pct"]=0
+        self.assertEqual(res.allocate({"E":dict(state="RUNNING",gpu="mock-3")},"G",s,rules),[("G","mock-2")])
+        s["gpus"][3]["free_mib"]=1000
+        self.assertEqual(res.allocate({},"BE",s,rules),[])
+
+    def test_frozen_20_epoch_configs(self):
+        import hashlib
+        folder=ROOT/"configs/deep_learning_competition/formal"
+        scope=json.loads((folder/"launch_manifest.json").read_bytes())
+        base=json.loads((folder/scope["prerequisites_manifest"]).read_bytes())
+        self.assertEqual([scope[k] for k in ("max_epochs","minimum_epochs","full_interval","patience")],[20,15,5,3])
+        for m,pin in scope["configs"].items():
+            path=ROOT/pin["path"]
+            self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),pin["sha256"])
+            self.assertEqual(json.loads(path.read_bytes()),dict(base["tasks"][m]["training"],epochs=20))
+
     def test_cpu_ram_disk_headroom(self):
         for k,v in dict(cpu_idle=10,ram_gib=32,disk_gib=90).items():
             with self.subTest(k=k):

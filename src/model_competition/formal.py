@@ -83,6 +83,8 @@ def _decision(output, config, train_epoch, score_full, *, phase1=False):
         if monitor.observe(epoch, small) and monitor.complete(full(epoch)):
             break
     candidates = monitor.history + [full(epoch) for epoch in monitor.review()]
+    if phase1 and monitor.last not in {c.epoch for c in candidates}:
+        raise ValueError("Final complete V1 missing at the last trained epoch")
     decision = retain(candidates, cache=monitor.cache, budget_count=monitor.budget_count)
     kept = {}
     for key in decision["keep"]:

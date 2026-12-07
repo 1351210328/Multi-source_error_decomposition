@@ -2,7 +2,7 @@
   "base_manifest_sha256": "02f9a147312d50e5d572e04c04a188605c25b6e718518e21bcb30d31e8e65609",
   "gp_release": "83618a5102c6da4b0c52e7ba1cea8c462922c988",
   "gp_run_id": "ger_frozen_20261206_v4_a2_geometry",
-  "run_id": "ger_phase1_auto17_512_v4_20261207_01",
+  "run_id": "ger_phase1_auto17_512_v4_ep20_gpu34_20261207_01",
   "models": [
     "B",
     "E",
@@ -26,7 +26,7 @@
   "validation": 2120,
   "monitor": 424,
   "bootstrap": 2000,
-  "max_epochs": 60,
+  "max_epochs": 20,
   "full_interval": 5,
   "minimum_epochs": 15,
   "patience": 3,
@@ -36,16 +36,44 @@
   "prerequisites_manifest": "v4_prerequisite_manifest.json",
   "scheduler": {
     "poll_seconds": 30,
-    "max_gpu_util_pct": 20,
+    "max_gpu_util_pct": 0,
     "gpu_mib": {
       "B": 8192,
       "E": 8192,
       "G": 8192
     },
-    "cpu_per_job": 24,
+    "cpu_per_job": 8,
     "ram_gib_per_job": 64,
     "disk_reserve_gib": 96,
-    "disk_per_job_gib": 16
+    "disk_per_job_gib": 16,
+    "gpu_allowlist": {
+      "B": [
+        "GPU-90abf0b0-aeca-7ad6-d660-84b5e92f163f"
+      ],
+      "E": [
+        "GPU-9a6c31c5-07b4-7d08-35f6-29a00f1b26ec"
+      ],
+      "G": [
+        "GPU-90abf0b0-aeca-7ad6-d660-84b5e92f163f",
+        "GPU-9a6c31c5-07b4-7d08-35f6-29a00f1b26ec"
+      ]
+    },
+    "allow_resident_processes_at_zero": true,
+    "paired_start": true
   },
-  "historical_scope": "phase1_seed17.json belongs to the interrupted manual launch"
+  "historical_scope": "phase1_seed17.json belongs to the interrupted manual launch",
+  "configs": {
+    "B": {
+      "path": "configs/deep_learning_competition/formal/phase1_ep20/B.json",
+      "sha256": "5cd16d3b7bc1ea89b57f9545a4c7a12a34e88eb59e08f220d20903fe368a71bd"
+    },
+    "E": {
+      "path": "configs/deep_learning_competition/formal/phase1_ep20/E.json",
+      "sha256": "a67270f0513cdcd8626d9331cee19b4addf682503e0b28b4dc3437684230c2cb"
+    },
+    "G": {
+      "path": "configs/deep_learning_competition/formal/phase1_ep20/G.json",
+      "sha256": "1998fc10e8a37a45cef111ab0530e90dc60d0eb6f629053628fff76940cd579f"
+    }
+  }
 }

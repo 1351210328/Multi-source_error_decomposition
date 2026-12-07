@@ -50,7 +50,9 @@ def snapshot(disk):
 def allocate(tasks, live, hw, rules):
     """Reserve a UUID through CPU scoring, even if it disappears from compute-apps."""
     reserved = {v["gpu"] for v in tasks.values() if v["state"]=="RUNNING"}
-    cards = sorted((g for g in hw["gpus"] if not g["processes"] and g["uuid"] not in reserved
+    allow_residents = rules.get("allow_resident_processes_at_zero", False)
+    cards = sorted((g for g in hw["gpus"] if (not g["processes"] or (allow_residents and g["util_pct"] == 0))
+                    and g["uuid"] not in reserved
                     and g["util_pct"] <= rules["max_gpu_util_pct"]),
                    key=lambda g:(g["util_pct"],-g["free_mib"],g["index"]))
     jobs = len(reserved)
@@ -60,8 +62,12 @@ def allocate(tasks, live, hw, rules):
                 int((hw["disk_gib"]-rules["disk_reserve_gib"]) // rules["disk_per_job_gib"]) - jobs)
     launches = []
     for m in live:
-        match = next((g for g in cards if g["free_mib"]>=rules["gpu_mib"][m]),None)
+        allowed = rules.get("gpu_allowlist", {}).get(m)
+        match = next((g for g in cards if (allowed is None or g["uuid"] in allowed)
+                      and g["free_mib"]>=rules["gpu_mib"][m]),None)
         if len(launches)<slots and match is not None:
             launches.append((m,match["uuid"]))
             cards.remove(match)
+    if rules.get("paired_start") and set(live) == {"B","E"} and len(launches) != 2:
+        return []
     return launches

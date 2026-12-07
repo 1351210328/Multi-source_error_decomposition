@@ -50,7 +50,10 @@ class ProductionBackend:
             raise PermissionError(f"Phase-one owner approval missing or mismatched: {self.approval}")
 
     def resources(self):
-        return snapshot(self.output.parent)
+        hw = snapshot(self.output.parent)
+        allowed = self.rules["gpu_allowlist"]["G"]
+        hw["gpus"] = [g for g in hw["gpus"] if g["uuid"] in allowed]
+        return hw
 
     def slot_ok(self,m):
         hw=self.resources()
@@ -131,6 +134,9 @@ def cli(backend, argv):
         hw=backend.resources()
         return dict(identity=backend.identity,resources=hw,dependencies={"B":[],"E":[],"G":["B-17 V1_COMPLETE"]},
                     eligible_now=allocate(state["tasks"],"BE",hw,backend.rules),
+                    assignments=backend.rules.get("gpu_allowlist"),
+                    epochs={k:v["training"]["epochs"] for k,v in backend.spec["tasks"].items()}
+                    if isinstance(backend,ProductionBackend) else {},
                     approval_path=str(backend.approval),output=str(backend.output),training_started=False)
     if args.action=="status":
         return d.status()

@@ -80,7 +80,7 @@ def report(out):
         metrics.append(row)
         files = event(model,"monitor",chosen)
         frozen = [files[f+".pt"] for f in FOLDS] + [files["stats.json"],files["innovation_binding.json"],
-                 full,model/"v1.json",PLAN,ROOT / "configs/deep_learning_competition/formal" / (kind+".json")]
+                 full,model/"v1.json",PLAN,ROOT / scope["configs"][kind]["path"]]
         pins[kind] = dict(epoch=chosen,seed=17,paths={str(p):digest(p) for p in frozen},
                          gp_seal=cfg["gp_seal"],gp_directory=cfg["prerequisites"],
                          inference="X6a, scheme C, full, budget 512, A and B",commit=revision(),

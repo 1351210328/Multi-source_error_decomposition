@@ -1,6 +1,7 @@
 """Single-seed, single-budget V1 competition using the sealed v4 inputs."""
 import argparse
 import json
+import os
 from pathlib import Path
 from time import perf_counter
 
@@ -34,8 +35,19 @@ def plan():
             and scope["mode"] == "X6a" and scope["scheme"] == "C"
             and [scope[k] for k in ("train","validation","monitor","bootstrap","max_epochs",
                                     "full_interval","minimum_epochs","patience")] ==
-                [7419,2120,424,2000,60,5,15,3]
+                [7419,2120,424,2000,20,5,15,3]
             and scope["test_authorized"] is False and spec["test_authorized"] is False, "Invalid phase 1 scope")
+    from .training import config_hash
+    for kind in scope["models"]:
+        binding = scope["configs"][kind]
+        path = FORMAL / "phase1_ep20" / (kind+".json")
+        require(path == ROOT / binding["path"] and digest(path) == binding["sha256"], "Config binding mismatch")
+        training = json_read(path)
+        task = spec["tasks"][kind]
+        require(training == dict(task["training"], epochs=scope["max_epochs"]), "Unapproved hyperparameter change")
+        task.update(training=training, config_sha256=binding["sha256"], training_sha256=config_hash(training))
+        spec["hashes"][binding["path"]] = binding["sha256"]
+    spec["workers"] = scope["scheduler"]["cpu_per_job"]
     output = Path(spec["work"]).with_name(scope["run_id"])
     require(output != Path(spec["work"]) and output.resolve() == output, "Unexpected output")
     return scope, spec, output
@@ -49,8 +61,9 @@ def manifest(kind, approval):
             protocol_sha256=digest(PLAN), run_id=scope["run_id"], test_authorized=False),
             "Approval does not identify this phase 1 release")
     task = spec["tasks"][kind]
-    require(task["training"] == json_read(FORMAL / (kind+".json"))
-            and task["config_sha256"] == digest(FORMAL / (kind+".json")), "Frozen config changed")
+    config_path = ROOT / scope["configs"][kind]["path"]
+    require(task["training"] == json_read(config_path) and task["config_sha256"] == digest(config_path),
+            "Frozen config changed")
     artifacts = {p:digest(Path(p)) for p in [spec["reference"],
                  str(Path(spec["dataset"]) / "generation_fingerprint.json"), str(approval), str(PLAN)]}
     cfg = dict(model=kind, training=task["training"], seeds=[17], output=str(output/kind),
@@ -142,6 +155,12 @@ def main():
     parser.add_argument("--approval", type=Path)
     args = parser.parse_args()
     scope, spec, output = plan()
+    cards = scope["scheduler"]["gpu_allowlist"]
+    if args.action == "run":
+        require(args.model in cards and os.environ.get("CUDA_VISIBLE_DEVICES") in cards[args.model],
+                "Worker must be bound to an approved physical GPU UUID")
+    else:
+        os.environ["CUDA_VISIBLE_DEVICES"] = ",".join(cards["G"])
     release_checks(spec)
     gp = verify_prerequisites(spec)
     pin = json_read(Path(spec["execution_pin"]))
