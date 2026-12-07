@@ -281,8 +281,8 @@ class NeuralCenter(nn.Module):
         data = Inputs.public(request, self.y_scale)
         return self._losses(data, target, epoch, [len(data.obs)])
 
-    def loss_fold(self, episode, support, view, target, epoch):
+    def loss_fold(self, episode, support, view, target, epoch, *, budgets=BUDGETS):
         if len(support) != BUDGETS[-1]:
             raise ValueError("Training requires all 13 nested budgets")
         data = Inputs.fold(episode, support, view, self.y_scale)
-        return self._losses(data, target, epoch, BUDGETS)
+        return self._losses(data, target, epoch, budgets)

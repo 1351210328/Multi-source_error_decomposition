@@ -59,7 +59,7 @@ def _support_keys(episode, directory, view, n):
     return rows
 
 
-def _installation(job, *, data, shadows, out, mode, view, scheme, archive_queries, archive_support):
+def _installation(job, *, data, shadows, out, mode, view, scheme, archive_queries, archive_support, budgets=BUDGETS):
     index, record, fold, half, weight = job
     model, base, cuts = shadows[fold]
     episodes = train_episodes(data, record)
@@ -77,9 +77,9 @@ def _installation(job, *, data, shadows, out, mode, view, scheme, archive_querie
         # X6a adapter reads through a fold-local SupportPoses capability.
         results = []
         prefixes = None
-        if mode == "X6a" and view not in ("native", "no_load") and hasattr(model, "prefix_centers"):
+        if budgets == BUDGETS and mode == "X6a" and view not in ("native", "no_load") and hasattr(model, "prefix_centers"):
             prefixes = model.prefix_centers(episode, episode.support[:BUDGETS[-1]], view)
-        for request in public_request(episode, view, record.directory):
+        for request in public_request(episode, view, record.directory, budgets):
             keys = _support_keys(episode, record.directory, view, len(request.support))
             if not permitted.issuperset(map(tuple, keys)):
                 raise ValueError("OOF support lacks the opposite-fold query evidence")
@@ -170,7 +170,7 @@ def _save_moments(path, halves):
 
 
 def estimate(data, train, shadows, base, cuts, out, workers=1, mode="X6a", view="full",
-             scheme="C", *, archive_queries=False, archive_support=False):
+             scheme="C", *, archive_queries=False, archive_support=False, budgets=BUDGETS):
     """Each shadow is (CPU eval center, complementary Train base, complementary cuts).
 
     Keep all checkpoints and the deployment release. By default each install has
@@ -203,19 +203,19 @@ def estimate(data, train, shadows, base, cuts, out, workers=1, mode="X6a", view=
     out.mkdir(parents=True, exist_ok=True)
     if any(out.iterdir()):
         raise FileExistsError(f"OOF output already in use: {out}")
-    _write(out / "started.json", dict(mode=mode, view=view, scheme=scheme, budgets=BUDGETS,
+    _write(out / "started.json", dict(mode=mode, view=view, scheme=scheme, budgets=budgets,
                                       fits=training_keys, shadows=list(map(_shadow_hash, shadows)),
                                       target_cuts={k: np.asarray(v).tolist() for k, v in cuts.items()},
                                       archive_queries=archive_queries, archive_support=archive_support))
     callback = partial(_installation, data=data, shadows=shadows, out=out, mode=mode, view=view,
-                       scheme=scheme, archive_queries=archive_queries, archive_support=archive_support)
+                       scheme=scheme, archive_queries=archive_queries, archive_support=archive_support, budgets=budgets)
     halves = {}
     start = time.perf_counter()
     try:
         with (out / "installations.jsonl").open("x", encoding="utf8") as stream:
             seen = 0
             for row, partial_fit in _extract(callback, jobs, workers):
-                if row["index"] != seen or tuple(partial_fit.cells) != BUDGETS:
+                if row["index"] != seen or tuple(partial_fit.cells) != budgets:
                     raise ValueError("Incomplete or unordered OOF statistics")
                 seen += 1
                 stream.write(json.dumps(row, allow_nan=False) + "\n")
@@ -232,7 +232,7 @@ def estimate(data, train, shadows, base, cuts, out, workers=1, mode="X6a", view=
         hashes = {name: digest(out / name) for name in
                   ("started.json", "installations.jsonl", "stats.json", "moments.npz")}
         _write(out / "ledger.json", dict(status="complete", installations=seen, sha256=hashes,
-                                          requests=seen*2*len(BUDGETS), seconds=time.perf_counter()-start))
+                                          requests=seen*2*len(budgets), seconds=time.perf_counter()-start))
         return stats
     except Exception as error:
         _write(out / "failed.json", dict(error=repr(error), seconds=time.perf_counter()-start))

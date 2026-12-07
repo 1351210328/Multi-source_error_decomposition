@@ -62,7 +62,7 @@ def baseline_pair(model, request):
     return context.predict("A"), context.predict("B")
 
 
-def public_request(episode, view, directory):
+def public_request(episode, view, directory, budgets=BUDGETS):
     """Materialize the audited rows once, then select the exact observed prefix."""
     grid = episode.grid
     hidden = view in ("native", "no_load")
@@ -88,7 +88,7 @@ def public_request(episode, view, directory):
         observations.append(Observation(pose[:3, 3].copy(), rotation))
     base = Request("A", robot, (), (), tuple(row(*key) for key in episode.query),
                    episode.indices.copy(), grid.q[episode.configs].copy())
-    for budget in BUDGETS:
+    for budget in budgets:
         order = np.arange(budget)
         if hidden:
             order = generator(directory, episode.fold, f"support{budget}").permutation(order)
@@ -111,7 +111,7 @@ def prefix_predictions(episode, view, predict):
     return predict.network.prefix_centers(public, support, view, with_factor=True)
 
 
-def installation(data, record, index, predict, reference, view="full", independent=False):
+def installation(data, record, index, predict, reference, view="full", independent=False, budgets=BUDGETS):
     if record.role != "Validation" or view not in VIEWS:
         raise ValueError("Expected an audited Validation record and a known view")
     grid = data.grid(record, observations=True)
@@ -125,8 +125,8 @@ def installation(data, record, index, predict, reference, view="full", independe
             episode = masked_order(episode, record.directory)
         panel = Panel(episode, reference["cuts"], np.random.SeedSequence([731, index, episode.fold]))
         scores = []
-        predictions = prefix_predictions(episode, view, predict)
-        for request in public_request(episode, view, record.directory):
+        predictions = prefix_predictions(episode, view, predict) if budgets == BUDGETS else None
+        for request in public_request(episode, view, record.directory, budgets):
             if predictions is None:
                 prediction = predict(request)
             else:
@@ -147,7 +147,7 @@ def _run(job):
     return _worker(*job)
 
 
-def evaluate(data, records, predict, reference, workers=1, view="full", *, independent=False):
+def evaluate(data, records, predict, reference, workers=1, view="full", *, independent=False, budgets=BUDGETS):
     """Return flat, allow_pickle=False compatible installation statistics.
 
     Use the global catalog position even on the 424 panel, so a complement can
@@ -160,7 +160,7 @@ def evaluate(data, records, predict, reference, workers=1, view="full", *, indep
         raise ValueError("Empty or duplicated evaluation panel or invalid worker count")
     jobs = [(record, catalog[record.directory]) for record in records]
     callback = partial(installation, data, predict=predict, reference=reference,
-                       view=view, independent=independent)
+                       view=view, independent=independent, budgets=budgets)
     if workers == 1:
         stats = [callback(*job) for job in jobs]
     else:

@@ -30,8 +30,8 @@ def _hashes(folder):
     return {str(p): digest(p) for p in folder.rglob("*") if p.is_file()}
 
 
-def _validate_launch(config):
-    _authorize(config)
+def _validate_launch(config, authorize=_authorize):
+    authorize(config)
     data, prereq, output, reference = (Path(config[k]).resolve() for k in
                                        ("dataset", "prerequisites", "output", "reference"))
     if config["model"] != config["training"]["model"] or config["training"].get("ablation"):
@@ -125,8 +125,10 @@ def _load_panel(path):
 class FullTraining(Pilot):
     """Reuse the pilot's Train loop and OOF implementation on verified full scopes."""
 
+    authorize = staticmethod(_authorize)
+
     def __init__(self, config):
-        root, pre, self.out = _validate_launch(config)
+        root, pre, self.out = _validate_launch(config, self.authorize)
         self.config = config
         self.training = config["training"]
         self.args = SimpleNamespace(device=config.get("device", "cuda"), prepared=pre,
@@ -221,7 +223,8 @@ class FullTraining(Pilot):
         table = json_read(folder / "X6a" / "stats.json")
         predictor = Predictor(network.eval(), {int(k): Stats.from_dict(s) for k, s in table.items()})
         start = perf_counter()
-        rest = evaluate(self.data, self.rest, predictor, self.reference, self.args.workers)
+        rest = evaluate(self.data, self.rest, predictor, self.reference, self.args.workers,
+                        **getattr(self, "evaluation_options", {}))
         panel = combine([_load_panel(folder / "X6a_monitor.npz"), rest],
                         self.data.records("Validation"))
         target = self.out / f"complete_{seed}_{epoch:03d}_{uuid4().hex}"

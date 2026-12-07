@@ -21,14 +21,14 @@ class Candidate:
     protection: dict = field(default_factory=dict)
 
 
-def _validate(panel, baseline, n):
+def _validate(panel, baseline, n, budget_count=13):
     ids, models = panel["ids"], panel["models"]
     if (len(ids) != n or len(np.unique(ids)) != n or not np.array_equal(ids, baseline["ids"])
             or not np.array_equal(models, baseline["models"])
             or not np.array_equal(np.unique(models, return_counts=True)[1], np.full(53, n // 53))):
         raise ValueError("Expected identical, complete, model-stratified panels")
     core = panel["core"]
-    if (core.shape != (n, 13, 14) or not np.isfinite(core).all()
+    if (core.shape != (n, budget_count, 14) or not np.isfinite(core).all()
             or np.any(core[..., SQUARED] < 0)):
         raise ValueError("Invalid core Validation statistics")
 
@@ -37,13 +37,14 @@ def coordinates(core, w):
     """Primary 14, then 182 guards in budget-major order. NLLs stay signed."""
     core = np.asarray(core)
     w = np.atleast_2d(w)
-    pooled = (w @ core.reshape(len(core), -1)).reshape(-1, 13, 14)
-    values = np.concatenate((pooled.mean(1, keepdims=True), pooled), axis=1)
+    pooled = (w @ core.reshape(len(core), -1)).reshape(-1, core.shape[1], 14)
+    values = (pooled if core.shape[1] == 1 else
+              np.concatenate((pooled.mean(1, keepdims=True), pooled), axis=1))
     values[..., SQUARED] = np.sqrt(values[..., SQUARED])
     return values.reshape(len(w), -1)
 
 
-def _aggregate(candidate, w, baseline, include_es=False):
+def _aggregate(candidate, w, baseline, include_es=False, *, budget_count=13):
     if len(candidate.panels) not in (1, 3):
         raise ValueError("Expected one diagnostic/deterministic or three formal seeds")
     parts = []
@@ -53,7 +54,7 @@ def _aggregate(candidate, w, baseline, include_es=False):
             raise ValueError("V2 has incomplete seeds")
         estimate = None
         for panel in group:
-            _validate(panel, baseline, 2120)
+            _validate(panel, baseline, 2120, budget_count)
             values = coordinates(panel["core"], w)
             if estimate is None:
                 estimate = values
@@ -86,7 +87,7 @@ def _front(scores):
     return np.flatnonzero(~dominated.any(axis=0))
 
 
-def retain(candidates, mode="epoch", *, cache=None):
+def retain(candidates, mode="epoch", *, cache=None, budget_count=13):
     """Return JSON-compatible pair evidence, empirical front and protected choices.
 
     A cache belongs to one immutable trial only. Candidate keys identify distinct
@@ -106,11 +107,11 @@ def retain(candidates, mode="epoch", *, cache=None):
     if cache is None:
         cache = {}
     baseline = candidates[0].panels[0]
-    _validate(baseline, baseline, 2120)
+    _validate(baseline, baseline, 2120, budget_count)
     w = weights(baseline["models"], 731)
     for c in candidates:
         if c.key not in cache:
-            cache[c.key] = _aggregate(c, w, baseline)
+            cache[c.key] = _aggregate(c, w, baseline, budget_count=budget_count)
     point = np.stack([cache[k][0] for k in keys])
     raw = [keys[i] for i in _front(point[:, :14])]
     n = len(keys)
@@ -187,7 +188,9 @@ def f_gate(f, e, kl, loading):
 class Monitor:
     """Sequential three-seed trainer. A pending full event blocks further decisions."""
 
-    def __init__(self):
+    def __init__(self, *, phase1=False):
+        self.seed_count = 1 if phase1 else 3
+        self.budget_count = 1 if phase1 else 13
         self.last = 0
         self.pending = None
         self.reference = None
@@ -200,11 +203,11 @@ class Monitor:
         self.stopped = False
 
     def observe(self, epoch, panels):
-        if self.stopped or epoch != self.last + 1 or self.pending is not None or len(panels) != 3:
+        if self.stopped or epoch != self.last + 1 or self.pending is not None or len(panels) != self.seed_count:
             raise ValueError("Unresolved or out-of-order monitor event")
         values = []
         for panel in panels:
-            _validate(panel, panels[0], 424)
+            _validate(panel, panels[0], 424, self.budget_count)
             values.append(coordinates(panel["core"], weights(panel["models"], 731, 0))[0, :14])
         ids = panels[0]["ids"].tolist()
         if self.last and ids != self.ids:
@@ -219,7 +222,7 @@ class Monitor:
             self.pending = epoch
         elif self.reference is not None and not self.triggered:
             improvement = values.mean(0) < self.reference.mean(0)
-            improvement &= (values < self.reference).sum(0) >= 2
+            improvement &= (values < self.reference).sum(0) >= min(2, self.seed_count)
             if np.any(improvement & self.previous):
                 self.pending = epoch
                 self.triggered = True
@@ -227,10 +230,10 @@ class Monitor:
         return self.pending is not None
 
     def complete(self, candidate):
-        if candidate.epoch != self.pending or len(candidate.panels) != 3:
+        if candidate.epoch != self.pending or len(candidate.panels) != self.seed_count:
             raise ValueError("Wrong full Validation event or missing seed")
         old = [] if self.decision is None else self.decision["keep"]
-        decision = retain([*self.history, candidate], cache=self.cache)
+        decision = retain([*self.history, candidate], cache=self.cache, budget_count=self.budget_count)
         self.history.append(candidate)
         self.decision = decision
         self.pending = None

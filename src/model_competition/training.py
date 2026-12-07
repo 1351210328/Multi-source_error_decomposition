@@ -155,6 +155,8 @@ class Trainer:
         routes = Counter()
         frozen_batches = 0
         for begin in range(0, len(records), batch):
+            if self.identity.get("phase1") and begin % 512 == 0:
+                print(f"epoch={epoch} fold={self.identity['fold']} installations={begin}/{len(records)}", flush=True)
             indices = order[begin:begin+batch]
             self.optimizer.zero_grad(set_to_none=True)
             for item in indices:
@@ -165,14 +167,19 @@ class Trainer:
                 seconds["read"] += perf_counter()-t
                 for fold, ep in enumerate(episodes):
                     schedule = task_slot(item, epoch, fold)
-                    view, kind, support = training_order((ep, episodes[1-fold]), row, schedule)
+                    phase1 = self.identity.get("phase1") is True
+                    if phase1:
+                        view, kind, support = "full", "prefix512", ep.support[:512]
+                    else:
+                        view, kind, support = training_order((ep, episodes[1-fold]), row, schedule)
                     if view in ("native", "no_load"):
                         ep = masked_order(ep, row.directory)
                     labels = ge[tuple(ep.query.T)]
                     if self.config.get("ablation") == "X1":
                         labels = (labels[:, :6]+labels[:, 6:])[None] + r[ep.query[:, 0], :2].transpose(1,0,2)
                     t = perf_counter()
-                    losses = self.model.loss_fold(ep, support, view, labels, epoch)
+                    options = {"budgets": (512,)} if phase1 else {}
+                    losses = self.model.loss_fold(ep, support, view, labels, epoch, **options)
                     self.synchronize()
                     seconds["forward"] += perf_counter()-t
                     values = torch.stack([x.detach() for x in losses.values()]).cpu().numpy()

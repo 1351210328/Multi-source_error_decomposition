@@ -71,31 +71,36 @@ def _event(folder, seed, epoch, kind, callback):
         return dict(archive)
 
 
-def _decision(output, config, train_epoch, score_full):
+def _decision(output, config, train_epoch, score_full, *, phase1=False):
+    seeds = (17,) if phase1 else SEEDS
     def full(epoch):
-        panels = [_event(output, seed, epoch, "full", score_full) for seed in SEEDS]
+        panels = [_event(output, seed, epoch, "full", score_full) for seed in seeds]
         return Candidate(str(epoch), epoch, panels)
 
-    monitor = Monitor()
+    monitor = Monitor(phase1=phase1)
     for epoch in range(1, config["training"]["epochs"] + 1):
-        small = [_event(output, seed, epoch, "monitor", train_epoch) for seed in SEEDS]
+        small = [_event(output, seed, epoch, "monitor", train_epoch) for seed in seeds]
         if monitor.observe(epoch, small) and monitor.complete(full(epoch)):
             break
     candidates = monitor.history + [full(epoch) for epoch in monitor.review()]
-    decision = retain(candidates, cache=monitor.cache)
+    decision = retain(candidates, cache=monitor.cache, budget_count=monitor.budget_count)
     kept = {}
     for key in decision["keep"]:
         kept[key] = {str(seed): json_read(output / f"monitor_{int(key):03d}_{seed}"
-                                          / "receipt.json")["artifacts"] for seed in SEEDS}
+                                          / "receipt.json")["artifacts"] for seed in seeds}
     return dict(status="V1_COMPLETE", model=config["model"], stopped=monitor.stopped,
-                last_epoch=monitor.last, seeds=list(SEEDS), retained_artifacts=kept,
+                last_epoch=monitor.last, seeds=list(seeds), retained_artifacts=kept,
                 reviewed=monitor.review(), evaluated=sorted(c.epoch for c in candidates),
                 decision=decision, final_freeze=False, test_authorized=False)
 
 
-def run_formal(config, output, train_epoch, score_full):
+def run_formal(config, output, train_epoch, score_full, *, phase1=False):
     """Replay committed events in order on resume; never substitute a partial panel."""
-    _authorize(config)
+    if phase1:
+        from .phase1 import authorize
+        authorize(config)
+    else:
+        _authorize(config)
     output = Path(output).resolve()
     if output.is_relative_to(ROOT):
         raise ValueError("Use an independent run directory outside the deployment")
@@ -108,7 +113,7 @@ def run_formal(config, output, train_epoch, score_full):
         record(output / "identity.json", identity)
         record(output / "command.json", dict(command=sys.argv))
     try:
-        decision = _decision(output, config, train_epoch, score_full)
+        decision = _decision(output, config, train_epoch, score_full, phase1=phase1)
         final = output / "v1.json"
         if final.exists():
             if decision != json_read(final):
