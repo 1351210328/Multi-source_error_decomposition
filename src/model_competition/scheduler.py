@@ -189,7 +189,10 @@ class Dispatcher:
             if (d/"exit.json").exists():
                 t.update(read(d/"exit.json"))
             elif self.b.has_completion(m):
-                t.update(state="COMPLETED",receipt=self.b.completed(m))
+                try:
+                    t.update(state="COMPLETED",receipt=self.b.completed(m))
+                except Exception as exc:
+                    t.update(state="FAILED",reason=f"Invalid recovered completion: {exc!r}")
             elif recovery:
                 t.update(state="PENDING",reason="Interrupted attempt; replay committed epoch events")
             else:

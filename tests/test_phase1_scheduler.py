@@ -180,6 +180,40 @@ class Integration(unittest.TestCase):
         with self.assertRaises(subprocess.CalledProcessError):
             self.call("start")
         self.assertFalse(self.b.control.exists())
+    def test_real_backend_never_uses_old_approval(self):
+        from scripts.auto_train_phase1 import ProductionBackend
+        from src.model_competition import phase1
+        b=ProductionBackend()
+        b.approval=self.path/"old.json"
+        payload=b.approval_payload()
+        b.approval.write_text(json.dumps(dict(payload,execution_commit="old")))
+        with patch.object(phase1,"release_checks"), self.assertRaises(PermissionError):
+            b.approved()
+        with patch("sys.stdin.isatty",return_value=False):
+            b.confirm_if_interactive()
+        self.assertEqual(json.loads(b.approval.read_text())["execution_commit"],"old")
+
+    def test_final_comparison_published_once(self):
+        from scripts.auto_train_phase1 import ProductionBackend
+        from src.model_competition import phase1_report
+        b=ProductionBackend()
+        b.output=self.path/"run"
+        b.output.mkdir()
+        def comparison(directory):
+            directory.mkdir()
+            for n in ("CHECKPOINT_MANIFEST.json","VALIDATION_COMPARISON.csv","TRAINING_RESULTS.csv",
+                      "PHASE1_MODEL_COMPETITION_REPORT.md"):
+                (directory/n).write_text("synthetic")
+            (directory/"FINAL_MODEL_SELECTION.json").write_text(json.dumps(dict(
+                status="OWNER_REVIEW",winner=None,owner_candidates=["B","G"])))
+        with patch.object(b,"completed",return_value={"v1_sha256":"synthetic"}),patch.object(
+                phase1_report,"report",side_effect=comparison) as callback:
+            self.assertEqual(b.finalize(),b.finalize())
+            self.assertEqual(callback.call_count,1)
+            (b.output/"comparison"/"TRAINING_RESULTS.csv").write_text("changed")
+            with self.assertRaises(ValueError):
+                b.finalize()
+
     def test_test_labels_rejected(self):
         from src.models.ger_v0.data import Production
         from types import SimpleNamespace

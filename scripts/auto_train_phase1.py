@@ -26,13 +26,27 @@ class ProductionBackend:
                            gp_seal=spec["seal_sha256"],test_authorized=False)
         self.cli=[sys.executable,"-B",str(Path(__file__).resolve())]
 
+    def approval_payload(self):
+        return dict(action="authorize_phase1_training",execution_commit=self.identity["commit"],
+                      protocol_sha256=self.identity["protocol_sha256"],run_id=self.scope["run_id"],
+                      test_authorized=False)
+
+    def confirm_if_interactive(self):
+        if self.approval.exists() or not sys.stdin.isatty():
+            return
+        from src.model_competition.phase1 import release_checks
+        from src.model_competition.training import record
+        release_checks(self.spec)
+        token=f"AUTHORIZE {self.scope['run_id']} {self.identity['commit'][:8]}"
+        print("Owner approval for formal B/E/G, seed 17, budget 512, full, X6a. Test stays sealed.")
+        if input(f"Type {token} to approve: ").strip()!=token:
+            raise PermissionError("Owner approval withheld")
+        record(self.approval,self.approval_payload())
+
     def approved(self):
         from src.model_competition.phase1 import release_checks
         release_checks(self.spec)
-        expected=dict(action="authorize_phase1_training",execution_commit=self.identity["commit"],
-                      protocol_sha256=self.identity["protocol_sha256"],run_id=self.scope["run_id"],
-                      test_authorized=False)
-        if not self.approval.is_file() or json.loads(self.approval.read_bytes())!=expected:
+        if not self.approval.is_file() or json.loads(self.approval.read_bytes())!=self.approval_payload():
             raise PermissionError(f"Phase-one owner approval missing or mismatched: {self.approval}")
 
     def resources(self):
@@ -84,7 +98,7 @@ class ProductionBackend:
         target=self.output/"comparison"
         sources={m:self.completed(m)["v1_sha256"] for m in "BEG"}
         names=["TRAINING_RESULTS.csv","VALIDATION_COMPARISON.csv","CHECKPOINT_MANIFEST.json",
-               "FINAL_MODEL_SELECTION.json"]
+               "FINAL_MODEL_SELECTION.json","PHASE1_MODEL_COMPETITION_REPORT.md"]
         if not target.exists():
             temp=self.output/("comparison_"+uuid4().hex)
             report(temp)
@@ -94,9 +108,9 @@ class ProductionBackend:
         expected=dict(identity=self.identity,v1=sources,files={n:digest(target/n) for n in names})
         if json_read(target/"receipt.json")!=expected:
             raise ValueError("Conflicting comparison receipt")
-        selection=json_read(target/names[-1])
+        selection=json_read(target/"FINAL_MODEL_SELECTION.json")
         return dict(directory=str(target),receipt_sha256=digest(target/"receipt.json"),
-                    status=selection["status"],winner=selection["winner"],keep=selection["decision"]["keep"])
+                    status=selection["status"],winner=selection["winner"],keep=selection["owner_candidates"])
 
 
 def cli(backend, argv):
@@ -122,6 +136,8 @@ def cli(backend, argv):
         return d.status()
     if args.action=="stop":
         return d.stop()
+    if args.action=="start" and isinstance(backend,ProductionBackend):
+        backend.confirm_if_interactive()
     return d.start(resume=args.action=="resume",retry_failed=args.retry_failed)
 
 

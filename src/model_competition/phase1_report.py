@@ -89,16 +89,36 @@ def report(out):
         summaries[kind] = dict(retained=summary["decision"]["keep"],evaluated=summary["evaluated"],
                                stopped=summary["stopped"])
     decision = retain(candidates,"architecture",budget_count=1)
-    winner = decision["keep"][0] if len(decision["keep"])==1 else None
+    owner_candidates = sorted(set(decision["raw"]) | set(decision["keep"]))
+    winner = owner_candidates[0] if len(owner_candidates)==1 else None
     out.mkdir(parents=True,exist_ok=False)
     records = dict(protocol=scope,commit=revision(),weights=pins)
     record(out/"CHECKPOINT_MANIFEST.json",records)
     record(out/"FINAL_MODEL_SELECTION.json",dict(status="FROZEN" if winner else "OWNER_REVIEW",
-           winner=winner,decision=decision,epoch_selection=summaries,coordinates=COORDINATES,
+           winner=winner,owner_candidates=owner_candidates,decision=decision,epoch_selection=summaries,coordinates=COORDINATES,
            bootstrap_replicates=2000,bootstrap_seed=731,bootstrap_unit="installation within model",
            checkpoint_manifest_sha256=digest(out/"CHECKPOINT_MANIFEST.json"),test_authorized=False))
     write_csv(out/"TRAINING_RESULTS.csv",training)
     write_csv(out/"VALIDATION_COMPARISON.csv",metrics)
+    lines = ["# Phase 1 Validation comparison", "",
+             f"Release `{revision()}` · seed 17 · full · budget 512 · X6a · 2,120 installations.", "",
+             "Frozen model: "+winner if winner else "Owner review required: "+", ".join(owner_candidates),
+             "", "Empirical Pareto front: "+", ".join(decision["raw"]),
+             "Paired protected set: "+", ".join(decision["keep"]), "",
+             "| Validation coordinate | B | E | G |","|---|---:|---:|---:|"]
+    for key in ("best_epoch","epochs","wall_hours","cpu_core_hours","gpu_peak_GiB",*COORDINATES):
+        lines.append("| "+key+" | "+" | ".join(f"{r[key]:.6g}" for r in metrics)+" |")
+    lines.extend(["", "## Paired evidence", "",
+                  "Simultaneous 95% bands from 2,000 installation resamples within robot model. Lower is better.", "",
+                  "| Pair | Coordinate | Difference | Lower | Upper |","|---|---|---:|---:|---:|"])
+    for pair in decision["pairs"]:
+        for i,key in enumerate(COORDINATES):
+            lines.append(f"| {pair['a']} − {pair['b']} | {key} | {pair['delta'][i]:.6g} | "
+                         f"{pair['lower'][i]:.6g} | {pair['upper'][i]:.6g} |")
+    lines.extend(["", "Axis-wise coverage and interval widths are in VALIDATION_COMPARISON.csv. "
+                  "CHECKPOINT_MANIFEST.json binds the weights, GP and X6a statistics. Test remains sealed."])
+    with (out/"PHASE1_MODEL_COMPETITION_REPORT.md").open("x",encoding="utf8") as stream:
+        stream.write("\n".join(lines)+"\n")
     return winner,decision
 
 
