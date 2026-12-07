@@ -1,6 +1,6 @@
 # 第一阶段自动训练调度器
 
-服务器执行版本为 `9e846b948c967944eccacfe7948006f473ef47b8`。进入该不可变发布目录，使用发布验收所用的 Python 环境。首次正式启动需要负责人对本次运行的明确授权。交互式 `start` 会显示运行 ID 与提交前缀，只有输入完整授权文字才生成独立回执。无终端的作业要求负责人事先签发等价回执。静态清单的两个授权布尔值始终为 false。[启动脚本](../../scripts/auto_train_phase1.py) · [权威清单](../../configs/deep_learning_competition/formal/launch_manifest.json)
+当前宽网络配置处于暂停状态，尚未部署或启动。[本次修改](PHASE1_WIDE512.md)。以下操作示例及目录来自此前已暂停的窄网络，历史服务器执行版本为 `9e846b948c967944eccacfe7948006f473ef47b8`。进入该不可变发布目录，使用发布验收所用的 Python 环境。首次正式启动需要负责人对本次运行的明确授权。交互式 `start` 会显示运行 ID 与提交前缀，只有输入完整授权文字才生成独立回执。无终端的作业要求负责人事先签发等价回执。静态清单的两个授权布尔值始终为 false。[启动脚本](../../scripts/auto_train_phase1.py) · [权威清单](../../configs/deep_learning_competition/formal/launch_manifest.json)
 
 ```bash
 cd /home/ubuntu/robot_research/Multi-source_error_decomposition/code/releases/9e846b948c967944eccacfe7948006f473ef47b8

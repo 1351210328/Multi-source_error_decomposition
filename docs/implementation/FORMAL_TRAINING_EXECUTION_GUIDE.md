@@ -1,6 +1,6 @@
 # B/E/G 正式训练执行手册
 
-当前唯一正式入口为 `python -B scripts/auto_train_phase1.py start`。在已验收的 Linux 发布目录执行。20 轮运行的 B/E 固定在物理索引 2/3，运行 ID 为 `ger_phase1_auto17_512_v4_ep20_gpu34_20261207_01`。首次由负责人确认本次运行授权；后台进程写入 PID 和 ACTIVE 状态后即可断开 SSH。日常操作分别使用 `dry-run`、`status`、`stop` 和 `resume`。[自动调度操作手册](AUTO_TRAINING_ORCHESTRATOR.md) · [单种子 512 训练计划](PHASE1_TRAINING_PLAN.md)
+当前阶段暂停。新的宽网络配置使用独立运行 ID `ger_phase1_auto17_512_v4_ep20_wide512_gpu34_20261207_01`，尚未在服务器执行。原 20 轮窄网络的批准回执仅对应其原提交及清单。[网络变更](PHASE1_WIDE512.md) · [第一阶段计划](PHASE1_TRAINING_PLAN.md)
 
 执行顺序为 v4 前置指纹核验、B/E 并行、B-17 完整 V1 选权、G 绑定对应权重、三模型完整 Validation 比较、权重冻结或负责人审阅。Test 保持封存。
 

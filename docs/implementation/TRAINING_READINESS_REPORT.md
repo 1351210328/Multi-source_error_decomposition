@@ -1,6 +1,6 @@
 # B/E/G 第一阶段训练准入
 
-当前计划使用 GP v4、种子 17、固定 512、full、双折 A/B 与 X6a。已交付独立后台调度器。本次 20 轮独立发布已获负责人训练授权，Test 封存。2026-12-07 16:35（北京时间）实查不可变发布 `9e846b948c967944eccacfe7948006f473ef47b8`：B/E 已在指定两卡进入第 1 轮；后台调度器 PID 2091911；G 等待 B 的完整 V1 选权。28 项服务器测试、正式 preflight、两卡 dry-run 均已完成。[本次启动回执](../../undefined)B/E 可并行，G 依赖已冻结的同种子 B。上次手动任务经负责人授权终止，旧目录保留。资源是否允许启动以服务器实时采样为准。
+当前 B/E/G 主干宽度为 512，新版处于静态配置阶段。服务器已暂停旧版训练，本版尚无运行、测试或资源实测回执。以下验收记录对应旧版窄网络。[本次修改](PHASE1_WIDE512.md) · [旧版启动回执](../../reports/phase1_model_competition/launch_ep20_9e846b94/LAUNCH_STATUS_REPORT.json)
 
 Linux 发布回归 26/26 通过，生产 dry-run 和只读 preflight 均完成，GP v4 四范围 32 个前置文件复核通过。[本次测试回执](../../reports/phase1_model_competition/scheduler_f4358a74/ORCHESTRATOR_TEST_REPORT.json)
 

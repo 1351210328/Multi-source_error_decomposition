@@ -40,11 +40,14 @@ def plan():
     from .training import config_hash
     for kind in scope["models"]:
         binding = scope["configs"][kind]
-        path = FORMAL / "phase1_ep20" / (kind+".json")
+        path = FORMAL / "phase1_ep20_wide512" / (kind+".json")
         require(path == ROOT / binding["path"] and digest(path) == binding["sha256"], "Config binding mismatch")
         training = json_read(path)
         task = spec["tasks"][kind]
-        require(training == dict(task["training"], epochs=scope["max_epochs"]), "Unapproved hyperparameter change")
+        expected_training = dict(task["training"], epochs=scope["max_epochs"], hidden=512)
+        if kind == "G":
+            expected_training["edge_width"] = 512
+        require(training == expected_training, "Unapproved hyperparameter change")
         task.update(training=training, config_sha256=binding["sha256"], training_sha256=config_hash(training))
         spec["hashes"][binding["path"]] = binding["sha256"]
     spec["workers"] = scope["scheduler"]["cpu_per_job"]
