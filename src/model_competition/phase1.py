@@ -40,11 +40,12 @@ def plan():
     from .training import config_hash
     for kind in scope["models"]:
         binding = scope["configs"][kind]
-        path = FORMAL / "phase1_ep20_wide512" / (kind+".json")
+        path = FORMAL / "phase1_ep20_wide512_batch" / (kind+".json")
         require(path == ROOT / binding["path"] and digest(path) == binding["sha256"], "Config binding mismatch")
         training = json_read(path)
         task = spec["tasks"][kind]
-        expected_training = dict(task["training"], epochs=scope["max_epochs"], hidden=512)
+        expected_training = dict(task["training"], epochs=scope["max_epochs"], hidden=512,
+                                 batch={"B": 256, "E": 96, "G": 16}[kind], gpu_fold_batching=True)
         if kind == "G":
             expected_training["edge_width"] = 512
         require(training == expected_training, "Unapproved hyperparameter change")

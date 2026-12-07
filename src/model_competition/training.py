@@ -154,48 +154,55 @@ class Trainer:
         seconds = Counter()
         routes = Counter()
         frozen_batches = 0
+        fold_batcher = None
+        if self.identity.get("phase1") and self.config.get("gpu_fold_batching"):
+            from .phase1_batch import FoldBatcher
+            fold_batcher = FoldBatcher(self.device)
         for begin in range(0, len(records), batch):
             if self.identity.get("phase1") and begin % 512 == 0:
                 print(f"epoch={epoch} fold={self.identity['fold']} installations={begin}/{len(records)}", flush=True)
             indices = order[begin:begin+batch]
             self.optimizer.zero_grad(set_to_none=True)
-            for item in indices:
-                row = records[item]
-                t = perf_counter()
-                episodes = train_episodes(data, row)
-                ge, r = data.train_labels(row)
-                seconds["read"] += perf_counter()-t
-                for fold, ep in enumerate(episodes):
-                    schedule = task_slot(item, epoch, fold)
-                    phase1 = self.identity.get("phase1") is True
-                    if phase1:
-                        view, kind, support = "full", "prefix512", ep.support[:512]
-                    else:
-                        view, kind, support = training_order((ep, episodes[1-fold]), row, schedule)
-                    if view in ("native", "no_load"):
-                        ep = masked_order(ep, row.directory)
-                    labels = ge[tuple(ep.query.T)]
-                    if self.config.get("ablation") == "X1":
-                        labels = (labels[:, :6]+labels[:, 6:])[None] + r[ep.query[:, 0], :2].transpose(1,0,2)
+            if fold_batcher is not None:
+                fold_batcher.installation_batch(self, data, records, indices, sums, counts, routes, seconds)
+            else:
+                for item in indices:
+                    row = records[item]
                     t = perf_counter()
-                    options = {"budgets": (512,)} if phase1 else {}
-                    losses = self.model.loss_fold(ep, support, view, labels, epoch, **options)
-                    self.synchronize()
-                    seconds["forward"] += perf_counter()-t
-                    values = torch.stack([x.detach() for x in losses.values()]).cpu().numpy()
-                    if not np.isfinite(values).all():
-                        raise FloatingPointError("Non-finite training objective")
-                    sums.update(dict(zip(losses, values.tolist(), strict=True)))
-                    counts[view+"/"+kind] += 1
-                    active = losses["loss"].requires_grad
-                    if not active and self.config["model"] != "G":
-                        raise RuntimeError("Unexpected detached training objective")
-                    routes[view + ("/active" if active else "/frozen_fallback")] += 1
-                    if active:
+                    episodes = train_episodes(data, row)
+                    ge, r = data.train_labels(row)
+                    seconds["read"] += perf_counter()-t
+                    for fold, ep in enumerate(episodes):
+                        schedule = task_slot(item, epoch, fold)
+                        phase1 = self.identity.get("phase1") is True
+                        if phase1:
+                            view, kind, support = "full", "prefix512", ep.support[:512]
+                        else:
+                            view, kind, support = training_order((ep, episodes[1-fold]), row, schedule)
+                        if view in ("native", "no_load"):
+                            ep = masked_order(ep, row.directory)
+                        labels = ge[tuple(ep.query.T)]
+                        if self.config.get("ablation") == "X1":
+                            labels = (labels[:, :6]+labels[:, 6:])[None] + r[ep.query[:, 0], :2].transpose(1,0,2)
                         t = perf_counter()
-                        (losses["loss"] / (2*len(indices))).backward()
+                        options = {"budgets": (512,)} if phase1 else {}
+                        losses = self.model.loss_fold(ep, support, view, labels, epoch, **options)
                         self.synchronize()
-                        seconds["backward"] += perf_counter()-t
+                        seconds["forward"] += perf_counter()-t
+                        values = torch.stack([x.detach() for x in losses.values()]).cpu().numpy()
+                        if not np.isfinite(values).all():
+                            raise FloatingPointError("Non-finite training objective")
+                        sums.update(dict(zip(losses, values.tolist(), strict=True)))
+                        counts[view+"/"+kind] += 1
+                        active = losses["loss"].requires_grad
+                        if not active and self.config["model"] != "G":
+                            raise RuntimeError("Unexpected detached training objective")
+                        routes[view + ("/active" if active else "/frozen_fallback")] += 1
+                        if active:
+                            t = perf_counter()
+                            (losses["loss"] / (2*len(indices))).backward()
+                            self.synchronize()
+                            seconds["backward"] += perf_counter()-t
             norm = torch.nn.utils.clip_grad_norm_(self.model.parameters(), self.config["clip_norm"],
                                                    error_if_nonfinite=True).item()
             if not any(p.grad is not None for p in self.model.parameters()):
@@ -214,11 +221,18 @@ class Trainer:
         if not steps or not math.isfinite(change) or change <= 0 or sum(counts.values()) != 2*len(records):
             raise RuntimeError("Missing tasks or invalid weight update")
         self.epoch = epoch
+        peak = torch.cuda.max_memory_allocated(self.device) if self.device.type == "cuda" else 0
+        batch_log = {}
+        if fold_batcher is not None:
+            peak = max(peak, fold_batcher.peak_bytes)
+            reserved = torch.cuda.max_memory_reserved(self.device) if self.device.type == "cuda" else 0
+            batch_log = dict(installation_batch=batch, gpu_fold_batches=dict(fold_batcher.sizes),
+                             gpu_chunk_retries=fold_batcher.retries,
+                             gpu_peak_reserved_bytes=max(reserved, fold_batcher.reserved_peak))
         return dict(losses={k:v/(2*len(records)) for k,v in sums.items()}, tasks=dict(counts),
                     routes=dict(routes), frozen_batches=frozen_batches,
                     failed=0, invalid=0, update_count=steps, gradient_norm=grad_norm/steps,
                     gradient_peak=grad_max, parameter_change=change,
                     learning_rate=self.schedule.get_last_lr()[0], scheduler_step=self.schedule.last_epoch,
                     elapsed_s=perf_counter()-start, seconds=dict(seconds), cpu_peak_bytes=peak_rss(),
-                    gpu_peak_bytes=torch.cuda.max_memory_allocated(self.device)
-                    if self.device.type == "cuda" else 0)
+                    gpu_peak_bytes=peak, **batch_log)
