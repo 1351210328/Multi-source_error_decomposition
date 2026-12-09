@@ -172,19 +172,22 @@ class KGHyperPrior(nn.Module):
         steps: int = 3,
         g_rank: int = 8,
         e_rank: int = 2,
+        dropout: float = 0.0,
+        ablation: str | None = None,
     ):
         super().__init__()
         self.hidden = hidden
         self.steps = steps
         self.g_rank = g_rank
         self.e_rank = e_rank
+        self.ablation = ablation
 
-        self.register_buffer("node_center", torch.tensor(stats["node_center"], dtype=torch.float64))
-        self.register_buffer("node_scale", torch.tensor(stats["node_scale"], dtype=torch.float64))
-        self.register_buffer("edge_center", torch.tensor(stats["edge_center"], dtype=torch.float64))
-        self.register_buffer("edge_scale", torch.tensor(stats["edge_scale"], dtype=torch.float64))
+        self.register_buffer("node_center", torch.tensor(stats["node_center"], dtype=torch.float32))
+        self.register_buffer("node_scale", torch.tensor(stats["node_scale"], dtype=torch.float32))
+        self.register_buffer("edge_center", torch.tensor(stats["edge_center"], dtype=torch.float32))
+        self.register_buffer("edge_scale", torch.tensor(stats["edge_scale"], dtype=torch.float32))
 
-        # Anchor buffers from Train-only global physics prior
+        # Anchor buffers from Train-only global physics prior (float64 for exact Cholesky)
         pm = np.asarray(phys_mean, dtype=np.float64)
         pc = np.asarray(phys_chol, dtype=np.float64)
         cov = pc @ pc.T
@@ -199,91 +202,100 @@ class KGHyperPrior(nn.Module):
         self.register_buffer("shared_base", torch.tensor(np.maximum(phys_shared, 1e-10), dtype=torch.float64))
         self.register_buffer("row_base", torch.tensor(np.maximum(phys_row, 1e-10), dtype=torch.float64))
 
-        # Graph encoder (runs on float32/float64, tiny 8-node graph -> use float64 directly for exactness)
-        self.node_in = nn.Linear(NODE_DIM, hidden, dtype=torch.float64)
-        self.edge_in = nn.Linear(EDGE_DIM, hidden // 2, dtype=torch.float64)
+        # Graph encoder in float32 for fast GPU execution (Ampere FP32 Tensor/CUDA cores)
+        self.drop = nn.Dropout(dropout)
+        self.node_in = nn.Linear(NODE_DIM, hidden)
+        self.edge_in = nn.Linear(EDGE_DIM, hidden // 2)
         self.msg_mlp = nn.Sequential(
-            nn.Linear(2 * hidden + hidden // 2, hidden, dtype=torch.float64),
+            nn.Linear(2 * hidden + hidden // 2, hidden),
             nn.SiLU(),
-            nn.Linear(hidden, hidden, dtype=torch.float64),
+            nn.Dropout(dropout),
+            nn.Linear(hidden, hidden),
         )
         self.upd_mlp = nn.Sequential(
-            nn.Linear(2 * hidden, hidden, dtype=torch.float64),
+            nn.Linear(2 * hidden, hidden),
             nn.SiLU(),
-            nn.Linear(hidden, hidden, dtype=torch.float64),
+            nn.Dropout(dropout),
+            nn.Linear(hidden, hidden),
         )
-        self.norm = nn.LayerNorm(hidden, dtype=torch.float64)
+        self.norm = nn.LayerNorm(hidden)
 
         # Geometric prior heads (per body node 0..6 -> 6 scale mods + g_rank low-rank factors)
         self.g_scale_head = nn.Sequential(
-            nn.Linear(hidden, hidden // 2, dtype=torch.float64),
+            nn.Linear(hidden, hidden // 2),
             nn.SiLU(),
-            nn.Linear(hidden // 2, 6, dtype=torch.float64),
+            nn.Dropout(dropout),
+            nn.Linear(hidden // 2, 6),
         )
         self.g_factor_head = nn.Sequential(
-            nn.Linear(hidden, hidden // 2, dtype=torch.float64),
+            nn.Linear(hidden, hidden // 2),
             nn.SiLU(),
-            nn.Linear(hidden // 2, 6 * g_rank, dtype=torch.float64),
+            nn.Dropout(dropout),
+            nn.Linear(hidden // 2, 6 * g_rank),
         )
 
         # Elastic prior heads (per joint node 1..6 -> positive mean mod, std mod, e_rank shared coupling)
         self.e_head = nn.Sequential(
-            nn.Linear(hidden, hidden // 2, dtype=torch.float64),
+            nn.Linear(hidden, hidden // 2),
             nn.SiLU(),
-            nn.Linear(hidden // 2, 2 + e_rank, dtype=torch.float64),
+            nn.Dropout(dropout),
+            nn.Linear(hidden // 2, 2 + e_rank),
         )
         # No-load average flange-load elastic prior head (per joint node 1..6 -> mean mod, std mod, row load std)
         self.noload_e_head = nn.Sequential(
-            nn.Linear(hidden, hidden // 2, dtype=torch.float64),
+            nn.Linear(hidden, hidden // 2),
             nn.SiLU(),
-            nn.Linear(hidden // 2, 3, dtype=torch.float64),
+            nn.Dropout(dropout),
+            nn.Linear(hidden // 2, 3),
         )
 
         # Global morphology heads: R amplitude refinement (trans, rot), ARD length mod (6), nuisance floors (4)
         self.global_head = nn.Sequential(
-            nn.Linear(4 * hidden, hidden, dtype=torch.float64),
+            nn.Linear(4 * hidden, hidden),
             nn.SiLU(),
-            nn.Linear(hidden, 6, dtype=torch.float64),  # [d_rt, d_rr, d_sh_t, d_sh_r, d_rw_t, d_rw_r]
+            nn.Dropout(dropout),
+            nn.Linear(hidden, 6),
         )
         self.ard_head = nn.Sequential(
-            nn.Linear(hidden, hidden // 2, dtype=torch.float64),
+            nn.Linear(hidden, hidden // 2),
             nn.SiLU(),
-            nn.Linear(hidden // 2, 1, dtype=torch.float64),
+            nn.Dropout(dropout),
+            nn.Linear(hidden // 2, 1),
         )
 
         # Online Empirical Bayes Inverse-Gamma prior strength (trans, rot) & GN damping
-        # Initialize kappa around 30.0 (gentle adaptation), damping around 0.85
         self.log_kappa = nn.Parameter(torch.tensor([math.log(30.0), math.log(30.0)], dtype=torch.float64))
-        self.eb_gate = nn.Parameter(torch.tensor([0.0, 0.0], dtype=torch.float64))  # sigmoid(0)=0.5 blend
+        self.eb_gate = nn.Parameter(torch.tensor([0.0, 0.0], dtype=torch.float64))
         self.gn_logit = nn.Parameter(torch.tensor(1.5, dtype=torch.float64))
 
         # Global scalar calibration for base prior scale (starts at 0 => identity)
-        self.g_global_logscale = nn.Parameter(torch.zeros(2, dtype=torch.float64))  # [trans, rot]
+        self.g_global_logscale = nn.Parameter(torch.zeros(2, dtype=torch.float64))
         self.e_global_logscale = nn.Parameter(torch.zeros(1, dtype=torch.float64))
         self.noload_row_logscale = nn.Parameter(torch.zeros(2, dtype=torch.float64))
 
-        # Zero-init residual output heads so Epoch 0 cleanly anchors on physical prior + GP v4
         for mod in (self.g_scale_head[-1], self.g_factor_head[-1], self.e_head[-1],
                     self.noload_e_head[-1], self.global_head[-1], self.ard_head[-1]):
             nn.init.zeros_(mod.weight)
             nn.init.zeros_(mod.bias)
 
     def encode_graph(self, nodes: torch.Tensor, edges: torch.Tensor) -> torch.Tensor:
-        """nodes: [..., 8, NODE_DIM], edges: [..., 14, EDGE_DIM] -> h: [..., 8, hidden]."""
+        """nodes: [..., 8, NODE_DIM], edges: [..., 14, EDGE_DIM] -> h: [..., 8, hidden] (float32)."""
+        nodes = nodes.to(torch.float32)
+        edges = edges.to(torch.float32)
         squeeze = nodes.ndim == 2
         if squeeze:
             nodes = nodes.unsqueeze(0)
             edges = edges.unsqueeze(0)
-        x = (nodes - self.node_center) / self.node_scale
-        e = (edges - self.edge_center) / self.edge_scale
+        x = self.drop((nodes - self.node_center) / self.node_scale)
+        e = self.drop((edges - self.edge_center) / self.edge_scale)
         h = self.node_in(x)
         ef = self.edge_in(e)
         zero = torch.zeros_like(h[:, :1])
         for _ in range(self.steps):
-            src = torch.cat((h[:, :-1], h[:, 1:]), dim=1)   # [B, 14, H]
-            dst = torch.cat((h[:, 1:], h[:, :-1]), dim=1)   # [B, 14, H]
+            src = torch.cat((h[:, :-1], h[:, 1:]), dim=1)
+            dst = torch.cat((h[:, 1:], h[:, :-1]), dim=1)
             msg = self.msg_mlp(torch.cat((dst, src, ef), dim=-1))
-            fwd, rev = msg.chunk(2, dim=1)                  # each [B, 7, H]
+            fwd, rev = msg.chunk(2, dim=1)
             agg = torch.cat((zero, fwd), dim=1) + torch.cat((rev, zero), dim=1)
             h = self.norm(h + self.upd_mlp(torch.cat((h, agg), dim=-1)))
         return h.squeeze(0) if squeeze else h
@@ -297,71 +309,78 @@ class KGHyperPrior(nn.Module):
         *,
         no_load: bool = False,
     ) -> dict[str, torch.Tensor]:
-        """Return robot-conditioned physics prior and GP kernel parameters (single robot)."""
-        h = self.encode_graph(nodes, edges)  # [8, H]
-        g_pool = torch.cat((h[0], h[1:7].mean(0), h[1:7].amax(0), h[7]), dim=-1)  # [4H]
+        """Return robot-conditioned physics prior and GP kernel parameters (float64)."""
+        disable_graph = (self.ablation == "H_ab1_no_hyperprior")
+        device = a2_sd.device
+        if disable_graph:
+            g_body_delta = torch.zeros((7, 6), dtype=torch.float64, device=device)
+            g_fac = torch.zeros((42, self.g_rank), dtype=torch.float64, device=device)
+            e_raw = torch.zeros((6, 2 + self.e_rank), dtype=torch.float64, device=device)
+            nl_raw = torch.zeros((6, 3), dtype=torch.float64, device=device)
+            glob = torch.zeros(6, dtype=torch.float64, device=device)
+            ard_delta = torch.zeros(6, dtype=torch.float64, device=device)
+        else:
+            h = self.encode_graph(nodes, edges)  # [8, H] float32
+            g_pool = torch.cat((h[0], h[1:7].mean(0), h[1:7].amax(0), h[7]), dim=-1)
+            g_body_delta = self.g_scale_head(h[:7]).to(torch.float64)
+            g_fac = (0.25 * torch.tanh(self.g_factor_head(h[:7]))).to(torch.float64).reshape(42, self.g_rank)
+            e_raw = self.e_head(h[1:7]).to(torch.float64)
+            nl_raw = self.noload_e_head(h[1:7]).to(torch.float64)
+            glob = self.global_head(g_pool).to(torch.float64)
+            ard_delta = self.ard_head(h[1:7]).squeeze(-1).to(torch.float64)
 
         # 1. Geometric prior covariance Sigma_G [42, 42]
-        g_body_delta = self.g_scale_head(h[:7])  # [7, 6]
-        g_glob = self.g_global_logscale.repeat_interleave(3)[None, :]  # [1, 6]
+        g_glob = self.g_global_logscale.repeat_interleave(3)[None, :]
         g_mult = torch.exp(torch.clamp(g_body_delta + g_glob, -2.5, 2.5)).reshape(42)
-        g_fac = (0.25 * torch.tanh(self.g_factor_head(h[:7]))).reshape(42, self.g_rank)
         cov_g = (g_mult[:, None] * self.cov_g_base * g_mult[None, :]) + (g_fac @ g_fac.T)
-        cov_g = 0.5 * (cov_g + cov_g.T) + 1e-8 * torch.eye(42, dtype=torch.float64, device=h.device)
+        cov_g = 0.5 * (cov_g + cov_g.T) + 1e-8 * torch.eye(42, dtype=torch.float64, device=device)
         chol_g = torch.linalg.cholesky(cov_g)
 
         # 2. Elastic prior mean & covariance [6], [6, 6]
-        e_raw = self.e_head(h[1:7])  # [6, 2 + e_rank]
         mu_e = self.mu_e_base * torch.exp(torch.clamp(e_raw[:, 0], -3.5, 3.5))
         sd_e = self.sd_e_base * torch.exp(torch.clamp(e_raw[:, 1] + self.e_global_logscale, -3.5, 3.5))
-        # Coupling factor scaled by sd_e so scale stays physically calibrated across 36x range
-        v_e = sd_e[:, None] * (0.6 * torch.tanh(e_raw[:, 2:]))  # [6, e_rank]
-        cov_e = torch.diag(sd_e * sd_e) + (v_e @ v_e.T) + 1e-6 * torch.eye(6, dtype=torch.float64, device=h.device)
+        v_e = sd_e[:, None] * (0.6 * torch.tanh(e_raw[:, 2:]))
+        cov_e = torch.diag(sd_e * sd_e) + (v_e @ v_e.T) + 1e-6 * torch.eye(6, dtype=torch.float64, device=device)
         chol_e = torch.linalg.cholesky(cov_e)
 
         if not no_load:
-            mu_z = torch.cat((torch.zeros(42, dtype=torch.float64, device=h.device), mu_e), dim=0)
-            chol_z = torch.zeros((48, 48), dtype=torch.float64, device=h.device)
+            mu_z = torch.cat((torch.zeros(42, dtype=torch.float64, device=device), mu_e), dim=0)
+            chol_z = torch.zeros((48, 48), dtype=torch.float64, device=device)
             chol_z[:42, :42] = chol_g
             chol_z[42:, 42:] = chol_e
             noload_row_sd = None
         else:
-            # Extra 6-dim average-payload elastic parameters (mean + std) & per-row hidden-load variance scale
-            nl_raw = self.noload_e_head(h[1:7])  # [6, 3]
             mu_flange = (0.35 * mu_e) * torch.exp(torch.clamp(nl_raw[:, 0], -3.0, 3.0))
             sd_flange = (0.35 * sd_e) * torch.exp(torch.clamp(nl_raw[:, 1], -3.0, 3.0))
             chol_flange = torch.diag(sd_flange)
-            mu_z = torch.cat((torch.zeros(42, dtype=torch.float64, device=h.device), mu_e, mu_flange), dim=0)
-            chol_z = torch.zeros((54, 54), dtype=torch.float64, device=h.device)
+            mu_z = torch.cat((torch.zeros(42, dtype=torch.float64, device=device), mu_e, mu_flange), dim=0)
+            chol_z = torch.zeros((54, 54), dtype=torch.float64, device=device)
             chol_z[:42, :42] = chol_g
             chol_z[42:48, 42:48] = chol_e
             chol_z[48:54, 48:54] = chol_flange
-            # Expected std of (payload_mass - mean_payload_mass) * compliance across rows at same q
             noload_row_sd = (0.35 * mu_e) * torch.exp(torch.clamp(nl_raw[:, 2], -3.0, 3.0))
 
         # 3. GP kernel parameters (anchored on GP v4 A2 + K1!)
-        glob = self.global_head(g_pool)  # [6]
         r_mult = torch.exp(torch.clamp(glob[:2], -0.7, 0.7)).repeat_interleave(3)
         r_scale = a2_sd * r_mult
-
-        ard_delta = self.ard_head(h[1:7]).squeeze(-1)  # [6]
         r_length = k1_length * torch.exp(torch.clamp(ard_delta, -0.45, 0.45))
 
-        # Nuisance discrepancy variances (shared and row)
-        # Start slightly smaller than legacy global C/D mismatch to let within-config E contrasts shine
         sh_mult = torch.exp(torch.clamp(glob[2:4], -4.0, 2.0)).repeat_interleave(3)
         rw_mult = torch.exp(torch.clamp(glob[4:6], -5.0, 2.0)).repeat_interleave(3)
         shared_var = (0.15 * self.shared_base) * sh_mult + (1e-4 * r_scale) ** 2
         row_var = (0.15 * self.row_base) * rw_mult + (1e-4 * r_scale) ** 2
 
         if no_load:
-            # Extra base row floor when payload is unknown
             nl_floor = (torch.exp(torch.clamp(self.noload_row_logscale, -3.0, 2.0)).repeat_interleave(3)
                         * (0.15 * r_scale)) ** 2
             row_var = row_var + nl_floor
 
         kappa = torch.exp(torch.clamp(self.log_kappa, math.log(2.0), math.log(500.0)))
-        eb_strength = torch.sigmoid(self.eb_gate)
+        eb_strength = (
+            torch.zeros(2, dtype=torch.float64, device=device)
+            if self.ablation == "H_ab3_no_eb"
+            else torch.sigmoid(self.eb_gate)
+        )
         gn_damping = 0.25 + 0.75 * torch.sigmoid(self.gn_logit)
 
         return {
@@ -375,4 +394,5 @@ class KGHyperPrior(nn.Module):
             "eb_strength": eb_strength,
             "gn_damping": gn_damping,
             "noload_row_sd": noload_row_sd,
+            "g_dim": 42,
         }

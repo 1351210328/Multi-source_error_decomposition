@@ -1,4 +1,4 @@
-"""Fast end-to-end differentiable training engine for Model H (PhyJ-DGP)."""
+"""GPU-accelerated end-to-end differentiable trainer for Model H (PhyJ-DGP) across all 5 views."""
 from __future__ import annotations
 
 from concurrent.futures import ProcessPoolExecutor
@@ -11,17 +11,20 @@ import numpy as np
 import torch
 
 from docs.geu_v5.geu_v5.physics import chart_log
+from src.model_competition.evaluation_panel import masked_order
 from src.model_competition.tasks import train_episodes
-from src.models.ger_v0.data import Production
+from src.models.ger_probability.geometry import canonical_law
+from src.models.ger_v0.data import BUDGETS, Production
 from src.models.ger_v0.public import Robot
 
 from .basis import build_basis
 from .model import PhyJDGP
-from .robot_graph import extract_robot_graph, fit_robot_graph_stats
+from .neural_basis import base_tip_basis, extract_chainless_features
+from .robot_graph import fit_robot_graph_stats
 from .solver import SolveResult, matern32_ard
 
-TRAIN_BUDGETS_FULL = (16, 32, 64, 128, 256, 512)
-TRAIN_BUDGETS_PARTIAL = (32, 128, 512)
+ALL_VIEWS = ("full", "no_orientation", "no_load", "no_physical", "native")
+TRAIN_BUDGETS_PARTIAL = (16, 32, 64, 128, 256, 512)
 
 
 def differentiable_block_nll(
@@ -37,17 +40,15 @@ def differentiable_block_nll(
     device = X_qry_u.device
     K_bb = matern32_ard(X_qry_u[blk], X_qry_u[blk], res.r_length, same=True)
     eye6 = torch.eye(6, dtype=torch.float64, device=device)
-    cov_norm = torch.kron(K_bb, eye6)  # [6K, 6K]
+    cov_norm = torch.kron(K_bb, eye6)
 
     c2 = c_task * c_task
     if res.full_axis_mode:
-        # res.reduction: [6, U, M]
-        red_blk = res.reduction[:, :, blk]  # [6, U, K]
+        red_blk = res.reduction[:, :, blk]
         for a in range(6):
-            sub = red_blk[a]  # [U, K]
+            sub = red_blk[a]
             cov_norm[a::6, a::6] = cov_norm[a::6, a::6] - c2 * (sub.T @ sub)
     else:
-        # res.reduction: [R_eff, M, 6]
         red_blk = res.reduction[:, blk, :].reshape(res.reduction.shape[0], 6 * K)
         cov_norm = cov_norm - c2 * (red_blk.T @ red_blk)
 
@@ -73,21 +74,27 @@ def episode_loss(
     weights: dict[str, float],
     rng: np.random.Generator,
 ) -> tuple[torch.Tensor, dict[str, float]]:
-    """Compute multi-objective G/E/R + Joint NLL loss for one Train episode."""
+    """Compute multi-objective G/E/R + Joint NLL loss for one Train episode across all 5 views."""
     mode = item["mode"]
     robot = item["robot"]
+    # For H_ab6_no_noload_phys, route no_load to native chainless branch during training too
+    eff_mode = "native" if (mode == "no_load" and model.ablation == "H_ab6_no_noload_phys") else mode
+
     res = model.predict_tensors(
         robot=robot,
         q_sup=item["q_sup"],
         q_qry=item["q_qry"],
         q_qry_unique=item["q_qry_unique"],
-        B_sup=item["B_sup"],
-        B_qry=item["B_qry"],
-        mode=mode,
+        mode=eff_mode,
+        B_sup=item.get("B_sup"),
+        B_qry=item.get("B_qry"),
         y_obs=item.get("y_obs"),
         y_pos_mm=item.get("y_pos_mm"),
         p00_m=item.get("p00_m"),
         e_unit_sup=item.get("e_unit_sup"),
+        row_x_all=item.get("row_x_all"),
+        load_scale_all=item.get("load_scale_all"),
+        bt_basis_all=item.get("bt_basis_all"),
     )
 
     device = model.device
@@ -112,23 +119,27 @@ def episode_loss(
     loss_rt = (dr_a[:, :3] ** 2).sum(-1).mean() / (rt_s * rt_s)
     loss_rr = (dr_a[:, 3:] ** 2).sum(-1).mean() / (rr_s * rr_s)
 
-    # Sample two 16-config blocks for exact differentiable Joint NLL (Task A + Task B)
     M = len(item["q_qry_unique"])
     K = min(16, M)
-    X_qry_u = torch.as_tensor(item["X_qry_u"], dtype=torch.float64, device=device)
+    _, span_np = canonical_law(model.base, robot, item["q_sup"])
+    X_qry_u = torch.as_tensor(item["q_qry_unique"] / span_np, dtype=torch.float64, device=device)
     blk_idx = rng.choice(M, size=K, replace=False)
     blk_t = torch.as_tensor(blk_idx, dtype=torch.long, device=device)
 
     nll_a = differentiable_block_nll(res, X_qry_u, r_true_a, blk_t, r_axis, 1.0)
     nll_b = differentiable_block_nll(res, X_qry_u, r_true_b, blk_t, r_axis, res.eta)
 
-    # Balanced multi-objective loss: sqrt(MSE+eps) or MSE?
-    # Note: MSE is smooth & unbiased; weight E higher since E scale in full is ~0.005 while G is ~0.22.
-    if mode == "no_load":
-        # In no_load, E has irreducible per-row hidden-load variance, so emphasize G + R + NLL
+    if mode in ("no_load", "native"):
         total = (
             weights["g"] * (loss_gt + loss_gr)
-            + 0.25 * weights["e_noload"] * (loss_et + loss_er)
+            + weights["e_noload"] * (loss_et + loss_er)
+            + weights["r"] * (loss_rt + loss_rr)
+            + weights["nll"] * (nll_a + 0.5 * nll_b)
+        )
+    elif mode == "no_physical":
+        total = (
+            weights["g"] * (loss_gt + loss_gr)
+            + 2.0 * (loss_et + loss_er)
             + weights["r"] * (loss_rt + loss_rr)
             + weights["nll"] * (nll_a + 0.5 * nll_b)
         )
@@ -153,83 +164,95 @@ def episode_loss(
     return total, logs
 
 
-# Worker global state for fast multiprocess Train data prefetching
 _W_DS: Production | None = None
+_W_H_AB6: bool = False
 
 
-def _init_loader(dataset_root: str):
-    global _W_DS
+def _init_loader(dataset_root: str, h_ab6: bool = False):
+    global _W_DS, _W_H_AB6
     _W_DS = Production(Path(dataset_root))
+    _W_H_AB6 = bool(h_ab6)
 
 
 def _prepare_train_item(task: tuple[int, str, int, int]) -> dict:
-    """Load one Train installation and prepare strictly public inputs + Train labels."""
+    """Load one Train installation and build strictly public inputs + Train labels."""
     rec_idx, mode, budget, fold_idx = task
     rec = _W_DS.records("Train")[rec_idx]
     eps = train_episodes(_W_DS, rec)
     ep = eps[fold_idx]
+    if mode in ("no_load", "native"):
+        ep = masked_order(ep, rec.directory)
     grid = ep.grid
     ge_all, r_all = _W_DS.train_labels(rec)
 
-    view = "no_load" if mode == "no_load" else ("no_orientation" if mode == "no_orientation" else "full")
-    robot = Robot.from_public(grid.robot_view(view))
-
+    robot = Robot.from_public(grid.robot_view(mode))
     sup = ep.support[:budget]
     qs, ls, ss = sup.T
     qq, lq = ep.query.T
     n = len(sup)
 
-    q_all = np.concatenate((grid.q[qs], grid.q[qq]), axis=0)
-    if mode == "no_load":
-        mass_all, com_all = None, None
-    else:
-        mass_all = np.concatenate((grid.loads[ls], grid.loads[lq]), axis=0)
-        com_all = np.concatenate((grid.com[ls], grid.com[lq]), axis=0)
+    q_sup, q_qry = grid.q[qs], grid.q[qq]
+    q_all = np.concatenate((q_sup, q_qry), axis=0)
+    tcp_sup, tcp_qry = grid.nominal[qs, ls], grid.nominal[qq, lq]
+    tcp_all = np.concatenate((tcp_sup, tcp_qry), axis=0)
 
-    design, basis_mode, e_unit = build_basis(robot, q_all, mass_all, com_all)
-    if basis_mode == "none":
-        raise RuntimeError(f"Missing physical chain for Train record {rec.directory}")
-
-    span = np.ptp(robot.limits, axis=1)
-    q_qry_unique = grid.q[ep.configs]
     item = {
         "mode": mode,
         "budget": budget,
         "robot": robot,
-        "q_sup": grid.q[qs],
-        "q_qry": grid.q[qq],
-        "q_qry_unique": q_qry_unique,
-        "X_qry_u": q_qry_unique / span,
-        "B_sup": design[:n],
-        "B_qry": design[n:],
+        "q_sup": q_sup,
+        "q_qry": q_qry,
+        "q_qry_unique": grid.q[ep.configs],
         "g_true": ge_all[qq, lq, :6],
         "e_true": ge_all[qq, lq, 6:],
         "r_true_a": r_all[ep.configs, 0],
         "r_true_b": r_all[ep.configs, 1],
     }
 
-    nom_sup = grid.nominal[qs, ls]
     act_sup = grid.actual[qs, ls, ss]
     if mode == "no_orientation":
-        p00_m = nom_sup[:, :3, 3]
+        p00_m = tcp_sup[:, :3, 3]
         item["p00_m"] = p00_m
         item["y_pos_mm"] = 1000.0 * (act_sup[:, :3, 3] - p00_m)
     else:
         rel = act_sup.copy()
-        rel[:, :3, :3] = act_sup[:, :3, :3] @ nom_sup[:, :3, :3].swapaxes(1, 2)
-        rel[:, :3, 3] -= (rel[:, :3, :3] @ nom_sup[:, :3, 3:4])[..., 0]
+        rel[:, :3, :3] = act_sup[:, :3, :3] @ tcp_sup[:, :3, :3].swapaxes(1, 2)
+        rel[:, :3, 3] -= (rel[:, :3, :3] @ tcp_sup[:, :3, 3:4])[..., 0]
         item["y_obs"] = chart_log(rel)
+
+    use_chainless = mode in ("no_physical", "native") or (mode == "no_load" and _W_H_AB6)
+    if use_chainless:
+        has_load = (mode == "no_physical")
+        mass_all = np.concatenate((grid.loads[ls], grid.loads[lq]), axis=0) if has_load else None
+        com_all = np.concatenate((grid.com[ls], grid.com[lq]), axis=0) if has_load else None
+        rating = float(robot.features[228]) if (has_load and bool(robot.features[229])) else None
+        row_x, load_sc = extract_chainless_features(q_all, tcp_all, mass_all, com_all, rating)
+        item["row_x_all"] = row_x
+        item["load_scale_all"] = load_sc
+        item["bt_basis_all"] = base_tip_basis(tcp_all)
+    else:
+        if mode == "no_load":
+            mass_all, com_all = None, None
+        else:
+            mass_all = np.concatenate((grid.loads[ls], grid.loads[lq]), axis=0)
+            com_all = np.concatenate((grid.com[ls], grid.com[lq]), axis=0)
+        design, _, e_unit = build_basis(robot, q_all, mass_all, com_all)
+        item["B_sup"] = design[:n]
+        item["B_qry"] = design[n:]
         if mode == "no_load":
             item["e_unit_sup"] = e_unit[:n]
 
     return item
 
 
-def collect_train_graph_stats(dataset: Production) -> dict:
-    """Compute robot graph standardization statistics strictly over unique Train robots."""
+def collect_train_graph_stats(dataset: Production, allowed_indices: list[int] | None = None) -> dict:
+    """Compute robot graph standardization statistics strictly over Train robots (or LCO subset)."""
+    recs = dataset.records("Train")
+    indices = range(len(recs)) if allowed_indices is None else allowed_indices
     seen = set()
     robots = []
-    for rec in dataset.records("Train"):
+    for idx in indices:
+        rec = recs[idx]
         if rec.signature not in seen:
             seen.add(rec.signature)
             grid = dataset.grid(rec)
@@ -243,30 +266,34 @@ def train_phyj_dgp(
     reference: dict,
     output_dir: Path,
     *,
-    epochs: int = 4,
+    epochs: int = 5,
     batch_size: int = 32,
-    lr: float = 3e-3,
-    weight_decay: float = 1e-4,
+    lr: float = 2.5e-3,
+    weight_decay: float = 1e-3,
     grad_clip: float = 2.0,
     seed: int = 17,
-    loader_workers: int = 12,
+    loader_workers: int = 16,
     samples_per_epoch: int | None = None,
-    mode_probs: tuple[float, float, float] = (0.55, 0.25, 0.20),
+    allowed_indices: list[int] | None = None,
+    modes: tuple[str, ...] = ALL_VIEWS,
+    mode_probs: tuple[float, ...] = (0.36, 0.20, 0.14, 0.15, 0.15),
+    all_13_budgets: bool = True,
     loss_weights: dict[str, float] | None = None,
+    epoch_callback=None,
 ) -> list[dict]:
-    """Train PhyJDGP end-to-end strictly on Train installations."""
+    """Train PhyJDGP end-to-end on GPU strictly on Train (or Train-subset for LCO-CV)."""
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     ds = Production(dataset_root)
-    n_train = len(ds.records("Train"))
-    n_epoch = n_train if samples_per_epoch is None else min(int(samples_per_epoch), n_train)
+    pool_indices = np.arange(len(ds.records("Train"))) if allowed_indices is None else np.asarray(allowed_indices, dtype=int)
+    n_epoch = len(pool_indices) if samples_per_epoch is None else min(int(samples_per_epoch), len(pool_indices))
 
     weights = loss_weights or {
         "g": 2.0,
         "e": 15.0,
-        "e_noload": 0.5,
+        "e_noload": 0.4,
         "r": 0.5,
-        "nll": 1.0,
+        "nll": 1.2,
     }
 
     device = model.device
@@ -283,23 +310,28 @@ def train_phyj_dgp(
 
     rng = np.random.default_rng(seed)
     torch.manual_seed(seed)
-    modes = ("full", "no_orientation", "no_load")
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
+    budgets_full = BUDGETS if all_13_budgets else TRAIN_BUDGETS_PARTIAL
+    probs = np.asarray(mode_probs, dtype=float)
+    probs = probs / probs.sum()
     history = []
 
     with ProcessPoolExecutor(
         max_workers=loader_workers,
         initializer=_init_loader,
-        initargs=(str(dataset_root),),
+        initargs=(str(dataset_root), model.ablation == "H_ab6_no_noload_phys"),
     ) as pool:
         for epoch in range(1, epochs + 1):
             t0 = time.perf_counter()
             model.train()
-            order = rng.permutation(n_train)[:n_epoch]
+            chosen = rng.permutation(pool_indices)[:n_epoch]
             tasks = []
-            for rec_idx in order:
-                mode = str(rng.choice(modes, p=mode_probs))
-                budgets = TRAIN_BUDGETS_FULL if mode == "full" else TRAIN_BUDGETS_PARTIAL
-                budget = int(rng.choice(budgets))
+            for rec_idx in chosen:
+                mode = str(rng.choice(modes, p=probs))
+                b_pool = budgets_full if mode == "full" else TRAIN_BUDGETS_PARTIAL
+                budget = int(rng.choice(b_pool))
                 fold_idx = int(rng.integers(0, 2))
                 tasks.append((int(rec_idx), mode, budget, fold_idx))
 
@@ -340,20 +372,26 @@ def train_phyj_dgp(
 
                 if (idx + 1) % 1000 == 0 or idx + 1 == len(tasks):
                     el = time.perf_counter() - t0
-                    f_logs = stats_by_mode["full"]
-                    f_str = ""
-                    if f_logs:
-                        gt = math.sqrt(np.mean([x["G_t2"] for x in f_logs]))
-                        et = math.sqrt(np.mean([x["E_t2"] for x in f_logs]))
-                        na = float(np.mean([x["nll_a"] for x in f_logs]))
-                        f_str = f" | full G_t={gt:.4f} E_t={et:.5f} NLL_A={na:.4f}"
+                    parts = []
+                    for mm in ("full", "no_physical", "native"):
+                        if stats_by_mode.get(mm):
+                            gt = math.sqrt(np.mean([x["G_t2"] for x in stats_by_mode[mm]]))
+                            et = math.sqrt(np.mean([x["E_t2"] for x in stats_by_mode[mm]]))
+                            na = float(np.mean([x["nll_a"] for x in stats_by_mode[mm]]))
+                            parts.append(f"{mm[:4]}:G={gt:.3f}/E={et:.3f}/N={na:.3f}")
                     print(
-                        f"Epoch {epoch}/{epochs} [{idx+1}/{len(tasks)}] ({el:.1f}s, upd={updates}, skip={skipped}){f_str}",
+                        f"Epoch {epoch}/{epochs} [{idx+1}/{len(tasks)}] ({el:.1f}s, upd={updates}, skip={skipped}) | " + " ".join(parts),
                         flush=True,
                     )
 
             dt = time.perf_counter() - t0
-            summary = {"epoch": epoch, "seconds": dt, "updates": updates, "skipped": skipped, "lr": optimizer.param_groups[0]["lr"]}
+            summary = {
+                "epoch": epoch,
+                "seconds": dt,
+                "updates": updates,
+                "skipped": skipped,
+                "lr": optimizer.param_groups[0]["lr"],
+            }
             for m in modes:
                 rows = stats_by_mode[m]
                 if rows:
@@ -368,9 +406,11 @@ def train_phyj_dgp(
                         "nll_a": float(np.mean([x["nll_a"] for x in rows])),
                         "nll_b": float(np.mean([x["nll_b"] for x in rows])),
                     }
-            history.append(summary)
             ckpt_path = output_dir / f"checkpoint_ep{epoch:02d}.pt"
             model.save_checkpoint(ckpt_path, extra={"epoch": epoch, "train_summary": summary})
+            if epoch_callback is not None:
+                summary["val_monitor"] = epoch_callback(epoch, ckpt_path)
+            history.append(summary)
             (output_dir / "train_history.json").write_text(json.dumps(history, indent=2), encoding="utf-8")
 
     return history

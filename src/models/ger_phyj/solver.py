@@ -55,11 +55,19 @@ def _soft_positive_elastic(z: torch.Tensor, tau: float = 1e-3) -> torch.Tensor:
 class JointGPSolver:
     """Differentiable joint Gaussian-field inference with Unrolled GN and Online EB."""
 
-    def __init__(self, eta: float = 0.3, gn_steps: int = 3, eb_refine: bool = True, positive_e: bool = True):
+    def __init__(
+        self,
+        eta: float = 0.3,
+        gn_steps: int = 3,
+        eb_refine: bool = True,
+        positive_e: bool = True,
+        joint_marginalize: bool = True,
+    ):
         self.eta = float(eta)
         self.gn_steps = int(gn_steps)
         self.eb_refine = bool(eb_refine)
         self.positive_e = bool(positive_e)
+        self.joint_marginalize = bool(joint_marginalize)
 
     def _full_step(
         self,
@@ -74,6 +82,9 @@ class JointGPSolver:
         row_var: torch.Tensor,     # [6]
         K_uu: torch.Tensor,        # [U, U]
         K_uq: torch.Tensor | None, # [U, M] or None
+        *,
+        g_dim: int = GEOMETRY_DIM,
+        enforce_pos_e: bool = True,
     ):
         d = mu_z.shape[0]
         U = counts.shape[0]
@@ -113,7 +124,7 @@ class JointGPSolver:
         inv_root = torch.linalg.solve_triangular(L_prec, eye_d, upper=False)  # prec^-1 = inv_root^T @ inv_root
         u_map = inv_root.T @ (inv_root @ info[1:, 0])
         z_raw = mu_z + chol_z @ u_map
-        if self.positive_e and z_raw.shape[0] > GEOMETRY_DIM:
+        if self.positive_e and enforce_pos_e and g_dim == GEOMETRY_DIM and z_raw.shape[0] > GEOMETRY_DIM:
             z_map = _soft_positive_elastic(z_raw)
             u_eff = torch.linalg.solve_triangular(chol_z, (z_map - mu_z).unsqueeze(-1), upper=False).squeeze(-1)
         else:
@@ -177,12 +188,14 @@ class JointGPSolver:
         mu_z, chol_z = prior["mu_z"], prior["chol_z"]
         r_scale = prior["r_scale"]
         shared_var, row_var = prior["shared_var"], prior["row_var"]
+        g_dim = int(prior.get("g_dim", GEOMETRY_DIM))
+        enforce_pos_e = (g_dim == GEOMETRY_DIM)
         U = float(counts.shape[0])
 
         # Pass 1: solve with Graph Hyper-Prior scale
         z_map, u_map, resid_w, tr_axes, r_mean_norm, root, epistemic = self._full_step(
             y_obs, B_sup, inv_idx, counts, mu_z, chol_z, r_scale, shared_var, row_var,
-            K_uu, None if self.eb_refine else K_uq,
+            K_uu, None if self.eb_refine else K_uq, g_dim=g_dim, enforce_pos_e=enforce_pos_e,
         )
 
         # Online Empirical Bayes amplitude calibration
@@ -193,11 +206,14 @@ class JointGPSolver:
         if self.eb_refine:
             z_map, u_map, _, _, r_mean_norm, root, epistemic = self._full_step(
                 y_obs, B_sup, inv_idx, counts, mu_z, chol_z, r_scale_eff, shared_var, row_var,
-                K_uu, K_uq,
+                K_uu, K_uq, g_dim=g_dim, enforce_pos_e=enforce_pos_e,
             )
 
-        g_hat = torch.einsum("qab,b->qa", B_qry[:, :, :GEOMETRY_DIM], z_map[:GEOMETRY_DIM])
-        e_hat = torch.einsum("qab,b->qa", B_qry[:, :, GEOMETRY_DIM:], z_map[GEOMETRY_DIM:])
+        if not self.joint_marginalize:
+            epistemic = torch.zeros_like(epistemic)
+
+        g_hat = torch.einsum("qab,b->qa", B_qry[:, :, :g_dim], z_map[:g_dim])
+        e_hat = torch.einsum("qab,b->qa", B_qry[:, :, g_dim:], z_map[g_dim:])
         return SolveResult(
             z_map=z_map,
             g_hat=g_hat,
@@ -226,6 +242,9 @@ class JointGPSolver:
         shared_var: torch.Tensor,   # [6]
         K_uu: torch.Tensor,         # [U, U]
         K_target: torch.Tensor,     # [U, M_t]
+        *,
+        g_dim: int = GEOMETRY_DIM,
+        enforce_pos_e: bool = True,
     ):
         """Vectorized batched site-compression partial-observation Joint GP solve (zero Python loops!)."""
         n, k = d_obs.shape
@@ -295,7 +314,7 @@ class JointGPSolver:
         inv_root = torch.linalg.solve_triangular(L_prec, eye_d, upper=False)
         u_map = inv_root.T @ (inv_root @ info[1:, 0])
         z_raw = mu_z + chol_z @ u_map
-        if self.positive_e and z_raw.shape[0] > GEOMETRY_DIM:
+        if self.positive_e and enforce_pos_e and g_dim == GEOMETRY_DIM and z_raw.shape[0] > GEOMETRY_DIM:
             z_map = _soft_positive_elastic(z_raw)
             u_eff = torch.linalg.solve_triangular(chol_z, (z_map - mu_z).unsqueeze(-1), upper=False).squeeze(-1)
         else:
@@ -383,6 +402,9 @@ class JointGPSolver:
                 d_tilde, H, row_cov, B_sup, inv_idx, U, mu_z, chol_z, r_scale_eff, shared_var, K_uu, K_uq
             )
 
+        if not self.joint_marginalize:
+            epistemic = torch.zeros_like(epistemic)
+
         g_hat = torch.einsum("qab,b->qa", B_qry[:, :, :GEOMETRY_DIM], z_cur[:GEOMETRY_DIM])
         e_hat = torch.einsum("qab,b->qa", B_qry[:, :, GEOMETRY_DIM:], z_cur[GEOMETRY_DIM:])
         return SolveResult(
@@ -448,6 +470,9 @@ class JointGPSolver:
             z_map, _, _, _, _, r_mean_norm, red, epistemic = self._partial_step(
                 d0, H_eye, row_cov, B_sup, inv_idx, U, mu_z, chol_z, r_scale_eff, shared_var, K_uu, K_uq
             )
+
+        if not self.joint_marginalize:
+            epistemic = torch.zeros_like(epistemic)
 
         g_hat = torch.einsum("qab,b->qa", B_qry[:, :, :GEOMETRY_DIM], z_map[:GEOMETRY_DIM])
         # Total expected E = E_self + E_avg_flange
