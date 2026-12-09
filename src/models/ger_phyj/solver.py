@@ -55,10 +55,11 @@ def _soft_positive_elastic(z: torch.Tensor, tau: float = 1e-3) -> torch.Tensor:
 class JointGPSolver:
     """Differentiable joint Gaussian-field inference with Unrolled GN and Online EB."""
 
-    def __init__(self, eta: float = 0.3, gn_steps: int = 3, eb_refine: bool = True):
+    def __init__(self, eta: float = 0.3, gn_steps: int = 3, eb_refine: bool = True, positive_e: bool = True):
         self.eta = float(eta)
         self.gn_steps = int(gn_steps)
         self.eb_refine = bool(eb_refine)
+        self.positive_e = bool(positive_e)
 
     def _full_step(
         self,
@@ -111,17 +112,22 @@ class JointGPSolver:
         L_prec = torch.linalg.cholesky(prec)
         inv_root = torch.linalg.solve_triangular(L_prec, eye_d, upper=False)  # prec^-1 = inv_root^T @ inv_root
         u_map = inv_root.T @ (inv_root @ info[1:, 0])
-        z_map = _soft_positive_elastic(mu_z + chol_z @ u_map)
+        z_raw = mu_z + chol_z @ u_map
+        if self.positive_e and z_raw.shape[0] > GEOMETRY_DIM:
+            z_map = _soft_positive_elastic(z_raw)
+            u_eff = torch.linalg.solve_triangular(chol_z, (z_map - mu_z).unsqueeze(-1), upper=False).squeeze(-1)
+        else:
+            z_map = z_raw
+            u_eff = u_map
 
         # Exact whitened residuals & effective degrees of freedom for Online Empirical Bayes
-        # Re-express u_eff in case soft-positive adjusted z_map slightly
-        resid_w = white[:, :, 0] - torch.einsum("aud,d->au", white[:, :, 1:], u_map)  # [6, U]
+        resid_w = white[:, :, 0] - torch.einsum("aud,d->au", white[:, :, 1:], u_eff)  # [6, U]
         prec_inv = inv_root.T @ inv_root
         # tr(prec^-1 @ info_axes[a, 1:, 1:]) for each axis a
         tr_axes = torch.einsum("ij,aji->a", prec_inv, info_axes[:, 1:, 1:])  # [6]
 
         if K_uq is None:
-            return z_map, u_map, resid_w, tr_axes, None, None, None
+            return z_map, u_eff, resid_w, tr_axes, None, None, None
 
         # Normalized query GP reduction & epistemic correction
         root = torch.linalg.solve_triangular(
@@ -130,9 +136,9 @@ class JointGPSolver:
         products = torch.matmul(white.transpose(-1, -2), root)  # [6, d+1, M]
         # Transpose to [d+1, M, 6]
         prod_dm6 = products.permute(1, 2, 0)
-        r_mean_norm = prod_dm6[0] - torch.einsum("d,dma->ma", u_map, prod_dm6[1:])  # [M, 6]
+        r_mean_norm = prod_dm6[0] - torch.einsum("d,dma->ma", u_eff, prod_dm6[1:])  # [M, 6]
         epistemic = torch.matmul(inv_root, prod_dm6[1:].reshape(d, -1)).reshape(d, -1, 6)
-        return z_map, u_map, resid_w, tr_axes, r_mean_norm, root, epistemic
+        return z_map, u_eff, resid_w, tr_axes, r_mean_norm, root, epistemic
 
     def _compute_eb_gamma(
         self,
@@ -288,7 +294,13 @@ class JointGPSolver:
         L_prec = torch.linalg.cholesky(prec + 1e-10 * eye_d)
         inv_root = torch.linalg.solve_triangular(L_prec, eye_d, upper=False)
         u_map = inv_root.T @ (inv_root @ info[1:, 0])
-        z_map = _soft_positive_elastic(mu_z + chol_z @ u_map)
+        z_raw = mu_z + chol_z @ u_map
+        if self.positive_e and z_raw.shape[0] > GEOMETRY_DIM:
+            z_map = _soft_positive_elastic(z_raw)
+            u_eff = torch.linalg.solve_triangular(chol_z, (z_map - mu_z).unsqueeze(-1), upper=False).squeeze(-1)
+        else:
+            z_map = z_raw
+            u_eff = u_map
 
         # Target GP cross-covariance [R_eff, M_t, 6]
         cross = K_target[configs, :, None] * root_r[:, None, :]             # [R_eff, M_t, 6]
@@ -297,14 +309,14 @@ class JointGPSolver:
             F_chol, cross.reshape(R_eff, M_t * 6), upper=False
         ).reshape(R_eff, M_t, 6)
         products = (white.T @ red.reshape(R_eff, M_t * 6)).reshape(d + 1, M_t, 6)
-        r_mean_norm = products[0] - torch.einsum("d,dma->ma", u_map, products[1:])
+        r_mean_norm = products[0] - torch.einsum("d,dma->ma", u_eff, products[1:])
         epistemic = (inv_root @ products[1:].reshape(d, M_t * 6)).reshape(d, M_t, 6)
 
         # Global whitened residual scalar for Online EB
-        resid_w = white[:, 0] - white[:, 1:] @ u_map                        # [R_eff]
+        resid_w = white[:, 0] - white[:, 1:] @ u_eff                        # [R_eff]
         prec_inv = inv_root.T @ inv_root
         tr_gp = torch.einsum("ij,ji->", prec_inv, info_gp[1:, 1:])
-        return z_map, u_map, resid_w, tr_gp, float(R_eff), r_mean_norm, red, epistemic
+        return z_map, u_eff, resid_w, tr_gp, float(R_eff), r_mean_norm, red, epistemic
 
     def solve_position_only(
         self,

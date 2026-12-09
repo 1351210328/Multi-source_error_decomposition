@@ -66,6 +66,8 @@ class PhyJDGP(nn.Module):
         return next(self.parameters()).device
 
     def _to_t(self, arr, dtype=torch.float64) -> torch.Tensor:
+        if isinstance(arr, np.ndarray) and not arr.flags.writeable:
+            arr = arr.copy()
         return torch.as_tensor(arr, dtype=dtype, device=self.device)
 
     def predict_tensors(

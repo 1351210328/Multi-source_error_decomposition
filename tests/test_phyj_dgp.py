@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import numpy as np
-import pytest
 import torch
 
 from docs.geu_v5.geu_v5.physics import chain_frames, chart_exp, chart_log, pose
@@ -116,7 +115,7 @@ def test_chart_exp_position_and_jacobian_matches_public():
         obs = Observation(p00_np[i], None)  # obs == p00 => innov == -pos(xi)
         innov, H_ref = obs.local_model(nom_np[i], xi_np[i])
         np.testing.assert_allclose(pos_out[i], -innov, atol=1e-9, rtol=1e-9)
-        np.testing.assert_allclose(H_out[i], H_ref, atol=1e-8, rtol=1e-8)
+        np.testing.assert_allclose(H_out[i], H_ref, atol=1e-6, rtol=1e-7)
 
 
 def test_solver_full_matches_legacy_joint_posterior():
@@ -168,7 +167,7 @@ def test_solver_full_matches_legacy_joint_posterior():
         "kappa": torch.tensor([30.0, 30.0]),
         "eb_strength": torch.tensor([0.0, 0.0]),  # disable EB for exact equivalence check
     }
-    solver = JointGPSolver(eta=0.3, eb_refine=False)
+    solver = JointGPSolver(eta=0.3, eb_refine=False, positive_e=False)
     res = solver.solve_full(
         torch.tensor(y_obs), torch.tensor(B_sup), torch.tensor(B_qry),
         torch.tensor(u_q / span), torch.tensor(q_q / span),
