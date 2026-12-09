@@ -48,10 +48,12 @@ class Runtime:
         self.protocol_hash, self.manifest_hash = digest(protocol), digest(manifest)
         sys.path[:0] = [str(docs / f"geu_v{v}") for v in ("5_3_1", "5_2_1", "5_2", "5")]
         from field_cases import models
+        import random_field
         from parameterized_cases import load_protocol
         from geu_v5.tasks import BUDGETS
 
         self.protocol = load_protocol(protocol)
+        self.sampler_hash = digest(random_field.__file__)
         self.p = self.protocol["parameters"]
         self.manifest = read_json(manifest)
         self.recipe = self.manifest["recipe"]
@@ -109,7 +111,8 @@ class Runtime:
         if not (sigma > 0).all():
             raise ValueError(f"Invalid R standard deviation for {name}")
         return Field(self.protocol["R"]["kernel"], tuple(self.p["r_length"]),
-                     tuple(map(tuple, np.diag(sigma ** 2))))
+                     tuple(map(tuple, np.diag(sigma ** 2))),
+                     self.protocol["R"].get("repeat_shared_fraction", 0))
 
 
 def installation_seed(namespace, signature, slot, purpose):
@@ -254,6 +257,10 @@ def generate_installation(runtime, name, slot, output, *, resume=False, failure=
     request = dict(model=name, fk_signature=signature, structure=group["structure"], slot=slot,
                    role=role, protocol_sha256=runtime.protocol_hash, manifest_sha256=runtime.manifest_hash,
                    generator_sha256=runtime.version_hash, seeds=seeds)
+    from random_field import shared_seed
+    fraction = runtime.spec(name).repeat_shared_fraction
+    request.update(repeat_shared_fraction=fraction, sampler_sha256=runtime.sampler_hash,
+                   R_shared_seed=shared_seed(seeds["R"], signature, slot) if fraction else None)
     directory = output / f"{signature}.{slot}"
     if directory.exists():
         if not resume:
@@ -338,6 +345,35 @@ def run_job(job):
         return {"model": name, "slot": slot, "error": f"{type(exc).__name__}: {exc}"}
 
 
+def bind_output(runtime, output):
+    """Pin the whole directory before writing any shard, including a missing slot."""
+    identity = dict(protocol_sha256=runtime.protocol_hash, manifest_sha256=runtime.manifest_hash,
+                    generator_sha256=runtime.version_hash, sampler_sha256=runtime.sampler_hash)
+    marker = output / "generation_fingerprint.json"
+    if not marker.exists():
+        # The formal launcher writes its own identity before invoking this CLI.
+        formal = output / "production_run_identity.json"
+        if formal.exists():
+            pinned = read_json(formal)["inputs"]
+            if any(pinned[k] != identity[k] for k in ("protocol_sha256", "manifest_sha256", "generator_sha256")):
+                raise ValueError("Production directory has different inputs")
+        if any(p.name not in (formal.name, marker.name) for p in output.iterdir()):
+            raise ValueError("Unmarked dataset with existing files; use its original release or a fresh directory")
+        # Atomic no-replace publication, even for concurrent initializers.
+        with tempfile.NamedTemporaryFile(dir=output.parent, delete=False) as stream:
+            temp = Path(stream.name)
+            stream.write(json.dumps(identity, sort_keys=True).encode())
+        try:
+            try:
+                os.link(temp, marker)
+            except FileExistsError:
+                pass
+        finally:
+            temp.unlink()
+    if read_json(marker) != identity:
+        raise ValueError("Refusing to mix different dataset fingerprints")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for flag in ("source-root", "protocol", "manifest", "output"):
@@ -360,6 +396,7 @@ def main():
     if args.production and (args.models or args.slots != 1 or args.start != 21000):
         parser.error("Production uses the complete frozen manifest")
     args.output.mkdir(parents=True, exist_ok=True)
+    bind_output(runtime, args.output)
     mappings(runtime, args.output)
     jobs = [(name, slot, args.output, args.resume) for name in names
             for slot in (sorted(runtime.slots[name]) if args.production else range(args.start, args.start + args.slots))]
