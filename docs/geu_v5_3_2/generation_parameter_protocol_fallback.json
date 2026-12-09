@@ -1,0 +1,557 @@
+{
+  "version": "5.3.2-targeted",
+  "architecture": "G/E/R",
+  "base_branch": "review/geu-v5.3-real-data-calibration",
+  "base_commit": "b60b26b58e2f2089f092601aba77b7d6296af9cf",
+  "representatives": 65,
+  "structures": 57,
+  "aliases_audit_only": 17,
+  "full_generation_authorized": false,
+  "planned_observations": 93600000,
+  "parameters": {
+    "alpha": 0.00055,
+    "beta_rad": 0.0002,
+    "dref_rad": 0.002065,
+    "e_installation_common_log_half_width": 0.22314355131420976,
+    "e_joint_log_half_width": 0.1133286853070032,
+    "g_standard_distribution": "independent standard normal truncated at +/-2.5, rescaled to unit variance",
+    "g_truncation": 2.5,
+    "g_length_scale_rule": "alpha * local_geometry_scale_m * 1000 for chart length coordinates",
+    "g_angle_scale_rule": "beta_rad for chart angle coordinates",
+    "r_amplitude_sampling": "fixed after calibration, no additional installation-level hyperparameter",
+    "r_translation_reference_mm": 0.22,
+    "r_rotation_rad": 0.0001,
+    "r_gamma": 0.0,
+    "r_size_clip_min": 0.8,
+    "r_size_clip_max": 1.25,
+    "r_reference_length_m": 1.0982622801092154,
+    "r_length": [
+      0.3,
+      0.36,
+      0.42,
+      0.48,
+      0.54,
+      0.6
+    ],
+    "sG": 2.0,
+    "sE": 1.75,
+    "r_covariance_by_model": {
+      "CR/50F-16B": {
+        "sigma_translation_mm": 0.7975938618748978,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 6.918897785808102,
+        "expected_P_R": 0.22966821089567815
+      },
+      "CRX-10iA": {
+        "sigma_translation_mm": 0.49641048475533894,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 0.7927346113995327,
+        "D_mm2": 2.5103262694318538,
+        "expected_P_R": 0.24
+      },
+      "CRX-10iA/L": {
+        "sigma_translation_mm": 0.5294201061129153,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 0.9060174467862461,
+        "D_mm2": 2.869055248156446,
+        "expected_P_R": 0.24
+      },
+      "CRX-10iA/L Paint": {
+        "sigma_translation_mm": 0.5045666054602082,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 0.8457748785197096,
+        "D_mm2": 2.678287115312414,
+        "expected_P_R": 0.24
+      },
+      "CRX-30iA": {
+        "sigma_translation_mm": 0.7127386129284746,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 1.6425734913098375,
+        "D_mm2": 5.201482722481153,
+        "expected_P_R": 0.24
+      },
+      "CRX-5iA": {
+        "sigma_translation_mm": 0.4200676645992243,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 0.5631705283705671,
+        "D_mm2": 1.7833733398401295,
+        "expected_P_R": 0.23999999999999996
+      },
+      "ER-4iA": {
+        "sigma_translation_mm": 0.2771807779640995,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 0.2493055508275558,
+        "D_mm2": 0.7894675776205934,
+        "expected_P_R": 0.24
+      },
+      "LR Mate 200iD": {
+        "sigma_translation_mm": 0.28093750556719677,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 0.2636896476655515,
+        "D_mm2": 0.8350172176075797,
+        "expected_P_R": 0.23999999999999996
+      },
+      "LR Mate 200iD/7C": {
+        "sigma_translation_mm": 0.3238107813265193,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 0.3419382681369935,
+        "D_mm2": 1.0828045157671462,
+        "expected_P_R": 0.24
+      },
+      "LR Mate 200iD/7L": {
+        "sigma_translation_mm": 0.37302336126715,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 0.4541597839754467,
+        "D_mm2": 1.4381726492555813,
+        "expected_P_R": 0.24
+      },
+      "LR Mate 200iD/7LC": {
+        "sigma_translation_mm": 0.43909729265230935,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 0.6156837973576679,
+        "D_mm2": 1.9496653582992816,
+        "expected_P_R": 0.24
+      },
+      "LR Mate/10-11A": {
+        "sigma_translation_mm": 0.47424386954454006,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 0.7268862429348679,
+        "D_mm2": 2.3018064359604153,
+        "expected_P_R": 0.23999999999999996
+      },
+      "LR Mate/10-11A Food/Clean": {
+        "sigma_translation_mm": 0.4227334246442502,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 0.5890532245920398,
+        "D_mm2": 1.865335211208126,
+        "expected_P_R": 0.24
+      },
+      "LR Mate/25-19A": {
+        "sigma_translation_mm": 0.7990388152195919,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 6.62352105670134,
+        "expected_P_R": 0.23747802340576135
+      },
+      "LR Mate/25-19A Food/Clean": {
+        "sigma_translation_mm": 0.79874357693426,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 6.601476422228966,
+        "expected_P_R": 0.2380822409723161
+      },
+      "LR Mate/35-14A": {
+        "sigma_translation_mm": 0.5984181002078099,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 1.1805731672545523,
+        "D_mm2": 3.7384816963060823,
+        "expected_P_R": 0.24
+      },
+      "Lite 6": {
+        "sigma_translation_mm": 0.27598002484134193,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 0.23974103782736408,
+        "D_mm2": 0.7591799531199863,
+        "expected_P_R": 0.24
+      },
+      "M-10/10-16D": {
+        "sigma_translation_mm": 0.7628238223842483,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 1.8547450472030624,
+        "D_mm2": 5.8733593161430315,
+        "expected_P_R": 0.24
+      },
+      "M-10/12-14D": {
+        "sigma_translation_mm": 0.7428074087790505,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 1.7464530362515862,
+        "D_mm2": 5.53043461479669,
+        "expected_P_R": 0.24
+      },
+      "M-10/16-11D": {
+        "sigma_translation_mm": 0.41295432421548306,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 0.5767543211053496,
+        "D_mm2": 1.8263886835002738,
+        "expected_P_R": 0.24
+      },
+      "M-10/8-20D": {
+        "sigma_translation_mm": 0.7985839721890172,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 8.38327845640237,
+        "expected_P_R": 0.19747227699938175
+      },
+      "M-1000/1000F-33A": {
+        "sigma_translation_mm": 0.7237805555767451,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 14.956854028042429,
+        "expected_P_R": 0.12120175479897244
+      },
+      "M-1000/550F-46A": {
+        "sigma_translation_mm": 0.649417444254503,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 34.62158391588303,
+        "expected_P_R": 0.05623136049693933
+      },
+      "M-20/12-23D": {
+        "sigma_translation_mm": 0.7929681743965259,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 17.37492422450578,
+        "expected_P_R": 0.106124159145467
+      },
+      "M-20/25-18D": {
+        "sigma_translation_mm": 0.8029713739376154,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 7.722073951061239,
+        "expected_P_R": 0.21081627904484188
+      },
+      "M-710iC/12L": {
+        "sigma_translation_mm": 0.7613148915859359,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 20.782333989311383,
+        "expected_P_R": 0.09029548064586358
+      },
+      "M-710iC/20L": {
+        "sigma_translation_mm": 0.7637567438015834,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 23.89918939758571,
+        "expected_P_R": 0.07945510144113019
+      },
+      "M-710iC/20M": {
+        "sigma_translation_mm": 0.7806409942536778,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 13.35593895167963,
+        "expected_P_R": 0.1337860229580156
+      },
+      "M-710iC/45M": {
+        "sigma_translation_mm": 0.7782701093325011,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 12.923500938977057,
+        "expected_P_R": 0.1376464892401859
+      },
+      "M-710iC/50": {
+        "sigma_translation_mm": 0.7935647958321492,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 8.429689677692886,
+        "expected_P_R": 0.1965988029273435
+      },
+      "M-710iC/50E": {
+        "sigma_translation_mm": 0.7896179572339851,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 6.987501344297979,
+        "expected_P_R": 0.22792727075482522
+      },
+      "M-710iC/50S": {
+        "sigma_translation_mm": 0.6143357322988197,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 1.233025676365581,
+        "D_mm2": 3.9045813084910064,
+        "expected_P_R": 0.24
+      },
+      "M-710iD/70": {
+        "sigma_translation_mm": 0.7922149513376467,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 8.998755250798126,
+        "expected_P_R": 0.18648472126598173
+      },
+      "M-800/60-20B": {
+        "sigma_translation_mm": 0.7915299528979154,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 7.919755843373731,
+        "expected_P_R": 0.20664154614757985
+      },
+      "M-950/500F-28A": {
+        "sigma_translation_mm": 0.7531187578660181,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 10.904721308015482,
+        "expected_P_R": 0.15907522886930692
+      },
+      "N-220-2.7": {
+        "sigma_translation_mm": 0.7684516885386901,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 10.970616328080547,
+        "expected_P_R": 0.15827096894141754
+      },
+      "NEX10": {
+        "sigma_translation_mm": 0.5355537986197917,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 0.9067532989302823,
+        "D_mm2": 2.871385446612561,
+        "expected_P_R": 0.24
+      },
+      "NEX20": {
+        "sigma_translation_mm": 0.8093390023937594,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 7.19907312402448,
+        "expected_P_R": 0.22272066654321002
+      },
+      "NEX35": {
+        "sigma_translation_mm": 0.7981665058998678,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 14.64565781195705,
+        "expected_P_R": 0.12345914427470965
+      },
+      "NEX4": {
+        "sigma_translation_mm": 0.3346947963563011,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 0.35359825717307636,
+        "D_mm2": 1.1197278143814084,
+        "expected_P_R": 0.24000000000000002
+      },
+      "NEX7": {
+        "sigma_translation_mm": 0.4579332044730564,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 0.6648499162975018,
+        "D_mm2": 2.1053580682754225,
+        "expected_P_R": 0.24
+      },
+      "NHC12": {
+        "sigma_translation_mm": 0.6345451295191794,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 1.262723064268453,
+        "D_mm2": 3.9986230368501015,
+        "expected_P_R": 0.23999999999999996
+      },
+      "R-1000iA/130F": {
+        "sigma_translation_mm": 0.7904251144698933,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 9.401940121129305,
+        "expected_P_R": 0.17992655001163135
+      },
+      "R-1000iA/80F": {
+        "sigma_translation_mm": 0.790812469300802,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 9.923484899137367,
+        "expected_P_R": 0.17209763162242117
+      },
+      "R-2000iC/100P": {
+        "sigma_translation_mm": 0.7396962350426007,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 27.6821846562962,
+        "expected_P_R": 0.06934993116536958
+      },
+      "R-2000iC/125L": {
+        "sigma_translation_mm": 0.7539812078608098,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 20.39311046887137,
+        "expected_P_R": 0.09186055206220702
+      },
+      "R-2000iC/165F": {
+        "sigma_translation_mm": 0.7697399981380696,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 9.153471823237265,
+        "expected_P_R": 0.1839123654593385
+      },
+      "R-2000iC/165R": {
+        "sigma_translation_mm": 0.7581004922030457,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 18.469367937649782,
+        "expected_P_R": 0.10046733604128855
+      },
+      "R-2000iC/190S": {
+        "sigma_translation_mm": 0.7884037460233977,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 6.7578648515364055,
+        "expected_P_R": 0.23386110220167192
+      },
+      "R-2000iC/210L": {
+        "sigma_translation_mm": 0.7530434885305698,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 15.281923117945155,
+        "expected_P_R": 0.11893023319488306
+      },
+      "R-2000iC/210WE": {
+        "sigma_translation_mm": 0.7654019847415571,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 12.453129469236881,
+        "expected_P_R": 0.1421067562189077
+      },
+      "R-2000iC/270F": {
+        "sigma_translation_mm": 0.7689190454832618,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 10.171284076382067,
+        "expected_P_R": 0.16861182885062484
+      },
+      "R-2000iC/270R": {
+        "sigma_translation_mm": 0.7571925273110175,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 11.912551377404382,
+        "expected_P_R": 0.14760355715013737
+      },
+      "R-2000iD/100FH": {
+        "sigma_translation_mm": 0.7710404633917907,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 2.0628135802161727,
+        "D_mm2": 11.522950408326341,
+        "expected_P_R": 0.15183640625259176
+      },
+      "Syncro 10": {
+        "sigma_translation_mm": 0.4480674147510315,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 0.6674141335332162,
+        "D_mm2": 2.1134780895218515,
+        "expected_P_R": 0.24000000000000002
+      },
+      "Syncro 5": {
+        "sigma_translation_mm": 0.30037802871548736,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 0.29502314868813373,
+        "D_mm2": 0.9342399708457569,
+        "expected_P_R": 0.23999999999999996
+      },
+      "UFACTORY 850": {
+        "sigma_translation_mm": 0.413997008404984,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 0.5477540738978736,
+        "D_mm2": 1.7345545673432663,
+        "expected_P_R": 0.24000000000000002
+      },
+      "UR10e": {
+        "sigma_translation_mm": 0.4992095634595113,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 0.8005922009314743,
+        "D_mm2": 2.535208636283002,
+        "expected_P_R": 0.24
+      },
+      "UR16e": {
+        "sigma_translation_mm": 0.281121833043159,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 0.2706502109085679,
+        "D_mm2": 0.8570590012104651,
+        "expected_P_R": 0.24
+      },
+      "UR20": {
+        "sigma_translation_mm": 0.5622889081972878,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 1.0424947244109544,
+        "D_mm2": 3.3012332939680227,
+        "expected_P_R": 0.23999999999999996
+      },
+      "UR3": {
+        "sigma_translation_mm": 0.1685052246344304,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 0.09810506043782757,
+        "D_mm2": 0.3106660247197873,
+        "expected_P_R": 0.24
+      },
+      "UR30": {
+        "sigma_translation_mm": 0.38856770542079383,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 0.5127588613632887,
+        "D_mm2": 1.6237363943170813,
+        "expected_P_R": 0.23999999999999994
+      },
+      "UR3e": {
+        "sigma_translation_mm": 0.19276388172804987,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 0.12502383056404992,
+        "D_mm2": 0.3959087967861581,
+        "expected_P_R": 0.24000000000000002
+      },
+      "UR5": {
+        "sigma_translation_mm": 0.3138385794923,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 0.31960756265144796,
+        "D_mm2": 1.0120906150629185,
+        "expected_P_R": 0.24
+      },
+      "UR5e": {
+        "sigma_translation_mm": 0.3224810632415698,
+        "sigma_rotation_rad": 0.0001,
+        "A_R_target_mm2": 0.34083175738506993,
+        "D_mm2": 1.0793005650527214,
+        "expected_P_R": 0.24000000000000002
+      }
+    },
+    "r_amplitude_mapping": "A_R=min(A0,pc/(1-pc)*D_r), sigma_p solved from TCP lever-arm design energy",
+    "r_shared_A0_mm2": 2.0628135802161727,
+    "r_ratio_cap_design": 0.24
+  },
+  "R": {
+    "kernel": "matern32",
+    "length": [
+      0.3,
+      0.36,
+      0.42,
+      0.48,
+      0.54,
+      0.6
+    ],
+    "covariance_rule": "diag((sigma_translation*size_scale)^2 x3, sigma_rotation^2 x3)",
+    "field_sampling": "one complete field on all 400 configurations per installation and repeat",
+    "load_sharing": "same q and repeat share R over six loads",
+    "repeat_independence": "independent fields for repeats 1, 2, 3"
+  },
+  "E": {
+    "stiffness_rule": "T_axis / dref_rad * exp(a_i + h_i_j)",
+    "common_log_factor": "Uniform[-ln(1.25), ln(1.25)]",
+    "joint_log_factor": "Uniform[-ln(1.12), ln(1.12)]",
+    "positive_stiffness_required": true
+  },
+  "calibration": {
+    "real_targets": [
+      "RMS",
+      "P50",
+      "P90",
+      "P95"
+    ],
+    "real_anchor": "UR5_all",
+    "real_loss": "weighted squared log-ratio of virtual and real statistics",
+    "real_weights": {
+      "RMS": 0.4,
+      "P50": 0.2,
+      "P90": 0.2,
+      "P95": 0.2
+    },
+    "source_ratio_target": 0.2,
+    "source_ratio_max_per_model": 0.275,
+    "common_random_numbers": true,
+    "status": "TECHNICALLY_VALIDATED_SYNTHETIC_CANDIDATE",
+    "owner_approval": "PENDING",
+    "targeted_label": "fallback",
+    "actual_stats_mm": {
+      "RMS": 2.463748798301546,
+      "P50": 2.4750854605368144,
+      "P90": 3.226370928634257,
+      "P95": 3.3692451683996394
+    },
+    "actual_real_loss": 0.00754646948374108,
+    "selected_outer": {
+      "sG": 2.0,
+      "sE": 1.75,
+      "pc": 0.24,
+      "A0_mm2": 2.0628135802161727
+    },
+    "inner_mean_P_R": 0.20000000000000004,
+    "inner_max_P_R": 0.24000000000000002
+  }
+}
