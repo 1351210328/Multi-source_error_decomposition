@@ -14,13 +14,13 @@
 
 | 文件 | 内容 |
 |---|---|
-| [example_position_only.json](example_position_only.json) | 一个完整的现场典型缺失任务，排版展开，便于查看空位、输入与标签 |
+| [example_position_only.json](../../../protocol/SERVER_ARTIFACTS.md#artifact-2f572f688a9a) | 一个完整的现场典型缺失任务，排版展开，便于查看空位、输入与标签 |
 | [schema.json](schema.json) | 字段布局、单位和语义 |
 | [manifest.json](manifest.json) | 配置、场景划分、源指纹、产物指纹和导出校验 |
-| [train.jsonl](train.jsonl) | 训练侧42个任务 |
-| [development.jsonl](development.jsonl) | 开发侧6个任务 |
-| [calibration.jsonl](calibration.jsonl) | 校准侧6个任务 |
-| [test.jsonl](test.jsonl) | 测试侧6个任务 |
+| [train.jsonl](../../../protocol/SERVER_ARTIFACTS.md#artifact-4760fe1b0815) | 训练侧42个任务 |
+| [development.jsonl](../../../protocol/SERVER_ARTIFACTS.md#artifact-115564350ac7) | 开发侧6个任务 |
+| [calibration.jsonl](../../../protocol/SERVER_ARTIFACTS.md#artifact-c6517dcd40c8) | 校准侧6个任务 |
+| [test.jsonl](../../../protocol/SERVER_ARTIFACTS.md#artifact-e4fd7b616c66) | 测试侧6个任务 |
 | [adapter_validation.json](adapter_validation.json) | 独立适配校验结果 |
 
 每行任务的inputs供模型读取，targets供监督／评价，metadata供复现与审计。来源参数的补全真值保存在targets中，模型推断结果另按当前输出接口返回。

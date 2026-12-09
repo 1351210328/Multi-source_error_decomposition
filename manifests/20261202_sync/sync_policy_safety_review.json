@@ -1,0 +1,133 @@
+{
+  "status": "PASS",
+  "scope": "Actual pure-function policy checks plus source read; no SSH, deployment or data generation performed by this audit",
+  "policy_sha256": "aea3c94bffa70b63076b472e700b6791d3193b70378143bb71f600ff224fd77d",
+  "checks": [
+    {
+      "path": "src/generation/example.py",
+      "bytes": 200,
+      "report_mode": false,
+      "expected_allowed": true,
+      "actual_allowed": true,
+      "reason": null,
+      "status": "PASS"
+    },
+    {
+      "path": "configs/generation_parameter_protocol.json",
+      "bytes": 255000,
+      "report_mode": false,
+      "expected_allowed": true,
+      "actual_allowed": true,
+      "reason": null,
+      "status": "PASS"
+    },
+    {
+      "path": "datasets/generated/install.npz",
+      "bytes": 1,
+      "report_mode": false,
+      "expected_allowed": false,
+      "actual_allowed": false,
+      "reason": "denied path component",
+      "status": "PASS"
+    },
+    {
+      "path": "reports/run/quality_summary.npz",
+      "bytes": 1,
+      "report_mode": true,
+      "expected_allowed": false,
+      "actual_allowed": false,
+      "reason": "denied extension",
+      "status": "PASS"
+    },
+    {
+      "path": "reports/run/quality_summary.json",
+      "bytes": 100,
+      "report_mode": true,
+      "expected_allowed": true,
+      "actual_allowed": true,
+      "reason": null,
+      "status": "PASS"
+    },
+    {
+      "path": "reports/run/quality_summary.json",
+      "bytes": 5242881,
+      "report_mode": true,
+      "expected_allowed": false,
+      "actual_allowed": false,
+      "reason": "file exceeds size ceiling",
+      "status": "PASS"
+    },
+    {
+      "path": "reports/run/full_observations.json",
+      "bytes": 100,
+      "report_mode": true,
+      "expected_allowed": false,
+      "actual_allowed": false,
+      "reason": "raw result filename",
+      "status": "PASS"
+    },
+    {
+      "path": "docs/private_key.json",
+      "bytes": 100,
+      "report_mode": false,
+      "expected_allowed": false,
+      "actual_allowed": false,
+      "reason": "raw result filename",
+      "status": "PASS"
+    },
+    {
+      "path": "docs/sample.ckpt",
+      "bytes": 100,
+      "report_mode": false,
+      "expected_allowed": false,
+      "actual_allowed": false,
+      "reason": "denied extension",
+      "status": "PASS"
+    },
+    {
+      "path": "scripts/.env",
+      "bytes": 100,
+      "report_mode": false,
+      "expected_allowed": false,
+      "actual_allowed": false,
+      "reason": "credential-like filename",
+      "status": "PASS"
+    },
+    {
+      "path": "../data.csv",
+      "check": "reject path escape or non-POSIX relative path",
+      "status": "PASS"
+    },
+    {
+      "path": "/etc/passwd",
+      "check": "reject path escape or non-POSIX relative path",
+      "status": "PASS"
+    },
+    {
+      "path": "C:/secret",
+      "check": "reject path escape or non-POSIX relative path",
+      "status": "PASS"
+    },
+    {
+      "path": "docs/../x.py",
+      "check": "reject path escape or non-POSIX relative path",
+      "status": "PASS"
+    },
+    {
+      "path": "docs\\x.py",
+      "check": "reject path escape or non-POSIX relative path",
+      "status": "PASS"
+    }
+  ],
+  "source_review": [
+    "Deployment writes only new code/incoming/<uuid> and code/releases/<SHA>; existing different release refuses",
+    "No git clean, recursive deletion or rsync operation in four synchronization scripts",
+    "Report retrieval requires explicit reports/ path and size/type/name policy, verifies SHA256, refuses differing local file",
+    "Git submission requires explicit existing files, empty prior index and named non-main branch",
+    "Exact historical asset metadata exceptions exist; binary dataset extensions remain rejected before exact-path admission"
+  ],
+  "limitations": [
+    "Filename/extension whitelist is a boundary, not semantic proof of JSON contents; users must submit only reviewed summaries.",
+    "Remote deploy and three-way acceptance are performed separately by the main task and are not inferred PASS here."
+  ]
+}

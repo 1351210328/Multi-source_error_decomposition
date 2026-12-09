@@ -1,0 +1,123 @@
+{
+  "status": "PASS",
+  "scope": "Executed current policy cases, no physics simulation",
+  "timestamp_utc": "2026-12-02T07:47:18.034078+00:00",
+  "policy_sha256": "ede27f725238238cc2d82f29b601f8149bc7d3528e9aed7b5b286a55d764c031",
+  "checks": [
+    {
+      "path": "src/generation/example.py",
+      "bytes": 200,
+      "report_mode": false,
+      "expected_allowed": true,
+      "actual_allowed": true,
+      "reason": null,
+      "status": "PASS"
+    },
+    {
+      "path": "configs/generation_parameter_protocol.json",
+      "bytes": 255000,
+      "report_mode": false,
+      "expected_allowed": true,
+      "actual_allowed": true,
+      "reason": null,
+      "status": "PASS"
+    },
+    {
+      "path": "datasets/generated/install.npz",
+      "bytes": 1,
+      "report_mode": false,
+      "expected_allowed": false,
+      "actual_allowed": false,
+      "reason": "denied path component",
+      "status": "PASS"
+    },
+    {
+      "path": "reports/run/quality_summary.npz",
+      "bytes": 1,
+      "report_mode": true,
+      "expected_allowed": false,
+      "actual_allowed": false,
+      "reason": "denied extension",
+      "status": "PASS"
+    },
+    {
+      "path": "reports/run/quality_summary.json",
+      "bytes": 100,
+      "report_mode": true,
+      "expected_allowed": true,
+      "actual_allowed": true,
+      "reason": null,
+      "status": "PASS"
+    },
+    {
+      "path": "reports/run/quality_summary.json",
+      "bytes": 5242881,
+      "report_mode": true,
+      "expected_allowed": false,
+      "actual_allowed": false,
+      "reason": "file exceeds size ceiling",
+      "status": "PASS"
+    },
+    {
+      "path": "reports/run/full_observations.json",
+      "bytes": 100,
+      "report_mode": true,
+      "expected_allowed": false,
+      "actual_allowed": false,
+      "reason": "raw result filename",
+      "status": "PASS"
+    },
+    {
+      "path": "docs/private_key.json",
+      "bytes": 100,
+      "report_mode": false,
+      "expected_allowed": false,
+      "actual_allowed": false,
+      "reason": "raw result filename",
+      "status": "PASS"
+    },
+    {
+      "path": "docs/sample.ckpt",
+      "bytes": 100,
+      "report_mode": false,
+      "expected_allowed": false,
+      "actual_allowed": false,
+      "reason": "denied extension",
+      "status": "PASS"
+    },
+    {
+      "path": "scripts/.env",
+      "bytes": 100,
+      "report_mode": false,
+      "expected_allowed": false,
+      "actual_allowed": false,
+      "reason": "credential-like filename",
+      "status": "PASS"
+    },
+    {
+      "path": "../data.csv",
+      "check": "reject path escape or non-POSIX relative path",
+      "status": "PASS"
+    },
+    {
+      "path": "/etc/passwd",
+      "check": "reject path escape or non-POSIX relative path",
+      "status": "PASS"
+    },
+    {
+      "path": "C:/secret",
+      "check": "reject path escape or non-POSIX relative path",
+      "status": "PASS"
+    },
+    {
+      "path": "docs/../x.py",
+      "check": "reject path escape or non-POSIX relative path",
+      "status": "PASS"
+    },
+    {
+      "path": "docs\\x.py",
+      "check": "reject path escape or non-POSIX relative path",
+      "status": "PASS"
+    }
+  ]
+}
