@@ -127,12 +127,13 @@ class NeuralLinearBasis(nn.Module):
         self.mu_el = nn.Parameter(torch.zeros(NEURAL_E_LOAD_DIM, dtype=torch.float64))
 
         # Discrepancy & R scale calibration for chainless views (trans, rot)
-        self.nophys_r_logmult = nn.Parameter(torch.zeros(2, dtype=torch.float64))
-        self.native_r_logmult = nn.Parameter(torch.zeros(2, dtype=torch.float64))
-        self.nophys_shared_logsd = nn.Parameter(torch.tensor([math.log(0.15), math.log(5e-5)], dtype=torch.float64))
-        self.nophys_row_logsd = nn.Parameter(torch.tensor([math.log(0.08), math.log(3e-5)], dtype=torch.float64))
-        self.native_shared_logsd = nn.Parameter(torch.tensor([math.log(0.25), math.log(1e-4)], dtype=torch.float64))
-        self.native_row_logsd = nn.Parameter(torch.tensor([math.log(0.60), math.log(3e-4)], dtype=torch.float64))
+        # Account for finite neural basis mismatch (~0.65 mm smooth shared discrepancy)
+        self.nophys_r_logmult = nn.Parameter(torch.tensor([math.log(1.35), math.log(1.25)], dtype=torch.float64))
+        self.native_r_logmult = nn.Parameter(torch.tensor([math.log(1.30), math.log(1.25)], dtype=torch.float64))
+        self.nophys_shared_logsd = nn.Parameter(torch.tensor([math.log(0.65), math.log(3e-4)], dtype=torch.float64))
+        self.nophys_row_logsd = nn.Parameter(torch.tensor([math.log(0.25), math.log(1e-4)], dtype=torch.float64))
+        self.native_shared_logsd = nn.Parameter(torch.tensor([math.log(0.65), math.log(3e-4)], dtype=torch.float64))
+        self.native_row_logsd = nn.Parameter(torch.tensor([math.log(0.75), math.log(3.5e-4)], dtype=torch.float64))
 
         # Unit scaling vector matching (mm, rad) chart magnitude (~1.0 mm trans, ~1e-3 rad rot)
         self.register_buffer("chart_unit", torch.tensor([1.0, 1.0, 1.0, 1e-3, 1e-3, 1e-3], dtype=torch.float32))
@@ -178,7 +179,7 @@ class NeuralLinearBasis(nn.Module):
             ), dim=0)
             mu_z = torch.cat((torch.zeros(NOPHYS_G_DIM, dtype=torch.float64, device=bt_basis.device), self.mu_es, self.mu_el), dim=0)
             chol_z = torch.diag(torch.cat((sd_g, sd_e), dim=0))
-            r_scale = a2_sd * torch.exp(torch.clamp(self.nophys_r_logmult, -0.7, 0.7)).repeat_interleave(3)
+            r_scale = a2_sd * torch.exp(torch.clamp(self.nophys_r_logmult, -0.7, 1.4)).repeat_interleave(3)
             shared_var = torch.exp(torch.clamp(self.nophys_shared_logsd, -12.0, 2.0)).repeat_interleave(3) ** 2
             row_var = torch.exp(torch.clamp(self.nophys_row_logsd, -12.0, 2.0)).repeat_interleave(3) ** 2
         else:
@@ -188,7 +189,7 @@ class NeuralLinearBasis(nn.Module):
             sd_e = torch.exp(torch.clamp(self.log_sd_es, -4.0, 3.0))
             mu_z = torch.cat((torch.zeros(NOPHYS_G_DIM, dtype=torch.float64, device=bt_basis.device), self.mu_es), dim=0)
             chol_z = torch.diag(torch.cat((sd_g, sd_e), dim=0))
-            r_scale = a2_sd * torch.exp(torch.clamp(self.native_r_logmult, -0.7, 0.7)).repeat_interleave(3)
+            r_scale = a2_sd * torch.exp(torch.clamp(self.native_r_logmult, -0.7, 1.4)).repeat_interleave(3)
             shared_var = torch.exp(torch.clamp(self.native_shared_logsd, -12.0, 2.0)).repeat_interleave(3) ** 2
             row_var = torch.exp(torch.clamp(self.native_row_logsd, -12.0, 2.0)).repeat_interleave(3) ** 2
 

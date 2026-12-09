@@ -79,6 +79,7 @@ def run_validation_suite(
         s = summarize_eval(ev, (512,))
         val_res["val2120_full"] = {"seconds": dt, "metrics": s}
         print(f"  [val2120 full          b=512] ({dt:.1f}s) | " + fmt_row(s["512"]), flush=True)
+        val_res["_val2120_raw"] = ev
     return val_res
 
 
@@ -237,6 +238,13 @@ def main():
         model_eval, ds, ref, monitor, val_all, args.eval_workers,
         views=views, budgets=(32, 128, 512), run_full_2120=True,
     )
+    raw_val = val_final.pop("_val2120_raw", None)
+    if raw_val is not None:
+        np.savez_compressed(
+            out_dir / "val2120_full.npz",
+            ids=raw_val["ids"], models=raw_val["models"],
+            core=raw_val["core"], joint_coverage=raw_val["joint_coverage"], budgets=np.array([512]),
+        )
 
     report = {
         "config": cfg,
