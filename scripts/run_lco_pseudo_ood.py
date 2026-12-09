@@ -28,6 +28,7 @@ if str(ROOT) not in sys.path:
 from src.model_competition.evaluation_panel import masked_order
 from src.model_competition.evaluation_scores import Panel
 from src.model_competition.metrics import score_pair
+from src.model_competition.tasks import train_episodes
 from src.model_competition.validation import baseline_pair, public_request
 from src.models.ger_phyj.model import PhyJDGP, PhyJPredictor
 from src.models.ger_phyj.test_eval import summarize_eval
@@ -38,10 +39,9 @@ from src.models.ger_v0.model import Model as V0Model
 
 
 def _score_lco_record(ds: Production, rec, idx: int, predict, ref: dict, view: str, budgets: tuple[int, ...]) -> dict:
-    grid = ds.grid(rec, observations=True)
-    folds = ds.episodes(rec, grid)
+    folds = train_episodes(ds, rec)
     ge_all, r_all = ds.train_labels(rec)
-    truth = {"G": ge_all[..., :6], "E": ge_all[..., 6:], "R": r_all, "total": ge_all[..., :6] + ge_all[..., 6:] + r_all[:, None, 0, :]}
+    truth = {"G": ge_all[..., :6], "E": ge_all[..., 6:], "R": r_all}
     fold_stats = []
     for ep in folds:
         if view in ("native", "no_load"):
