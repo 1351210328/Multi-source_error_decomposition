@@ -174,6 +174,8 @@ _TEST_WORKER = None
 
 def _init_test_worker(cb):
     global _TEST_WORKER
+    import torch
+    torch.set_num_threads(1)
     _TEST_WORKER = cb
 
 

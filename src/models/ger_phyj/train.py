@@ -170,6 +170,7 @@ _W_H_AB6: bool = False
 
 def _init_loader(dataset_root: str, h_ab6: bool = False):
     global _W_DS, _W_H_AB6
+    torch.set_num_threads(1)
     _W_DS = Production(Path(dataset_root))
     _W_H_AB6 = bool(h_ab6)
 

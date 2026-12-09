@@ -1,6 +1,10 @@
 """Finalized-model read-only evaluation on Test-ID (1,060) and Test-OOD (2,399)."""
 from __future__ import annotations
 
+import os
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_v, "1")
+
 import argparse
 from functools import partial
 from hashlib import sha256
@@ -10,6 +14,8 @@ import sys
 import time
 
 import numpy as np
+import torch
+torch.set_num_threads(1)
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:

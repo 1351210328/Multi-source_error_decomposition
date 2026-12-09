@@ -10,6 +10,10 @@ Strictly uses ONLY Train installations (7,419 across 46 structural clusters):
 """
 from __future__ import annotations
 
+import os
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_v, "1")
+
 import argparse
 from functools import partial
 import json
@@ -20,6 +24,7 @@ import time
 
 import numpy as np
 import torch
+torch.set_num_threads(1)
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -67,6 +72,7 @@ _LCO_CB = None
 
 def _init_lco(cb):
     global _LCO_CB
+    torch.set_num_threads(1)
     _LCO_CB = cb
 
 
