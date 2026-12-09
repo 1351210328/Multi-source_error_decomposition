@@ -34,12 +34,18 @@ from src.models.ger_phyj.model import PhyJDGP, PhyJPredictor
 from src.models.ger_phyj.test_eval import summarize_eval
 from src.models.ger_phyj.train import collect_train_graph_stats, train_phyj_dgp
 from src.models.ger_physics.model import PhysicsModel
-from src.models.ger_v0.data import ROOT as REPO_ROOT, Production, json_read
+from src.models.ger_v0.data import ROOT as REPO_ROOT, Episode, Grid, Production, json_read
 from src.models.ger_v0.model import Model as V0Model
 
 
 def _score_lco_record(ds: Production, rec, idx: int, predict, ref: dict, view: str, budgets: tuple[int, ...]) -> dict:
-    folds = train_episodes(ds, rec)
+    with np.load(ds.root / rec.directory / "observations.npz", allow_pickle=False) as src:
+        grid = Grid(
+            src["q_rad"], src["nominal_m"], src["payload_kg"],
+            src["payload_com_m"], ds.assets[rec.signature], src["pose_m"],
+        )
+    with np.load(ds.root / rec.directory / "episodes.npz", allow_pickle=False) as src:
+        folds = tuple(Episode(grid, src, fold) for fold in (0, 1))
     ge_all, r_all = ds.train_labels(rec)
     truth = {"G": ge_all[..., :6], "E": ge_all[..., 6:], "R": r_all}
     fold_stats = []
