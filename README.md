@@ -7,7 +7,7 @@
 - [项目状态](PROJECT_STATUS.md) · [三端同步报告](THREE_WAY_SYNC_REPORT.md) · [开发工作流](DEVELOPMENT_WORKFLOW.md)
 - [冻结参数](configs/generation_parameter_protocol.json)及[65种资产清单](configs/split_manifest_v531.json)
 - [生产前独立验收](docs/geu_v5_3_2/production_preflight_report.md)及[数据格式和命令](docs/geu_v5_3_2/production_data_contract.md)
-- [v5.3.2技术记录](docs/geu_v5_3_2/README.md)、[V8](V8/README.md)、[V9](V9/README.md)
+- [v5.3.2 技术记录](docs/geu_v5_3_2/README.md) · [阶段一 B/E/G Validation 结果](docs/implementation/PHASE1_MODEL_COMPETITION_REPORT.md)
 - [服务器历史产物导航](docs/protocol/SERVER_ARTIFACTS.md)
 
 ## 目录约定

@@ -9,8 +9,8 @@
 | 项目根 | `/home/ubuntu/robot_research/Multi-source_error_decomposition` | 新建管理入口，原目录不删除、不覆盖 |
 | 历史 Git 完整快照 | `/home/ubuntu/robot_research/Multi-source_error_decomposition/backups/github_f2c830ca6b564647d61bcfa539b00f1f8ccd0a29` | 基准 `f2c830ca6b564647d61bcfa539b00f1f8ccd0a29` 的整树备份；下方相对路径拼接此根 |
 | 原始真实数据 | `/home/ubuntu/robot_research/Multi-source_error_decomposition/datasets/raw/legacy` | 链接原服务器项目 `/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/V8/real/raw` |
-| V8 历史实验 | `/home/ubuntu/robot_research/Multi-source_error_decomposition/experiments/legacy_V8` | 链接 `/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/V8` |
-| V9 历史实验 | `/home/ubuntu/robot_research/Multi-source_error_decomposition/experiments/legacy_V9` | 链接 `/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/V9` |
+| V8 剩余历史材料 | `/home/ubuntu/robot_research/Multi-source_error_decomposition/experiments/legacy_V8` | 链接原 V8 目录。独立仿真数据、训练目录及运行日志已清理；共享实测输入仍通过上方入口提供。 |
+| V9 独立运行副本 | 原 `experiments/legacy_V9` | 原运行目录和该链接已清理。下方 V9 记录描述整理时的路径，供核对历史快照。 |
 | 既有项目根 | `/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition` | 原数据、历史实验和仿真产物继续保留原位 |
 
 这些是服务器路径，不是本地下载入口。通过本机 OpenSSH 的 `Ubuntu_4k` 别名访问；不要把服务器数据目录加入 Git，不使用删除型同步。完整快照清单与迁移核验见 [三端文件清单目录](../../manifests/20261202_sync/)。
