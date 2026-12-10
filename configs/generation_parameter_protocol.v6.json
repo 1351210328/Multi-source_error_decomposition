@@ -1,0 +1,69 @@
+{
+  "version": "6.0.0-physical-field",
+  "architecture": "G/E/R-v6",
+  "task_contract": "unified_decomposition_and_distribution_field",
+  "representatives": 65,
+  "structures": 57,
+  "aliases_audit_only": 17,
+  "full_generation_authorized": true,
+  "recipe": {
+    "installations_per_representative": 200,
+    "configurations_per_installation": 400,
+    "loads_per_configuration": 8,
+    "repeats_per_condition": 3,
+    "load_fractions_of_rated": [
+      0.0,
+      0.15,
+      0.3,
+      0.5,
+      0.65,
+      0.8,
+      0.4,
+      0.7
+    ],
+    "observations_per_installation": 9600,
+    "planned_installations": 13000,
+    "planned_observations": 124800000
+  },
+  "parameters": {
+    "g_truncation": 2.5,
+    "g_mastering_scale": 1.38,
+    "g_link_alpha": 0.00044,
+    "g_link_beta_rad": 0.0003,
+    "g_reach_damping": 0.45,
+    "g_base_pos_mm": 0.2,
+    "g_base_rot_rad": 0.0001,
+    "e_compliance_scale": 1.28,
+    "e_slenderness_exp": 0.25,
+    "e_installation_common_log_half_width": 0.2,
+    "e_joint_log_half_width": 0.11,
+    "e_lost_motion_scale": 1.0,
+    "e_preload_torque_fraction": 0.03,
+    "r_option": "R-B_configuration_conditioned_heteroscedastic_field",
+    "r_num_inducing_knots": 256,
+    "r_mean_base_lengths": [
+      0.32,
+      0.36,
+      0.4,
+      0.45,
+      0.5,
+      0.55
+    ],
+    "r_cov_base_lengths": [
+      0.4,
+      0.44,
+      0.48,
+      0.52,
+      0.56,
+      0.6
+    ],
+    "r_heteroscedastic_gamma_min": 0.28,
+    "r_heteroscedastic_gamma_max": 0.52,
+    "r_mean_joint_mrad": 0.18,
+    "r_mean_tcp_mm": 0.16,
+    "r_mean_rot_rad": 0.00009,
+    "r_repeatability_scale": 1.2,
+    "r_sensor_pos_mm": 0.02,
+    "r_sensor_rot_rad": 0.00003
+  }
+}
