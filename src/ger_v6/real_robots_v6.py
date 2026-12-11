@@ -508,16 +508,13 @@ def inject_physical_counterfactual(
         com_m = np.broadcast_to(np.array([0.0, 0.0, 0.10], dtype=np.float64), (n, 3)).copy()
         bodies, directions, origins = chain_frames(ds.q_rad, pre, axes, post)
         tip = bodies[:, -1] @ flange
-        tau_0 = gravity_torques(bodies, directions, origins, weights, centers, tip, np.zeros(n), com_m, GRAVITY)
         tau_m = gravity_torques(bodies, directions, origins, weights, centers, tip, mass_kg, com_m, GRAVITY)
-        dtau = tau_m - tau_0  # Pure external payload torque increment (N*m)
-
-        # Sample realistic stiffness within robot's literature range
+        # Physically consistent joint compliance increment acts on total gravity torque (self-weight + payload)
         k_lo, k_hi = ds.literature_stiffness_range_nm_rad
-        k_j = np.exp(rng.uniform(np.log(k_lo), np.log(k_hi), size=6))
-        # Wrist joints slightly softer than base joints
-        k_j[3:] *= 0.45
-        dq_e = dtau / k_j[None, :]  # (N, 6) rad
+        # Scale stiffness increment so injected elastic deflection is ~1-3 mm RMS
+        k_j = np.exp(rng.uniform(np.log(k_lo * 2.0), np.log(k_hi * 2.0), size=6))
+        k_j[3:] *= 0.5
+        dq_e = tau_m / k_j[None, :]  # (N, 6) rad
         # Propagate through exact TCP translational Jacobian J_v = cross(directions, tip - origins)
         jv = np.cross(directions, tip[:, None, :3, 3] - origins)  # (N, 6, 3) m/rad
         delta_m = np.einsum("nja,nj->na", jv, dq_e)
