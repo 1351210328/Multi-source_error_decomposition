@@ -510,11 +510,11 @@ def run_e_real_4_counterfactual(
                 for s_i in range(n_seeds):
                     obs_inj, delta_mm, m_kg, com_m = inject_physical_counterfactual(ds, kind, seed=1000 + s_i)
                     use_load = (kind == "E")
-                    # Base run on unaltered real data (with same payload metadata when kind=='E', zero payload for base)
-                    zero_m = np.zeros(len(ds.q_rad), dtype=np.float64) if use_load else None
+                    # Base run on unaltered real data with IDENTICAL payload design matrix m_kg
+                    # (so B_sup/B_qry conditioning is strictly identical between base & injected runs!)
                     req_base, _ = build_real_request(
                         ds, sup_idx, qry_idx, include_load=use_load, include_chain=True,
-                        payload_override_kg=zero_m, payload_com_override_m=com_m,
+                        payload_override_kg=m_kg, payload_com_override_m=com_m,
                     )
                     req_inj, _ = build_real_request(
                         ds, sup_idx, qry_idx, include_load=use_load, include_chain=True,
