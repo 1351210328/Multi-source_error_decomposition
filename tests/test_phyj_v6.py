@@ -181,6 +181,62 @@ class TestPhyJv6(unittest.TestCase):
                         pred = PhyJPredictorV6(m_ab)(req)
                         self.assertTrue(np.isfinite(pred.y_hat).all(), f"Ablation {ab} produced nonfinite y_hat")
 
+                # Verify new perfect-paper baselines (Phys-LS_v6 & Phys+MLP_v6) and diagnostics
+                from src.models.ger_phyj_v6.baselines_extra_v6 import (
+                    PhysLSBaselineV6,
+                    PhysMLPBaselineV6,
+                    PhysMLPPredictorV6,
+                )
+                from scripts.eval_v6_perfect_suite import _diag_one_record, _DIAG_CTX
+
+                phys_ls = PhysLSBaselineV6(anchor)
+                with np.load(anchor) as d:
+                    pmlp = PhysMLPBaselineV6(d["v0_rx_mean"], d["v0_rx_sd"], np.asarray(ref["axis"], dtype=np.float32), width=64, ctx_dim=32)
+                pmlp_ckpt = tmp_path / "phys_mlp_test.pt"
+                pmlp.save_checkpoint(pmlp_ckpt)
+                pmlp_loaded = PhysMLPBaselineV6.load_checkpoint(pmlp_ckpt)
+                pmlp_pred = PhysMLPPredictorV6(pmlp_loaded, anchor)
+
+                for view in ALL_VIEWS_V6:
+                    req = next(ep.public_requests(view, sdir.name, budgets=(32,)))
+                    for name, pred_fn in (("Phys-LS", phys_ls), ("Phys+MLP", pmlp_pred)):
+                        pred = pred_fn(req)
+                        self.assertTrue(np.isfinite(pred.y_hat).all(), f"{name} {view} nonfinite")
+                        core, _ = score_unified_episode_v6(pred, ep.query, ep.configs, grid.nominal, grid.actual, truth, ref)
+                        self.assertTrue(np.isfinite(core).all(), f"{name} {view} core nonfinite")
+
+                # Verify repeats=2 & repeats=3 episodes work cleanly
+                for rep_k in (1, 2, 3):
+                    ep_r = EpisodeV6(grid, epz, fold=0, repeats=rep_k)
+                    req_r = next(ep_r.public_requests("full", sdir.name, budgets=(48,)))
+                    pred_r = phyj_pred(req_r)
+                    self.assertIsNotNone(phyj_pred.last_rep_cov)
+                    self.assertEqual(phyj_pred.last_rep_cov.shape, (len(ep_r.configs), 6, 6))
+                    self.assertTrue(np.isfinite(pred_r.y_hat).all())
+
+                # Verify diagnostic worker (8-load backlash, heteroscedastic alignment, crosstalk)
+                class _MockRec:
+                    model = "test_robot"
+                    tier = "tier1_harmonic_cobot"
+                    directory = sdir.name
+
+                class _MockTestDS:
+                    def grid(self, r):
+                        return grid
+                    def test_labels(self, r):
+                        return truth
+                    def episodes(self, r, g, repeats=1):
+                        return [EpisodeV6(g, epz, fold=0, repeats=repeats)]
+
+                _DIAG_CTX["predictor"] = phyj_pred
+                _DIAG_CTX["ds"] = _MockTestDS()
+                _DIAG_CTX["ref"] = ref
+                d_row = _diag_one_record((_MockRec(), "full", (32, 48)))
+                self.assertEqual(d_row["budgets"]["48"]["per_load_e2"].shape, (8,))
+                self.assertEqual(d_row["budgets"]["48"]["gram"].shape, (3, 3))
+                self.assertIsNotNone(d_row["budgets"]["48"]["het"])
+                self.assertTrue(np.isfinite(d_row["budgets"]["48"]["het"]["logdet_mae"]))
+
 
 if __name__ == "__main__":
     unittest.main()

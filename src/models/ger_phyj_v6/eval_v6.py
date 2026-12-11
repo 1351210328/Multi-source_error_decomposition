@@ -57,7 +57,9 @@ def validation_monitor_panel_v6(ds: ProductionV6, per_model: int = 8) -> list[Re
 _EVAL_CTX: dict = {}
 
 
-def _init_eval_worker(predictor_factory, ds_factory, reference: dict, view: str, budgets: tuple[int, ...], role_tag: int):
+def _init_eval_worker(
+    predictor_factory, ds_factory, reference: dict, view: str, budgets: tuple[int, ...], role_tag: int, repeats: int = 1
+):
     torch.set_num_threads(1)
     _EVAL_CTX["predictor"] = predictor_factory()
     _EVAL_CTX["ds"] = ds_factory()
@@ -65,6 +67,7 @@ def _init_eval_worker(predictor_factory, ds_factory, reference: dict, view: str,
     _EVAL_CTX["view"] = view
     _EVAL_CTX["budgets"] = budgets
     _EVAL_CTX["role_tag"] = role_tag
+    _EVAL_CTX["repeats"] = int(repeats)
 
 
 def _eval_one_record(job: tuple[int, RecordV6]) -> dict:
@@ -83,7 +86,7 @@ def _eval_one_record(job: tuple[int, RecordV6]) -> dict:
         grid = ds.grid(rec)
         truth = ds.test_labels(rec)
 
-    folds = ds.episodes(rec, grid, repeats=1)
+    folds = ds.episodes(rec, grid, repeats=_EVAL_CTX.get("repeats", 1))
     fold_cores = []
     fold_covs = []
     fold_jcovs = []
@@ -155,6 +158,7 @@ def evaluate_split_v6(
     budgets: tuple[int, ...] = (512,),
     workers: int = 16,
     role_tag: int = 731,
+    repeats: int = 1,
 ) -> dict:
     """Evaluate a predictor over a list of Validation or Test records in parallel."""
     if view not in VIEWS:
@@ -162,13 +166,13 @@ def evaluate_split_v6(
     t0 = time.perf_counter()
     jobs = list(enumerate(records))
     if workers <= 1:
-        _init_eval_worker(predictor_factory, ds_factory, reference, view, budgets, role_tag)
+        _init_eval_worker(predictor_factory, ds_factory, reference, view, budgets, role_tag, repeats)
         rows = [_eval_one_record(j) for j in jobs]
     else:
         with ProcessPoolExecutor(
             max_workers=workers,
             initializer=_init_eval_worker,
-            initargs=(predictor_factory, ds_factory, reference, view, budgets, role_tag),
+            initargs=(predictor_factory, ds_factory, reference, view, budgets, role_tag, repeats),
         ) as pool:
             rows = list(pool.map(_eval_one_record, jobs, chunksize=max(1, len(jobs) // (workers * 4))))
 

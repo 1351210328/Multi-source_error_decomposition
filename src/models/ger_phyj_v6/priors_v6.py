@@ -478,6 +478,7 @@ class PhysBaselineV6:
                 red_diag = np.sum(root_list[a] ** 2, axis=0) * s2
                 epi_diag = np.sum(epi[:, :, a] ** 2, axis=0)
                 r_marg_cov[:, a, a] = np.maximum(s2 - red_diag, 0.0) + epi_diag + self.row_var[a]
+            self.last_rep_cov = np.broadcast_to(np.diag(self.row_var), (M, 6, 6)).copy()
 
             def block_cov_full(blk: np.ndarray) -> np.ndarray:
                 b = len(blk)
@@ -547,6 +548,7 @@ class PhysBaselineV6:
             c_m = np.diag(self.r_sd ** 2 + self.row_var) - red_m[:, m, :].T @ red_m[:, m, :] + epi[:, m, :].T @ epi[:, m, :]
             vals, vecs = np.linalg.eigh(0.5 * (c_m + c_m.T))
             r_marg_cov[m] = (vecs * np.maximum(vals, 1e-10)) @ vecs.T
+        self.last_rep_cov = np.broadcast_to(np.diag(self.row_var), (M, 6, 6)).copy()
 
         def block_cov_pos(blk: np.ndarray) -> np.ndarray:
             b = len(blk)

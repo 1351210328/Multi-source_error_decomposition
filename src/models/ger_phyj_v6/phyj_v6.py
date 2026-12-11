@@ -466,6 +466,7 @@ class PhyJPredictorV6:
         r_mean = res.r_mean_norm.cpu().numpy() * r_scale[None, :]
         pred_cov = out.pred_cov_qry.cpu().numpy()
         rep_cov = out.rep_cov_qry.cpu().numpy()
+        self.last_rep_cov = rep_cov
         red_np = res.reduction.cpu().numpy()
         epi_np = res.epistemic.cpu().numpy() * r_scale[None, None, :]
         full_axis = res.full_axis_mode
