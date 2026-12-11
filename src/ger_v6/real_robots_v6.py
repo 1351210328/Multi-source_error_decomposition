@@ -1,0 +1,526 @@
+"""Real-World Robot Metrology Loaders, Official Nominal Kinematic Chains & Counterfactual Tools.
+
+Supports all 5 real robots archived on Ubuntu_4k (8,943 unique real observations):
+  1. KUKA KR300 R2500 ultra (External Recherche Data Gouv DOI: 10.57745/dwuc0h, API 3 Laser Tracker)
+     - subworkspace_1 (3,300 rows, payloads 4 / 72 / 120 kg, 569 exact ||dq||=0 pairs)
+     - subworkspace_2 (3,300 rows, payloads 4 / 68 / 120 kg, 623 exact ||dq||=0 pairs)
+  2. UR5 (Internal, 727 rows, exact ur5.json chain aligned via Rz(pi) UR base convention)
+  3. KUKA KR210 R2700-2 (Internal, 1,004 rows, official ROS kr210_r2700_2_macro.xacro, FK err 0.25 um)
+  4. KUKA KR210 R3100 (Internal, 271 rows across 4 independent sessions, official ROS xacro, FK err 0.14 um)
+  5. KUKA KR240 R3330 (Internal, 341 rows train 273 + test 68, official ROS xacro, FK err 0.20 um)
+"""
+from __future__ import annotations
+
+import csv
+from dataclasses import dataclass
+import json
+from pathlib import Path
+import sys
+import xml.etree.ElementTree as ET
+
+import numpy as np
+from scipy.spatial import cKDTree
+from scipy.spatial.transform import Rotation
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from docs.geu_v5.geu_v5.physics import chain_frames, gravity_torques  # noqa: E402
+from src.ger_v6.data_v6 import UnifiedRequestV6  # noqa: E402
+from src.models.ger_v0.public import Observation, Robot, Row  # noqa: E402
+
+GRAVITY = np.array([0.0, 0.0, -9.80665], dtype=np.float64)
+
+
+# Standard mass fraction distribution across 6 moving links (matches GER-v6 & industrial 6R arms)
+_LINK_MASS_FRAC = np.array([0.22, 0.30, 0.22, 0.12, 0.08, 0.06], dtype=np.float64)
+
+
+def _dh_mod_mat(alpha: float, a: float, d: float, theta: float) -> np.ndarray:
+    ca, sa = float(np.cos(alpha)), float(np.sin(alpha))
+    ct, st = float(np.cos(theta)), float(np.sin(theta))
+    return np.array([
+        [ct, -st, 0.0, a],
+        [st * ca, ct * ca, -sa, -sa * d],
+        [st * sa, ct * sa, ca, ca * d],
+        [0.0, 0.0, 0.0, 1.0],
+    ], dtype=np.float64)
+
+
+def _chain_to_public_robot(
+    pre: np.ndarray,
+    post: np.ndarray,
+    axes: np.ndarray,
+    flange: np.ndarray,
+    limits_rad: np.ndarray,
+    total_mass_kg: float,
+    payload_rating_kg: float,
+    link_masses: np.ndarray | None = None,
+) -> dict:
+    """Build exact Robot.from_public schema dictionary from 6R kinematic chain."""
+    pre = np.asarray(pre, dtype=np.float64)
+    post = np.asarray(post, dtype=np.float64)
+    axes = np.asarray(axes, dtype=np.float64)
+    flange = np.asarray(flange, dtype=np.float64)
+    limits_rad = np.asarray(limits_rad, dtype=np.float64)
+
+    if link_masses is None:
+        masses = np.maximum(float(total_mass_kg) * _LINK_MASS_FRAC, 0.5)
+    else:
+        masses = np.maximum(np.asarray(link_masses, dtype=np.float64), 0.1)
+
+    # Approximate each link's CoM at half-span toward the next joint in its body frame
+    coms = np.zeros((6, 3), dtype=np.float64)
+    for i in range(5):
+        coms[i] = 0.5 * (post[i] @ pre[i + 1])[:3, 3]
+    coms[5] = 0.5 * (post[5] @ flange)[:3, 3]
+
+    return {
+        "nominal_chain": {
+            "value": {
+                "joint_pre_m": pre,
+                "joint_post_m": post,
+                "joint_axis_local": axes,
+                "link6_to_flange_m": flange,
+            },
+            "mask": True,
+        },
+        "joint_limits_rad": {"value": limits_rad, "mask": True},
+        "link_mass_kg": {"value": masses, "mask": True},
+        "link_com_body_m": {"value": coms, "mask": True},
+        "payload_rating_kg": {"value": float(payload_rating_kg), "mask": True},
+    }
+
+
+def _chain_fk_all(q_rad: np.ndarray, pre: np.ndarray, axes: np.ndarray, post: np.ndarray, flange: np.ndarray) -> np.ndarray:
+    bodies, _, _ = chain_frames(q_rad, pre, axes, post)
+    return bodies[:, -1] @ flange
+
+
+def _compute_denom_nm(robot: Robot) -> float:
+    """Exact compliance denominator (N*m) matching src/models/ger_phyj/basis.py."""
+    f = robot.features
+    pre = f[:72].reshape(6, 3, 4)
+    post = f[72:144].reshape(6, 3, 4)
+    flange = f[162:174].reshape(3, 4)
+    weights = f[202:208]
+    reach = np.r_[np.linalg.norm(pre[:, :3, 3], axis=1), np.linalg.norm(flange[:3, 3])]
+    reach[1:] += np.linalg.norm(post[:, :3, 3], axis=1)
+    length = max(float(reach.sum()), 1e-6)
+    return float(weights.sum()) * 9.81 * length
+
+
+def _spatial_groups(q_rad: np.ndarray, tol_rad: float = 0.015) -> np.ndarray:
+    """Cluster nearby joint configurations (L_inf <= tol_rad) to prevent near-neighbor leakage."""
+    n = len(q_rad)
+    q_mod = np.mod(q_rad + np.pi, 2.0 * np.pi)
+    tree = cKDTree(q_mod, boxsize=2.0 * np.pi)
+    parent = list(range(n))
+
+    def find(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for i, j in sorted(tree.query_pairs(tol_rad, p=np.inf)):
+        a, b = find(i), find(j)
+        if a != b:
+            parent[max(a, b)] = min(a, b)
+
+    roots = np.array([find(i) for i in range(n)], dtype=int)
+    _, inv = np.unique(roots, return_inverse=True)
+    return inv
+
+
+@dataclass
+class RealRobotDatasetV6:
+    name: str
+    display_name: str
+    robot_public: dict
+    robot: Robot
+    q_rad: np.ndarray              # (N, 6)
+    nominal_tcp_m: np.ndarray      # (N, 4, 4)
+    obs_pos_m: np.ndarray          # (N, 3)
+    payload_kg: np.ndarray | None  # (N,) or None
+    payload_com_m: np.ndarray | None  # (N, 3) or None
+    batch_id: np.ndarray           # (N,) str/int session label
+    groups: np.ndarray             # (N,) int spatial cluster ID
+    fk_residual_mm: float
+    denom_nm: float
+    iso_repeatability_mm: float
+    literature_stiffness_range_nm_rad: tuple[float, float]
+
+    @property
+    def raw_err_mm(self) -> np.ndarray:
+        return 1000.0 * (self.obs_pos_m - self.nominal_tcp_m[:, :3, 3])
+
+
+def _parse_csv(path: Path) -> list[dict]:
+    for enc in ("utf-8-sig", "gb18030", "utf-8"):
+        try:
+            with path.open(encoding=enc, newline="") as fh:
+                return list(csv.DictReader(fh))
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"Could not decode {path}")
+
+
+def _parse_kuka_xacro(xacro_path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Parse official ROS kuka_experimental xacro into (pre, post, axes, flange, limits_rad)."""
+    def _xyz(s: str) -> np.ndarray:
+        return np.array(
+            [float(a) for a in s.replace("${pi/2}", str(np.pi / 2.0)).replace("${pi}", str(np.pi)).split()],
+            dtype=np.float64,
+        )
+
+    def _origin(j) -> np.ndarray:
+        a = j.find("origin")
+        m = np.eye(4, dtype=np.float64)
+        m[:3, 3] = _xyz(a.get("xyz"))
+        m[:3, :3] = Rotation.from_euler("xyz", _xyz(a.get("rpy"))).as_matrix()
+        return m
+
+    tree = ET.parse(xacro_path)
+    rev = [j for j in tree.iter("joint") if j.get("type") == "revolute"]
+    if len(rev) != 6:
+        raise ValueError(f"Expected 6 revolute joints in {xacro_path}, got {len(rev)}")
+    pre = np.stack([_origin(j) for j in rev], axis=0)
+    post = np.broadcast_to(np.eye(4, dtype=np.float64), (6, 4, 4)).copy()
+    axes = np.stack([_xyz(j.find("axis").get("xyz")) for j in rev], axis=0)
+    axes /= np.linalg.norm(axes, axis=1, keepdims=True)
+    limits = np.array(
+        [[float(j.find("limit").get("lower")), float(j.find("limit").get("upper"))] for j in rev],
+        dtype=np.float64,
+    )
+    flange = _origin(next(j for j in tree.iter("joint") if j.get("name", "").endswith("-flange")))
+    return pre, post, axes, flange, limits
+
+
+def _build_kr300_chain() -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Exact verified KUKA KR300 R2500 ultra nominal kinematic chain (Selingue et al., JIRS 2023).
+
+    Modified DH:
+      J1: alpha=0,     a=0,    d=0.675, theta=-q1
+      J2: alpha=-pi/2, a=0.35, d=0,     theta=+q2
+      J3: alpha=0,     a=1.15, d=0,     theta=+q3 - pi/2
+      J4: alpha=-pi/2, a=-0.041, d=1.00, theta=-q4
+      J5: alpha=+pi/2, a=0,    d=0,     theta=+q5
+      J6: alpha=-pi/2, a=0,    d=0.240, theta=-q6 + pi
+    Tool TCP offset in flange frame: (164.391, -43.986, 48.695) mm.
+    """
+    pre = np.stack([
+        _dh_mod_mat(0.0, 0.0, 0.675, 0.0),
+        _dh_mod_mat(-np.pi / 2.0, 0.350, 0.0, 0.0),
+        _dh_mod_mat(0.0, 1.150, 0.0, -np.pi / 2.0),
+        _dh_mod_mat(-np.pi / 2.0, -0.041, 1.000, 0.0),
+        _dh_mod_mat(np.pi / 2.0, 0.0, 0.0, 0.0),
+        _dh_mod_mat(-np.pi / 2.0, 0.0, 0.240, np.pi),
+    ], axis=0)
+    post = np.broadcast_to(np.eye(4, dtype=np.float64), (6, 4, 4)).copy()
+    axes = np.array([
+        [0.0, 0.0, -1.0],
+        [0.0, 0.0, 1.0],
+        [0.0, 0.0, 1.0],
+        [0.0, 0.0, -1.0],
+        [0.0, 0.0, 1.0],
+        [0.0, 0.0, -1.0],
+    ], dtype=np.float64)
+    flange = np.eye(4, dtype=np.float64)
+    flange[:3, 3] = np.array([0.164391, -0.043986, 0.048695], dtype=np.float64)
+    limits = np.deg2rad(np.array([
+        [-185.0, 185.0],
+        [-140.0, -5.0],
+        [-120.0, 155.0],
+        [-350.0, 350.0],
+        [-122.5, 122.5],
+        [-350.0, 350.0],
+    ], dtype=np.float64))
+    return pre, post, axes, flange, limits
+
+
+def load_kr300_real(v8_real_root: Path, subworkspace: int = 1) -> RealRobotDatasetV6:
+    """Load KUKA KR300 R2500 ultra multi-payload API 3 laser tracker dataset (SW1 or SW2)."""
+    csv_path = v8_real_root / "registered/external/raw" / f"subworkspace_{subworkspace}.csv"
+    rows = _parse_csv(csv_path)
+    q_rad = np.array([[float(r[f"Theta_{i} (rad)"]) for i in range(1, 7)] for r in rows], dtype=np.float64)
+    payload_kg = np.array([float(r["Payload (kg)"]) for r in rows], dtype=np.float64)
+    obs_pos_m = np.array([[float(r["X (mm)"]), float(r["Y (mm)"]), float(r["Z (mm)"])] for r in rows], dtype=np.float64) / 1000.0
+    # Tool CoM approximates the tool TCP mounting frame
+    payload_com_m = np.broadcast_to(np.array([0.164391, -0.043986, 0.048695], dtype=np.float64), (len(rows), 3)).copy()
+
+    pre, post, axes, flange, limits = _build_kr300_chain()
+    robot_pub = _chain_to_public_robot(pre, post, axes, flange, limits, total_mass_kg=1120.0, payload_rating_kg=300.0)
+    robot = Robot.from_public(robot_pub)
+    nom_tcp = _chain_fk_all(q_rad, pre, axes, post, flange)
+    # Direct raw discrepancy (real robot error, no Kabsch fitting needed)
+    raw_rms = float(np.sqrt(np.mean(np.sum((1000.0 * (obs_pos_m - nom_tcp[:, :3, 3])) ** 2, axis=-1))))
+    groups = _spatial_groups(q_rad, tol_rad=0.015)
+    batch_id = np.array([f"SW{subworkspace}_m{int(round(m))}" for m in payload_kg])
+
+    return RealRobotDatasetV6(
+        name=f"KR300_SW{subworkspace}",
+        display_name=f"KUKA KR300 R2500 (SW{subworkspace})",
+        robot_public=robot_pub,
+        robot=robot,
+        q_rad=q_rad,
+        nominal_tcp_m=nom_tcp,
+        obs_pos_m=obs_pos_m,
+        payload_kg=payload_kg,
+        payload_com_m=payload_com_m,
+        batch_id=batch_id,
+        groups=groups,
+        fk_residual_mm=raw_rms,
+        denom_nm=_compute_denom_nm(robot),
+        iso_repeatability_mm=0.06,
+        literature_stiffness_range_nm_rad=(2.0e5, 3.0e6),
+    )
+
+
+def load_internal_real(v8_root: Path, code: str) -> RealRobotDatasetV6:
+    """Load one of the 4 internal real robots: UR5, R2700, R3100, R3330."""
+    raw_dir = v8_root / "real/raw/internal"
+    kuka_dir = v8_root / "real/registered/v001/kuka_nominal"
+
+    if code == "UR5":
+        files = [(raw_dir / "UR5_all.csv", "UR5_all")]
+    elif code == "R2700":
+        files = [(raw_dir / "KR210 R2700-2_data_all.csv", "R2700_all")]
+    elif code == "R3100":
+        r31_dir = raw_dir / "KR210-R3100-CSV"
+        files = [
+            (r31_dir / "建模数据1.csv", "batch1"),
+            (r31_dir / "建模数据2.csv", "batch2"),
+            (r31_dir / "建模数据3.csv", "batch3"),
+            (r31_dir / "建模数据4.csv", "batch4"),
+        ]
+    elif code == "R3330":
+        files = [
+            (raw_dir / "kuka_kr240r3330_train.csv", "train"),
+            (raw_dir / "kuka_kr240r3330_test.csv", "test"),
+        ]
+    else:
+        raise ValueError(f"Unknown internal real robot code: {code}")
+
+    q_list, p_nom_list, p_obs_list, rotvec_list, batch_list = [], [], [], [], []
+    for fpath, bname in files:
+        for row in _parse_csv(fpath):
+            akeys = list("123456") if "1" in row else [f"a{i}" for i in range(1, 7)]
+            q_list.append([float(row[k]) for k in akeys])
+            p_nom_list.append([float(row[k]) for k in "xyz"])
+            p_obs_list.append([float(row[k + "-real"]) for k in "xyz"])
+            batch_list.append(bname)
+            if code == "UR5":
+                rotvec_list.append([float(row["TPC_R" + k]) for k in "xyz"])
+
+    q_rad = np.deg2rad(np.asarray(q_list, dtype=np.float64))
+    p_nom_m = np.asarray(p_nom_list, dtype=np.float64) / 1000.0
+    p_obs_m = np.asarray(p_obs_list, dtype=np.float64) / 1000.0
+    batch_id = np.asarray(batch_list)
+
+    if code == "UR5":
+        ur5_meta = json.loads((v8_root / "generation/models/ur5.json").read_text(encoding="utf-8"))
+        # Apply Rz(pi) base frame alignment so nominal chain matches UR PolyScope controller frame
+        rz_pi = np.diag([-1.0, -1.0, 1.0, 1.0])
+        root_m = rz_pi @ np.asarray(ur5_meta["root_body_to_base_matrix_m"], dtype=np.float64)
+        pre = np.stack([np.asarray(jf["parent_to_joint_matrix_m"], dtype=np.float64) for jf in ur5_meta["joint_frames"]], axis=0)
+        pre[0] = root_m @ pre[0]
+        post = np.stack([np.linalg.inv(np.asarray(jf["child_to_joint_matrix_m"], dtype=np.float64)) for jf in ur5_meta["joint_frames"]], axis=0)
+        axes = np.stack([np.asarray(jf["axis_in_joint_frame"], dtype=np.float64) for jf in ur5_meta["joint_frames"]], axis=0)
+        flange = np.asarray(ur5_meta["last_body_to_tcp_matrix_m"], dtype=np.float64)
+        limits = np.deg2rad(np.asarray(ur5_meta["joint_limits_deg"], dtype=np.float64))
+        masses = np.asarray(ur5_meta["native_physics_link_masses_kg"], dtype=np.float64)[:6]
+        robot_pub = _chain_to_public_robot(pre, post, axes, flange, limits, total_mass_kg=float(masses.sum()), payload_rating_kg=5.0, link_masses=masses)
+        fk_tcp = _chain_fk_all(q_rad, pre, axes, post, flange)
+        fk_err_mm = float(np.sqrt(np.mean(np.sum((1000.0 * (fk_tcp[:, :3, 3] - p_nom_m)) ** 2, axis=-1))))
+        # Use exact controller-reported nominal TCP position & rotvec orientation
+        nom_tcp = np.broadcast_to(np.eye(4, dtype=np.float64), (len(q_rad), 4, 4)).copy()
+        nom_tcp[:, :3, :3] = Rotation.from_rotvec(np.asarray(rotvec_list, dtype=np.float64)).as_matrix()
+        nom_tcp[:, :3, 3] = p_nom_m
+        disp, iso_rep, stiff_rng = "UR5", 0.10, (5.0e3, 8.0e4)
+    else:
+        meta = {
+            "R2700": ("kr210_r2700_2_macro.xacro", "KUKA KR210 R2700-2", 1077.0, 210.0, 0.05, (1.5e5, 2.5e6)),
+            "R3100": ("kr210_r3100_2_macro.xacro", "KUKA KR210 R3100", 1134.0, 210.0, 0.05, (1.5e5, 2.5e6)),
+            "R3330": ("kr240_r3330_macro.xacro", "KUKA KR240 R3330", 2421.0, 240.0, 0.08, (2.0e5, 3.5e6)),
+        }[code]
+        xname, disp, mass_kg, rating_kg, iso_rep, stiff_rng = meta
+        pre, post, axes, flange, limits = _parse_kuka_xacro(kuka_dir / xname)
+        fk_flange = _chain_fk_all(q_rad, pre, axes, post, flange)
+        if code == "R3330":
+            # Estimate constant flange-to-TCP tool offset strictly from the train split nominal poses
+            tr_mask = batch_id == "train"
+            offset_m = np.einsum("nij,ni->nj", fk_flange[tr_mask, :3, :3], p_nom_m[tr_mask] - fk_flange[tr_mask, :3, 3]).mean(axis=0)
+            flange = flange.copy()
+            flange[:3, 3] = flange[:3, 3] + flange[:3, :3] @ offset_m
+            fk_flange = _chain_fk_all(q_rad, pre, axes, post, flange)
+        fk_err_mm = float(np.sqrt(np.mean(np.sum((1000.0 * (fk_flange[:, :3, 3] - p_nom_m)) ** 2, axis=-1))))
+        robot_pub = _chain_to_public_robot(pre, post, axes, flange, limits, total_mass_kg=mass_kg, payload_rating_kg=rating_kg)
+        nom_tcp = fk_flange.copy()
+        nom_tcp[:, :3, 3] = p_nom_m
+
+    robot = Robot.from_public(robot_pub)
+    groups = _spatial_groups(q_rad, tol_rad=0.015)
+    return RealRobotDatasetV6(
+        name=code,
+        display_name=disp,
+        robot_public=robot_pub,
+        robot=robot,
+        q_rad=q_rad,
+        nominal_tcp_m=nom_tcp,
+        obs_pos_m=p_obs_m,
+        payload_kg=None,
+        payload_com_m=None,
+        batch_id=batch_id,
+        groups=groups,
+        fk_residual_mm=fk_err_mm,
+        denom_nm=_compute_denom_nm(robot),
+        iso_repeatability_mm=iso_rep,
+        literature_stiffness_range_nm_rad=stiff_rng,
+    )
+
+
+def build_real_request(
+    ds: RealRobotDatasetV6,
+    sup_idx: np.ndarray,
+    qry_idx: np.ndarray,
+    *,
+    include_load: bool = True,
+    include_chain: bool = True,
+    obs_pos_override_m: np.ndarray | None = None,
+    payload_override_kg: np.ndarray | None = None,
+    payload_com_override_m: np.ndarray | None = None,
+) -> tuple[UnifiedRequestV6, np.ndarray]:
+    """Build a UnifiedRequestV6 (3D position-only observations) & query 3D error targets (mm)."""
+    sup_idx = np.asarray(sup_idx, dtype=int)
+    qry_idx = np.asarray(qry_idx, dtype=int)
+    obs_m = ds.obs_pos_m if obs_pos_override_m is None else np.asarray(obs_pos_override_m, dtype=np.float64)
+    p_kg = ds.payload_kg if payload_override_kg is None else np.asarray(payload_override_kg, dtype=np.float64)
+    p_com = ds.payload_com_m if payload_com_override_m is None else np.asarray(payload_com_override_m, dtype=np.float64)
+    use_load = include_load and (p_kg is not None) and (p_com is not None)
+
+    if include_chain:
+        robot = ds.robot
+    else:
+        pub_nc = dict(ds.robot_public)
+        pub_nc["nominal_chain"] = {"value": None, "mask": False}
+        pub_nc["link_mass_kg"] = {"value": None, "mask": False}
+        pub_nc["link_com_body_m"] = {"value": None, "mask": False}
+        robot = Robot.from_public(pub_nc)
+
+    def _make_rows(indices: np.ndarray) -> tuple[Row, ...]:
+        out = []
+        for idx in indices:
+            out.append(Row(
+                q=ds.q_rad[idx].copy(),
+                tcp=ds.nominal_tcp_m[idx].copy(),
+                flange=ds.nominal_tcp_m[idx].copy(),
+                mass=np.asarray(float(p_kg[idx]), dtype=np.float64) if use_load else None,
+                com=p_com[idx].copy() if use_load else None,
+            ))
+        return tuple(out)
+
+    sup_rows = _make_rows(sup_idx)
+    qry_rows = _make_rows(qry_idx)
+    obs_list = tuple(Observation(position=obs_m[idx].copy(), orientation=None) for idx in sup_idx)
+
+    qry_q = ds.q_rad[qry_idx]
+    u_q, inv_idx = np.unique(qry_q, axis=0, return_inverse=True)
+
+    req = UnifiedRequestV6(
+        support_budget=len(sup_rows),
+        view="no_orientation" if (include_chain and use_load) else ("pos_only_no_load" if include_chain else "native_pos_only"),
+        robot=robot,
+        support=sup_rows,
+        observations=obs_list,
+        query=qry_rows,
+        query_q=u_q,
+        indices=inv_idx,
+    )
+    y_qry_mm = 1000.0 * (obs_m[qry_idx] - ds.nominal_tcp_m[qry_idx, :3, 3])
+    return req, y_qry_mm
+
+
+def compute_self_gravity_torque_norm(ds: RealRobotDatasetV6) -> tuple[np.ndarray, np.ndarray]:
+    """Compute nominal self-weight gravity torque vector (N*m) & J2-J3 norm per configuration."""
+    f = ds.robot.features
+    pre = np.broadcast_to(np.eye(4, dtype=np.float64), (6, 4, 4)).copy()
+    post = np.broadcast_to(np.eye(4, dtype=np.float64), (6, 4, 4)).copy()
+    flange = np.eye(4, dtype=np.float64)
+    pre[:, :3, :] = f[:72].reshape(6, 3, 4)
+    post[:, :3, :] = f[72:144].reshape(6, 3, 4)
+    axes = f[144:162].reshape(6, 3)
+    flange[:3, :] = f[162:174].reshape(3, 4)
+    weights = f[202:208]
+    centers = f[209:227].reshape(6, 3)
+
+    bodies, directions, origins = chain_frames(ds.q_rad, pre, axes, post)
+    tip = bodies[:, -1] @ flange
+    zeros_m = np.zeros(len(ds.q_rad), dtype=np.float64)
+    zeros_c = np.zeros((len(ds.q_rad), 3), dtype=np.float64)
+    tau_self = gravity_torques(bodies, directions, origins, weights, centers, tip, zeros_m, zeros_c, GRAVITY)
+    norm_j23 = np.linalg.norm(tau_self[:, 1:3], axis=-1)
+    return tau_self, norm_j23
+
+
+def inject_physical_counterfactual(
+    ds: RealRobotDatasetV6,
+    kind: str,
+    seed: int,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray | None, np.ndarray | None]:
+    """Inject a known exact physical perturbation onto real measurements (E-Real-4).
+
+    kind == 'G': injects known joint zero-offsets (0.08-0.15 deg) + link translation tolerances
+                 via exact kinematic chain -> returns (obs_pos_inj_m, delta_pos_mm, None, None).
+    kind == 'E': injects known virtual multi-payload elastic deflection (0% / 40% / 80% rated payload)
+                 via exact Jacobian & literature stiffness -> returns (obs_pos_inj_m, delta_pos_mm, load_kg, com_m).
+    """
+    rng = np.random.default_rng(seed)
+    f = ds.robot.features
+    pre = np.broadcast_to(np.eye(4, dtype=np.float64), (6, 4, 4)).copy()
+    post = np.broadcast_to(np.eye(4, dtype=np.float64), (6, 4, 4)).copy()
+    flange = np.eye(4, dtype=np.float64)
+    pre[:, :3, :] = f[:72].reshape(6, 3, 4)
+    post[:, :3, :] = f[72:144].reshape(6, 3, 4)
+    axes = f[144:162].reshape(6, 3)
+    flange[:3, :] = f[162:174].reshape(3, 4)
+    weights = f[202:208]
+    centers = f[209:227].reshape(6, 3)
+    rating = float(f[228])
+
+    n = len(ds.q_rad)
+    if kind == "G":
+        # Exact SE(3) physical geometric perturbation: joint mastering offsets + link position tolerances
+        dq0 = rng.uniform(0.08, 0.15, size=6) * rng.choice([-1.0, 1.0], size=6) * (np.pi / 180.0)
+        dlink = rng.normal(0.0, 0.0004, size=(6, 3))  # 0.4 mm link tolerances
+        pre_pert = pre.copy()
+        pre_pert[:, :3, 3] += dlink
+        t_nom = _chain_fk_all(ds.q_rad, pre, axes, post, flange)
+        t_pert = _chain_fk_all(ds.q_rad + dq0[None, :], pre_pert, axes, post, flange)
+        delta_m = t_pert[:, :3, 3] - t_nom[:, :3, 3]
+        return ds.obs_pos_m + delta_m, 1000.0 * delta_m, None, None
+
+    if kind == "E":
+        # Exact Jacobian elastic deflection for synthetic known virtual payload levels (0 / 40 / 80% rated)
+        levels = np.array([0.0, 0.4, 0.8], dtype=np.float64) * rating
+        mass_kg = rng.choice(levels, size=n)
+        com_m = np.broadcast_to(np.array([0.0, 0.0, 0.10], dtype=np.float64), (n, 3)).copy()
+        bodies, directions, origins = chain_frames(ds.q_rad, pre, axes, post)
+        tip = bodies[:, -1] @ flange
+        tau_0 = gravity_torques(bodies, directions, origins, weights, centers, tip, np.zeros(n), com_m, GRAVITY)
+        tau_m = gravity_torques(bodies, directions, origins, weights, centers, tip, mass_kg, com_m, GRAVITY)
+        dtau = tau_m - tau_0  # Pure external payload torque increment (N*m)
+
+        # Sample realistic stiffness within robot's literature range
+        k_lo, k_hi = ds.literature_stiffness_range_nm_rad
+        k_j = np.exp(rng.uniform(np.log(k_lo), np.log(k_hi), size=6))
+        # Wrist joints slightly softer than base joints
+        k_j[3:] *= 0.45
+        dq_e = dtau / k_j[None, :]  # (N, 6) rad
+        # Propagate through exact TCP translational Jacobian J_v = cross(directions, tip - origins)
+        jv = np.cross(directions, tip[:, None, :3, 3] - origins)  # (N, 6, 3) m/rad
+        delta_m = np.einsum("nja,nj->na", jv, dq_e)
+        return ds.obs_pos_m + delta_m, 1000.0 * delta_m, mass_kg, com_m
+
+    raise ValueError(f"Unknown counterfactual kind: {kind}")
