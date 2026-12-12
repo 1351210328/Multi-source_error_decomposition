@@ -67,11 +67,10 @@ from src.models.ger_phyj_v6.deep_baseline_v6 import (  # noqa: E402
 from src.models.ger_phyj_v6.phyj_v6 import PhyJDGPv6, PhyJPredictorV6  # noqa: E402
 from src.models.ger_phyj_v6.priors_v6 import PhysBaselineV6  # noqa: E402
 from src.models.ger_phyj_v6.real_adapter_v6 import (  # noqa: E402
-    RealDeepMLPAdapterV6,
+    RealGenericPredictorAdapterV6,
     RealPhyJAdapterV6,
     RealPhysGPAdapterV6,
     RealPhysLSAdapterV6,
-    RealPhysMLPAdapterV6,
     project_chart_to_pos_mm,
     project_cov_to_pos_mm2,
     score_real_3d,
@@ -620,22 +619,22 @@ def main() -> None:
 
     t0 = time.perf_counter()
     ext_open_root = args.v8_root / "real/registered/external_open"
-    anchor = args.exp_root / "artifacts/ger_v6_prior_anchor.json"
+    anchor = args.exp_root / "artifacts/phys_anchor_v6.npz"
 
     print("Loading frozen 8-epoch checkpoints (ZERO real-robot fine-tuning)...", flush=True)
-    m_s17 = PhyJDGPv6.load_checkpoint(args.exp_root / "phyj_v6_formal/seed_17/phyj_v6_best.pt", device="cpu")
-    m_s29 = PhyJDGPv6.load_checkpoint(args.exp_root / "phyj_v6_formal/seed_29/phyj_v6_best.pt", device="cpu")
-    m_s43 = PhyJDGPv6.load_checkpoint(args.exp_root / "phyj_v6_formal/seed_43/phyj_v6_best.pt", device="cpu")
-    m_ab1 = PhyJDGPv6.load_checkpoint(args.exp_root / "ablations/H_v6_ab1_no_hyperprior/phyj_v6_best.pt", device="cpu")
-    m_ab5 = PhyJDGPv6.load_checkpoint(args.exp_root / "ablations/H_v6_ab5_no_het_rep/phyj_v6_best.pt", device="cpu")
-    m_deep = DeepMLPBaselineV6.load_checkpoint(args.exp_root / "artifacts/deep_mlp_20ep/deep_mlp_v6_best.pt", device="cpu")
-    m_pmlp = PhysMLPBaselineV6.load_checkpoint(args.exp_root / "artifacts/phys_mlp_20ep/phys_mlp_v6_best.pt", device="cpu")
+    m_s17 = PhyJDGPv6.load_checkpoint(args.exp_root / "phyj_v6_formal/seed_17/best.pt", device="cpu")
+    m_s29 = PhyJDGPv6.load_checkpoint(args.exp_root / "phyj_v6_formal/seed_29/best.pt", device="cpu")
+    m_s43 = PhyJDGPv6.load_checkpoint(args.exp_root / "phyj_v6_formal/seed_43/best.pt", device="cpu")
+    m_ab1 = PhyJDGPv6.load_checkpoint(args.exp_root / "ablations/H_v6_ab1_no_hyperprior/best.pt", device="cpu")
+    m_ab5 = PhyJDGPv6.load_checkpoint(args.exp_root / "ablations/H_v6_ab5_no_het_rep/best.pt", device="cpu")
+    m_deep = DeepMLPBaselineV6.load_checkpoint(args.exp_root / "artifacts/deep_mlp_v6/best.pt", device="cpu")
+    m_pmlp = PhysMLPBaselineV6.load_checkpoint(args.exp_root / "artifacts/phys_mlp_v6/best.pt", device="cpu")
 
     adapters_3d = {
         "Phys-LS_v6": RealPhysLSAdapterV6(anchor),
         "Phys_v6": RealPhysGPAdapterV6(anchor),
-        "DeepMLP_v6": RealDeepMLPAdapterV6(m_deep),
-        "Phys+MLP_v6": RealPhysMLPAdapterV6(m_pmlp, anchor),
+        "DeepMLP_v6": RealGenericPredictorAdapterV6(DeepMLPPredictorV6(m_deep)),
+        "Phys+MLP_v6": RealGenericPredictorAdapterV6(PhysMLPPredictorV6(m_pmlp, anchor)),
         "Model_H_v6_seed_17": RealPhyJAdapterV6(m_s17),
         "H_v6_ab1_no_hyperprior": RealPhyJAdapterV6(m_ab1),
         "H_v6_ab5_no_het_rep": RealPhyJAdapterV6(m_ab5),

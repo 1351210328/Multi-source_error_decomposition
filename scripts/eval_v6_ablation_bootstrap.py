@@ -78,38 +78,39 @@ def _make_phyj(ckpt: Path) -> PhyJPredictorV6:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ds-root", type=Path, required=True)
+    ap.add_argument("--report-dir", type=Path, default=ROOT / "reports/ger_v6_formal")
     ap.add_argument("--exp-root", type=Path, required=True)
     ap.add_argument("--manifest", type=Path, default=ROOT / "configs/split_manifest_v6.json")
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--workers", type=int, default=32)
+    ap.add_argument("--workers", type=int, default=24)
     ap.add_argument("--n-boot", type=int, default=2000)
     args = ap.parse_args()
 
     t0 = time.perf_counter()
-    anchor = args.exp_root / "artifacts/ger_v6_prior_anchor.json"
-    report_dir = args.exp_root / "artifacts/test_access_audit"
-    ds_factory = partial(_make_test_ds, args.ds_root, args.manifest, report_dir)
+    artifacts = args.exp_root / "artifacts"
+    anchor = artifacts / "phys_anchor_v6.npz"
+    ref = json.loads((artifacts / "reference_v6.json").read_text(encoding="utf-8"))
+    ds_factory = partial(_make_test_ds, args.ds_root, args.manifest, args.report_dir)
     ds = ds_factory()
-    ref = ds.reference()
     splits = {
-        "Test-ID": ds.test_id_records(),
-        "Test-OOD": ds.test_ood_records(),
+        "Test-ID": (ds.records("Test-ID"), 1001),
+        "Test-OOD": (ds.records("Test-OOD"), 2002),
     }
 
-    h_factory = partial(_make_phyj, args.exp_root / "phyj_v6_formal/seed_17/phyj_v6_best.pt")
+    h_factory = partial(_make_phyj, args.exp_root / "phyj_v6_formal/seed_17/best.pt")
     ablation_factories = {
-        "ab1_no_hyperprior": partial(_make_phyj, args.exp_root / "ablations/H_v6_ab1_no_hyperprior/phyj_v6_best.pt"),
-        "ab2_single_gn": partial(_make_phyj, args.exp_root / "ablations/H_v6_ab2_single_gn/phyj_v6_best.pt"),
-        "ab3_no_eb": partial(_make_phyj, args.exp_root / "ablations/H_v6_ab3_no_eb/phyj_v6_best.pt"),
-        "ab4_no_joint_marg": partial(_make_phyj, args.exp_root / "ablations/H_v6_ab4_no_joint_marg/phyj_v6_best.pt"),
-        "ab5_no_het_rep": partial(_make_phyj, args.exp_root / "ablations/H_v6_ab5_no_het_rep/phyj_v6_best.pt"),
-        "ab6_no_noload_phys": partial(_make_phyj, args.exp_root / "ablations/H_v6_ab6_no_noload_phys/phyj_v6_best.pt"),
+        "ab1_no_hyperprior": partial(_make_phyj, args.exp_root / "ablations/H_v6_ab1_no_hyperprior/best.pt"),
+        "ab2_single_gn": partial(_make_phyj, args.exp_root / "ablations/H_v6_ab2_single_gn/best.pt"),
+        "ab3_no_eb": partial(_make_phyj, args.exp_root / "ablations/H_v6_ab3_no_eb/best.pt"),
+        "ab4_no_joint_marg": partial(_make_phyj, args.exp_root / "ablations/H_v6_ab4_no_joint_marg/best.pt"),
+        "ab5_no_het_rep": partial(_make_phyj, args.exp_root / "ablations/H_v6_ab5_no_het_rep/best.pt"),
+        "ab6_no_noload_phys": partial(_make_phyj, args.exp_root / "ablations/H_v6_ab6_no_noload_phys/best.pt"),
     }
     baseline_factories = {
         "V0_v6": partial(_make_v0, anchor),
-        "DeepMLP_v6": partial(_make_deep, args.exp_root / "artifacts/deep_mlp_20ep/deep_mlp_v6_best.pt"),
+        "DeepMLP_v6": partial(_make_deep, artifacts / "deep_mlp_v6/best.pt"),
         "Phys-LS_v6": partial(_make_phys_ls, anchor),
-        "Phys+MLP_v6": partial(_make_phys_mlp, args.exp_root / "artifacts/phys_mlp_20ep/phys_mlp_v6_best.pt", anchor),
+        "Phys+MLP_v6": partial(_make_phys_mlp, artifacts / "phys_mlp_v6/best.pt", anchor),
         "Phys_v6": partial(_make_phys, anchor),
     }
 
@@ -121,7 +122,7 @@ def main() -> None:
         "baselines_vs_H": {},
     }
 
-    for split_name, recs in splits.items():
+    for split_name, (recs, rtag) in splits.items():
         print(f"\n================ {split_name} ({len(recs)} installations) ================", flush=True)
         out["ablations_vs_H"][split_name] = {}
         out["baselines_vs_H"][split_name] = {}
@@ -130,7 +131,7 @@ def main() -> None:
             print(f"\n--- View: {view} ---", flush=True)
             h_res = evaluate_split_v6(
                 h_factory, ds_factory, recs, ref,
-                view=view, budgets=(512,), workers=args.workers, keep_raw=True,
+                view=view, budgets=(512,), workers=args.workers, role_tag=rtag,
             )
             out["ablations_vs_H"][split_name][view] = {}
             out["baselines_vs_H"][split_name][view] = {}
@@ -138,12 +139,12 @@ def main() -> None:
             for ab_name, ab_fac in ablation_factories.items():
                 ab_res = evaluate_split_v6(
                     ab_fac, ds_factory, recs, ref,
-                    view=view, budgets=(512,), workers=args.workers, keep_raw=True,
+                    view=view, budgets=(512,), workers=args.workers, role_tag=rtag,
                 )
-                ci = paired_bootstrap_ci_v6(h_res, ab_res, budget=512, n_boot=args.n_boot, seed=2026)
+                ci = paired_bootstrap_ci_v6(h_res, ab_res, budget_index=-1, n_boot=args.n_boot, seed=20261210)
                 out["ablations_vs_H"][split_name][view][ab_name] = ci
-                p_pos = ci["position_mm"]["prob_a_better"]
-                p_jnll = ci["joint_nll"]["prob_a_better"]
+                p_pos = ci["position_mm"]["prob_A_better"]
+                p_jnll = ci["joint_nll"]["prob_A_better"]
                 print(
                     f"  [ABL] H vs {ab_name:18s} | dG={ci['G_t']['diff']:+.4f} dE={ci['E_t']['diff']:+.4f} "
                     f"dPos={ci['position_mm']['diff']:+.4f}(P={p_pos:.3f}) djNLL={ci['joint_nll']['diff']:+.4f}(P={p_jnll:.3f}) "
@@ -154,12 +155,12 @@ def main() -> None:
             for b_name, b_fac in baseline_factories.items():
                 b_res = evaluate_split_v6(
                     b_fac, ds_factory, recs, ref,
-                    view=view, budgets=(512,), workers=args.workers, keep_raw=True,
+                    view=view, budgets=(512,), workers=args.workers, role_tag=rtag,
                 )
-                ci = paired_bootstrap_ci_v6(h_res, b_res, budget=512, n_boot=args.n_boot, seed=2026)
+                ci = paired_bootstrap_ci_v6(h_res, b_res, budget_index=-1, n_boot=args.n_boot, seed=20261210)
                 out["baselines_vs_H"][split_name][view][b_name] = ci
-                p_pos = ci["position_mm"]["prob_a_better"]
-                p_jnll = ci["joint_nll"]["prob_a_better"]
+                p_pos = ci["position_mm"]["prob_A_better"]
+                p_jnll = ci["joint_nll"]["prob_A_better"]
                 print(
                     f"  [BAS] H vs {b_name:18s} | dG={ci['G_t']['diff']:+.4f} dE={ci['E_t']['diff']:+.4f} "
                     f"dPos={ci['position_mm']['diff']:+.4f}(P={p_pos:.3f}) djNLL={ci['joint_nll']['diff']:+.4f}(P={p_jnll:.3f}) "
