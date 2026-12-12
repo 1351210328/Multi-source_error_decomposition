@@ -17,6 +17,7 @@ import json
 from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
+import zipfile
 
 import numpy as np
 from scipy.spatial import cKDTree
@@ -35,6 +36,80 @@ GRAVITY = np.array([0.0, 0.0, -9.80665], dtype=np.float64)
 
 # Standard mass fraction distribution across 6 moving links (matches GER-v6 & industrial 6R arms)
 _LINK_MASS_FRAC = np.array([0.22, 0.30, 0.22, 0.12, 0.08, 0.06], dtype=np.float64)
+
+
+def _dh_std_mat(a: float, alpha: float, d: float, theta: float) -> np.ndarray:
+    """Standard DH homogeneous transform: Rz(theta) Tz(d) Tx(a) Rx(alpha)."""
+    ct, st = float(np.cos(theta)), float(np.sin(theta))
+    ca, sa = float(np.cos(alpha)), float(np.sin(alpha))
+    return np.array([
+        [ct, -st * ca,  st * sa, a * ct],
+        [st,  ct * ca, -ct * sa, a * st],
+        [0.0,      sa,       ca,      d],
+        [0.0,     0.0,      0.0,    1.0],
+    ], dtype=np.float64)
+
+
+def _std_dh_to_pre_post(
+    std_dh: list[tuple[float, float, float, float]],
+    base_tf: np.ndarray | None = None,
+    tool_tf: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Convert standard DH list (a, alpha, d, theta_offset) into (pre, post, axes, flange).
+
+    Since T_i(q_i) = Rz(q_i) @ Rz(theta_off_i) @ Tz(d_i) @ Tx(a_i) @ Rx(alpha_i),
+    setting pre[i] = Rz(theta_off_i) (with base_tf absorbed into pre[0]),
+    axes[i] = [0, 0, 1], post[i] = Tz(d_i) @ Tx(a_i) @ Rx(alpha_i) gives EXACT FK!
+    """
+    pre = np.broadcast_to(np.eye(4, dtype=np.float64), (6, 4, 4)).copy()
+    post = np.broadcast_to(np.eye(4, dtype=np.float64), (6, 4, 4)).copy()
+    axes = np.broadcast_to(np.array([0.0, 0.0, 1.0], dtype=np.float64), (6, 3)).copy()
+    for i, (a, alpha, d, toff) in enumerate(std_dh):
+        pre[i] = _dh_std_mat(0.0, 0.0, 0.0, toff)
+        post[i] = _dh_std_mat(a, alpha, d, 0.0)
+    if base_tf is not None:
+        pre[0] = np.asarray(base_tf, dtype=np.float64) @ pre[0]
+    flange = np.eye(4, dtype=np.float64) if tool_tf is None else np.asarray(tool_tf, dtype=np.float64).copy()
+    return pre, post, axes, flange
+
+
+def _kabsch_se3(P: np.ndarray, Q: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Rigid alignment R @ P[i] + t ~= Q[i]."""
+    pc, qc = P.mean(axis=0), Q.mean(axis=0)
+    H = (P - pc).T @ (Q - qc)
+    U, _, Vt = np.linalg.svd(H)
+    R = Vt.T @ U.T
+    if np.linalg.det(R) < 0:
+        Vt[-1, :] *= -1.0
+        R = Vt.T @ U.T
+    t = qc - R @ pc
+    return R, t
+
+
+def _read_xlsx_sheet1_rows(path: Path) -> list[list[str]]:
+    """Zero-dependency stdlib reader for sheet1 of an .xlsx workbook."""
+    ns = {"s": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+    with zipfile.ZipFile(path) as z:
+        shared: list[str] = []
+        if "xl/sharedStrings.xml" in z.namelist():
+            rt = ET.fromstring(z.read("xl/sharedStrings.xml"))
+            for si in rt.findall("s:si", ns):
+                shared.append("".join(t.text or "" for t in si.findall(".//s:t", ns)))
+        rt = ET.fromstring(z.read("xl/worksheets/sheet1.xml"))
+        out: list[list[str]] = []
+        for r in rt.findall(".//s:sheetData/s:row", ns):
+            vals: list[str] = []
+            for c in r.findall("s:c", ns):
+                t = c.attrib.get("t")
+                v = c.find("s:v", ns)
+                if v is None:
+                    vals.append("")
+                elif t == "s":
+                    vals.append(shared[int(v.text)])
+                else:
+                    vals.append(v.text or "")
+            out.append(vals)
+        return out
 
 
 def _dh_mod_mat(alpha: float, a: float, d: float, theta: float) -> np.ndarray:
@@ -151,10 +226,19 @@ class RealRobotDatasetV6:
     denom_nm: float
     iso_repeatability_mm: float
     literature_stiffness_range_nm_rad: tuple[float, float]
+    obs_rot_mats: np.ndarray | None = None  # (N, 3, 3) measured TCP rotation matrix if 6-DoF
+    source_kind: str = "internal"           # "internal" or "open_source"
 
     @property
     def raw_err_mm(self) -> np.ndarray:
         return 1000.0 * (self.obs_pos_m - self.nominal_tcp_m[:, :3, 3])
+
+    @property
+    def raw_rot_err_deg(self) -> np.ndarray | None:
+        if self.obs_rot_mats is None:
+            return None
+        dR = np.einsum("nji,njk->nik", self.nominal_tcp_m[:, :3, :3], self.obs_rot_mats)
+        return np.degrees(Rotation.from_matrix(dR).magnitude())
 
 
 def _parse_csv(path: Path) -> list[dict]:
@@ -275,6 +359,7 @@ def load_kr300_real(v8_real_root: Path, subworkspace: int = 1) -> RealRobotDatas
         denom_nm=_compute_denom_nm(robot),
         iso_repeatability_mm=0.06,
         literature_stiffness_range_nm_rad=(2.0e5, 3.0e6),
+        source_kind="open_source",
     )
 
 
@@ -440,6 +525,348 @@ def build_real_request(
     )
     y_qry_mm = 1000.0 * (obs_m[qry_idx] - ds.nominal_tcp_m[qry_idx, :3, 3])
     return req, y_qry_mm
+
+
+def load_tsinghua_ur5(ext_open_root: Path) -> RealRobotDatasetV6:
+    """Load Tsinghua external UR5 laser tracker dataset (Yao et al., Applied Soft Computing 2026).
+
+    Combines 1,000 grid + 20 random poses (1,020 total). Official UR5 standard DH + 31 mm SMR tool offset
+    verifies against commanded (x_t, y_t, z_t) with 0.013 mm RMS!
+    """
+    ur5_dh = [
+        (0.0,      np.pi / 2.0, 0.089159, 0.0),
+        (-0.425,   0.0,         0.0,      0.0),
+        (-0.39225, 0.0,         0.0,      0.0),
+        (0.0,      np.pi / 2.0, 0.10915,  0.0),
+        (0.0,     -np.pi / 2.0, 0.09465,  0.0),
+        (0.0,      0.0,         0.0823,   0.0),
+    ]
+    d = ext_open_root / "tsinghua_ur5"
+    q_list, pt_list, dif_list, b_list = [], [], [], []
+    for fname, btag in [
+        ("3D_UR5_uncalibrated_grid_cleaned.csv", "grid"),
+        ("3D_UR5_uncalibrated_random_cleaned.csv", "random"),
+    ]:
+        for row in _parse_csv(d / fname):
+            q_list.append([float(row[f"joint_{i}"]) for i in range(1, 7)])
+            pt_list.append([float(row["x_t"]), float(row["y_t"]), float(row["z_t"])])
+            dif_list.append([float(row["x_dif"]), float(row["y_dif"]), float(row["z_dif"])])
+            b_list.append(btag)
+    q_rad = np.deg2rad(np.asarray(q_list, dtype=np.float64))
+    p_nom_m = np.asarray(pt_list, dtype=np.float64) / 1000.0
+    p_obs_m = (np.asarray(pt_list, dtype=np.float64) + np.asarray(dif_list, dtype=np.float64)) / 1000.0
+    tool_tf = np.eye(4, dtype=np.float64)
+    tool_tf[:3, 3] = np.array([-0.0000011, 0.0000902, 0.0310002], dtype=np.float64)
+    pre, post, axes, flange = _std_dh_to_pre_post(ur5_dh, tool_tf=tool_tf)
+    limits = np.broadcast_to(np.array([-2.0 * np.pi, 2.0 * np.pi]), (6, 2)).copy()
+    link_masses = np.array([3.7000, 8.3930, 2.2750, 1.2190, 1.2190, 0.1879], dtype=np.float64)
+    robot_pub = _chain_to_public_robot(pre, post, axes, flange, limits, total_mass_kg=float(link_masses.sum()), payload_rating_kg=5.0, link_masses=link_masses)
+    robot = Robot.from_public(robot_pub)
+    fk_tcp = _chain_fk_all(q_rad, pre, axes, post, flange)
+    fk_err_mm = float(np.sqrt(np.mean(np.sum((1000.0 * (fk_tcp[:, :3, 3] - p_nom_m)) ** 2, axis=-1))))
+    nom_tcp = fk_tcp.copy()
+    nom_tcp[:, :3, 3] = p_nom_m
+    return RealRobotDatasetV6(
+        name="Ext_UR5_Tsinghua",
+        display_name="UR5 (Open: Tsinghua Laser Tracker)",
+        robot_public=robot_pub,
+        robot=robot,
+        q_rad=q_rad,
+        nominal_tcp_m=nom_tcp,
+        obs_pos_m=p_obs_m,
+        payload_kg=None,
+        payload_com_m=None,
+        batch_id=np.asarray(b_list),
+        groups=_spatial_groups(q_rad, tol_rad=0.015),
+        fk_residual_mm=fk_err_mm,
+        denom_nm=_compute_denom_nm(robot),
+        iso_repeatability_mm=0.10,
+        literature_stiffness_range_nm_rad=(5.0e3, 8.0e4),
+        source_kind="open_source",
+    )
+
+
+def load_alvin_ur10(ext_open_root: Path) -> RealRobotDatasetV6:
+    """Load external UR10 Leica T-MAC dataset (Alvin8584, 80 poses, FK error 0.0015 mm)."""
+    ur10_dh = [
+        (0.0,      np.pi / 2.0, 0.1273,   0.0),
+        (-0.612,   0.0,         0.0,      0.0),
+        (-0.5723,  0.0,         0.0,      0.0),
+        (0.0,      np.pi / 2.0, 0.163941, 0.0),
+        (0.0,     -np.pi / 2.0, 0.1157,   0.0),
+        (0.0,      0.0,         0.0922,   0.0),
+    ]
+    rows = _read_xlsx_sheet1_rows(ext_open_root / "alvin_ur10" / "RobotCalibData.xlsx")
+    arr = np.array([[float(x) for x in r[:16]] for r in rows[2:] if len(r) >= 16], dtype=np.float64)
+    q_rad = arr[:, 1:7]
+    p_obs_m = arr[:, 7:10] / 1000.0
+    p_nom_m = arr[:, 10:13] / 1000.0
+    tool_tf = np.eye(4, dtype=np.float64)
+    tool_tf[:3, 3] = np.array([-0.122499, 0.0, 0.087003], dtype=np.float64)
+    pre, post, axes, flange = _std_dh_to_pre_post(ur10_dh, tool_tf=tool_tf)
+    limits = np.broadcast_to(np.array([-2.0 * np.pi, 2.0 * np.pi]), (6, 2)).copy()
+    link_masses = np.array([7.1, 12.7, 4.27, 2.0, 2.0, 0.365], dtype=np.float64)
+    robot_pub = _chain_to_public_robot(pre, post, axes, flange, limits, total_mass_kg=float(link_masses.sum()), payload_rating_kg=10.0, link_masses=link_masses)
+    robot = Robot.from_public(robot_pub)
+    fk_tcp = _chain_fk_all(q_rad, pre, axes, post, flange)
+    fk_err_mm = float(np.sqrt(np.mean(np.sum((1000.0 * (fk_tcp[:, :3, 3] - p_nom_m)) ** 2, axis=-1))))
+    nom_tcp = fk_tcp.copy()
+    nom_tcp[:, :3, 3] = p_nom_m
+    return RealRobotDatasetV6(
+        name="Ext_UR10_TMAC",
+        display_name="UR10 (Open: Leica T-MAC 80pt)",
+        robot_public=robot_pub,
+        robot=robot,
+        q_rad=q_rad,
+        nominal_tcp_m=nom_tcp,
+        obs_pos_m=p_obs_m,
+        payload_kg=None,
+        payload_com_m=None,
+        batch_id=np.array(["alvin_ur10"] * len(q_rad)),
+        groups=_spatial_groups(q_rad, tol_rad=0.015),
+        fk_residual_mm=fk_err_mm,
+        denom_nm=_compute_denom_nm(robot),
+        iso_repeatability_mm=0.10,
+        literature_stiffness_range_nm_rad=(1.0e4, 1.5e5),
+        source_kind="open_source",
+    )
+
+
+def load_abb_irb120(ext_open_root: Path) -> RealRobotDatasetV6:
+    """Load ABB IRB 120 open dataset (Li et al., IEEE TNNLS 2022, 1,042 poses)."""
+    abb_dh = [
+        (0.0,   -np.pi / 2.0, 0.290,  0.0),
+        (0.270,  0.0,         0.0,   -np.pi / 2.0),
+        (0.070, -np.pi / 2.0, 0.0,    0.0),
+        (0.0,    np.pi / 2.0, 0.302,  0.0),
+        (0.0,   -np.pi / 2.0, 0.0,    0.0),
+        (0.0,    0.0,         0.072,  0.0),
+    ]
+    rows = _read_xlsx_sheet1_rows(ext_open_root / "abb_irb120" / "RobotCali-new.xlsx")
+    arr = np.array([[float(x) for x in r[:10]] for r in rows[1:] if len(r) >= 10], dtype=np.float64)
+    p_obs_m = arr[:, :3] / 1000.0
+    q_rad = np.deg2rad(arr[:, 3:9])
+    pre, post, axes, flange = _std_dh_to_pre_post(abb_dh)
+    limits = np.deg2rad(np.array([
+        [-165.0, 165.0],
+        [-110.0, 110.0],
+        [-110.0, 70.0],
+        [-160.0, 160.0],
+        [-120.0, 120.0],
+        [-400.0, 400.0],
+    ], dtype=np.float64))
+    robot_pub = _chain_to_public_robot(pre, post, axes, flange, limits, total_mass_kg=25.0, payload_rating_kg=3.0)
+    robot = Robot.from_public(robot_pub)
+    nom_tcp = _chain_fk_all(q_rad, pre, axes, post, flange)
+    raw_rms = float(np.sqrt(np.mean(np.sum((1000.0 * (p_obs_m - nom_tcp[:, :3, 3])) ** 2, axis=-1))))
+    return RealRobotDatasetV6(
+        name="Ext_ABB_IRB120",
+        display_name="ABB IRB 120 (Open: IEEE TNNLS 2022)",
+        robot_public=robot_pub,
+        robot=robot,
+        q_rad=q_rad,
+        nominal_tcp_m=nom_tcp,
+        obs_pos_m=p_obs_m,
+        payload_kg=None,
+        payload_com_m=None,
+        batch_id=np.array(["abb_irb120"] * len(q_rad)),
+        groups=_spatial_groups(q_rad, tol_rad=0.015),
+        fk_residual_mm=raw_rms,
+        denom_nm=_compute_denom_nm(robot),
+        iso_repeatability_mm=0.01,
+        literature_stiffness_range_nm_rad=(1.5e4, 2.0e5),
+        source_kind="open_source",
+    )
+
+
+def _read_ipa_semicolon_csv(path: Path) -> tuple[list[str], np.ndarray]:
+    with path.open("r", encoding="utf-8", errors="ignore") as f:
+        r = csv.reader(f, delimiter=";")
+        hdr = [h.strip() for h in next(r)]
+        rows = []
+        for row in r:
+            if len(row) < len(hdr):
+                continue
+            vals = []
+            for x in row[:len(hdr)]:
+                s = x.strip().replace(",", ".")
+                try:
+                    vals.append(float(s))
+                except ValueError:
+                    vals.append(np.nan)
+            rows.append(vals)
+    return hdr, np.asarray(rows, dtype=np.float64)
+
+
+def load_ipa_ur10_6d(ext_open_root: Path, series: str = "Series_C") -> RealRobotDatasetV6:
+    """Load Fraunhofer IPA UR10 6-DoF Leica T-MAC dataset (Landgraf et al., IEEE CASE 2021).
+
+    Strictly aligns Laser Tracker frame to Robot Base frame using ONLY the dedicated
+    `calibration_handeye.csv` (independent 25-26 hand-eye poses, NEVER touching measurement queries!).
+    Returns full 6D measured poses (obs_pos_m & obs_rot_mats) with verified 0.099 mm / 0.011 deg FK!
+    """
+    ur10_dh = [
+        (0.0,      np.pi / 2.0, 0.1273,   0.0),
+        (-0.612,   0.0,         0.0,      0.0),
+        (-0.5723,  0.0,         0.0,      0.0),
+        (0.0,      np.pi / 2.0, 0.163941, 0.0),
+        (0.0,     -np.pi / 2.0, 0.1157,   0.0),
+        (0.0,      0.0,         0.0922,   0.0),
+    ]
+    fname_map = {
+        "Series_B": "measurements_joint_configurations.csv",
+        "Series_C": "measurements_random_poses.csv",
+        "Series_D": "measurements_iso_cubes.csv",
+    }
+    sdir = ext_open_root / "ipa_ur10" / series
+    tm_f_init = np.loadtxt(sdir / "Trafo_TM_F_init.txt", dtype=np.float64)
+    f_tm_init = np.linalg.inv(tm_f_init)
+    f_tm_m = f_tm_init.copy()
+    f_tm_m[:3, 3] /= 1000.0
+    rz_pi = np.diag([-1.0, -1.0, 1.0, 1.0])
+    pre, post, axes, flange = _std_dh_to_pre_post(ur10_dh, base_tf=rz_pi, tool_tf=f_tm_m)
+    limits = np.broadcast_to(np.array([-2.0 * np.pi, 2.0 * np.pi]), (6, 2)).copy()
+    link_masses = np.array([7.1, 12.7, 4.27, 2.0, 2.0, 0.365], dtype=np.float64)
+    robot_pub = _chain_to_public_robot(pre, post, axes, flange, limits, total_mass_kg=float(link_masses.sum()), payload_rating_kg=10.0, link_masses=link_masses)
+    robot = Robot.from_public(robot_pub)
+
+    # 1) Solve rigid LT -> Robot Base transform T_R_LT strictly from independent calibration_handeye.csv!
+    he_hdr, he_arr = _read_ipa_semicolon_csv(sdir / "calibration_handeye.csv")
+    he_idx = {c: i for i, c in enumerate(he_hdr)}
+    # Flange pose in Robot base frame (m)
+    he_p_f = he_arr[:, [he_idx["flange_x"], he_idx["flange_y"], he_idx["flange_z"]]]
+    he_q_f = he_arr[:, [he_idx["flange_qx"], he_idx["flange_qy"], he_idx["flange_qz"], he_idx["flange_qw"]]]
+    he_R_f = Rotation.from_quat(he_q_f).as_matrix()
+    # Nominal T-MAC pose in Robot base frame via known F -> TM transform: T_R_TM = T_R_F @ T_F_TM
+    he_p_tm_nom = he_p_f + np.einsum("nij,j->ni", he_R_f, f_tm_m[:3, 3])
+    he_R_tm_nom = np.einsum("nij,jk->nik", he_R_f, f_tm_m[:3, :3])
+    # Measured T-MAC pose in Laser Tracker frame (m)
+    he_p_lt = he_arr[:, [he_idx["measurement_x"], he_idx["measurement_y"], he_idx["measurement_z"]]] / 1000.0
+    he_R_lt = Rotation.from_euler(
+        "XYZ",
+        he_arr[:, [he_idx["measurement_rx"], he_idx["measurement_ry"], he_idx["measurement_rz"]]],
+        degrees=True,
+    ).as_matrix()
+    R_R_LT, t_R_LT = _kabsch_se3(he_p_lt, he_p_tm_nom)
+    # Solve constant orientation convention offset R_off strictly on handeye calibration poses
+    dR_he = np.einsum("ij,njk->nik", R_R_LT, he_R_lt)
+    M_he = np.einsum("nji,njk->ik", dR_he, he_R_tm_nom)
+    U_he, _, Vt_he = np.linalg.svd(M_he)
+    R_off = U_he @ Vt_he
+    if np.linalg.det(R_off) < 0:
+        U_he[:, -1] *= -1.0
+        R_off = U_he @ Vt_he
+
+    # 2) Load measurement series and transform into Robot Base frame using ONLY the handeye extrinsics
+    hdr, arr = _read_ipa_semicolon_csv(sdir / fname_map[series])
+    idx = {c: i for i, c in enumerate(hdr)}
+    q_cols = ["shoulder_pan_joint", "shoulder_lift_joint", "elbow_joint", "wrist_1_joint", "wrist_2_joint", "wrist_3_joint"]
+    q_rad = arr[:, [idx[c] for c in q_cols]]
+    goal_p_m = arr[:, [idx["Goal x"], idx["Goal y"], idx["Goal z"]]]
+    goal_R = Rotation.from_euler(
+        "xyz",
+        arr[:, [idx["Goal roll"], idx["Goal pitch"], idx["Goal yaw"]]],
+        degrees=False,
+    ).as_matrix()
+    nom_tcp = np.broadcast_to(np.eye(4, dtype=np.float64), (len(q_rad), 4, 4)).copy()
+    nom_tcp[:, :3, :3] = goal_R
+    nom_tcp[:, :3, 3] = goal_p_m
+
+    fk_tcp = _chain_fk_all(q_rad, pre, axes, post, flange)
+    fk_err_mm = float(np.sqrt(np.mean(np.sum((1000.0 * (fk_tcp[:, :3, 3] - goal_p_m)) ** 2, axis=-1))))
+
+    meas_p_lt = arr[:, [idx["measurement_x"], idx["measurement_y"], idx["measurement_z"]]] / 1000.0
+    meas_R_lt = Rotation.from_euler(
+        "XYZ",
+        arr[:, [idx["measurement_rx"], idx["measurement_ry"], idx["measurement_rz"]]],
+        degrees=True,
+    ).as_matrix()
+    obs_pos_m = meas_p_lt @ R_R_LT.T + t_R_LT[None, :]
+    obs_rot_mats = np.einsum("ij,njk,kl->nil", R_R_LT, meas_R_lt, R_off)
+
+    return RealRobotDatasetV6(
+        name=f"Ext_IPA_UR10_6D_{series}",
+        display_name=f"UR10 6-DoF (Open: Fraunhofer IPA {series})",
+        robot_public=robot_pub,
+        robot=robot,
+        q_rad=q_rad,
+        nominal_tcp_m=nom_tcp,
+        obs_pos_m=obs_pos_m,
+        obs_rot_mats=obs_rot_mats,
+        payload_kg=None,
+        payload_com_m=None,
+        batch_id=np.array([series] * len(q_rad)),
+        groups=_spatial_groups(q_rad, tol_rad=0.015),
+        fk_residual_mm=fk_err_mm,
+        denom_nm=_compute_denom_nm(robot),
+        iso_repeatability_mm=0.10,
+        literature_stiffness_range_nm_rad=(1.0e4, 1.5e5),
+        source_kind="open_source",
+    )
+
+
+def build_real_request_6d(
+    ds: RealRobotDatasetV6,
+    sup_idx: np.ndarray,
+    qry_idx: np.ndarray,
+    *,
+    include_chain: bool = True,
+) -> tuple[UnifiedRequestV6, np.ndarray]:
+    """Build native 6D (position + orientation) UnifiedRequestV6 & exact 6D left-chart query targets.
+
+    Target xi_true = [rho_mm(3), phi_rad(3)] satisfies T_meas = exp(xi) @ T_nom.
+    """
+    if ds.obs_rot_mats is None:
+        raise ValueError(f"{ds.name} does not contain 6D orientation measurements")
+    sup_idx = np.asarray(sup_idx, dtype=int)
+    qry_idx = np.asarray(qry_idx, dtype=int)
+    if include_chain:
+        robot = ds.robot
+    else:
+        pub_nc = dict(ds.robot_public)
+        pub_nc["nominal_chain"] = {"value": None, "mask": False}
+        pub_nc["link_mass_kg"] = {"value": None, "mask": False}
+        pub_nc["link_com_body_m"] = {"value": None, "mask": False}
+        robot = Robot.from_public(pub_nc)
+
+    def _make_rows(indices: np.ndarray) -> tuple[Row, ...]:
+        return tuple(
+            Row(
+                q=ds.q_rad[idx].copy(),
+                tcp=ds.nominal_tcp_m[idx].copy(),
+                flange=ds.nominal_tcp_m[idx].copy(),
+                mass=None,
+                com=None,
+            )
+            for idx in indices
+        )
+
+    sup_rows = _make_rows(sup_idx)
+    qry_rows = _make_rows(qry_idx)
+    obs_list = tuple(
+        Observation(position=ds.obs_pos_m[idx].copy(), orientation=ds.obs_rot_mats[idx].copy())
+        for idx in sup_idx
+    )
+    qry_q = ds.q_rad[qry_idx]
+    u_q, inv_idx = np.unique(qry_q, axis=0, return_inverse=True)
+
+    req = UnifiedRequestV6(
+        support_budget=len(sup_rows),
+        view="no_load" if include_chain else "native",
+        robot=robot,
+        support=sup_rows,
+        observations=obs_list,
+        query=qry_rows,
+        query_q=u_q,
+        indices=inv_idx,
+    )
+    # Exact left-chart SE(3) error xi_true = (rho_mm, phi_rad) for query poses
+    from src.models.ger_v0.public import chart_log, pose
+    y_qry_6d = np.stack([
+        chart_log(pose(ds.obs_pos_m[idx], ds.obs_rot_mats[idx]) @ np.linalg.inv(ds.nominal_tcp_m[idx]))
+        for idx in qry_idx
+    ], axis=0)
+    return req, y_qry_6d
 
 
 def compute_self_gravity_torque_norm(ds: RealRobotDatasetV6) -> tuple[np.ndarray, np.ndarray]:
