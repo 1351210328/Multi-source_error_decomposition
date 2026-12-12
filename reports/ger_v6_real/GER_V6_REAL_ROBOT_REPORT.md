@@ -183,7 +183,7 @@ Fitting each of the 4 independent measurement sessions separately and comparing 
 
 ### 7.2 Progressive Residual Whitening (`Raw → after G → after G+E → after G+E+R`)
 
-| Dataset | Stage RMSE (`Raw → G → GE → GER`, mm) | Gravity Corr `|r(e_Z, τ)|` (`Raw → G → GE → GER`) | Spatial k-NN(5) Autocorr (`Raw → G → GE → GER`) |
+| Dataset | Stage RMSE (`Raw → G → GE → GER`, mm) | Gravity Corr `∣r(e_Z, τ)∣` (`Raw → G → GE → GER`) | Spatial k-NN(5) Autocorr (`Raw → G → GE → GER`) |
 |---|---|---|---|
 | **`KR300_SW1`** | `4.342 → 1.221 → 0.214 → 0.100` | `0.933 → 0.705 → 0.186 → 0.055` | `0.999 → 0.984 → 0.884 → 0.398` |
 | **`KR300_SW2`** | `3.021 → 0.719 → 0.245 → 0.146` | `0.912 → 0.582 → 0.241 → 0.072` | `0.997 → 0.955 → 0.793 → 0.219` |
