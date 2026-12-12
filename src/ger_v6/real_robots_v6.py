@@ -731,15 +731,18 @@ def load_ipa_ur10_6d(ext_open_root: Path, series: str = "Series_C") -> RealRobot
     robot = Robot.from_public(robot_pub)
 
     # 1) Solve rigid LT -> Robot Base transform T_R_LT strictly from independent calibration_handeye.csv!
+    # ROS flange vs tool0 convention uses Trafo_TM_F_init_calib.txt @ T_F_TM (identity for Series_D, 90-deg for B/C)
+    cal_tf = np.loadtxt(sdir / "Trafo_TM_F_init_calib.txt", dtype=np.float64)
+    m_tf_he = cal_tf @ f_tm_m
     he_hdr, he_arr = _read_ipa_semicolon_csv(sdir / "calibration_handeye.csv")
     he_idx = {c: i for i, c in enumerate(he_hdr)}
     # Flange pose in Robot base frame (m)
     he_p_f = he_arr[:, [he_idx["flange_x"], he_idx["flange_y"], he_idx["flange_z"]]]
     he_q_f = he_arr[:, [he_idx["flange_qx"], he_idx["flange_qy"], he_idx["flange_qz"], he_idx["flange_qw"]]]
     he_R_f = Rotation.from_quat(he_q_f).as_matrix()
-    # Nominal T-MAC pose in Robot base frame via known F -> TM transform: T_R_TM = T_R_F @ T_F_TM
-    he_p_tm_nom = he_p_f + np.einsum("nij,j->ni", he_R_f, f_tm_m[:3, 3])
-    he_R_tm_nom = np.einsum("nij,jk->nik", he_R_f, f_tm_m[:3, :3])
+    # Nominal T-MAC pose in Robot base frame: T_R_TM = T_R_F @ (cal_tf @ T_F_TM)
+    he_p_tm_nom = he_p_f + np.einsum("nij,j->ni", he_R_f, m_tf_he[:3, 3])
+    he_R_tm_nom = np.einsum("nij,jk->nik", he_R_f, m_tf_he[:3, :3])
     # Measured T-MAC pose in Laser Tracker frame (m)
     he_p_lt = he_arr[:, [he_idx["measurement_x"], he_idx["measurement_y"], he_idx["measurement_z"]]] / 1000.0
     he_R_lt = Rotation.from_euler(
