@@ -237,7 +237,7 @@ def eval_halfspace_G_v7(
                 sup = subsample_balanced(src, min(256, len(src)), seed=707)
                 req, y6 = build_real_request_6d(ds, sup, tgt, include_chain=True)
                 sc, _ = score_real_6d_detailed(pfn(req), ds, tgt, y6)
-                dirs[dtag] = {"pos_mm": sc["stage_pos_rmse_mm"], "rot_deg": sc["stage_rot_rmse_deg"]}
+                dirs[dtag] = {"pos_mm": sc["stage_pos_mm"], "rot_deg": sc["stage_rot_deg"]}
             bi_pos = {k: 0.5 * (dirs["ZoneA_to_ZoneB"]["pos_mm"][k] + dirs["ZoneB_to_ZoneA"]["pos_mm"][k]) for k in ("raw", "after_G", "after_GE", "after_GER")}
             bi_rot = {k: 0.5 * (dirs["ZoneA_to_ZoneB"]["rot_deg"][k] + dirs["ZoneB_to_ZoneA"]["rot_deg"][k]) for k in ("raw", "after_G", "after_GE", "after_GER")}
             d_entry["models"][mname] = {
@@ -645,11 +645,24 @@ def main() -> None:
     )
     sess_res = run_e_real_5_cross_session(int_31, cf_models_3d)
 
+    tr_33 = np.where(int_33.batch_id == "train")[0]
+    va_33 = np.where(int_33.batch_id != "train")[0]
+    req_33, yq_33 = build_real_request(int_33, tr_33, va_33, include_load=False, include_chain=True)
+    kr240_hist = {
+        "n_train": int(len(tr_33)),
+        "n_val": int(len(va_33)),
+        "models": {
+            mn: score_real_3d(ad(req_33, denom_nm=int_33.denom_nm), yq_33)
+            for mn, ad in cf_models_3d.items()
+        },
+    }
+
     summary["secondary_archive"] = {
         "counterfactual_3d_8robots": cf_3d_all,
         "counterfactual_6d_ipa_ur10": cf_6d_ipa,
         "self_weight_torque_extrap_7robots": sw_extrap,
         "cross_session_r3100": sess_res,
+        "kr240_historical_273_to_68": kr240_hist,
     }
 
     summary["elapsed_seconds"] = float(time.perf_counter() - t0)
