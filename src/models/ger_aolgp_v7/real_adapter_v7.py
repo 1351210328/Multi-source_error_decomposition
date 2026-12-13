@@ -109,16 +109,17 @@ class RealAOLGPAdapterV7:
             prior.setdefault("gn_damping", torch.tensor(0.75, dtype=torch.float64, device=self.model.device))
 
             X_nu_t, P_nu_t = None, None
-            if use_ortho_kernel and use_latent_orth:
+            if use_ortho_kernel and use_latent_orth and len(u_q) >= 24:
                 first_occ = np.zeros(len(u_q), dtype=int)
                 for idx_row in range(n - 1, -1, -1):
                     first_occ[inv_np[idx_row]] = idx_row
                 first_t = torch.as_tensor(first_occ, dtype=torch.long, device=self.model.device)
                 bt_sup_u = bt_t[first_t]
                 chol_bt = prior["chol_z"][:BASE_TIP_DIM, :BASE_TIP_DIM]
-                X_nu_t, P_nu_t = build_operator_orthogonal_factors(
+                X_nu_t, P_nu_t, v_bar = build_operator_orthogonal_factors(
                     X_sup_u, bt_sup_u, chol_bt, prior["r_length"], prior["ortho_lambda"]
                 )
+                prior = {**prior, "r_scale": prior["r_scale"] / torch.sqrt(v_bar)}
 
             res = self.model.solver.solve_unified(
                 mode="no_orientation",
@@ -206,13 +207,14 @@ class RealAOLGPAdapterV7:
                         chol_p = prior["chol_z"][:GEOMETRY_DIM, :GEOMETRY_DIM]
                     else:
                         chol_p = prior["chol_z"][:48, :48]
-                    X_nu_t, P_nu_t = build_operator_orthogonal_factors(
+                    X_nu_t, P_nu_t, v_bar = build_operator_orthogonal_factors(
                         self.model._to_t(x_nu_np),
                         self.model._to_t(f_nu_np),
                         chol_p,
                         prior["r_length"],
                         ortho_lam,
                     )
+                    prior = {**prior, "r_scale": prior["r_scale"] / torch.sqrt(v_bar)}
 
             res = self.model.solver.solve_unified(
                 mode="no_orientation",

@@ -72,7 +72,7 @@ class TestAOLGPMathV7(unittest.TestCase):
         row_var = torch.tensor([0.01, 0.015, 0.012, 2e-5, 2e-5, 2e-5], dtype=torch.float64)
         ortho_lam = torch.full((6,), 0.05, dtype=torch.float64)
 
-        _, P_nu = build_operator_orthogonal_factors(X_nu, F_nu, chol_z, r_length, ortho_lam)
+        _, P_nu, _ = build_operator_orthogonal_factors(X_nu, F_nu, chol_z, r_length, ortho_lam)
 
         # Full non-diagonal 6x6 heteroscedastic covariance on support configs
         G_rand = torch.randn((U, 6, 6), dtype=torch.float64) * 0.08
@@ -184,7 +184,7 @@ class TestAOLGPMathV7(unittest.TestCase):
         r_length = torch.full((6,), 0.45, dtype=torch.float64)
 
         K0 = matern32_ard(X_nu, X_nu, r_length, same=True)
-        _, P_nu = build_operator_orthogonal_factors(
+        _, P_nu, _ = build_operator_orthogonal_factors(
             X_nu, F_nu, chol_z, r_length, ortho_lambda=torch.full((6,), 1e-7, dtype=torch.float64)
         )
         psi_nu = eval_psi_factors(X_nu, X_nu, P_nu, r_length)

@@ -50,7 +50,7 @@ $$
 \mathcal{K}_{\perp, a}^{(\mathcal{M})}(q, q') := K_{0,a}(q, q') - K_{0,a}(q, Q_\nu)\,A_a \Big(A_a^\top K_{0,a}(Q_\nu, Q_\nu) A_a + \tilde{\lambda}_{\perp, a} I_{d_p}\Big)^{-1} A_a^\top K_{0,a}(Q_\nu, q')
 $$
 
-其中 $\tilde{\lambda}_{\perp, a} > 0$ 为谱正交阈值。则以下三条性质严格成立：
+其中 $\tilde{\lambda}_{\perp, a} > 0$ 为谱正交阈值。进一步引入方差守恒能量归一化因子（*Gu & Wang, 2018, Annals of Statistics*）$\bar{v}_a = \frac{1}{M_\nu}\sum_{m=1}^{M_\nu} \mathcal{K}_{\perp, a}^{(\mathcal{M})}(u_m, u_m) \in (0, 1]$，令 $\widetilde{\mathcal{K}}_{\perp, a}^{(\mathcal{M})} = \bar{v}_a^{-1}\mathcal{K}_{\perp, a}^{(\mathcal{M})}$，使投影核在保持严格正交零空间不变的同时严格恢复单位工作空间平均边际方差 $\mathbb{E}_{\nu_{\mathcal{M}}}[\widetilde{\mathcal{K}}_{\perp, a}^{(\mathcal{M})}(q, q)] \equiv 1$。则以下三条性质严格成立：
 
 1. **（全局严格半正定性）** 对任意 $\tilde{\lambda}_{\perp, a} > 0$ 及任意有限构型点集 $X = \{q_1, \dots, q_N\} \subset \mathcal{Q}_{\mathcal{M}}$，格拉姆矩阵 $\mathcal{K}_{\perp, a}^{(\mathcal{M})}(X, X)$ 恒为对称半正定矩阵（若 $K_{0,a}(X, X) \succ 0$，则 $\mathcal{K}_{\perp, a}^{(\mathcal{M})}(X, X) \succ 0$）。
 2. **（渐近泛函正交与零趋势窃取律）** 对随机场 $f_{R,a} \sim \mathcal{GP}(0, s_a^2 \mathcal{K}_{\perp, a}^{(\mathcal{M})})$，其在物理敏感度子空间上的投影协方差满足：

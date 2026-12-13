@@ -85,6 +85,7 @@ def main() -> None:
     parser.add_argument("--eval-workers", type=int, default=16)
     parser.add_argument("--samples-per-epoch", type=int, default=None)
     parser.add_argument("--ablation", default=None)
+    parser.add_argument("--skip-val2120", action="store_true")
     args = parser.parse_args()
 
     if args.ablation not in VALID_ABLATIONS_V7:
@@ -184,13 +185,14 @@ def main() -> None:
 
     # Full Validation (2,120) evaluation on selected best.pt across all 5 views
     val_full = {}
-    for view in ALL_VIEWS_V6:
-        ev = evaluate_split_v6(
-            partial(_make_aolgp_pred, best_ckpt), ds_factory, val_all, ref,
-            view=view, budgets=(512,), workers=args.eval_workers, role_tag=731,
-        )
-        val_full[view] = strip_raw_rows(ev)
-        print(f"[Val2120 best {view:14s}] ({ev['seconds']:.1f}s) | {fmt_v6_row(ev['metrics']['512'])}", flush=True)
+    if not args.skip_val2120:
+        for view in ALL_VIEWS_V6:
+            ev = evaluate_split_v6(
+                partial(_make_aolgp_pred, best_ckpt), ds_factory, val_all, ref,
+                view=view, budgets=(512,), workers=args.eval_workers, role_tag=731,
+            )
+            val_full[view] = strip_raw_rows(ev)
+            print(f"[Val2120 best {view:14s}] ({ev['seconds']:.1f}s) | {fmt_v6_row(ev['metrics']['512'])}", flush=True)
 
     summary = {
         "version": "7.0.0",

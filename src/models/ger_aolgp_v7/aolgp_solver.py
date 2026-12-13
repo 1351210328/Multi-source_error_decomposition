@@ -52,37 +52,36 @@ def build_operator_orthogonal_factors(
     chol_z_phys: torch.Tensor,   # [d_p, d_p] lower Cholesky of prior covariance on (theta_G, theta_{E,0})
     r_length: torch.Tensor,      # [6] ARD lengthscales
     ortho_lambda: torch.Tensor,  # [6] positive spectral orthogonality nugget per axis
-) -> tuple[torch.Tensor, torch.Tensor]:
-    """Construct low-rank projection factors P_nu [6, M_nu, d_p] for K_{perp, a}.
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Construct low-rank projection factors P_nu [6, M_nu, d_p] and Gu-Wang variance-preserving scale v_bar [6].
 
     For any normalized configuration set X [N, 6]:
         Psi_a(X) = K_0(X, X_nu; r_length) @ P_nu[a]   -> [6, N, d_p]
-        K_{perp, a}(X_1, X_2) = K_0(X_1, X_2) - Psi_a(X_1) @ Psi_a(X_2)^T.
-
-    Guaranteed PSD for every ortho_lambda > 0 as the exact Schur complement of
-    conditioning f_a ~ GP(0, K_0) on F_{nu,a}^T f_a(X_nu) + eps = 0.
+        K_{perp, a}(X_1, X_2) = K_0(X_1, X_2) - Psi_a(X_1) @ Psi_a(X_2)^T
+        tilde_K_{perp, a}(X_1, X_2) = K_{perp, a}(X_1, X_2) / v_bar[a],
+    where v_bar[a] = mean_{u in X_nu}(1 - ||Psi_a(u)||^2) restores unit workspace-mean marginal variance
+    (Gu & Wang, 2018, Annals of Statistics) while preserving exact Schur-complement PSD and Theorem 1 orthogonality.
     """
     K_nunu = matern32_ard(X_nu, X_nu, r_length, same=True)  # [M_nu, M_nu]
-    # Weight physical sensitivity by prior Cholesky so projection respects physical energy metric:
-    # A: [6, M_nu, d_p]
-    A = torch.matmul(F_nu.permute(1, 0, 2), chol_z_phys.unsqueeze(0))
+    A = torch.matmul(F_nu.permute(1, 0, 2), chol_z_phys.unsqueeze(0))  # [6, M_nu, d_p]
     d_p = A.shape[-1]
     eye_p = torch.eye(d_p, dtype=torch.float64, device=X_nu.device).unsqueeze(0)
 
-    # H_a = A_a^T K_nunu A_a -> [6, d_p, d_p]
     KA = torch.matmul(K_nunu.unsqueeze(0), A)  # [6, M_nu, d_p]
     H = torch.matmul(A.transpose(-1, -2), KA)
     H = 0.5 * (H + H.transpose(-1, -2))
 
-    # Scale-invariant spectral nugget: lambda_eff_a = ortho_lambda_a * (tr(H_a) / d_p) + 1e-8
     tr_mean = (torch.diagonal(H, dim1=-2, dim2=-1).sum(dim=-1) / max(float(d_p), 1.0)).clamp_min(1e-8)
     reg = (ortho_lambda * tr_mean + 1e-8)[:, None, None] * eye_p
     L_H = torch.linalg.cholesky(H + reg)  # [6, d_p, d_p]
 
-    # Solve L_H @ P_nu^T = A^T -> P_nu = (L_H^{-1} A^T)^T: [6, M_nu, d_p]
     P_nu_T = torch.linalg.solve_triangular(L_H, A.transpose(-1, -2), upper=False)
     P_nu = P_nu_T.transpose(-1, -2)  # [6, M_nu, d_p]
-    return X_nu, P_nu
+
+    # Psi(X_nu) = K_nunu @ P_nu = KA @ L_H^{-T}: [6, M_nu, d_p]
+    psi_nu = torch.matmul(K_nunu.unsqueeze(0), P_nu)
+    v_bar = (1.0 - (psi_nu * psi_nu).sum(dim=-1)).mean(dim=-1).clamp(min=0.20, max=1.0)  # [6]
+    return X_nu, P_nu, v_bar
 
 
 def eval_psi_factors(

@@ -60,7 +60,7 @@ VALID_ABLATIONS_V7 = (
     "AOLGP_ab6_no_latent_orth",      # Disable latent-wrench marginalization & P_{partial M}^perp orthogonalization
 )
 
-_HALTON_64 = halton_sequence_6d(64, skip=17)
+_HALTON_160 = halton_sequence_6d(160, skip=17)
 
 
 class BoundaryOrthogonalLatentBasis(nn.Module):
@@ -103,7 +103,7 @@ class BoundaryOrthogonalLatentBasis(nn.Module):
         self.native_row_logsd = nn.Parameter(torch.tensor([math.log(0.75), math.log(3.5e-4)], dtype=torch.float64))
 
         # Spectral orthogonality threshold for boundary kernel projection in chainless views
-        self.log_chainless_ortho_lambda = nn.Parameter(torch.tensor([math.log(0.25), math.log(0.25)], dtype=torch.float64))
+        self.log_chainless_ortho_lambda = nn.Parameter(torch.tensor([math.log(0.60), math.log(0.60)], dtype=torch.float64))
 
         self.register_buffer("chart_unit", torch.tensor([1.0, 1.0, 1.0, 1e-3, 1e-3, 1e-3], dtype=torch.float32))
         self.register_buffer(
@@ -253,12 +253,19 @@ class AOLGPv7(nn.Module):
         hidden = int(self.config.get("hidden", 96))
         dropout = float(self.config.get("dropout", 0.05))
 
+        # Separate basis-inadequacy row variance from arrival repeatability variance to avoid double-counting
+        if self.ablation == "AOLGP_ab2_no_adjoint_het":
+            eff_phys_row = np.asarray(phys_row, dtype=np.float64)
+        else:
+            arr_var = np.asarray(r_arrival_sd, dtype=np.float64) ** 2
+            eff_phys_row = np.maximum(np.asarray(phys_row, dtype=np.float64) - 0.80 * arr_var, 0.20 * np.asarray(phys_row, dtype=np.float64))
+
         self.hyperprior = KGHyperPrior(
             stats=graph_stats,
             phys_mean=phys_mean,
             phys_chol=phys_chol,
             phys_shared=phys_shared,
-            phys_row=phys_row,
+            phys_row=eff_phys_row,
             hidden=hidden,
             steps=int(self.config.get("steps", 3)),
             g_rank=int(self.config.get("g_rank", 8)),
@@ -295,12 +302,12 @@ class AOLGPv7(nn.Module):
             nn.init.zeros_(hd.weight)
             nn.init.zeros_(hd.bias)
 
-        self.log_sigma_q_base = nn.Parameter(torch.full((6,), math.log(1.8e-5), dtype=torch.float64))
+        self.log_sigma_q_base = nn.Parameter(torch.full((6,), math.log(3.5e-5), dtype=torch.float64))
         self.log_sigma_sens_base = nn.Parameter(
-            torch.tensor([math.log(0.022), math.log(3.5e-5)], dtype=torch.float64)
+            torch.tensor([math.log(0.030), math.log(4.2e-5)], dtype=torch.float64)
         )
         self.log_ortho_lambda_base = nn.Parameter(
-            torch.tensor([math.log(0.08), math.log(0.08)], dtype=torch.float64)
+            torch.tensor([math.log(0.30), math.log(0.30)], dtype=torch.float64)
         )
         self.log_homo_rep_mult = nn.Parameter(torch.zeros(2, dtype=torch.float64))
 
@@ -358,8 +365,8 @@ class AOLGPv7(nn.Module):
 
         q_lo = lim[:, 0]
         q_hi = lim[:, 1]
-        # Margin 5% inside joint box to span physical operating workspace cleanly
-        u_box = 0.05 + 0.90 * _HALTON_64
+        # Margin 5% inside joint box across 160 Halton nodes (M_nu=160 >> d_p=48)
+        u_box = 0.05 + 0.90 * _HALTON_160
         q_nu = q_lo[None, :] + u_box * (q_hi - q_lo)[None, :]
         zeros_m = np.zeros(len(q_nu), dtype=np.float64)
         zeros_c = np.zeros((len(q_nu), 3), dtype=np.float64)
@@ -543,17 +550,17 @@ class AOLGPv7(nn.Module):
 
             # Orthogonalize GP kernel against exact 12-DoF SE(3) boundary invariants on support set Q_S
             X_nu_t, P_nu_t = None, None
-            if use_ortho_kernel and use_latent_orth:
-                # Extract unique support rows' exact 12-DoF boundary basis [U, 6, 12]
+            if use_ortho_kernel and use_latent_orth and len(u_q) >= 24:
                 first_occ = np.zeros(len(u_q), dtype=int)
                 for idx_row in range(n - 1, -1, -1):
                     first_occ[inv_np[idx_row]] = idx_row
                 first_t = torch.as_tensor(first_occ, dtype=torch.long, device=self.device)
                 bt_sup_u = bt_t[first_t]  # [U, 6, 12]
                 chol_bt = prior["chol_z"][:BASE_TIP_DIM, :BASE_TIP_DIM]
-                X_nu_t, P_nu_t = build_operator_orthogonal_factors(
+                X_nu_t, P_nu_t, v_bar = build_operator_orthogonal_factors(
                     X_sup_u, bt_sup_u, chol_bt, prior["r_length"], prior["ortho_lambda"]
                 )
+                prior = {**prior, "r_scale": prior["r_scale"] / torch.sqrt(v_bar)}
 
             res = self.solver.solve_unified(
                 mode=mode,
@@ -621,19 +628,20 @@ class AOLGPv7(nn.Module):
             sigma_q, sens_var, j_q_t, m_q_t, len(q_qry_unique), prior["row_var"], chainless=False
         )
 
-        # Operator-Orthogonal Projected Kernel K_perp^{(M)} on 64-node Halton measure nu_M
+        # Operator-Orthogonal Projected Kernel tilde_K_perp^{(M)} on 160-node Halton measure nu_M
         X_nu_t, P_nu_t = None, None
         if use_ortho_kernel:
             quad = self._get_robot_quadrature_basis(robot, span_np)
             if quad is not None:
                 x_nu_np, f_nu_np = quad
-                X_nu_t, P_nu_t = build_operator_orthogonal_factors(
+                X_nu_t, P_nu_t, v_bar = build_operator_orthogonal_factors(
                     self._to_t(x_nu_np),
                     self._to_t(f_nu_np),
                     prior["chol_z"][:48, :48],
                     prior["r_length"],
                     ortho_lam,
                 )
+                prior = {**prior, "r_scale": prior["r_scale"] / torch.sqrt(v_bar)}
 
         res = self.solver.solve_unified(
             mode=mode,
