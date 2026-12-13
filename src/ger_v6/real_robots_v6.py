@@ -814,15 +814,26 @@ def build_real_request_6d(
     qry_idx: np.ndarray,
     *,
     include_chain: bool = True,
+    include_load: bool = False,
+    obs_pos_override_m: np.ndarray | None = None,
+    obs_rot_override_mats: np.ndarray | None = None,
+    payload_override_kg: np.ndarray | None = None,
+    payload_com_override_m: np.ndarray | None = None,
 ) -> tuple[UnifiedRequestV6, np.ndarray]:
     """Build native 6D (position + orientation) UnifiedRequestV6 & exact 6D left-chart query targets.
 
     Target xi_true = [rho_mm(3), phi_rad(3)] satisfies T_meas = exp(xi) @ T_nom.
     """
-    if ds.obs_rot_mats is None:
+    if ds.obs_rot_mats is None and obs_rot_override_mats is None:
         raise ValueError(f"{ds.name} does not contain 6D orientation measurements")
     sup_idx = np.asarray(sup_idx, dtype=int)
     qry_idx = np.asarray(qry_idx, dtype=int)
+    pos_arr = ds.obs_pos_m if obs_pos_override_m is None else obs_pos_override_m
+    rot_arr = ds.obs_rot_mats if obs_rot_override_mats is None else obs_rot_override_mats
+    pay_arr = ds.payload_kg if payload_override_kg is None else payload_override_kg
+    com_arr = ds.payload_com_m if payload_com_override_m is None else payload_com_override_m
+    use_load = bool(include_load and pay_arr is not None)
+
     if include_chain:
         robot = ds.robot
     else:
@@ -838,8 +849,8 @@ def build_real_request_6d(
                 q=ds.q_rad[idx].copy(),
                 tcp=ds.nominal_tcp_m[idx].copy(),
                 flange=ds.nominal_tcp_m[idx].copy(),
-                mass=None,
-                com=None,
+                mass=float(pay_arr[idx]) if use_load else None,
+                com=com_arr[idx].copy() if (use_load and com_arr is not None) else (np.zeros(3, dtype=np.float64) if use_load else None),
             )
             for idx in indices
         )
@@ -847,15 +858,23 @@ def build_real_request_6d(
     sup_rows = _make_rows(sup_idx)
     qry_rows = _make_rows(qry_idx)
     obs_list = tuple(
-        Observation(position=ds.obs_pos_m[idx].copy(), orientation=ds.obs_rot_mats[idx].copy())
+        Observation(position=pos_arr[idx].copy(), orientation=rot_arr[idx].copy())
         for idx in sup_idx
     )
     qry_q = ds.q_rad[qry_idx]
     u_q, inv_idx = np.unique(qry_q, axis=0, return_inverse=True)
+    if include_chain and use_load:
+        view = "full"
+    elif include_chain:
+        view = "no_load"
+    elif use_load:
+        view = "no_physical"
+    else:
+        view = "native"
 
     req = UnifiedRequestV6(
         support_budget=len(sup_rows),
-        view="no_load" if include_chain else "native",
+        view=view,
         robot=robot,
         support=sup_rows,
         observations=obs_list,
@@ -866,7 +885,7 @@ def build_real_request_6d(
     # Exact left-chart SE(3) error xi_true = (rho_mm, phi_rad) for query poses
     from src.models.ger_v0.public import chart_log, pose
     y_qry_6d = np.stack([
-        chart_log(pose(ds.obs_pos_m[idx], ds.obs_rot_mats[idx]) @ np.linalg.inv(ds.nominal_tcp_m[idx]))
+        chart_log(pose(pos_arr[idx], rot_arr[idx]) @ np.linalg.inv(ds.nominal_tcp_m[idx]))
         for idx in qry_idx
     ], axis=0)
     return req, y_qry_6d
@@ -951,3 +970,170 @@ def inject_physical_counterfactual(
         return ds.obs_pos_m + delta_m, 1000.0 * delta_m, mass_kg, com_m
 
     raise ValueError(f"Unknown counterfactual kind: {kind}")
+
+
+def inject_physical_counterfactual_6d(
+    ds: RealRobotDatasetV6,
+    kind: str,
+    seed: int,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray | None, np.ndarray | None]:
+    """Inject a known exact SE(3) physical perturbation (position + orientation) onto 6D real measurements.
+
+    Returns (obs_pos_inj_m, obs_rot_inj_mats, delta_pos_mm, delta_rot_rad_vec, load_kg, com_m).
+    """
+    if ds.obs_rot_mats is None:
+        raise ValueError(f"{ds.name} does not have 6D orientation measurements")
+    rng = np.random.default_rng(seed)
+    f = ds.robot.features
+    pre = np.broadcast_to(np.eye(4, dtype=np.float64), (6, 4, 4)).copy()
+    post = np.broadcast_to(np.eye(4, dtype=np.float64), (6, 4, 4)).copy()
+    flange = np.eye(4, dtype=np.float64)
+    pre[:, :3, :] = f[:72].reshape(6, 3, 4)
+    post[:, :3, :] = f[72:144].reshape(6, 3, 4)
+    axes = f[144:162].reshape(6, 3)
+    flange[:3, :] = f[162:174].reshape(3, 4)
+    weights = f[202:208]
+    centers = f[209:227].reshape(6, 3)
+    rating = float(f[228])
+    n = len(ds.q_rad)
+
+    t_nom = _chain_fk_all(ds.q_rad, pre, axes, post, flange)
+    if kind == "G":
+        dq0 = rng.uniform(0.08, 0.15, size=6) * rng.choice([-1.0, 1.0], size=6) * (np.pi / 180.0)
+        dlink = rng.normal(0.0, 0.0004, size=(6, 3))
+        pre_pert = pre.copy()
+        pre_pert[:, :3, 3] += dlink
+        t_pert = _chain_fk_all(ds.q_rad + dq0[None, :], pre_pert, axes, post, flange)
+        mass_kg, com_m = None, None
+    elif kind == "E":
+        levels = np.array([0.0, 0.4, 0.8], dtype=np.float64) * rating
+        mass_kg = rng.choice(levels, size=n)
+        com_m = np.broadcast_to(np.array([0.0, 0.0, 0.10], dtype=np.float64), (n, 3)).copy()
+        bodies, directions, origins = chain_frames(ds.q_rad, pre, axes, post)
+        tip = bodies[:, -1] @ flange
+        tau_m = gravity_torques(bodies, directions, origins, weights, centers, tip, mass_kg, com_m, GRAVITY)
+        k_lo, k_hi = ds.literature_stiffness_range_nm_rad
+        k_j = np.exp(rng.uniform(np.log(k_lo * 2.0), np.log(k_hi * 2.0), size=6))
+        k_j[3:] *= 0.5
+        dq_e = tau_m / k_j[None, :]
+        t_pert = _chain_fk_all(ds.q_rad + dq_e, pre, axes, post, flange)
+    else:
+        raise ValueError(f"Unknown counterfactual kind: {kind}")
+
+    delta_m = t_pert[:, :3, 3] - t_nom[:, :3, 3]
+    # Left-frame rotation perturbation dR = R_pert @ R_nom^T
+    dR_left = np.einsum("nij,nkj->nik", t_pert[:, :3, :3], t_nom[:, :3, :3])
+    rot_inj = np.einsum("nij,njk->nik", dR_left, ds.obs_rot_mats)
+    drot_vec_rad = Rotation.from_matrix(dR_left).as_rotvec()
+    return ds.obs_pos_m + delta_m, rot_inj, 1000.0 * delta_m, drot_vec_rad, mass_kg, com_m
+
+
+def load_romano_kuka_multiload(
+    ext_open_root: Path,
+    xacro_path: Path,
+    subset: str = "64pt_3load",
+) -> RealRobotDatasetV6:
+    """Load UNIMORE Multi-Load KUKA KR210 R2700 Prime FARO Laser Tracker dataset (Romano et al., RCIM 2026).
+
+    Mendeley Data DOI: 10.17632/6k37n6v5k5.1
+    Subsets:
+      - '64pt_3load': 1,152 rows = 64 Cartesian grid poses x 6 approach directions x 3 payloads (39, 79, 105 kg)
+      - '216pt_6dir_39kg': 1,296 rows = 216 Cartesian grid poses x 6 approach directions at 39 kg
+      - '100pt_lhs_39kg': 100 random LHS evaluation poses at 39 kg
+    Uses smooth single-branch continuation IK on official ROS kr210_r2700_2_macro.xacro at commanded
+    E6POS orientation (A=0, B=90 deg, C=0), achieving ~8e-12 mm exact nominal FK consistency.
+    """
+    from scipy.optimize import least_squares
+
+    pre, post, axes, flange0, limits = _parse_kuka_xacro(xacro_path)
+    flange = flange0.copy()
+    flange[:3, 3] = flange0[:3, 3] + flange0[:3, :3] @ np.array([0.25, 0.0, 0.0], dtype=np.float64)
+    R_goal = np.eye(3, dtype=np.float64)
+
+    mroot = ext_open_root / "romano_kuka_multiload" / "01_Dataset"
+    if subset == "64pt_3load":
+        files = [
+            mroot / "Training_Dataset" / "64pt_payload_39kg.csv",
+            mroot / "Training_Dataset" / "64pt_payload_79kg.csv",
+            mroot / "Training_Dataset" / "64pt_payload_105kg.csv",
+        ]
+        ds_name = "Ext_KUKA_Romano_3Load"
+        disp = "KUKA KR210 Multi-Load (Open: RCIM 2026, 39/79/105 kg)"
+    elif subset == "216pt_6dir_39kg":
+        files = [
+            mroot / "Preliminary_Sensitivity_Analysis_Dataset" / "Design_Grid_Granularity_Datasets" / "216pt_6dir_1vel_1payload_39kg.csv"
+        ]
+        ds_name = "Ext_KUKA_Romano_216pt_6dir"
+        disp = "KUKA KR210 216pt 6-Dir Repeats (Open: RCIM 2026)"
+    elif subset == "100pt_lhs_39kg":
+        files = [mroot / "Training_Dataset" / "100pt_LHS_for_model_evaluation.csv"]
+        ds_name = "Ext_KUKA_Romano_100LHS"
+        disp = "KUKA KR210 100pt LHS (Open: RCIM 2026)"
+    else:
+        raise ValueError(f"Unknown Romano KUKA subset: {subset}")
+
+    cmd_list, mis_list, pay_list = [], [], []
+    for fpath in files:
+        with fpath.open("r", encoding="utf-8", errors="ignore") as fh:
+            rows = list(csv.reader(fh))[2:]
+        for r in rows:
+            if len(r) >= 10 and r[0].strip():
+                cmd_list.append([float(r[0]), float(r[1]), float(r[2])])
+                mis_list.append([float(r[3]), float(r[4]), float(r[5])])
+                pay_list.append(float(r[9]))
+
+    cmd_m = np.asarray(cmd_list, dtype=np.float64) / 1000.0
+    mis_m = np.asarray(mis_list, dtype=np.float64) / 1000.0
+    pay_kg = np.asarray(pay_list, dtype=np.float64)
+
+    u_cmd, inv = np.unique(cmd_m, axis=0, return_inverse=True)
+    center = u_cmd.mean(axis=0)
+    order = np.argsort(np.linalg.norm(u_cmd - center, axis=1))
+    q_seed = np.array([0.0, -1.1, 1.8, 0.0, 0.4, 0.0], dtype=np.float64)
+    u_q = np.zeros((len(u_cmd), 6), dtype=np.float64)
+    solved: list[int] = []
+    b_lo, b_hi = limits[:, 0].copy(), limits[:, 1].copy()
+
+    for idx in order:
+        p_t = u_cmd[idx]
+        if not solved:
+            q0 = q_seed.copy()
+        else:
+            prev_pts = u_cmd[solved]
+            nn = solved[int(np.argmin(np.linalg.norm(prev_pts - p_t, axis=1)))]
+            q0 = u_q[nn].copy()
+
+        def _res_fn(q: np.ndarray) -> np.ndarray:
+            T = _chain_fk_all(q[None, :], pre, axes, post, flange)[0]
+            dp = (T[:3, 3] - p_t) * 1000.0
+            dR = Rotation.from_matrix(R_goal.T @ T[:3, :3]).as_rotvec() * 100.0
+            return np.r_[dp, dR, 1e-4 * (q - q0)]
+
+        sol = least_squares(_res_fn, q0, bounds=(b_lo, b_hi), ftol=1e-13, xtol=1e-13, gtol=1e-13)
+        u_q[idx] = sol.x
+        solved.append(int(idx))
+
+    q_all = u_q[inv]
+    nom_tcp = _chain_fk_all(q_all, pre, axes, post, flange)
+    fk_err = float(np.sqrt(np.mean(np.sum((1000.0 * (nom_tcp[:, :3, 3] - cmd_m)) ** 2, axis=1))))
+    robot_pub = _chain_to_public_robot(pre, post, axes, flange, limits, total_mass_kg=1069.0, payload_rating_kg=210.0)
+    robot = Robot.from_public(robot_pub)
+
+    return RealRobotDatasetV6(
+        name=ds_name,
+        display_name=disp,
+        robot_public=robot_pub,
+        robot=robot,
+        q_rad=q_all,
+        nominal_tcp_m=nom_tcp,
+        obs_pos_m=mis_m,
+        payload_kg=pay_kg,
+        payload_com_m=np.broadcast_to(np.array([0.25, 0.0, 0.0], dtype=np.float64), (len(q_all), 3)).copy(),
+        batch_id=np.array([f"m{int(round(m))}" for m in pay_kg]),
+        groups=_spatial_groups(q_all, tol_rad=0.015),
+        fk_residual_mm=fk_err,
+        denom_nm=_compute_denom_nm(robot),
+        iso_repeatability_mm=0.06,
+        literature_stiffness_range_nm_rad=(1.0e6, 5.0e7),
+        source_kind="open_source",
+    )
