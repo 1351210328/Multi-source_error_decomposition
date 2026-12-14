@@ -88,6 +88,7 @@ def cmd_fit_artifacts(args: argparse.Namespace) -> None:
 
 
 def cmd_train(args: argparse.Namespace) -> None:
+    torch.set_num_threads(max(1, int(args.torch_threads)))
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)
 
@@ -129,11 +130,9 @@ def cmd_train(args: argparse.Namespace) -> None:
 
     best_score = float("inf")
 
-    def _on_epoch(ep: int, m: MOLGPv8, row: dict) -> None:
+    def _on_epoch(ep: int, ckpt_path: Path) -> dict:
         nonlocal best_score
-        tmp_ckpt = out_dir / f"_tmp_ep{ep}.pt"
-        m.save_checkpoint(tmp_ckpt, extra={"epoch": ep})
-        p_fn = partial(_make_molgp_predictor_cpu, str(tmp_ckpt))
+        p_fn = partial(_make_molgp_predictor_cpu, str(ckpt_path))
         val_views = {}
         for vw in VIEWS:
             res_vw = evaluate_split_v8(
@@ -141,14 +140,10 @@ def cmd_train(args: argparse.Namespace) -> None:
                 view=vw, budgets=(128,), workers=args.eval_workers, role_tag=810,
             )
             val_views[vw] = strip_raw_rows_v8(res_vw)
-        tmp_ckpt.unlink(missing_ok=True)
 
         sel_score = compute_validation_selection_score_v8(val_views, budget="128")
-        row["val_selection_score"] = sel_score
-        row["val_full_128"] = val_views["full"]["metrics"]["128"]
-        row["val_no_orient_128"] = val_views["no_orientation"]["metrics"]["128"]
-        f128 = row["val_full_128"]
-        o128 = row["val_no_orient_128"]
+        f128 = val_views["full"]["metrics"]["128"]
+        o128 = val_views["no_orientation"]["metrics"]["128"]
         print(
             f"  [Val ep={ep}] score={sel_score:.4f} | full: pos={f128['pos_rmse_mm']:.3f}mm "
             f"G_t={f128['G_nrmse_t']:.3f} E_t={f128['E_nrmse_t']:.3f} R_r={f128['R_nrmse_r']:.3f} "
@@ -158,10 +153,18 @@ def cmd_train(args: argparse.Namespace) -> None:
         )
         if sel_score < best_score:
             best_score = sel_score
-            m.save_checkpoint(out_dir / "best.pt", extra={"best_epoch": ep, "val_selection_score": sel_score, "val_views": val_views})
+            model.save_checkpoint(
+                out_dir / "best.pt",
+                extra={"best_epoch": ep, "val_selection_score": sel_score, "val_views": val_views},
+            )
             print(f"  --> Saved new best.pt (epoch {ep}, val_score={sel_score:.4f})", flush=True)
+        return {
+            "val_selection_score": sel_score,
+            "val_full_128": f128,
+            "val_no_orient_128": o128,
+        }
 
-    train_molgp_v8(
+    history = train_molgp_v8(
         model=model,
         ds_root=args.dataset,
         manifest_path=args.manifest,
@@ -177,6 +180,7 @@ def cmd_train(args: argparse.Namespace) -> None:
         samples_per_epoch=args.samples_per_epoch,
         epoch_callback=_on_epoch,
     )
+    (out_dir / "history.json").write_text(json.dumps(history, indent=2) + "\n", encoding="utf-8")
 
 
 def cmd_eval_sim(args: argparse.Namespace) -> None:
@@ -366,7 +370,8 @@ def build_cli() -> argparse.ArgumentParser:
     p_tr.add_argument("--artifacts-dir", type=Path, required=True)
     p_tr.add_argument("--out-dir", type=Path, required=True)
     p_tr.add_argument("--ablation", type=str, default="none")
-    p_tr.add_argument("--device", type=str, default="cuda:0")
+    p_tr.add_argument("--device", type=str, default="cpu")
+    p_tr.add_argument("--torch-threads", type=int, default=2)
     p_tr.add_argument("--epochs", type=int, default=8)
     p_tr.add_argument("--batch-size", type=int, default=8)
     p_tr.add_argument("--lr", type=float, default=1.5e-3)
