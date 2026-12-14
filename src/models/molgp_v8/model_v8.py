@@ -45,11 +45,12 @@ from src.models.molgp_v8.solver_v8 import (  # noqa: E402
 )
 
 VALID_ABLATIONS_V8 = (
-    None,                           # Clean full MO-LGP (no Online-EB patch, no chainless Pi_partial subtraction)
-    "ab_no_ortho_kernel",           # Single-factor: disable K_perp projection ONLY (keep cone_schur=True)
-    "ab_no_cone_schur",             # Single-factor: disable Mahalanobis cone-Schur coupling ONLY (keep K_perp=True)
-    "ab_no_morph_prior",            # Single-factor: disable graph morphology prior ONLY (use static Train anchor)
+    None,                           # Clean full MO-LGP (with single-pass Cochran cal & shifted physical cone)
+    "ab_no_ortho_kernel",           # Single-factor: disable K_perp projection ONLY
+    "ab_no_cone_schur",             # Single-factor: disable Mahalanobis cone-Schur coupling ONLY
+    "ab_no_morph_prior",            # Single-factor: disable graph morphology prior ONLY
     "ab_no_adjoint_het",            # Single-factor: disable 6x6 Adjoint-Heteroscedastic measure ONLY
+    "ab_no_cochran_cal",            # Single-factor: disable 2-component Cochran posterior variance calibration ONLY
     "ab_single_gn",                 # Single-factor: 1-step tangent linearization instead of 3-step SE(3) Laplace-GN
     "ab_no_latent_load_phys",       # Single-factor: disable no_load 54-D latent-wrench physics ONLY
     "ab_add_legacy_eb_patch",       # Subtraction check: re-enable legacy 2-pass heuristic Online-EB patch
@@ -157,20 +158,26 @@ class MOLGPv8(nn.Module):
 
         gn_steps = 1 if self.ablation == "ab_single_gn" else int(self.config.get("gn_steps", 3))
         cone_schur = (self.ablation != "ab_no_cone_schur")
+        cochran_cal = (self.ablation != "ab_no_cochran_cal")
         legacy_eb = (self.ablation == "ab_add_legacy_eb_patch")
 
         self.solver = MOLGPSolverV8(
             gn_steps=gn_steps,
             positive_e=True,
             cone_schur=cone_schur,
+            cochran_calibrate=cochran_cal,
             legacy_eb_patch=legacy_eb,
         )
+
+        e_res_only = np.maximum(np.asarray(phys_row, dtype=np.float64) - arr_var, 1e-12)
+        self.multiload_row_floor_frac = float(self.config.get("multiload_row_floor_frac", 0.30))
 
         self.register_buffer("phys_mean_anchor", torch.tensor(phys_mean, dtype=torch.float64))
         self.register_buffer("phys_chol_anchor", torch.tensor(phys_chol, dtype=torch.float64))
         self.register_buffer("r_mean_sd_anchor", torch.tensor(r_mean_sd, dtype=torch.float64))
         self.register_buffer("r_arrival_sd_anchor", torch.tensor(r_arrival_sd, dtype=torch.float64))
         self.register_buffer("r_length_anchor", torch.tensor(r_length, dtype=torch.float64))
+        self.register_buffer("e_res_only_anchor", torch.tensor(e_res_only, dtype=torch.float64))
 
         self._anchors = {
             "phys_mean": np.asarray(phys_mean, dtype=np.float64),
@@ -325,11 +332,18 @@ class MOLGPv8(nn.Module):
         j_epi = torch.matmul(res.cone_u_root.unsqueeze(0), d_net)   # [Q_rows, d, 6]
         epi_cov_cond = torch.matmul(j_epi.transpose(-1, -2), j_epi)  # [Q_rows, 6, 6]
 
-        # 3. Sum GP_post + Epistemic + Pure Aleatoric Repeatability + Basis Discrepancy (+ Latent Load)
+        # 3. 2-Component Single-Pass Cochran Variance Calibration:
+        #    - Structural uncertainty (GP_post + Epistemic) scaled by gamma_gp
+        #    - Condition uncertainty (Aleatoric + Basis Discrepancy) scaled by gamma_cond
+        #    (Pure intrinsic aleatoric field `rep_cov_qry_cfg` itself remains 100% unscaled!)
         disc_mult = torch.exp(torch.clamp(self.log_qry_disc_mult, -2.5, 2.0)).repeat_interleave(3)
         disc_mat = torch.diag(disc_var_diag * disc_mult)[None, :, :]
 
-        total_cov = gp_cov_cfg[qry_cfg_inv] + epi_cov_cond + rep_cov_qry_cfg[qry_cfg_inv] + disc_mat
+        g_gp = res.gamma_gp
+        g_cd = res.gamma_cond
+        struct_cov = (gp_cov_cfg[qry_cfg_inv] + epi_cov_cond) * (g_gp[None, :, None] * g_gp[None, None, :])
+        cond_cov = (rep_cov_qry_cfg[qry_cfg_inv] + disc_mat) * (g_cd[None, :, None] * g_cd[None, None, :])
+        total_cov = struct_cov + cond_cov
 
         if e_unit_qry is not None and noload_row_sd is not None:
             b_sd_q = e_unit_qry * noload_row_sd[None, None, :]
@@ -339,7 +353,7 @@ class MOLGPv8(nn.Module):
         vals, vecs = torch.linalg.eigh(total_cov)
         safe_vals = torch.clamp(vals, min=1e-9)
         spd_cov = torch.matmul(vecs * safe_vals.unsqueeze(-2), vecs.transpose(-1, -2))
-        return spd_cov, j_epi
+        return spd_cov, j_epi * g_gp[None, None, :]
 
     def predict_tensors(
         self,
@@ -451,7 +465,15 @@ class MOLGPv8(nn.Module):
         raw_prior = self.hyperprior(
             nodes_t, edges_t, self.r_mean_sd_anchor, self.r_length_anchor, no_load=use_noload_hp
         )
-        prior = self._apply_compliance_cv_floor(raw_prior)
+        if not use_noload_hp:
+            prior = self._apply_compliance_cv_floor(raw_prior)
+            if self.multiload_row_floor_frac > 0.0 and self.ablation != "ab_no_adjoint_het":
+                prior = {
+                    **prior,
+                    "row_var": torch.maximum(prior["row_var"], self.multiload_row_floor_frac * self.e_res_only_anchor),
+                }
+        else:
+            prior = raw_prior
         if g_only:
             prior = dict(prior)
             mu_g = prior["mu_z"].clone()
@@ -691,6 +713,8 @@ class MOLGPPredictorV8:
 
         res = out.base
         r_scale = res.r_scale_eff.cpu().numpy()
+        g_gp_np = res.gamma_gp.cpu().numpy()
+        r_scale_cal = r_scale * g_gp_np
         r_len = res.r_length.cpu().numpy()
         g_hat = res.g_hat.cpu().numpy()
         e_hat = res.e_hat.cpu().numpy()
@@ -702,15 +726,13 @@ class MOLGPPredictorV8:
         self.last_prior_mu_z = out.prior_mu_z.cpu().numpy()
         self.last_post_z_map = res.z_map.cpu().numpy()
 
-        # Precompute exact Universal-Kriging J_epi [Q_rows, d, 6] for multi-site block joint NLL
+        # Precompute exact Cochran-calibrated Universal-Kriging J_epi [Q_rows, d, 6] for multi-site block joint NLL
         p_qry_T = res.P_qry.transpose(-1, -2)
         gp_sens_cond = res.gp_u_sens.permute(1, 0, 2)[torch.as_tensor(req.indices, dtype=torch.long, device=res.P_qry.device)]
-        j_epi_np = torch.matmul(res.cone_u_root.unsqueeze(0), p_qry_T - gp_sens_cond).cpu().numpy()
+        j_epi_np = (torch.matmul(res.cone_u_root.unsqueeze(0), p_qry_T - gp_sens_cond) * res.gamma_gp[None, None, :]).cpu().numpy()
         red_np = res.reduction.cpu().numpy()
         psi_qry_np = None if res.psi_qry is None else res.psi_qry.cpu().numpy()
         full_axis = res.full_axis_mode
-        disc_mult = torch.exp(torch.clamp(self.model.log_qry_disc_mult, -2.5, 2.0)).repeat_interleave(3)
-        disc_diag_np = (out.disc_var_diag * disc_mult).cpu().numpy()
 
         if req.robot.limits is not None:
             span = np.ptp(np.asarray(req.robot.limits, dtype=np.float64), axis=1)
@@ -720,7 +742,6 @@ class MOLGPPredictorV8:
             span = np.full(6, 2.0 * np.pi, dtype=np.float64)
         x_qry_u = req.query_q / span[None, :]
 
-        # Extract per-row diagonal extra (latent load if any) from pred_cov_cond vs single-site sum
         def block_cov_fn(blk: np.ndarray, rows_blk: np.ndarray | None = None) -> np.ndarray:
             blk = np.asarray(blk, dtype=int)
             b = len(blk)
@@ -738,14 +759,14 @@ class MOLGPPredictorV8:
                     k_perp_ab = k0_bb - (psi_ab @ psi_ab.T)
                 else:
                     k_perp_ab = k0_bb
-                cov[a::6, a::6] = (r_scale[a] ** 2) * k_perp_ab
+                cov[a::6, a::6] = (r_scale_cal[a] ** 2) * k_perp_ab
 
             if full_axis:
                 for a in range(6):
                     sub = red_np[a][:, blk]
-                    cov[a::6, a::6] -= (r_scale[a] ** 2) * (sub.T @ sub)
+                    cov[a::6, a::6] -= (r_scale_cal[a] ** 2) * (sub.T @ sub)
             else:
-                rb = (red_np[:, blk, :] * r_scale[None, None, :]).reshape(red_np.shape[0], 6 * b)
+                rb = (red_np[:, blk, :] * r_scale_cal[None, None, :]).reshape(red_np.shape[0], 6 * b)
                 cov -= rb.T @ rb
 
             # Exact cross-site Universal-Kriging parameter epistemic covariance J_epi^T @ J_epi!
@@ -754,7 +775,6 @@ class MOLGPPredictorV8:
 
             for idx_i, (site, r_idx) in enumerate(zip(blk, rows_blk, strict=True)):
                 sl = slice(6 * idx_i, 6 * idx_i + 6)
-                # Ensure exact diagonal match with marginal condition covariance pred_cov_cond[r_idx]
                 cov[sl, sl] = pred_cov_cond[r_idx]
 
             cov = 0.5 * (cov + cov.T)

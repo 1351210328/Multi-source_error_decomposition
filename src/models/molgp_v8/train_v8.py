@@ -339,7 +339,8 @@ def differentiable_total_block_nll(
     res = out.base
     K = len(blk)
     device = X_qry_u.device
-    s = res.r_scale_eff
+    s_mean = res.r_scale_eff
+    s_cov = res.r_scale_eff * res.gamma_gp
     rows_blk = first_rows[blk]  # [K]
 
     # 1. Cross-site Orthogonal GP Posterior Covariance [6*K, 6*K]
@@ -351,21 +352,21 @@ def differentiable_total_block_nll(
             k_perp_ab = K0_bb - torch.matmul(psi_ab, psi_ab.transpose(-1, -2))
         else:
             k_perp_ab = K0_bb
-        cov_phys[a::6, a::6] = (s[a] * s[a]) * k_perp_ab
+        cov_phys[a::6, a::6] = (s_cov[a] * s_cov[a]) * k_perp_ab
 
     if res.full_axis_mode:
         red_blk = res.reduction[:, :, blk]
         for a in range(6):
             sub = red_blk[a]
-            cov_phys[a::6, a::6] = cov_phys[a::6, a::6] - (s[a] * s[a]) * (sub.T @ sub)
+            cov_phys[a::6, a::6] = cov_phys[a::6, a::6] - (s_cov[a] * s_cov[a]) * (sub.T @ sub)
     else:
-        red_blk = (res.reduction[:, blk, :] * s[None, None, :]).reshape(res.reduction.shape[0], 6 * K)
+        red_blk = (res.reduction[:, blk, :] * s_cov[None, None, :]).reshape(res.reduction.shape[0], 6 * K)
         cov_phys = cov_phys - (red_blk.T @ red_blk)
 
     # 2. Cross-site Universal-Kriging Cone-Consistent Parameter Epistemic Covariance!
     p_blk_T = res.P_qry[rows_blk].transpose(-1, -2)          # [K, d, 6]
     gp_sens_blk = res.gp_u_sens[:, blk, :].permute(1, 0, 2)  # [K, d, 6]
-    j_epi_blk = torch.matmul(res.cone_u_root.unsqueeze(0), p_blk_T - gp_sens_blk)  # [K, d, 6]
+    j_epi_blk = torch.matmul(res.cone_u_root.unsqueeze(0), p_blk_T - gp_sens_blk) * res.gamma_gp[None, None, :]
     j_flat = j_epi_blk.permute(1, 0, 2).reshape(j_epi_blk.shape[1], 6 * K)         # [d, 6*K]
     cov_phys = cov_phys + torch.matmul(j_flat.transpose(0, 1), j_flat)
 
@@ -381,7 +382,7 @@ def differentiable_total_block_nll(
     cov_std_spd = torch.matmul(vecs * torch.clamp(vals, min=1e-7).unsqueeze(-2), vecs.transpose(-1, -2))
     L = torch.linalg.cholesky(0.5 * (cov_std_spd + cov_std_spd.T))
 
-    y_hat_blk = res.g_hat[rows_blk] + res.e_hat[rows_blk] + (res.r_mean_norm[blk] * s[None, :])
+    y_hat_blk = res.g_hat[rows_blk] + res.e_hat[rows_blk] + (res.r_mean_norm[blk] * s_mean[None, :])
     diff_std = ((y_total_arr_cfg[blk] - y_hat_blk) / r_axis[None, :]).reshape(-1)
     w = torch.linalg.solve_triangular(L, diff_std[:, None], upper=False).squeeze(-1)
     logdet = 2.0 * torch.log(torch.diagonal(L)).sum()

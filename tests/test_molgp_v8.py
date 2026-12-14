@@ -242,6 +242,15 @@ class TestMOLGPv8Suite(unittest.TestCase):
         self.assertLess(float(torch.max(torch.abs(Sigma_cone[:g_dim, :g_dim] - Schur_gg))), 1e-6)
         self.assertLess(float(torch.max(torch.abs(Sigma_cone[g_dim:, g_dim:]))), 1e-10)
 
+        # Verify shifted physical compliance cone floor (g_dim=42, d=48) enforces z_E >= e_floor_frac * mu_E
+        mu48 = torch.cat((torch.zeros(42, dtype=torch.float64), torch.full((6,), 2.0, dtype=torch.float64)))
+        chol48 = torch.eye(48, dtype=torch.float64)
+        z48_neg = torch.cat((torch.zeros(42, dtype=torch.float64), torch.full((6,), -5.0, dtype=torch.float64)))
+        z48_map, _, _ = _cone_consistent_mean_and_whitened_root(
+            z48_neg, mu48, chol48, chol48, g_dim=42, enable_cone=True, enable_schur=True, e_floor_frac=0.25, tau=1e-3
+        )
+        self.assertTrue(bool(torch.all(z48_map[42:] >= 0.25 * 2.0 - 1e-9)))
+
     def test_03_canonical_generator_orthogonality_and_shapley_closure(self) -> None:
         """Verify GER-v8 generator satisfies Sobol L^2 orthogonality < 1e-9 and exact TCP Shapley closure < 1e-8 mm."""
         rt = RuntimeV8(
@@ -486,6 +495,24 @@ class TestMOLGPv8Suite(unittest.TestCase):
         # Verify pipeline CLI parses cleanly
         cli = build_v8_pipeline_cli()
         self.assertIsNotNone(cli)
+
+        # Verify 2-component Cochran scale responds to high-noise support while keeping rep_cov 100% pure
+        req_clean = UnifiedRequestV6(
+            support_budget=len(sup_rows), view="no_orientation", robot=robot, support=sup_rows,
+            observations=obs3, query=qry_rows, query_q=q_qry, indices=np.arange(len(q_qry)),
+        )
+        obs3_noisy = tuple(
+            Observation(position=row.tcp[:3, 3] + 5.0 * (ob.position - row.tcp[:3, 3]), orientation=None)
+            for row, ob in zip(sup_rows, obs3, strict=True)
+        )
+        req_noisy = UnifiedRequestV6(
+            support_budget=len(sup_rows), view="no_orientation", robot=robot, support=sup_rows,
+            observations=obs3_noisy, query=qry_rows, query_q=q_qry, indices=np.arange(len(q_qry)),
+        )
+        p_clean = predictor(req_clean)
+        p_noisy = predictor(req_noisy)
+        self.assertLess(float(np.max(np.abs(p_clean.rep_cov - p_noisy.rep_cov))), 1e-12)
+        self.assertGreater(float(np.trace(p_noisy.pred_cov[0, :3, :3])), float(np.trace(p_clean.pred_cov[0, :3, :3])))
 
 
 if __name__ == "__main__":

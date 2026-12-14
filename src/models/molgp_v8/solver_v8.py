@@ -48,6 +48,7 @@ def _cone_consistent_mean_and_whitened_root(
     g_dim: int = GEOMETRY_DIM,
     enable_cone: bool = True,
     enable_schur: bool = True,
+    e_floor_frac: float = 0.0,
     tau: float = 1e-3,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """Return (z_map [d], u_eff [d], cone_u_root [d, d]) where Cov_cone(u | D_S) = cone_u_root^T @ cone_u_root."""
@@ -57,8 +58,13 @@ def _cone_consistent_mean_and_whitened_root(
 
     z_g_unc = z_raw[:g_dim]
     z_e_unc = z_raw[g_dim:]
-    scaled = z_e_unc / tau
-    z_e_pos = F.softplus(scaled) * tau
+    d_e = z_e_unc.shape[0]
+    floor_e = torch.zeros(d_e, dtype=z_raw.dtype, device=z_raw.device)
+    if e_floor_frac > 0.0 and g_dim == GEOMETRY_DIM and d_e >= 6:
+        floor_e[:6] = float(e_floor_frac) * torch.clamp(mu_z[g_dim:g_dim + 6], min=1e-5)
+
+    scaled = (z_e_unc - floor_e) / tau
+    z_e_pos = floor_e + F.softplus(scaled) * tau
     gate = torch.sigmoid(scaled)  # [d_e] in (0, 1): local cone tangent activation
     delta_e = z_e_pos - z_e_unc
 
@@ -112,6 +118,8 @@ class MOLGPSolveResult:
     full_axis_mode: bool
     psi_qry: torch.Tensor | None    # [6, M_cfg, d_p]
     k_diag_qry: torch.Tensor        # [M_cfg, 6]
+    gamma_gp: torch.Tensor          # [6] single-pass Cochran structural (GP + epistemic) scale
+    gamma_cond: torch.Tensor        # [6] single-pass Cochran condition (within-pose noise) scale
 
 
 class MOLGPSolverV8:
@@ -123,12 +131,124 @@ class MOLGPSolverV8:
         gn_steps: int = 3,
         positive_e: bool = True,
         cone_schur: bool = True,
+        cochran_calibrate: bool = True,
+        nu0_cochran: float = 16.0,
+        e_floor_multiload: float = 0.12,
+        e_floor_noload: float = 0.30,
         legacy_eb_patch: bool = False,
     ):
         self.gn_steps = int(gn_steps)
         self.positive_e = bool(positive_e)
         self.cone_schur = bool(cone_schur)
+        self.cochran_calibrate = bool(cochran_calibrate)
+        self.nu0_cochran = float(nu0_cochran)
+        self.e_floor_multiload = float(e_floor_multiload)
+        self.e_floor_noload = float(e_floor_noload)
         self.legacy_eb_patch = bool(legacy_eb_patch)
+
+    def _e_floor_for_dim(self, d: int, g_dim: int) -> float:
+        if not self.positive_e or g_dim != GEOMETRY_DIM:
+            return 0.0
+        return self.e_floor_noload if d > 48 else self.e_floor_multiload
+
+    def _cochran_scales_fast(
+        self,
+        y_obs: torch.Tensor,
+        B_sup: torch.Tensor,
+        z_map: torch.Tensor,
+        inv_idx: torch.Tensor,
+        counts: torch.Tensor,
+        row_var_diag: torch.Tensor,
+        resid_w: torch.Tensor,
+        tr_axes: torch.Tensor,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        device = y_obs.device
+        ones = torch.ones(6, dtype=torch.float64, device=device)
+        if not self.cochran_calibrate:
+            return ones, ones
+        with torch.no_grad():
+            nu0 = self.nu0_cochran
+            U = int(counts.shape[0])
+            n = int(y_obs.shape[0])
+            ss_gp_p = (resid_w[:3] ** 2).sum()
+            df_gp_p = (3.0 * U - tr_axes[:3].sum()).clamp_min(1.0)
+            ss_gp_r = (resid_w[3:] ** 2).sum()
+            df_gp_r = (3.0 * U - tr_axes[3:].sum()).clamp_min(1.0)
+            g2_gp_p = torch.clamp((nu0 + ss_gp_p) / (nu0 + df_gp_p), 0.80, 400.0)
+            g2_gp_r = torch.clamp((nu0 + ss_gp_r) / (nu0 + df_gp_r), 0.80, 400.0)
+
+            df_w = float(max(3 * (n - U), 0))
+            if df_w >= 6.0:
+                res_all = y_obs - torch.einsum("nab,b->na", B_sup, z_map)
+                sums = torch.zeros((U, 6), dtype=torch.float64, device=device)
+                sums.index_add_(0, inv_idx, res_all)
+                means = sums / counts[:, None]
+                dev = (res_all - means[inv_idx]) / torch.sqrt(row_var_diag.clamp_min(1e-12))[None, :]
+                ss_wp = (dev[:, :3] ** 2).sum()
+                ss_wr = (dev[:, 3:] ** 2).sum()
+                g2_c_p = torch.clamp((nu0 + ss_wp) / (nu0 + df_w), 0.80, 400.0)
+                g2_c_r = torch.clamp((nu0 + ss_wr) / (nu0 + df_w), 0.80, 400.0)
+            else:
+                g2_c_p, g2_c_r = g2_gp_p, g2_gp_r
+
+            g_gp = torch.sqrt(torch.stack((g2_gp_p, g2_gp_r))).repeat_interleave(3)
+            g_cd = torch.sqrt(torch.stack((g2_c_p, g2_c_r))).repeat_interleave(3)
+            return g_gp, g_cd
+
+    def _cochran_scales_sites(
+        self,
+        sites: _CompressedSites,
+        z_map: torch.Tensor,
+        mu_z: torch.Tensor,
+        chol_z: torch.Tensor,
+        resid_w: torch.Tensor,
+        tr_gp: torch.Tensor,
+        r_eff: float,
+        n_sup: int,
+        k_obs: int,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        device = z_map.device
+        ones = torch.ones(6, dtype=torch.float64, device=device)
+        if not self.cochran_calibrate:
+            return ones, ones
+        with torch.no_grad():
+            nu0 = self.nu0_cochran
+            p_n2 = (sites.root_r_base[:, :3] ** 2).sum(dim=-1)
+            r_n2 = (sites.root_r_base[:, 3:] ** 2).sum(dim=-1) * 1e6
+            w_pos = p_n2 / (p_n2 + r_n2 + 1e-24)
+            w_rot = 1.0 - w_pos
+            frac_df = torch.clamp(1.0 - tr_gp / max(r_eff, 1.0), min=0.10)
+
+            ss_p = (w_pos * (resid_w ** 2)).sum()
+            df_p = (w_pos.sum() * frac_df).clamp_min(1.0)
+            g2_gp_p = torch.clamp((nu0 + ss_p) / (nu0 + df_p), 0.80, 400.0)
+
+            has_rot = (k_obs == 6) and bool(w_rot.sum() > 1.0)
+            if has_rot:
+                ss_r = (w_rot * (resid_w ** 2)).sum()
+                df_r = (w_rot.sum() * frac_df).clamp_min(1.0)
+                g2_gp_r = torch.clamp((nu0 + ss_r) / (nu0 + df_r), 0.80, 400.0)
+            else:
+                g2_gp_r = torch.clamp(g2_gp_p, 1.0, 400.0)
+
+            u_eff = torch.linalg.solve_triangular(chol_z, (z_map - mu_z).unsqueeze(-1), upper=False).squeeze(-1)
+            u1 = torch.cat((torch.ones(1, dtype=torch.float64, device=device), -u_eff))
+            ss_w = torch.clamp(u1 @ sites.info_orth @ u1, min=0.0)
+            df_w = max(float(k_obs * n_sup) - float(r_eff), 0.0)
+
+            if df_w >= 6.0:
+                if k_obs == 6:
+                    g2_c_p = torch.clamp((nu0 + 0.5 * ss_w) / (nu0 + 0.5 * df_w), 0.80, 400.0)
+                    g2_c_r = g2_c_p
+                else:
+                    g2_c_p = torch.clamp((nu0 + ss_w) / (nu0 + df_w), 0.80, 400.0)
+                    g2_c_r = torch.clamp(g2_c_p, 1.0, 400.0)
+            else:
+                g2_c_p, g2_c_r = g2_gp_p, g2_gp_r
+
+            g_gp = torch.sqrt(torch.stack((g2_gp_p, g2_gp_r))).repeat_interleave(3)
+            g_cd = torch.sqrt(torch.stack((g2_c_p, g2_c_r))).repeat_interleave(3)
+            return g_gp, g_cd
 
     @staticmethod
     def _k_prior_diag(psi: torch.Tensor | None, n_pts: int, device: torch.device) -> torch.Tensor:
@@ -248,6 +368,7 @@ class MOLGPSolverV8:
             g_dim=g_dim,
             enable_cone=(self.positive_e and enforce_pos_e and g_dim == GEOMETRY_DIM),
             enable_schur=self.cone_schur,
+            e_floor_frac=self._e_floor_for_dim(d, g_dim) if enforce_pos_e else 0.0,
         )
 
         resid_w = white[:, 0] - white[:, 1:] @ u_eff
@@ -341,6 +462,7 @@ class MOLGPSolverV8:
             g_dim=g_dim,
             enable_cone=(self.positive_e and enforce_pos_e and g_dim == GEOMETRY_DIM),
             enable_schur=self.cone_schur,
+            e_floor_frac=self._e_floor_for_dim(d, g_dim) if enforce_pos_e else 0.0,
         )
 
         resid_w = white[:, :, 0] - torch.einsum("aud,d->au", white[:, :, 1:], u_eff)
@@ -425,6 +547,9 @@ class MOLGPSolverV8:
                     y_obs, B_sup, inv_idx, counts, mu_z, chol_z, r_scale_eff, shared_var, row_var,
                     K0_uu, K0_uq, psi_sup, psi_qry, g_dim=g_dim, enforce_pos_e=enforce_pos_e,
                 )
+            g_gp, g_cd = self._cochran_scales_fast(
+                y_obs, B_sup, z_map, inv_idx, counts, row_var, resid_w, tr_axes
+            )
             return MOLGPSolveResult(
                 z_map=z_map,
                 g_hat=torch.einsum("qab,b->qa", B_qry[:, :, :g_dim], z_map[:g_dim]),
@@ -439,6 +564,8 @@ class MOLGPSolverV8:
                 full_axis_mode=True,
                 psi_qry=psi_qry,
                 k_diag_qry=k_diag_qry,
+                gamma_gp=g_gp,
+                gamma_cond=g_cd,
             )
 
         n = B_sup.shape[0]
@@ -477,6 +604,9 @@ class MOLGPSolverV8:
                     K0_uu, K0_uq, psi_sup, psi_qry,
                     g_dim=g_dim, enforce_pos_e=enforce_pos_e,
                 )
+            g_gp, g_cd = self._cochran_scales_sites(
+                sites, z_map, mu_z, chol_z, resid_w, tr_gp, r_eff, n, 6
+            )
             return MOLGPSolveResult(
                 z_map=z_map,
                 g_hat=torch.einsum("qab,b->qa", B_qry[:, :, :g_dim], z_map[:g_dim]),
@@ -491,6 +621,8 @@ class MOLGPSolverV8:
                 full_axis_mode=False,
                 psi_qry=psi_qry,
                 k_diag_qry=k_diag_qry,
+                gamma_gp=g_gp,
+                gamma_cond=g_cd,
             )
 
         # Case C: Nonlinear SE(3) Manifold Projection ('no_orientation') via Unrolled Laplace-GN
@@ -541,6 +673,10 @@ class MOLGPSolverV8:
                     K0_uu, K0_uq, psi_sup, psi_qry,
                     g_dim=g_dim, enforce_pos_e=enforce_pos_e,
                 )
+            assert sites_last is not None
+            g_gp, g_cd = self._cochran_scales_sites(
+                sites_last, z_cur, mu_z, chol_z, resid_w, tr_gp, r_eff, n, 3
+            )
             return MOLGPSolveResult(
                 z_map=z_cur,
                 g_hat=torch.einsum("qab,b->qa", B_qry[:, :, :g_dim], z_cur[:g_dim]),
@@ -555,6 +691,8 @@ class MOLGPSolverV8:
                 full_axis_mode=False,
                 psi_qry=psi_qry,
                 k_diag_qry=k_diag_qry,
+                gamma_gp=g_gp,
+                gamma_cond=g_cd,
             )
 
         raise ValueError(f"Unsupported MO-LGP observation mode: {mode!r}")
