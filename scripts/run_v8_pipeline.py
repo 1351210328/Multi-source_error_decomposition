@@ -37,7 +37,7 @@ from src.models.molgp_v8.eval_sim_v8 import (  # noqa: E402
     compute_validation_selection_score_v8,
     evaluate_extrapolation_v8,
     evaluate_split_v8,
-    paired_model_bootstrap_v8,
+    paired_bootstrap_ci_v8,
     strip_raw_rows_v8,
     validation_monitor_panel_v8,
 )
@@ -275,16 +275,16 @@ def cmd_eval_sim(args: argparse.Namespace) -> None:
         for vw in VIEWS:
             summary["paired_bootstrap_vs_primary"][split_label][vw] = {}
             prim_rows = raw_cache[vw][primary_name]
-            prim_b_idx = -1  # budget 512 is always last in both BUDGETS and (128, 512)
             for mname in predictors:
                 if mname == primary_name:
                     continue
                 other_rows = raw_cache[vw][mname]
-                # Align budget=-1 slice as 1-budget rows for paired bootstrap
-                p_slice = [{**r, "core": r["core"][-1:, :]} for r in prim_rows]
-                o_slice = [{**r, "core": r["core"][-1:, :]} for r in other_rows]
-                summary["paired_bootstrap_vs_primary"][split_label][vw][mname] = paired_model_bootstrap_v8(
-                    p_slice, o_slice, budget_idx=0, n_boot=2000, seed=202608
+                summary["paired_bootstrap_vs_primary"][split_label][vw][mname] = paired_bootstrap_ci_v8(
+                    {"_raw_rows": prim_rows},
+                    {"_raw_rows": other_rows},
+                    budget_index=-1,
+                    n_boot=2000,
+                    seed=20261214,
                 )
 
     # 3. Dedicated Extrapolation Benchmarks (Payload Light->Heavy & 20-deg Buffered Spatial)

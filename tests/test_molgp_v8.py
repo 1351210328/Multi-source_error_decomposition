@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from scripts.run_v8_pipeline import build_cli as build_v8_pipeline_cli  # noqa: E402
 from src.ger_v6.data_v6 import UnifiedRequestV6  # noqa: E402
 from src.ger_v6.real_robots_v6 import (  # noqa: E402
     _build_kr300_chain,
@@ -481,6 +482,10 @@ class TestMOLGPv8Suite(unittest.TestCase):
             grad_norms = [float(p.grad.norm().item()) for p in m_ab.parameters() if p.grad is not None]
             self.assertGreater(len(grad_norms), 0)
             self.assertTrue(all(math.isfinite(gn) for gn in grad_norms), msg=f"Non-finite grad for ablation={ab}")
+
+        # Verify pipeline CLI parses cleanly
+        cli = build_v8_pipeline_cli()
+        self.assertIsNotNone(cli)
 
 
 if __name__ == "__main__":
