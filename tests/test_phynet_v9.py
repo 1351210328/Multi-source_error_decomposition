@@ -270,32 +270,25 @@ class TestPhyNetGERv9Suite(unittest.TestCase):
         s_recon_ur = np.matmul(mf_ur.B_G, mf_ur.E_dq0)
         self.assertLess(float(np.max(np.abs(s_recon_ur - mf_ur.S_3d[:, :, :, 0]))), 1e-4)
 
-    def test_03_neural_compliance_odd_symmetry_and_deep_kernel_spd(self) -> None:
-        """Verify Psi(0) == 0, Psi(-tau) == -Psi(tau), and K(q, q) == 1 SPD under non-zero weights."""
+    def test_03_morphology_prior_and_harmonic_deep_kernel_spd(self) -> None:
+        """Verify Morphology Graph Prior SPD, ab_no_morph_prior invariance, and K(q, q) == 1 Bochner SPD."""
         torch.manual_seed(42)
-        _, robot, _, limits = _make_kr300_robot()
+        _, robot, _, _ = _make_kr300_robot()
         with tempfile.TemporaryDirectory() as td:
             anc = _make_dummy_anchor_npz(Path(td) / "anc.npz")
             model = _make_dummy_phynet(robot, anc)
+            model_nomorph = _make_dummy_phynet(robot, anc, ablation="ab_no_morph_prior")
 
-        # Perturb zero-initialized output heads to verify conservation holds for ANY network weights!
         with torch.no_grad():
-            for p in model.compliance_op.parameters():
-                p.add_(0.25 * torch.randn_like(p))
+            for p in model.hyperprior.parameters():
+                p.add_(0.15 * torch.randn_like(p))
+            for p in model_nomorph.hyperprior.parameters():
+                p.add_(0.15 * torch.randn_like(p))
             for p in model.deep_kernel.parameters():
                 p.add_(0.20 * torch.randn_like(p))
 
         h_j = torch.randn((6, 32), dtype=torch.float32)
         g_pool = torch.randn((128,), dtype=torch.float32)
-        S_3d = torch.randn((15, 6, 6, 3), dtype=torch.float64)
-        tau_3d = torch.randn((15, 6, 3), dtype=torch.float64) * 0.25
-        tau_zero = torch.zeros_like(tau_3d)
-
-        b_zero, _ = model.compliance_op(h_j, S_3d, tau_zero)
-        b_pos, _ = model.compliance_op(h_j, S_3d, tau_3d)
-        b_neg, _ = model.compliance_op(h_j, S_3d, -tau_3d)
-        self.assertLess(float(torch.max(torch.abs(b_zero)).detach()), 1e-13)
-        self.assertLess(float(torch.max(torch.abs(b_pos + b_neg)).detach()), 1e-12)
 
         q = torch.randn((16, 6), dtype=torch.float64)
         xn = q / (2.0 * np.pi)
@@ -394,10 +387,10 @@ class TestPhyNetGERv9Suite(unittest.TestCase):
             self.assertTrue(torch.isfinite(loss))
             loss.backward()
             grad_norms = {
-                "context_prior_head": sum(float(p.grad.norm()) for p in model_tr.context_prior_head.parameters() if p.grad is not None),
-                "compliance_op": sum(float(p.grad.norm()) for p in model_tr.compliance_op.parameters() if p.grad is not None),
+                "hyperprior": sum(float(p.grad.norm()) for p in model_tr.hyperprior.parameters() if p.grad is not None),
                 "deep_kernel": sum(float(p.grad.norm()) for p in model_tr.deep_kernel.parameters() if p.grad is not None),
                 "het_sensor_head": sum(float(p.grad.norm()) for p in model_tr.het_sensor_head.parameters() if p.grad is not None),
+                "het_joint_head": sum(float(p.grad.norm()) for p in model_tr.het_joint_head.parameters() if p.grad is not None),
             }
             for mod_name, gn in grad_norms.items():
                 self.assertGreater(gn, 0.0, msg=f"Zero gradient in {mod_name}")
