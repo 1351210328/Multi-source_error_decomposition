@@ -24,6 +24,20 @@ class PolicyTests(unittest.TestCase):
                      "configs/generation_parameter_protocol.json", "docs/geu_v5_3_2/observations.py"):
             self.assertIsNone(policy_reason(path, 100, self.policy))
 
+    def test_server_root_must_reside_on_sdc_project_directory(self):
+        # 检验策略强制使用 /mnt/sdc/ubuntu/zbw/ 统一项目目录，严禁退回占用 /home/ubuntu/ 主存储磁盘。
+        self.assertEqual(self.policy["server_root"], "/mnt/sdc/ubuntu/zbw/Multi-source_error_decomposition")
+        with tempfile.TemporaryDirectory() as tmp:
+            bad_policy = Path(tmp) / "bad_policy.json"
+            legacy_obj = dict(self.policy, server_root="/home/ubuntu/robot_research/Multi-source_error_decomposition")
+            bad_policy.write_text(json.dumps(legacy_obj), encoding="utf-8")
+            with self.assertRaises(SyncError):
+                load_policy(ROOT, bad_policy)
+            escape_obj = dict(self.policy, server_root="/mnt/sdc/ubuntu/zbw/../escape")
+            bad_policy.write_text(json.dumps(escape_obj), encoding="utf-8")
+            with self.assertRaises(SyncError):
+                load_policy(ROOT, bad_policy)
+
     def test_data_and_secrets_blocked_even_small(self):
         for path in ("V9/results/predictions.npz", "datasets/raw/a.csv", "reports/x.pt",
                      "reports/.env", "configs/private.key", "server_runs/a.json",

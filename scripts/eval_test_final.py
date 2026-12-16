@@ -74,7 +74,7 @@ def main():
     parser.add_argument(
         "--dataset",
         type=Path,
-        default=Path("/home/ubuntu/robot_research/Multi-source_error_decomposition/datasets/generated/ger_v5_3_2_formal_repeat_shared_cb0c5719"),
+        default=Path("/mnt/sdc/ubuntu/zbw/Multi-source_error_decomposition/datasets/generated/ger_v5_3_2_formal_repeat_shared_cb0c5719"),
     )
     parser.add_argument(
         "--prereq",

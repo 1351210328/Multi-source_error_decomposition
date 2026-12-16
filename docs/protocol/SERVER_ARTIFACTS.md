@@ -4,14 +4,16 @@
 
 ## 统一目录映射
 
+> **2026-12-16 统一存储迁移更新**：为彻底释放服务器主存储磁盘空间，本项目的全部内容（代码发布 `code/`、配置 `configs/`、日志 `logs/`、清单 `manifests/`、报告 `reports/`、备份 `backups/`、数据集 `datasets/` 与实验产物 `experiments/`）已完整无损迁移并统一归口至 **`/mnt/sdc/ubuntu/zbw/Multi-source_error_decomposition`**。严禁再向 `/home/ubuntu/` 主存储磁盘写入任何项目内容；原路径 `/home/ubuntu/robot_research/Multi-source_error_decomposition` 与 `/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition` 仅保留指向新统一根目录的兼容软链接。
+
 | 内容 | 统一服务器入口 | 原始来源与保留方式 |
 |---|---|---|
-| 项目根 | `/home/ubuntu/robot_research/Multi-source_error_decomposition` | 新建管理入口，原目录不删除、不覆盖 |
-| 历史 Git 完整快照 | `/home/ubuntu/robot_research/Multi-source_error_decomposition/backups/github_f2c830ca6b564647d61bcfa539b00f1f8ccd0a29` | 基准 `f2c830ca6b564647d61bcfa539b00f1f8ccd0a29` 的整树备份；下方相对路径拼接此根 |
-| 原始真实数据 | `/home/ubuntu/robot_research/Multi-source_error_decomposition/datasets/raw/legacy` | 链接原服务器项目 `/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition/V8/real/raw` |
-| V8 剩余历史材料 | `/home/ubuntu/robot_research/Multi-source_error_decomposition/experiments/legacy_V8` | 链接原 V8 目录。独立仿真数据、训练目录及运行日志已清理；共享实测输入仍通过上方入口提供。 |
+| 项目唯一统一根 | `/mnt/sdc/ubuntu/zbw/Multi-source_error_decomposition` | 统一承载全部代码发布、运行管理、数据集与实验产物（原 `/home/ubuntu/robot_research/Multi-source_error_decomposition` 保留兼容软链接） |
+| 历史 Git 完整快照 | `/mnt/sdc/ubuntu/zbw/Multi-source_error_decomposition/backups/github_f2c830ca6b564647d61bcfa539b00f1f8ccd0a29` | 基准 `f2c830ca6b564647d61bcfa539b00f1f8ccd0a29` 的整树备份；下方相对路径均解析至此统一根下对应备份目录 |
+| 原始真实数据 | `/mnt/sdc/ubuntu/zbw/Multi-source_error_decomposition/datasets/raw/legacy` | 链接至 `/mnt/sdc/ubuntu/zbw/Multi-source_error_decomposition/V8/real/raw` |
+| V8 剩余历史材料 | `/mnt/sdc/ubuntu/zbw/Multi-source_error_decomposition/experiments/legacy_V8` | 链接至 `/mnt/sdc/ubuntu/zbw/Multi-source_error_decomposition/V8`。独立仿真数据、训练目录及运行日志已清理；共享实测输入仍通过上方入口提供。 |
 | V9 独立运行副本 | 原 `experiments/legacy_V9` | 原运行目录和该链接已清理。下方 V9 记录描述整理时的路径，供核对历史快照。 |
-| 既有项目根 | `/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition` | 原数据、历史实验和仿真产物继续保留原位 |
+| 早期历史兼容入口 | `/mnt/sda/ubuntu/isaac-sim-development/Multi-source_error_decomposition` | 已完整迁移至 `/mnt/sdc/ubuntu/zbw/Multi-source_error_decomposition`，原路径保留兼容软链接 |
 
 这些是服务器路径，不是本地下载入口。通过本机 OpenSSH 的 `Ubuntu_4k` 别名访问；不要把服务器数据目录加入 Git，不使用删除型同步。完整快照清单与迁移核验见 [三端文件清单目录](../../manifests/20261202_sync/)。
 

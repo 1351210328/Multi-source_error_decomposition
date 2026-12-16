@@ -21,7 +21,7 @@
 ## 版本与存储隔离规范
 
 - **Git 分支**：`research/phyj-dgp-model-h-20261209`（与 `main` 及 `research/deep-learning-architecture-roadmap-20261205` 分支严格隔离）。
-- **服务器代码发布目录**：不可变快照路径 `/home/ubuntu/robot_research/Multi-source_error_decomposition/code/releases/<COMMIT_SHA>/`。
+- **服务器代码发布目录**：不可变快照路径 `/mnt/sdc/ubuntu/zbw/Multi-source_error_decomposition/code/releases/<COMMIT_SHA>/`（原 `/home/ubuntu/robot_research/Multi-source_error_decomposition/` 已整体迁移并仅保留兼容软链接）。
 - **服务器实验产物目录**（绝不与 `deep_learning_formal/` 混放）：
   - `/mnt/sdc/ubuntu/zbw/Multi-source_error_decomposition/experiments/model_h_phyj_dgp/step1_baselines_v4/`
   - `/mnt/sdc/ubuntu/zbw/Multi-source_error_decomposition/experiments/model_h_phyj_dgp/v0_1_proto/`

@@ -21,7 +21,7 @@
 
 - **全中文规范**：本项目内所有文档（`.md`）与所有代码注释（模块/类/函数 `docstring` 及 `#` 行内注释）统一使用中文撰写，除非负责人明确要求使用英文；历史通过 SHA-256 清单锁定的冻结归档文件保持原字节不变。
 - **本地工作区**：项目根下的 `项目代码/` 保存完整源码、配置、文档和轻量统计报告。`src/` 提供各版本实现导航；`docs/geu_v5*/` 保留历史冻结实验依赖路径。
-- **服务器归档**：统一管理目录为 `/home/ubuntu/robot_research/Multi-source_error_decomposition/`（代码按不可变 `code/releases/<Commit SHA>/` 部署），大规模数据集与实验权重保存在 `/mnt/sdc/ubuntu/zbw/Multi-source_error_decomposition/`。
+- **服务器归档**：项目唯一统一根目录为 `/mnt/sdc/ubuntu/zbw/Multi-source_error_decomposition/`（包含不可变代码发布 `code/releases/<Commit SHA>/`、运行管理记录、报告、大规模数据集与全部实验权重；严禁占用 `/home/ubuntu/` 主存储磁盘，原 `/home/ubuntu/robot_research/Multi-source_error_decomposition/` 已整体迁移并仅保留兼容软链接）。
 - **GitHub 仓库**：分支仅保存源码、规范、测试、配置、关键统计报告和版本清单；原始大体积数据与模型权重保留在服务器。
 
 ## 三端同步标准命令

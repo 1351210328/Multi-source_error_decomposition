@@ -51,7 +51,8 @@ def load_policy(root, policy=None):
     obj = json.loads(path.read_text(encoding="utf-8-sig"))
     if obj.get("schema_version") != 1 or obj.get("ssh_alias") != "Ubuntu_4k":
         raise SyncError("Unsupported sync policy or SSH alias")
-    if not obj["server_root"].startswith("/home/ubuntu/") or ".." in obj["server_root"].split("/"):
+    # 强制服务器端所有代码发布与报告同步统一落在 /mnt/sdc 大容量数据盘项目根下，严禁占用 /home 主存储磁盘。
+    if not obj["server_root"].startswith("/mnt/sdc/ubuntu/zbw/") or ".." in obj["server_root"].split("/"):
         raise SyncError("Unsafe server root")
     return obj
 
