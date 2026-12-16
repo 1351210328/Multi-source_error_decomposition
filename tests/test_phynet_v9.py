@@ -1,19 +1,18 @@
-"""Comprehensive Mathematical & End-to-End Unit Test Suite for GER-v9-Realistic & PhyNet-GER (v9).
+"""面向 GER-v9-Realistic 数据集与 PhyNet-GER (v9) 模型的综合数学性质与端到端单元测试套件。
 
-Verifies:
-1. Causal unprojected `GER-v9-Realistic` generator, Earth-gravity zero-mastering (G, E_self)
-   cancellation physics, and exact 4-state TCP Shapley closure (< 1e-8 mm).
-2. Exactness of 42x6 mastering offset embedding `B_G(q) @ E_dq0 == S_drive(q)` on both URDF
-   (post == I) and standard-DH (post != I) 6-axis kinematic chains.
-3. Exact physical conservation laws of the neural modules:
-   - `NeuralComplianceOperator`: Psi(0) == 0 and Psi(-tau_3d) == -Psi(tau_3d) (< 1e-12) even under
-     random non-zero network weights;
-   - `HarmonicKinematicDeepKernelNet`: exact unit diagonal K(q, q) == 1, symmetry, and Bochner SPD.
-4. `PhyNetGERv9` inductive query-set invariance (< 1e-11), end-to-end gradient flow across all 3
-   physics-neural modules, checkpoint round-trip, and all 4 single-factor ablations.
-5. Zero-strawman verification of all 4 fair baselines (`PhysCalibLSV9`, `PureGPV9`,
-   `TwoStagePhysGPV9`, `DeepMLPV9`), specifically proving 6D zero-load (`IPA UR10` regime) runs
-   full 48-D physical calibration rather than falling back to zero stubs.
+覆盖验证项：
+1. 纯因果非投影 `GER-v9-Realistic` 数据生成器、地球重力场零点标定 (G, E_self) 抵消物理机制，
+   以及精确的四状态 TCP Shapley 加法闭合性（误差 < 1e-8 mm）。
+2. 在 URDF（`post == I`）与标准 DH（`post != I`）两类六轴运动学链上，验证 42x6 零点标定偏置嵌入矩阵
+   满足精确恒等式 `B_G(q) @ E_dq0 == S_drive(q)`。
+3. 神经物理模块的数学正定性与物理不变性：
+   - 形态图神经先验（`KGHyperPrior`）及 `ab_no_morph_prior` 消融分支的协方差对称正定性；
+   - `HarmonicKinematicDeepKernelNet` 在随机非零网络权重下严格满足单位对角线 `K(q, q) == 1`、
+     矩阵对称性以及 Bochner 半正定/正定性（SPD）。
+4. `PhyNetGERv9` 的归纳式查询集子集不变性（误差 < 1e-11）、跨全部 3 个物理神经模块的端到端梯度连通性、
+   检查点保存/加载往返一致性以及全部单因素消融模式。
+5. 全部 4 个公平代表性基线（`PhysCalibLSV9`、`PureGPV9`、`TwoStagePhysGPV9`、`DeepMLPV9`）的零稻草人验证，
+   重点证明在 6D 空载（`IPA UR10` 工况）下基线模型完整执行 48 维物理标定而非退化为零输出桩代码。
 """
 from __future__ import annotations
 
@@ -158,7 +157,7 @@ def _build_synthetic_request(
 
 class TestPhyNetGERv9Suite(unittest.TestCase):
     def test_01_causal_generator_gravity_mastering_and_shapley_closure(self) -> None:
-        """Verify GER-v9 causal generator (zero basis projection), gravity mastering, and TCP closure."""
+        """验证 GER-v9 纯因果生成器（零线性基投影）、地球重力零点标定抵消效应与 TCP 位姿分解闭合性。"""
         rt = RuntimeV9(
             ROOT,
             ROOT / "configs/generation_parameter_protocol.v9.json",
@@ -178,7 +177,7 @@ class TestPhyNetGERv9Suite(unittest.TestCase):
         rng = np.random.default_rng(909)
         q_grid = limits[:, 0][None, :] + rng.uniform(0.25, 0.75, size=(24, 6)) * (limits[:, 1] - limits[:, 0])[None, :]
 
-        # Force high gravity mastering with zero intrinsic link noise -> pure mastering cancellation check
+        # 强制设定完全重力零点标定且内参连杆噪声置零，专门检验纯粹的重力标定抵消物理关系
         params_gm = {
             **rt.params,
             "g_gravity_mastering_prob": 1.0,
@@ -196,7 +195,7 @@ class TestPhyNetGERv9Suite(unittest.TestCase):
             model_name, chain, limits, masses, centers, q_grid, g_pert, espec
         )
         self.assertEqual(diag["status"], "PASS")
-        # Under pure Earth-gravity mastering (z_free == 0, eta == 1), G_0 and E_0 strongly cancel at q_master!
+        # 在纯地球重力零点标定条件下（z_free == 0, eta == 1），标定姿态 q_master 处的 G_0 与 E_0 显著反向抵消
         p00, p10, p01, p11 = np.moveaxis(states[..., :3, 3], 2, 0)
         g_tcp_mm = ((p10 - p00) + (p11 - p01)) * 500.0
         e_tcp_mm = ((p01 - p00) + (p11 - p10)) * 500.0
@@ -218,7 +217,7 @@ class TestPhyNetGERv9Suite(unittest.TestCase):
         tot_mm = (pose[..., :3, 3] - p00[:, :, None, :]) * 1000.0
         self.assertLess(float(np.max(np.abs(g_tcp_mm[:, :, None, :] + e_tcp_mm[:, :, None, :] + dr_mm - tot_mm))), 1e-8)
 
-        # Verify score_episode_v9 runs cleanly and exposes new primary metrics
+        # 验证 score_episode_v9 能够无误运行并输出全部新增核心主指标
         pose_rmean = compose_v6(nominal, g, e, np.broadcast_to(r_out["R_mean"][:, None, None, :], r_out["R"].shape))[1]
         r_mean_tcp_mm = ((pose_rmean[..., 0, :3, 3] - p11) * 1000.0).mean(axis=1)
         truth = {
@@ -246,8 +245,8 @@ class TestPhyNetGERv9Suite(unittest.TestCase):
                 self.assertTrue(np.isfinite(aux[k]))
 
     def test_02_mastering_embedding_exactness_urdf_and_dh(self) -> None:
-        """Verify B_G(q) @ E_dq0 == S_drive(q) across both URDF (post=I) and DH (post!=I) chains."""
-        # 1. Standard-DH / post != I chain (KR300)
+        """验证在 URDF（post=I）与标准 DH（post!=I）两类运动学链上均满足 B_G(q) @ E_dq0 == S_drive(q)。"""
+        # 1. 标准 DH / post != I 运动学链（KR300）
         _, kr_robot, _, kr_lim = _make_kr300_robot()
         rng = np.random.default_rng(2026)
         q_kr = kr_lim[:, 0] + rng.uniform(0.15, 0.85, size=(20, 6)) * (kr_lim[:, 1] - kr_lim[:, 0])
@@ -256,7 +255,7 @@ class TestPhyNetGERv9Suite(unittest.TestCase):
         s_recon_kr = np.matmul(mf_kr.B_G, mf_kr.E_dq0)
         self.assertLess(float(np.max(np.abs(s_recon_kr - mf_kr.S_3d[:, :, :, 0]))), 1e-4)
 
-        # 2. URDF chain (UR5e)
+        # 2. URDF / post == I 运动学链（UR5e）
         rt = RuntimeV9(
             ROOT,
             ROOT / "configs/generation_parameter_protocol.v9.json",
@@ -271,7 +270,7 @@ class TestPhyNetGERv9Suite(unittest.TestCase):
         self.assertLess(float(np.max(np.abs(s_recon_ur - mf_ur.S_3d[:, :, :, 0]))), 1e-4)
 
     def test_03_morphology_prior_and_harmonic_deep_kernel_spd(self) -> None:
-        """Verify Morphology Graph Prior SPD, ab_no_morph_prior invariance, and K(q, q) == 1 Bochner SPD."""
+        """验证形态图神经先验、ab_no_morph_prior 消融分支以及谐波深度核 K(q, q) == 1 的 Bochner 对称正定性。"""
         torch.manual_seed(42)
         _, robot, _, _ = _make_kr300_robot()
         with tempfile.TemporaryDirectory() as td:
@@ -301,7 +300,7 @@ class TestPhyNetGERv9Suite(unittest.TestCase):
         self.assertGreater(float(eigvals.min()), -1e-10)
 
     def test_04_inductive_invariance_gradients_and_all_ablations(self) -> None:
-        """Verify query-set invariance (< 1e-11), finite gradients, and all single-factor ablations."""
+        """验证查询集子集归纳不变性（< 1e-11）、端到端有限非零梯度流以及全部单因素消融模式。"""
         _, robot, chain, limits = _make_kr300_robot()
         req_full = _build_synthetic_request(robot, chain, limits, n_sup=16, n_qry=10, has_load=True, has_rot=True)
         req_3d = _build_synthetic_request(robot, chain, limits, n_sup=16, n_qry=10, has_load=True, has_rot=False)
@@ -324,7 +323,7 @@ class TestPhyNetGERv9Suite(unittest.TestCase):
                     self.assertTrue(np.isfinite(p_all.pred_cov).all())
                     self.assertTrue(np.isfinite(p_all.rep_cov).all())
 
-                # Inductive query invariance: evaluating first 4 query rows alone matches slice [:4]
+                # 归纳式查询集不变性检验：单独推理前 4 个查询样本必须与全量推理结果的 [:4] 切片严格一致
                 req_sub = UnifiedRequestV6(
                     support_budget=req_full.support_budget,
                     view=req_full.view,
@@ -340,7 +339,7 @@ class TestPhyNetGERv9Suite(unittest.TestCase):
                 self.assertLess(float(np.max(np.abs(p_full.y_hat[:4] - p_sub.y_hat))), 1e-11)
                 self.assertLess(float(np.max(np.abs(p_full.pred_cov[:4] - p_sub.pred_cov))), 1e-11)
 
-            # Verify end-to-end gradient flow on full PhyNetGERv9
+            # 验证完整版 PhyNetGERv9 模型的端到端反向传播梯度连通性
             model_tr = _make_dummy_phynet(robot, anc, ablation=None)
             model_tr.train()
             q_sup = np.stack([r.q for r in req_full.support])
@@ -397,7 +396,7 @@ class TestPhyNetGERv9Suite(unittest.TestCase):
             _ = stats
 
     def test_05_four_fair_baselines_zero_strawman_and_cli(self) -> None:
-        """Verify all 4 baselines work in 6D/3D and 6D zero-load (IPA UR10 regime) is non-zero 48-D."""
+        """验证全部 4 个基线在 6D/3D 下正常运行，且 6D 空载（IPA UR10 工况）输出非零的完整 48 维标定结果。"""
         _, robot, chain, limits = _make_kr300_robot()
         req_6d_noload = _build_synthetic_request(robot, chain, limits, n_sup=24, n_qry=8, has_load=False, has_rot=True)
         req_3d_load = _build_synthetic_request(robot, chain, limits, n_sup=24, n_qry=8, has_load=True, has_rot=False)
@@ -414,7 +413,7 @@ class TestPhyNetGERv9Suite(unittest.TestCase):
             mlp.save_checkpoint(mlp_p)
             mlp_pred = DeepMLPPredictorV9(DeepMLPV9.load_checkpoint(mlp_p))
 
-            # Crucial check: 6D zero-load (IPA UR10 regime) MUST NOT output zero G_hat!
+            # 关键回归校验：6D 空载（IPA UR10 工况）绝不允许退化输出全零的 G_hat！
             p_ls_6d = ls(req_6d_noload)
             p_ts_6d = ts(req_6d_noload)
             self.assertGreater(float(np.linalg.norm(p_ls_6d.g_hat)), 1e-3)

@@ -1,4 +1,4 @@
-"""Compare published Git blobs, local source bytes and immutable server release."""
+"""三端一致性核验：比对远端已发布 Git 对象、本地工作区源码字节与服务器不可变发布目录。"""
 import argparse
 import json
 from pathlib import Path

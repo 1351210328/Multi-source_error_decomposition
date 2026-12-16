@@ -1,4 +1,4 @@
-"""Supervise the approved shared-field production launcher and one read-only full audit."""
+"""监管经批准的共享随机场正式生产启动器，并在生成结束后衔接执行一次只读全量审计。"""
 import argparse
 from datetime import datetime, timezone
 import json

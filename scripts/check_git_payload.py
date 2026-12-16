@@ -1,4 +1,4 @@
-"""Pre-commit gate: inspect staged blob bytes, including force-added files."""
+"""提交前门禁检查：逐字节审查暂存区对象（staged blob），涵盖强制添加（git add -f）的文件。"""
 import argparse
 from pathlib import Path
 from sync_common import SyncError, contains_private_key, git, load_policy, main_guard, policy_reason

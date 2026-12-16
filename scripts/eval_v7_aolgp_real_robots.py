@@ -1,18 +1,17 @@
-"""Complete 9-Robot (12-Series) Zero-Shot Sim-to-Real & 6D Orientation Decomposition Suite for AO-LGP (v7).
+"""面向 AO-LGP（v7）的全部 9 台真机（12 个评测序列）零样本仿真到现实与 6D 姿态分解完整评测套件。
 
-Evaluates frozen 8-epoch AO-LGP (v7: 3 seeds + key ablations ab1, ab2, ab3) side-by-side with
-predecessor Model_H_v6 and all 4 baselines (DeepMLP_v6, Phys+MLP_v6, Phys-LS_v6, Phys_v6)
-across ALL 9 qualified real robots (5 open-source + 4 internal = 12 series) with 0 gradient steps:
-  1. Real-Main 1(a): All 3 IPA UR10 6-DoF series (4,900 Leica T-MAC poses) — 3D Pos + 3D Rot + 6D NLL.
-  2. Real-Main 1(b): All 12 real-robot series 5-fold grouped CV 3D Position + 3D NLL + native + 100pt LHS.
-  3. Real-Main 2(E): Dual multi-load real robots (KR300 SW1/SW2 + UNIMORE Romano KR210 = 1,960 pairs dE),
-                     3 unseen heavy-load extrapolations (120 kg & 105 kg), and 12-series stiffness K_hat.
-  4. Real-Main 2(G): Cross-subworkspace (KR300 SW1<->SW2) + Horizontal Half-Workspace (Zone A <-> Zone B)
-                     G-only extrapolation in BOTH 3D Orientation (3 IPA 6D series) & 3D Position (9 3D series).
-  5. Real-Main 2(R): Progressive residual whitening (Raw -> G -> GE -> GER) in 3D Rot + 3D Pos,
-                     AND direct real-world repeatability std Sigma_rep in Pos + 6D Rot (incl. exact tol=1e-3 R3100).
-  6. Real-A1..A5:    9-robot counterfactuals (3D + 6D rot), 7-robot zero-load self-weight high-torque extrapolation,
-                     KR210 R3100 4-batch invariance, and KR240 273->68 historical split.
+在零真机梯度更新条件下，将冻结的 8 轮 AO-LGP（v7：3 随机种子 + 核心消融 ab1、ab2、ab3）与前代模型 Model_H_v6
+及全部 4 个基线模型（DeepMLP_v6、Phys+MLP_v6、Phys-LS_v6、Phys_v6）在全部 9 台真机（5 开源 + 4 自有 = 12 序列）上进行并排评测：
+  1. Real-Main 1(a)：IPA UR10 全部 3 个 6-DoF 序列（4,900 个 Leica T-MAC 位姿）— 3D 位置 + 3D 姿态 + 6D NLL。
+  2. Real-Main 1(b)：全部 12 个真机序列的 5 折分组交叉验证 3D 位置 + 3D NLL + native 无链模式 + 100 点 LHS 测试。
+  3. Real-Main 2(E)：两台多负载真机（KR300 SW1/SW2 + UNIMORE Romano KR210，共 1,960 对精确配对 dE）、
+                     3 组未见重载外推（120 kg 与 105 kg）以及 12 序列物理刚度辨识 K_hat。
+  4. Real-Main 2(G)：跨子工作空间（KR300 SW1<->SW2）+ 横向半工作空间（Zone A <-> Zone B）纯几何项 G 外推，
+                     同时覆盖三维姿态（3 个 IPA 6D 序列）与三维位置（9 个 3D 序列）。
+  5. Real-Main 2(R)：三维姿态与三维位置上的渐进式残差白化（Raw -> G -> GE -> GER），
+                     以及位置 + 6D 姿态下的真机重复定位标准差 Sigma_rep 直接验证（含精确容差 tol=1e-3 的 R3100）。
+  6. Real-A1..A5：   9 台真机反事实注入（3D + 6D 姿态）、7 台空载真机自重高力矩外推、
+                     KR210 R3100 四批次物理不变性以及 KR240 273->68 历史固定划分评测。
 """
 from __future__ import annotations
 
@@ -343,7 +342,7 @@ def eval_repeatability_v7(
             }
         out[tag] = entry
 
-    # Romano KUKA 216pt x 6-dir
+    # Romano KUKA 216 位姿点 × 6 逼近方向重复簇
     comps_rom = _extract_clusters(rom_216.q_rad, tol_rad=1e-4, min_size=6)
     rep_rom = np.array([c[0] for c in comps_rom], dtype=int)
     emp_rom = np.array([float(np.sqrt(np.sum(np.var(rom_216.obs_pos_m[c] * 1000.0, axis=0, ddof=1)))) for c in comps_rom])
@@ -371,7 +370,7 @@ def eval_repeatability_v7(
         }
     out["Romano_KUKA_216pt_6Dir_Repeats"] = rom_entry
 
-    # KUKA KR210 R3100 exact same-pose repeats (tol_rad=1e-3!)
+    # KUKA KR210 R3100 精确同构型重复测量对（关节角容差 tol_rad=1e-3）
     comps_31 = _extract_clusters(r3100.q_rad, tol_rad=1e-3, min_size=2)
     rep_31 = np.array([c[0] for c in comps_31], dtype=int)
     emp_31 = np.array([float(np.sqrt(np.sum(np.var(r3100.obs_pos_m[c] * 1000.0, axis=0, ddof=1)))) for c in comps_31])
@@ -562,7 +561,7 @@ def main() -> None:
         "secondary_archive": {},
     }
 
-    # 1. All 3 IPA UR10 6-DoF Series
+    # 1. IPA UR10 全部 3 个 6-DoF 序列评测
     print("\n=== [1/6] All 3 IPA UR10 6-DoF Series (4,900 Real 6D Poses) ===", flush=True)
     for tag, ds_i in [("Series_C_Random", ipa_c), ("Series_B_JointGrid", ipa_b), ("Series_D_ISO9283", ipa_d)]:
         r_i = eval_ipa_6d_aolgp(ds_i, predictors_6d, aolgp3_6d_list, adapters_3d["AOLGP_v7_seed_17"])
@@ -575,14 +574,14 @@ def main() -> None:
             flush=True,
         )
 
-    # 2. KR300 Multi-Load Suite + Romano Multi-Load Suite
+    # 2. KR300 多负载套件 + Romano 多负载套件评测
     print("\n=== [2/6] Dual Multi-Load Real Robots: KUKA KR300 (SW1/SW2) + UNIMORE KR210 (RCIM 2026) ===", flush=True)
     summary["kr300_multiload_suite"] = run_e_real_1_kr300(kr_sw1, kr_sw2, adapters_3d)
     rom_res = eval_romano_kuka_suite(rom_3l, rom_lhs, adapters_3d, aolgp3_3d_list)
     rom_res["aolgp_v7_3seed_bmax"] = rom_res.pop("model_h_v6_3seed_bmax")
     summary["romano_kuka_multiload"] = rom_res
 
-    # 3. All remaining 3D series 5-fold CV, budgets, stiffness K_hat & progressive whitening
+    # 3. 其余全部 3D 真机序列的 5 折交叉验证、样本预算曲线、刚度辨识 K_hat 与渐进式白化
     print("\n=== [3/6] All 3D Real-Robot Series 5-Fold CV, Stiffness K_hat & Whitening ===", flush=True)
     rem_3d = [kr_sw1, kr_sw2, thu_u5, alv_u10, int_u5, int_27, int_31, int_33]
     e2_res, e6_res = run_e_real_2_and_6_all_robots(rem_3d, adapters_3d, aolgp3_3d_dict)
@@ -592,7 +591,7 @@ def main() -> None:
     summary["all_3d_robots_5fold_cv"] = e2_res
     summary["all_3d_robots_stiffness_whitening"] = e6_res
 
-    # 4. Horizontal Half-Workspace G-only Transfer (Pos + 6D Rot)
+    # 4. 横向半工作空间纯几何项 G 迁移（涵盖三维位置 + 6D 姿态）
     print("\n=== [4/6] Horizontal Half-Workspace G-only Transfer Across All 9 Robots (Pos + 6D Rot) ===", flush=True)
     core_keys = (
         "DeepMLP_v6", "Phys+MLP_v6", "Phys-LS_v6", "Phys_v6",
@@ -612,7 +611,7 @@ def main() -> None:
             flush=True,
         )
 
-    # 5. Direct Real-World Repeatability Sigma_rep (Pos + 6D Rot)
+    # 5. 真机实测重复定位标准差 Sigma_rep 直接验证（三维位置 + 6D 姿态）
     print("\n=== [5/6] Direct Real-World Repeatability Sigma_rep (Pos + 6D Rot) ===", flush=True)
     rep_keys = ("AOLGP_v7_seed_17", "AOLGP_ab2_no_adjoint_het", "Model_H_v6_seed_17", "Phys_v6")
     summary["repeatability_pos_and_6d_rot"] = eval_repeatability_v7(
@@ -626,7 +625,7 @@ def main() -> None:
             flush=True,
         )
 
-    # 6. Secondary / Boundary Archive (Counterfactual 3D+6D, Self-Weight Extrap, R3100 4-Batch)
+    # 6. 辅助与边界归档实验（3D+6D 反事实扰动、自重高力矩外推、R3100 四批次不变性）
     print("\n=== [6/6] Secondary Archive (Counterfactual 3D+6D, Self-Weight Extrap, Session Split) ===", flush=True)
     cf_models_3d = {k: adapters_3d[k] for k in core_keys}
     cf_3d_all = run_e_real_4_counterfactual(

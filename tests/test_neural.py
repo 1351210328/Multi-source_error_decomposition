@@ -1,4 +1,4 @@
-"""Synthetic public-interface and optimizer checks, with no production shard access."""
+"""基于合成数据的公开推理接口与优化器单元测试，不访问任何生产数据分片。"""
 from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -86,7 +86,7 @@ class NeuralTests(unittest.TestCase):
         model = self.model("B").eval()
         request = self.request()
         legacy = SetModel(self.base, model.set, model.ge_scale, model.y_scale)
-        # Our fused row encoder changes FP32 GEMM batch dimensions.
+        # 融合行编码器改变了 FP32 矩阵乘（GEMM）的批处理维度布局。
         assert_allclose(model.centers(request)[1], legacy.condition(request).system, rtol=0, atol=1e-7)
         self.assertEqual(sum(p.numel() for p in model.parameters()), 95820)
 
@@ -143,7 +143,7 @@ class NeuralTests(unittest.TestCase):
             model(x, obs, q, torch.ones_like(pad))
 
     def test_train_scoped_physics_prerequisite(self):
-        # Reuse the production response fitter with synthetic legal Train episodes.
+        # 在合成的合法训练集（Train）片段上直接复用生产级物理响应拟合器。
         grid = self.episode.grid
         records = [SimpleNamespace(directory=str(i), role="Train") for i in range(3)]
         rng = np.random.default_rng(314)

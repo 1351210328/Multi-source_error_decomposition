@@ -1,8 +1,8 @@
-"""Baseline 3: DeepMLP_v6 — GPU-trained Set-Conditioned Wide Neural Network for GER-v6.
+"""基线 3：DeepMLP_v6 —— 面向 GER-v6 的 GPU 训练集合条件宽神经网络。
 
-Counterpart to the Phase-1 deep neural family (Model B/E/G), with safe bounded feature scaling
-(floor >= 1e-3) to eliminate OOD numerical explosions (e.g., on Syncro 10) while remaining a pure
-data-driven neural network without kinematic Jacobian bases or GP solvers.
+作为第一阶段深度神经网络族（Model B/E/G）的对应版本，引入了安全有界特征缩放
+（下界 >= 1e-3）以消除分布外（OOD）数值爆炸（例如在 Syncro 10 上），同时保持纯数据驱动的
+神经网络结构，不依赖运动学雅可比基或高斯过程（GP）求解器。
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from src.models.ger_phyj.neural_basis import extract_chainless_features  # noqa:
 
 
 class DeepMLPBaselineV6(nn.Module):
-    """Set-conditioned wide neural baseline outputting (G, E, mu_R, log_sigma_R) end-to-end."""
+    """端到端输出 (G, E, mu_R, log_sigma_R) 的集合条件宽神经网络基线。"""
 
     def __init__(
         self,
@@ -45,7 +45,7 @@ class DeepMLPBaselineV6(nn.Module):
         self.register_buffer("chart_scale", torch.tensor([1.0, 1.0, 1.0, 1e-3, 1e-3, 1e-3], dtype=torch.float32))
         self.register_buffer("r_axis_init", torch.tensor(r_axis_scale, dtype=torch.float32))
 
-        # Support row encoder: [norm_rx (35), obs_y_scaled (6), obs_mask (6)] = 47 dims
+        # 支撑集样本行编码器：[norm_rx (35), obs_y_scaled (6), obs_mask (6)] = 47 维
         self.sup_enc = nn.Sequential(
             nn.Linear(47, width),
             nn.LayerNorm(width),
@@ -58,13 +58,13 @@ class DeepMLPBaselineV6(nn.Module):
             nn.LayerNorm(ctx_dim),
             nn.SiLU(),
         )
-        # Pooled context projection: [mean (ctx), max (ctx), log_budget (1)] -> ctx
+        # 池化上下文投影：[均值 (ctx), 最大值 (ctx), 对数预算 (1)] -> ctx
         self.ctx_proj = nn.Sequential(
             nn.Linear(2 * ctx_dim + 1, ctx_dim),
             nn.LayerNorm(ctx_dim),
             nn.SiLU(),
         )
-        # Query decoder: [norm_rx (35), ctx (ctx_dim)] -> width -> (G6, E6, R_mean6, R_logsd6)
+        # 查询集解码器：[norm_rx (35), ctx (ctx_dim)] -> width -> (G6, E6, R_mean6, R_logsd6)
         self.qry_dec = nn.Sequential(
             nn.Linear(35 + ctx_dim, width),
             nn.LayerNorm(width),
@@ -91,19 +91,19 @@ class DeepMLPBaselineV6(nn.Module):
 
     def forward(
         self,
-        rx_sup: torch.Tensor,    # [n, 35] float32
-        y_sup: torch.Tensor,     # [n, 6] float32 (mm, rad)
-        y_mask: torch.Tensor,    # [n, 6] float32 (1.0 if observed else 0.0)
-        rx_qry: torch.Tensor,    # [M_cond, 35] float32
+        rx_sup: torch.Tensor,    # [n, 35] float32 支撑集无链特征
+        y_sup: torch.Tensor,     # [n, 6] float32 支撑集观测误差（单位：mm, rad）
+        y_mask: torch.Tensor,    # [n, 6] float32 观测掩码（已观测为 1.0，否则为 0.0）
+        rx_qry: torch.Tensor,    # [M_cond, 35] float32 查询集无链特征
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         xs = torch.clamp((rx_sup - self.rx_mean) / self.rx_sd, -10.0, 10.0)
         xq = torch.clamp((rx_qry - self.rx_mean) / self.rx_sd, -10.0, 10.0)
 
         ys = torch.clamp((y_sup / self.chart_scale) * y_mask, -25.0, 25.0)
         sup_in = torch.cat((xs, ys, y_mask), dim=-1)
-        h_s = self.sup_enc(sup_in)  # [n, ctx]
+        h_s = self.sup_enc(sup_in)  # [n, ctx] 支撑集编码特征
         log_b = torch.full((1,), math.log(max(len(rx_sup), 1)) / 6.5, dtype=torch.float32, device=rx_sup.device)
-        ctx = self.ctx_proj(torch.cat((h_s.mean(0), h_s.amax(0), log_b), dim=-1))  # [ctx]
+        ctx = self.ctx_proj(torch.cat((h_s.mean(0), h_s.amax(0), log_b), dim=-1))  # [ctx] 全局上下文向量
 
         dec_in = torch.cat((xq, ctx.unsqueeze(0).expand(len(xq), -1)), dim=-1)
         h_q = self.qry_dec(dec_in)
@@ -145,7 +145,7 @@ class DeepMLPBaselineV6(nn.Module):
 
 
 class DeepMLPPredictorV6:
-    """Inference wrapper converting UnifiedRequestV6 -> UnifiedPredictionV6."""
+    """将 UnifiedRequestV6 转换为 UnifiedPredictionV6 的推理封装器。"""
 
     def __init__(self, model: DeepMLPBaselineV6):
         self.model = model
@@ -195,7 +195,7 @@ class DeepMLPPredictorV6:
         rm_cond = rm_cond_t.cpu().numpy()
         rsd_cond = rsd_cond_t.cpu().numpy()
 
-        # Pool condition-level R predictions to unique query configurations
+        # 将工况级 R 预测池化聚合至唯一查询关节构型
         m_cfg = len(req.query_q)
         r_mean = np.zeros((m_cfg, 6), dtype=np.float64)
         r_var = np.zeros((m_cfg, 6), dtype=np.float64)

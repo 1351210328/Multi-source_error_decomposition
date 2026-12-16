@@ -1,6 +1,6 @@
-"""Comprehensive physical, mathematical, and end-to-end contract unit tests for GER-v6.
+"""面向 GER-v6 的物理因果一致性、数学性质与端到端数据契约综合单元测试。
 
-Runnable directly with standard library unittest (`python -m unittest tests/test_ger_v6.py`) or pytest.
+可直接使用标准库 unittest（`python -m unittest tests/test_ger_v6.py`）或 pytest 运行。
 """
 from __future__ import annotations
 
@@ -71,14 +71,14 @@ class TestGERv6(unittest.TestCase):
         q_near = q_mid + np.array([1e-3, -1e-3, 1e-3, -1e-3, 1e-3, -1e-3])
         q_far = q_mid + np.array([0.8, -0.6, 0.7, -0.8, 0.7, -0.6])
 
-        # 1. Exact determinism: same q must yield bit-for-bit identical distribution parameters
+        # 1. 严格确定性：相同关节构型 q 必须产生逐比特完全一致的随机分布参数
         p1 = rf.distribution_params(q_mid)
         p2 = rf.distribution_params(q_mid.copy())
         self.assertTrue(np.array_equal(p1["mu_chart"], p2["mu_chart"]))
         self.assertTrue(np.array_equal(p1["cov_chart"], p2["cov_chart"]))
         self.assertTrue(np.array_equal(p1["chol_chart"], p2["chol_chart"]))
 
-        # 2. Smooth continuity: nearby q yields slightly different yet much closer parameters than far q
+        # 2. 平滑连续性：邻近构型 q 产生的分布参数应有细微变化且显著近于远端构型
         p_near = rf.distribution_params(q_near)
         p_far = rf.distribution_params(q_far)
         d_mu_near = float(np.linalg.norm(p1["mu_tcp"][:3] - p_near["mu_tcp"][:3]))
@@ -90,7 +90,7 @@ class TestGERv6(unittest.TestCase):
         self.assertGreater(d_cov_near, 0.0)
         self.assertLess(d_cov_near, 0.05 * d_cov_far)
 
-        # 3. Independent per-arrival sampling across loads and repeats + Monte Carlo moment consistency
+        # 3. 跨载荷与重复测量的逐次到达独立抽样及蒙特卡洛经验矩一致性检验
         q_batch = np.stack([q_mid, q_near, q_far], axis=0)
         arr = rf.sample_arrivals(q_batch, NUM_LOADS_V6, 2000)
         r_draws = arr["R"]  # (3, 8, 2000, 6)

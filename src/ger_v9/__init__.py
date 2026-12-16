@@ -1,1 +1,1 @@
-"""GER-v9 Realistic Causal Multi-Source Pose-Error Dataset & Main-Metric Evaluation Package."""
+"""GER-v9 真实因果多源位姿误差数据集与核心主指标评估软件包。"""

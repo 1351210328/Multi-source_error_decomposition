@@ -1,4 +1,4 @@
-"""Synthetic workers only. All state, completions and dummy output live in TemporaryDirectory."""
+"""仅使用合成工作器测试阶段一调度逻辑；所有运行状态、完成回执与模拟输出均置于临时目录 TemporaryDirectory 中。"""
 import json
 import os
 from pathlib import Path

@@ -1,19 +1,17 @@
-"""Main-Metric Focused Simulation Evaluation Suite for PhyNet-GER (v9).
+"""面向 PhyNet-GER (v9) 的核心主指标仿真评估套件。
 
-Role of the Virtual Dataset (`GER-v9-Realistic`):
-  Controlled latent-truth verification that cannot be observed on real hardware:
-  1. Exact multi-source decomposition accuracy (`G_pos_mm`, `E_pos_mm`, `R_pos_mm`, `G_rot_deg`,
-     `E_rot_deg`, `R_rot_deg`, instance-wise `G_r2_inst`, `E_r2_inst`, `R_r2_inst`, and NRMSEs)
-     on unprojected causal physical ground truth under Earth-gravity zero-mastering.
-  2. Total SE(3) compensation (`pos_rmse_mm`, `pos_p95_mm`, `rot_rmse_deg`) across realistic
-     known-chain regimes (`full`, `no_orientation`, `no_load`) and sample budgets (8..512).
-  3. Probabilistic calibration (`pos3d_nll`, `joint6d_nll`, `cov95_pos3d`, `cov95_pose6d`) and
-     pure intrinsic repeatability separation (`rep_std_ratio`, `het_spearman_rho`, `rep_cov_w2`).
-  4. Realistic Industrial Hybrid Heavy-Load Calibration (`light_budget=96` + `heavy_shots` in
-     `{4, 8, 16, 32}` target heavy-load points -> workspace-wide heavy-load query prediction)
-     and 20-deg Buffered Spatial Generalization.
-  5. 2,000x Model-Stratified Paired Bootstrap CIs against all 4 fair baselines and single-factor
-     ablations.
+虚拟仿真数据集（`GER-v9-Realistic`）的核心定位：
+  执行在真实物理硬件上无法直接观测潜变量真值的受控机制验证：
+  1. 在地球重力场零点标定耦合与非投影因果物理真值下，严格检验多源误差分解精度
+     （`G_pos_mm`、`E_pos_mm`、`R_pos_mm`、`G_rot_deg`、`E_rot_deg`、`R_rot_deg`、
+     单实例方差解释率 `G_r2_inst`、`E_r2_inst`、`R_r2_inst` 及归一化均方根误差 NRMSE）。
+  2. 在真实已知运动链工业工况（`full`、`no_orientation`、`no_load`）与全采样预算（8..512）下，
+     检验总 SE(3) 位姿补偿精度（`pos_rmse_mm`、`pos_p95_mm`、`rot_rmse_deg`）。
+  3. 检验概率不确定度校准质量（`pos3d_nll`、`joint6d_nll`、`cov95_pos3d`、`cov95_pose6d`）
+     与纯内禀偶然重复性分离能力（`rep_std_ratio`、`het_spearman_rho`、`rep_cov_w2`）。
+  4. 检验贴合真实工业流程的混合重载标定协议（`light_budget=96` 轻载扫描 + `heavy_shots` 取
+     `{4, 8, 16, 32}` 个目标重载标定点 -> 全工作空间重载查询预测）以及 20 deg 关节缓冲带空间泛化性能。
+  5. 针对全部 4 个公平代表性基线及单因素消融模型执行 2,000 次按机型分层的配对自助法（Bootstrap）置信区间检验。
 """
 from __future__ import annotations
 
@@ -212,7 +210,7 @@ def evaluate_split_v9(
 
 
 # ---------------------------------------------------------------------------
-# Realistic Industrial Hybrid Heavy-Load Calibration & Buffered Spatial Generalization
+# 贴合真实工业流程的混合重载标定与带缓冲带空间泛化评估
 # ---------------------------------------------------------------------------
 _SPECIAL_CTX_V9: dict = {}
 
@@ -301,7 +299,7 @@ def evaluate_hybrid_heavy_calibration_v9(
     heavy_shots_tuple: tuple[int, ...] = (4, 8, 16, 32),
     workers: int = 16,
 ) -> dict:
-    """Evaluate realistic light-sweep + few-shot target heavy-load calibration across K_heavy."""
+    """评估不同重载样本数 K_heavy 下的真实工业“轻载快速扫描 + 少样本目标重载”混合标定性能。"""
     t0 = time.perf_counter()
     if workers <= 1:
         _init_special_worker_v9(
@@ -341,7 +339,7 @@ def evaluate_spatial_generalization_v9(
     budget: int = 128,
     workers: int = 16,
 ) -> dict:
-    """Evaluate 20-deg joint-buffered cross-subworkspace spatial generalization."""
+    """评估跨越 20 deg 关节缓冲隔离带的跨子工作空间泛化性能。"""
     t0 = time.perf_counter()
     if workers <= 1:
         _init_special_worker_v9(
@@ -376,7 +374,7 @@ def paired_bootstrap_ci_v9(
     n_boot: int = 2000,
     seed: int = 20261215,
 ) -> dict:
-    """2,000x Model-Stratified Paired Bootstrap comparing Model A minus Model B (negative = A lower)."""
+    """执行 2,000 次按机型分层的配对自助法（Bootstrap）检验，对比模型 A 减模型 B 的指标差值（负值表示 A 更低/更优）。"""
     rows_a = {r["directory"]: r for r in eval_a["_raw_rows"]}
     rows_b = {r["directory"]: r for r in eval_b["_raw_rows"]}
     common = sorted(set(rows_a) & set(rows_b))

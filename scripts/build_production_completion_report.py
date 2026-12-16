@@ -1,7 +1,7 @@
-"""Build a factual Chinese production closeout from existing immutable evidence.
+"""基于既有不可变证据生成客观真实的中文生产收尾报告。
 
-No generation, retries, data edits or parameter changes. An ended primary batch
-is never presented as successful full production when any required slot failed.
+本脚本不触发任何数据生成、重试、数据修改或参数调整；只要存在任一必需槽位失败，
+已结束的主批次就绝不会被表述为完整生产成功。
 """
 from __future__ import annotations
 

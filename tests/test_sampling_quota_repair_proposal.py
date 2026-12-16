@@ -1,4 +1,4 @@
-"""Synthetic control-flow tests only: no robot, static solver, GP or server run."""
+"""仅针对采样配额修复提案的合成控制流测试：不调用真实机器人模型、静力学求解器、高斯过程或服务器任务。"""
 from pathlib import Path
 import sys
 import unittest
@@ -11,8 +11,8 @@ from sampling_quota_repair_proposal import isolated_generate, proposal_diff
 
 
 def synthetic_fk(chain, q):
-    # Deliberately simplified numerical fixture: first 3 coordinates set a point,
-    # the final 3 provide synthetic inverse branches. Not a robot physics model.
+    # 有意简化的数值测试夹具：前 3 个坐标确定空间点位置，
+    # 后 3 个坐标提供合成逆解分支标识，并非真实机器人物理模型。
     q = np.asarray(q)
     pose = np.broadcast_to(np.eye(4), q.shape[:-1] + (4, 4)).copy()
     pose[..., :3, 3] = q[..., :3]
@@ -25,7 +25,7 @@ def synthetic_inverse(chain, lower, upper, target, guess):
 
 
 class RejectFirstScalarCandidates:
-    """A declared deterministic rejection fixture, not a physical validity test."""
+    """显式声明的确定性前序候选拒绝测试夹具，并非真实物理可行性检验。"""
     def __init__(self, rejects):
         self.remaining = rejects
 
@@ -68,7 +68,7 @@ class SamplingRetryProposalTests(unittest.TestCase):
         self.assertEqual(repaired.metrics["counts"], {"global": 200, "local": 100, "boundary": 25,
                                                      "high_torque": 25, "inverse": 50})
         self.assertEqual(len(repaired.q), 400)
-        # Global seeds/pool/anchors remain unchanged even in a repair-needed case.
+        # 即便在触发配额修复的分支下，全局随机种子、候选池与锚点序列仍保持完全不变。
         np.testing.assert_array_equal(original.q[:200], repaired.q[:200])
         self.assertTrue(set(original.local_parent.values()) <= set(repaired.local_parent.values()))
         self.assertEqual(len(set(repaired.local_parent.values())), 25)

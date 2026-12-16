@@ -1,28 +1,28 @@
-# Step 1 Baseline Benchmark (GP v4: C_v4 & D_v4 on Validation)
+# 第 1 步基线基准测试（GP v4：验证集上的 C_v4 与 D_v4）
 
-> **Purpose**: Establish true apples-to-apples Validation benchmarks for zero-neural-parameter physics models (`C_v4` and `D_v4`) upgraded to the sealed GP v4 (K1 ARD + A2 canonical geometry), before evaluating Model H (`PhyJ-DGP`).
-> **Dataset**: Audited formal dataset `ger_v5_3_2_formal_repeat_shared_cb0c5719` (`Validation` only; `Test-ID` and `Test-OOD` remain strictly sealed).
-> **Prerequisites**: `ger_frozen_20261206_v4_a2_geometry/prerequisites/main/` (`inputs.npz`, `graph.npz`, `reference.json`).
-> **Environment**: Server `Ubuntu_4k`, Conda `genshin` (Python 3.12.9, NumPy 2.2.3, SciPy 1.15.2), 32 CPU workers.
+> **目的**：在评估模型 H（`PhyJ-DGP`）之前，将零神经参数物理模型（`C_v4` 与 `D_v4`）升级至冻结版 GP v4（K1 ARD 核 + A2 规范几何先验），建立严格同口径的 `Validation` 基准对比。
+> **数据集**：经审计的正式数据集 `ger_v5_3_2_formal_repeat_shared_cb0c5719`（仅使用 `Validation`；`Test-ID` 与 `Test-OOD` 保持严格封存）。
+> **前置产物**：`ger_frozen_20261206_v4_a2_geometry/prerequisites/main/`（`inputs.npz`、`graph.npz`、`reference.json`）。
+> **运行环境**：服务器 `Ubuntu_4k`，Conda 环境 `genshin`（Python 3.12.9，NumPy 2.2.3，SciPy 1.15.2），32 个 CPU 工作进程。
 
-## 1. Full 2,120 Validation Comparison (`full` view, budget 512)
+## 1. 全量 2,120 组验证集对比（`full` 视图，支撑预算 512）
 
-| Model | `G_t` ↓ | `G_r` ↓ | `E_t` ↓ | `E_r` ↓ | `A_pos (mm)` ↓ | `A_rot (°)` ↓ | `A_R_t` ↓ | `A_joint_nll` ↓ | `A_cov95` (0.950) | `B_pos (mm)` ↓ | `B_joint_nll` ↓ |
+| 模型 | `G_t` ↓ | `G_r` ↓ | `E_t` ↓ | `E_r` ↓ | `A_pos (mm)` ↓ | `A_rot (°)` ↓ | `A_R_t` ↓ | `A_joint_nll` ↓ | `A_cov95` (0.950) | `B_pos (mm)` ↓ | `B_joint_nll` ↓ |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| B (512d, 5ep, Phase 1) | 0.9310 | 0.89266 | 0.45456 | 0.33291 | 1.6933 | 0.05828 | 0.9111 | 0.7854 | 0.936 | 1.9169 | 0.8221 |
-| E (512d, 5ep, Phase 1) | 0.7603 | 0.73167 | 0.35891 | 0.27191 | 1.3684 | 0.04766 | 0.8542 | 0.7597 | 0.943 | 1.6100 | 0.8202 |
-| **C + GP v4** (0 neural) | 0.2210 | 0.06763 | 0.00727 | 0.00626 | 0.8446 | 0.00688 | 0.7177 | 0.5924 | 0.909 | 1.2503 | 0.8086 |
-| **D + GP v4** (Joint, 0 neural) | 0.2210 | 0.06763 | 0.00727 | 0.00626 | 0.8446 | 0.00688 | 0.7177 | 0.5756 | **0.948** | 1.2503 | 0.8086 |
-| G (512d GNN + Scheme C, Phase 1) | 0.2210 | 0.06763 | 0.00693 | 0.00612 | 0.8417 | 0.00679 | 0.7157 | 0.5627 | 0.926 | 1.2502 | 0.8078 |
+| B（512d，5 轮，第 1 阶段） | 0.9310 | 0.89266 | 0.45456 | 0.33291 | 1.6933 | 0.05828 | 0.9111 | 0.7854 | 0.936 | 1.9169 | 0.8221 |
+| E（512d，5 轮，第 1 阶段） | 0.7603 | 0.73167 | 0.35891 | 0.27191 | 1.3684 | 0.04766 | 0.8542 | 0.7597 | 0.943 | 1.6100 | 0.8202 |
+| **C + GP v4**（0 神经参数） | 0.2210 | 0.06763 | 0.00727 | 0.00626 | 0.8446 | 0.00688 | 0.7177 | 0.5924 | 0.909 | 1.2503 | 0.8086 |
+| **D + GP v4**（联合求解，0 神经参数） | 0.2210 | 0.06763 | 0.00727 | 0.00626 | 0.8446 | 0.00688 | 0.7177 | 0.5756 | **0.948** | 1.2503 | 0.8086 |
+| G（512d GNN + 方案 C，第 1 阶段） | 0.2210 | 0.06763 | 0.00693 | 0.00612 | 0.8417 | 0.00679 | 0.7157 | 0.5627 | 0.926 | 1.2502 | 0.8078 |
 
-### Key Diagnostic Findings
-1. **Model G's 5M-parameter GNN added almost zero geometric accuracy** over 0-parameter `C_v4` / `D_v4` (`G_t = 0.2210` and `G_r = 0.06763` identical to 4–5 significant digits).
-2. **Why `G (Scheme C)` beat `D_v4` on `A_joint_nll` (`0.5627` vs `0.5756`) while under-covering (`0.926` vs `0.948`)**: `D_v4` carries oversized global discrepancy variances (`phys.shared`, `phys.row`), whereas Scheme C re-fit residual variance specifically at budget 512 without full geometry-dependent epistemic covariance propagation.
-3. **`D_v4` multi-budget and missing-view degradation** (424 Monitor Validation below) highlights severe failure in `no_orientation` and inability to retain geometric basis in `no_load`.
+### 关键诊断结论
+1. **模型 G 的 500 万参数 GNN 相比 0 神经参数的 `C_v4` / `D_v4` 几乎未带来任何几何精度增益**（`G_t = 0.2210` 与 `G_r = 0.06763` 在 4 至 5 位有效数字上完全一致）。
+2. **为何 `G（方案 C）` 在 `A_joint_nll` 上优于 `D_v4`（`0.5627` 对比 `0.5756`）却出现覆盖率偏低（`0.926` 对比 `0.948`）**：`D_v4` 带有偏大的全局模型失配方差（`phys.shared`、`phys.row`），而方案 C 专门针对预算 512 重新拟合了残差方差，且未传播完整的几何参数认知协方差。
+3. **`D_v4` 在多预算与缺失视图下的性能退化**（见下方 424 组监控验证集结果）暴露出其在 `no_orientation` 下的严重失效，以及在 `no_load` 下无法保留几何物理基的结构缺陷。
 
-## 2. 424 Monitor Validation Multi-Budget & Multi-View (`D + GP v4`)
+## 2. 424 组监控验证集多预算与多视图评估（`D + GP v4`）
 
-| View | Budget | `G_t` ↓ | `G_r` ↓ | `E_t` ↓ | `E_r` ↓ | `A_pos (mm)` ↓ | `A_rot (°)` ↓ | `A_R_t` ↓ | `A_joint_nll` ↓ | `A_cov95` | `B_pos (mm)` ↓ | `B_joint_nll` ↓ |
+| 观测视图 | 支撑预算 | `G_t` ↓ | `G_r` ↓ | `E_t` ↓ | `E_r` ↓ | `A_pos (mm)` ↓ | `A_rot (°)` ↓ | `A_R_t` ↓ | `A_joint_nll` ↓ | `A_cov95` | `B_pos (mm)` ↓ | `B_joint_nll` ↓ |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `full` | 32 | 0.3167 | 0.10755 | 0.05884 | 0.03476 | 1.0826 | 0.00986 | 0.8705 | 0.7342 | 0.942 | 1.3045 | 0.8128 |
 | `full` | 128 | 0.2287 | 0.07176 | 0.02891 | 0.01741 | 0.8693 | 0.00739 | 0.7359 | 0.5973 | 0.947 | 1.2480 | 0.8045 |
@@ -32,4 +32,4 @@
 | `no_orientation` | 512 | 0.6150 | 0.75954 | 0.12721 | 0.07670 | 0.8544 | 0.03960 | 0.7324 | 0.6849 | 0.941 | 1.2520 | 0.8106 |
 | `no_load` | 32/128/512 | N/A* | N/A* | N/A* | N/A* | N/A* | N/A* | N/A* | N/A* | N/A* | N/A* | N/A* |
 
-> *Note: Under `no_load`, legacy `C`/`D` discard the 42-dim geometric basis completely and fall back to V0 ridge (which achieved `G ≈ 0.991, E ≈ 0.682` in Round 1 and is absent from v4 `inputs.npz`). Model H retains the exact 42-dim geometric basis plus self-weight and unit-flange elastic bases natively.*
+> *注：在 `no_load` 视图下，旧版 `C`/`D` 会完全丢弃 42 维几何物理基并回退至 V0 岭回归（在第 1 轮实验仅取得 `G ≈ 0.991, E ≈ 0.682`，且在 v4 `inputs.npz` 中已不含该回退特征）。模型 H 则原生保留了精确的 42 维几何基以及连杆自重与单位法兰弹性基。*

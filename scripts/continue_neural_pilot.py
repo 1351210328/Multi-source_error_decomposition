@@ -1,7 +1,7 @@
-"""Finish a finite Phase 3 queue from an already launched screening stage.
+"""从已启动的初筛阶段继续执行有限规模的阶段三（Phase 3）任务队列。
 
-Only the original pilot release executes scientific jobs. Hold on unresolved
-fronts. The launcher never creates owner records or submits formal training.
+仅原始试运行发布版本可执行科研计算任务；遇到未决帕累托前沿时暂停等待。
+本启动器绝不伪造负责人审批记录，也绝不提交正式训练。
 """
 import argparse
 import fcntl
@@ -90,7 +90,7 @@ def run_queue(args):
     if final is None:
         return "owner_review"
     if kind == "F":
-        # Do not race the E search for a matched deterministic control.
+        # 避免在与确定性对照匹配的模型 E 搜索过程中发生并发竞争。
         while not (run/"refineE1"/"started.json").exists():
             if decision(run, "screenE1", commit, "E") is None:
                 return "owner_review_E"

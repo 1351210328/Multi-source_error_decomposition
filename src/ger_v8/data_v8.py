@@ -1,13 +1,13 @@
-"""GER-v8 Strict Role-Isolated Readers & Cross-Regime Extrapolation Episode Builders.
+"""GER-v8 严格角色隔离数据读取器与跨工况外推任务构建器。
 
-Provides:
-1. ProductionV8 (Train & Validation only) and ReadOnlyTestDatasetV8 (Test-ID & Test-OOD only).
-2. Standard 2-fold 5-view x 13-budget evaluation requests.
-3. Dedicated Extrapolation Protocols directly testing the core thesis of multi-source decomposition:
-   - Payload Extrapolation: calibrate ONLY on light loads (<= 30% rated) -> predict heavy/eccentric
-     loads (65%, 70% eccentric, 80% rated) at unseen configurations.
-   - Buffered Spatial Extrapolation: calibrate on source half-workspace (q_1 <= median - 10 deg) ->
-     predict across a 20-deg joint buffer gap (q_1 >= median + 10 deg) where local GP kernels decay.
+提供以下核心功能：
+1. ProductionV8（仅暴露 Train 与 Validation）与 ReadOnlyTestDatasetV8（仅暴露 Test-ID 与 Test-OOD）。
+2. 标准双折交叉、5 种观测视图 x 13 档支撑预算的统一评估请求。
+3. 直接检验多源误差分解核心科学命题的专用外推评估协议：
+   - 跨负载外推（Payload Extrapolation）：仅在轻载（<= 30% 额定负载）下标定 -> 在未见位形下预测
+     重载/偏心负载（65%、70% 偏心、80% 额定负载）位姿误差。
+   - 带缓冲带跨空间外推（Buffered Spatial Extrapolation）：在源半工作空间（q_1 <= 中位数 - 10 deg）标定 ->
+     跨越局部高斯过程核函数已衰减的 20 deg 关节缓冲带（q_1 >= 中位数 + 10 deg）进行跨区域预测。
 """
 from __future__ import annotations
 
@@ -39,12 +39,12 @@ TEST_ROLE_MAP = {
     "Test-OOD": "Test-OOD",
 }
 
-LIGHT_LOAD_INDICES = (0, 1, 2)        # 0%, 15%, 30% coaxial light loads
-HEAVY_LOAD_INDICES = (4, 5, 7)        # 65%, 80% coaxial + 70% YZ-eccentric heavy loads
+LIGHT_LOAD_INDICES = (0, 1, 2)        # 0%、15%、30% 同轴轻载工况索引
+HEAVY_LOAD_INDICES = (4, 5, 7)        # 65%、80% 同轴重载 + 70% YZ 偏心重载工况索引
 
 
 class ProductionV8:
-    """Audited reader exposing strictly Train and Validation splits of GER-v8."""
+    """经哈希审计的生产读取器，严格仅暴露 GER-v8 的 Train 与 Validation 划分集。"""
 
     def __init__(
         self,
@@ -104,7 +104,7 @@ class ProductionV8:
 
 
 class ReadOnlyTestDatasetV8:
-    """Strictly isolated read-only reader for Test-ID and Test-OOD splits of GER-v8."""
+    """严格隔离的只读测试读取器，仅暴露 GER-v8 的 Test-ID 与 Test-OOD 划分集。"""
 
     def __init__(
         self,
@@ -161,7 +161,7 @@ def build_payload_extrapolation_episode(
     view: str = "full",
     budget: int = 128,
 ) -> tuple[UnifiedRequestV6, np.ndarray, np.ndarray]:
-    """Construct Light-Load (0/15/30%) Support -> Unseen Heavy/Eccentric-Load (65/70ecc/80%) Query episode."""
+    """构建“轻载（0/15/30%）支撑集 -> 未见重载/偏心负载（65/70偏心/80%）查询集”跨负载外推任务。"""
     if grid.actual is None:
         raise ValueError("Grid actual observations must be loaded")
     hidden_load = view in ("native", "no_load")
@@ -178,7 +178,7 @@ def build_payload_extrapolation_episode(
             None if hidden_load else grid.com[l_i].copy(),
         )
 
-    # Filter support triples from all available support configs in this fold restricted to LIGHT_LOAD_INDICES
+    # 从当前折所有可用支撑位形中筛选仅属于 LIGHT_LOAD_INDICES 的支撑三元组
     sup_q_unique = []
     seen_q = set()
     for q_i, _, _ in ep.support:
@@ -199,7 +199,7 @@ def build_payload_extrapolation_episode(
         for q_i, l_i, k_i in sel_sup
     )
 
-    # Query strictly on disjoint query configs and HEAVY_LOAD_INDICES
+    # 严格在与支撑集不相交的查询位形及 HEAVY_LOAD_INDICES 重载工况上构建查询集
     qry_conds = np.array([(int(qi), int(li)) for qi in ep.configs for li in HEAVY_LOAD_INDICES], dtype=int)
     qry_rows = tuple(make_row(int(qi), int(li)) for qi, li in qry_conds)
     lut = {int(c): idx for idx, c in enumerate(ep.configs)}
@@ -225,7 +225,7 @@ def build_buffered_spatial_extrapolation_episode(
     gap_deg: float = 20.0,
     seed: int = 808,
 ) -> tuple[UnifiedRequestV6, np.ndarray, np.ndarray] | None:
-    """Construct Source Half-Workspace -> Target Half-Workspace episode separated by a `gap_deg` J1 buffer."""
+    """构建以 `gap_deg` 度 J1 关节缓冲带相隔离的“源半工作空间 -> 目标半工作空间”跨空间外推任务。"""
     if grid.actual is None:
         raise ValueError("Grid actual observations must be loaded")
     q1 = grid.q[:, 0]

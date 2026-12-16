@@ -1,11 +1,11 @@
-"""GER-v6 Unified Multi-Source Decomposition & Distribution-Field Evaluation Metrics.
+"""GER-v6 统一多源误差分解与分布场评估指标。
 
-Replaces the legacy split Task A / Task B metrics with a single, rigorous unified scoreboard:
-1. Source Decomposition (standardized RMSE): G_t, G_r, E_t, E_r, R_mean_t, R_mean_r, R_arrival_t, R_arrival_r
-2. Total Pose Compensation (across all independent query arrivals): position_rmse_mm, rotation_rmse_deg
-3. Arrival Probabilistic Calibration: marginal_nll, joint_nll, cov95, joint_cov95
-4. Exact Analytical Distribution-Field Divergence against true (mu_R(q), Sigma_R(q)):
-   field_kl (per-dimension Gaussian KL(P_true || P_pred)) and field_w2 (standardized 2-Wasserstein).
+以单一、严谨的统一计分板替代旧版拆分的任务 A / 任务 B 指标：
+1. 误差源分解（标准化 RMSE）：G_t、G_r、E_t、E_r、R_mean_t、R_mean_r、R_arrival_t、R_arrival_r
+2. 总位姿补偿（跨全部独立查询到达样本）：position_rmse_mm、rotation_rmse_deg
+3. 到达样本概率校准：marginal_nll、joint_nll、cov95、joint_cov95
+4. 相对于真实分布场 (mu_R(q), Sigma_R(q)) 的精确解析分布场散度：
+   field_kl（逐维平均高斯散度 KL(P_true || P_pred)）与 field_w2（标准化 2-Wasserstein 距离）。
 """
 from __future__ import annotations
 
@@ -44,8 +44,8 @@ UNIFIED_CORE_KEYS = (
     "field_kl",
     "field_w2",
 )
-# First 10 metrics + field_w2 are stored as mean-squares before macro sqrt aggregation;
-# NLLs and KL are additive expectations averaged directly.
+# 前 10 项指标与 field_w2 在宏观开方聚合前以均方值形式存储；
+# NLL 与 KL 为可加期望值，直接取均值聚合。
 UNIFIED_IS_SQUARED = np.array(
     [True] * 10 + [False, False, False, True],
     dtype=bool,
@@ -54,20 +54,20 @@ UNIFIED_IS_SQUARED = np.array(
 
 @dataclass
 class UnifiedPredictionV6:
-    """Unified prediction returned by any model on a GER-v6 query episode."""
-    g_hat: np.ndarray            # (M_cond, 6) predicted geometric error
-    e_hat: np.ndarray            # (M_cond, 6) predicted elastic error
-    y_hat: np.ndarray            # (M_cond, 6) predicted conditional mean total error (g + e + r_mean[idx])
-    config_indices: np.ndarray   # (M_cond,) mapping each query condition row to unique query config [0..M_cfg-1]
-    r_mean: np.ndarray           # (M_cfg, 6) predicted mu_R(q_i) at unique query configs
-    r_marginal_cov: np.ndarray   # (M_cfg, 6, 6) predicted marginal covariance Sigma_R(q_i) at unique query configs
-    # Optional spatial cross-covariance across unique query configs for multi-site block joint NLL:
-    # callable(block_indices) -> (6*B, 6*B) full covariance matrix on block_indices
+    """任意模型在 GER-v6 查询情节上返回的统一预测结果。"""
+    g_hat: np.ndarray            # (M_cond, 6) 预测几何误差
+    e_hat: np.ndarray            # (M_cond, 6) 预测弹性误差
+    y_hat: np.ndarray            # (M_cond, 6) 预测条件均值总误差 (g + e + r_mean[idx])
+    config_indices: np.ndarray   # (M_cond,) 将每个查询工况行映射到唯一查询构型 [0..M_cfg-1]
+    r_mean: np.ndarray           # (M_cfg, 6) 唯一查询构型处的预测均值 mu_R(q_i)
+    r_marginal_cov: np.ndarray   # (M_cfg, 6, 6) 唯一查询构型处的预测边缘协方差 Sigma_R(q_i)
+    # 跨唯一查询构型的可选空间互协方差函数，用于计算多位点分块联合负对数似然（Joint NLL）：
+    # callable(block_indices) -> 对应 block_indices 上的 (6*B, 6*B) 完整协方差矩阵
     block_covariance_fn: object | None = None
 
 
 def _spd_sqrt(mat: np.ndarray) -> np.ndarray:
-    """Batch symmetric positive-definite matrix square root for (..., 6, 6)."""
+    """形状为 (..., 6, 6) 的批量对称正定矩阵平方根。"""
     vals, vecs = np.linalg.eigh(0.5 * (mat + np.swapaxes(mat, -1, -2)))
     vals = np.maximum(vals, 1e-14)
     return np.einsum("...ik,...k,...jk->...ij", vecs, np.sqrt(vals), vecs)
@@ -80,7 +80,7 @@ def gaussian_kl_and_w2(
     cov_pred: np.ndarray,
     axis_scale: np.ndarray,
 ) -> tuple[float, float]:
-    """Compute per-dimension analytical KL(N_true || N_pred) and standardized W2^2(N_true, N_pred)."""
+    """计算逐维解析散度 KL(N_true || N_pred) 与标准化平方 Wasserstein 距离 W2^2(N_true, N_pred)。"""
     inv_s = 1.0 / np.asarray(axis_scale, dtype=float)
     d_mu = (mu_pred - mu_true) * inv_s[None, :]  # (M, 6)
 
@@ -91,11 +91,11 @@ def gaussian_kl_and_w2(
 
     l_pred_std = np.linalg.cholesky(cov_pred_std)
 
-    # Trace(Sigma_pred^(-1) Sigma_true) = || L_pred^(-1) L_true ||_F^2
+    # 迹项：Trace(Sigma_pred^(-1) Sigma_true) = || L_pred^(-1) L_true ||_F^2
     v_mat = np.linalg.solve(l_pred_std, l_true_std)
     trace_term = np.sum(v_mat * v_mat, axis=(1, 2))
 
-    # Mahalanobis: (mu_pred - mu_true)^T Sigma_pred^(-1) (mu_pred - mu_true)
+    # 马氏距离项：(mu_pred - mu_true)^T Sigma_pred^(-1) (mu_pred - mu_true)
     w_vec = np.linalg.solve(l_pred_std, d_mu[..., None])[..., 0]
     maha_term = np.sum(w_vec * w_vec, axis=1)
 
@@ -104,7 +104,7 @@ def gaussian_kl_and_w2(
 
     kl_per_dim = 0.5 * (trace_term + maha_term - 6.0 + (logdet_pred - logdet_true)) / 6.0
 
-    # Standardized 2-Wasserstein squared (per 3D/6D averaged per dim so unit-free):
+    # 标准化 2-Wasserstein 距离平方（对 6 维取逐维平均以消除量纲）：
     sqrt_true = _spd_sqrt(cov_true_std)
     inner = np.einsum("nij,njk,nkl->nil", sqrt_true, cov_pred_std, sqrt_true)
     sqrt_inner = _spd_sqrt(inner)
@@ -117,8 +117,8 @@ def gaussian_kl_and_w2(
 
 def score_unified_episode_v6(
     pred: UnifiedPredictionV6,
-    query_conditions: np.ndarray,   # (M_cond, 2) int [q_idx, load_idx]
-    unique_q_indices: np.ndarray,   # (M_cfg,) int unique configuration indices in grid
+    query_conditions: np.ndarray,   # (M_cond, 2) 整型索引 [q_idx, load_idx]
+    unique_q_indices: np.ndarray,   # (M_cfg,) 网格中的唯一构型整型索引
     nominal_m: np.ndarray,          # (400, 8, 4, 4)
     actual_pose_m: np.ndarray,      # (400, 8, 3, 4, 4)
     truth: dict[str, np.ndarray],   # G, E, R (400,8,3,6), R_mean (400,6), R_chol (400,6,6), total
@@ -127,7 +127,7 @@ def score_unified_episode_v6(
     blocks: np.ndarray | None = None,
     rng_seed: int = 731,
 ) -> tuple[np.ndarray, dict[str, np.ndarray]]:
-    """Score one installation-fold-budget episode on the unified GER-v6 contract."""
+    """按照统一 GER-v6 评估契约对单个“安装实例-折-预算”情节进行评分。"""
     q_idx, l_idx = query_conditions.T
     cfg_inv = pred.config_indices
     num_rep = actual_pose_m.shape[2]
@@ -145,21 +145,21 @@ def score_unified_episode_v6(
     e_t2 = float(np.mean(np.sum(de[:, :3] ** 2, axis=1)) / (ge_scales[2] ** 2))
     e_r2 = float(np.mean(np.sum(de[:, 3:] ** 2, axis=1)) / (ge_scales[3] ** 2))
 
-    # Field mean recovery against true mu_R(q)
+    # 相对于真实 mu_R(q) 的场均值恢复误差
     r_mean_true = truth["R_mean"][unique_q_indices]  # (M_cfg, 6)
     r_chol_true = truth["R_chol"][unique_q_indices]  # (M_cfg, 6, 6)
     drm = pred.r_mean - r_mean_true
     rm_t2 = float(np.mean(np.sum(drm[:, :3] ** 2, axis=1)) / (r_scales[0] ** 2))
     rm_r2 = float(np.mean(np.sum(drm[:, 3:] ** 2, axis=1)) / (r_scales[1] ** 2))
 
-    # Arrival R recovery across all M_cond x 3 independent physical arrivals
+    # 跨全部 M_cond x 3 次独立物理到达样本的到达残差 R 恢复误差
     r_arr_true = truth["R"][q_idx, l_idx]  # (M_cond, 3, 6)
     r_pred_cond = pred.r_mean[cfg_inv][:, None, :]  # (M_cond, 1, 6)
     dra = r_pred_cond - r_arr_true
     ra_t2 = float(np.mean(np.sum(dra[..., :3] ** 2, axis=-1)) / (r_scales[0] ** 2))
     ra_r2 = float(np.mean(np.sum(dra[..., 3:] ** 2, axis=-1)) / (r_scales[1] ** 2))
 
-    # Total SE(3) pose error across all M_cond x 3 arrivals
+    # 跨全部 M_cond x 3 次到达样本的总 SE(3) 位姿补偿误差
     nom_q = nominal_m[q_idx, l_idx]  # (M_cond, 4, 4)
     fitted = chart_exp(pred.y_hat) @ nom_q  # (M_cond, 4, 4)
     act_q = actual_pose_m[q_idx, l_idx]  # (M_cond, 3, 4, 4)
@@ -170,14 +170,14 @@ def score_unified_episode_v6(
     ang_deg = np.rad2deg(np.linalg.norm(log_rot(rel_rot), axis=-1))
     rot_mse = float(np.mean(ang_deg ** 2))
 
-    # Standardized Marginal NLL & Empirical Coverage across all M_cond x 3 arrivals
+    # 跨全部 M_cond x 3 次到达样本的标准化边缘负对数似然（Marginal NLL）与经验覆盖率
     inv_s = 1.0 / axis_scale
     cov_cfg_std = pred.r_marginal_cov * (inv_s[None, :, None] * inv_s[None, None, :])
     cov_cfg_std = 0.5 * (cov_cfg_std + np.swapaxes(cov_cfg_std, -1, -2)) + 1e-10 * np.eye(6)[None, :, :]
     chol_cfg_std = np.linalg.cholesky(cov_cfg_std)  # (M_cfg, 6, 6)
     logdet_cfg = 2.0 * np.sum(np.log(np.diagonal(chol_cfg_std, axis1=1, axis2=2)), axis=1)  # (M_cfg,)
 
-    # Expand to (M_cond, 3, 6): Note total residual y_true - y_hat = (dg_true_err) + (r_arr - r_pred)
+    # 扩展至 (M_cond, 3, 6)：注意总残差 y_true - y_hat = (G+E 估计残差) + (r_arr - r_pred)
     y_true_arr = truth["total"][q_idx, l_idx]  # (M_cond, 3, 6)
     res_std = (y_true_arr - pred.y_hat[:, None, :]) * inv_s[None, None, :]  # (M_cond, 3, 6)
     chol_cond = chol_cfg_std[cfg_inv]  # (M_cond, 6, 6)
@@ -187,7 +187,7 @@ def score_unified_episode_v6(
     logdet_flat = np.repeat(logdet_cfg[cfg_inv], num_rep, axis=0)
     marg_nll = float(0.5 * np.mean((np.sum(white ** 2, axis=1) + logdet_flat) / 6.0 + np.log(2.0 * np.pi)))
 
-    # Coverage intervals (50%, 80%, 95%)
+    # 置信区间覆盖率（50%、80%、95%）
     sd_std = np.sqrt(np.diagonal(cov_cfg_std, axis1=1, axis2=2))  # (M_cfg, 6)
     sd_flat = np.repeat(sd_std[cfg_inv], num_rep, axis=0)
     z_abs = np.abs(res_std.reshape(-1, 6)) / np.maximum(sd_flat, 1e-12)
@@ -200,11 +200,11 @@ def score_unified_episode_v6(
     simul_flat = np.repeat(simul_thresh[:, cfg_inv], num_rep, axis=1)
     joint_coverage = np.mean(z_abs.max(axis=1)[None, :] <= simul_flat, axis=1)
 
-    # Multi-site block Joint NLL across unique query configs (using load-averaged arrival or repeat 0..2)
+    # 跨唯一查询构型的多位点分块联合负对数似然（Joint NLL，对重复到达 0..2 求均值）
     if blocks is not None and pred.block_covariance_fn is not None:
-        # Score across all 3 repeats on one random load per config in block so arrivals are independent
+        # 在分块内每个构型的单工况全部 3 次重复到达上评分，使各到达样本保持条件独立
         b_nlls = []
-        # Map each unique query config c in [0..M_cfg-1] to its first occurrence in query_conditions
+        # 将 [0..M_cfg-1] 中的每个唯一查询构型 c 映射到其在 query_conditions 中首次出现的行索引
         first_row = np.array([int(np.flatnonzero(cfg_inv == c)[0]) for c in range(len(unique_q_indices))])
         for blk in blocks:
             blk = np.asarray(blk, dtype=int)
@@ -223,7 +223,7 @@ def score_unified_episode_v6(
     else:
         joint_nll = marg_nll
 
-    # Exact analytical distribution-field divergence against true (mu_R(q), Sigma_R(q))
+    # 相对于真实分布场 (mu_R(q), Sigma_R(q)) 的精确解析分布场散度
     field_kl, field_w2_sq = gaussian_kl_and_w2(
         r_mean_true, r_chol_true, pred.r_mean, pred.r_marginal_cov, axis_scale
     )

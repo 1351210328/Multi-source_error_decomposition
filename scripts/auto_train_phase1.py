@@ -1,4 +1,4 @@
-"""Run on the immutable Linux release. Dry-run and status never authorize training."""
+"""在不可变 Linux 发布版本上运行阶段一调度；空跑演练（dry-run）与状态查询（status）绝不授权启动训练。"""
 import argparse
 import json
 import os
@@ -150,7 +150,7 @@ def cli(backend, argv):
 if __name__=="__main__":
     if sys.platform!="linux":
         raise SystemExit("Use the immutable Linux training release")
-    # Child entry points resolve the same source regardless of the caller's working directory.
+    # 无论调用方当前工作目录位于何处，子进程入口均解析至同一源码树。
     os.chdir(ROOT)
     result=cli(ProductionBackend(),sys.argv[1:])
     if result is not None:

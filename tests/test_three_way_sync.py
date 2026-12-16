@@ -1,4 +1,4 @@
-"""Offline safety tests use disposable files; never start generation or contact SSH."""
+"""仅使用一次性临时文件的离线三端同步安全性测试；绝不触发数据生成或发起真实 SSH 连接。"""
 import json
 import os
 from pathlib import Path
@@ -73,7 +73,7 @@ class PolicyTests(unittest.TestCase):
             except OSError:
                 if os.name != "nt":
                     self.skipTest("Platform does not grant symlink creation")
-                # Windows junctions exercise the same parent escape without elevation.
+                # Windows 目录联接（junction）无需管理员提权即可同样检验父目录符号链接逃逸拦截。
                 result = subprocess.run(["powershell", "-NoProfile", "-Command",
                     "New-Item -ItemType Junction -Path '" + str(link).replace("'", "''") +
                     "' -Target '" + str(real).replace("'", "''") + "' | Out-Null"], capture_output=True)

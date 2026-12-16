@@ -1,4 +1,4 @@
-"""Synthetic receipts only. Never invoke training, preprocessing or dataset access."""
+"""仅使用合成回执的启动清单测试；绝不调用真实训练、预处理或生产数据集访问。"""
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest

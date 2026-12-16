@@ -1,23 +1,22 @@
-"""Realistic 9-Robot (12-Series) Zero-Shot Sim-to-Real Evaluation Suite for PhyNet-GER (v9).
+"""面向 PhyNet-GER (v9) 的 9 台真实工业机器人（12 组测量序列）零样本虚实迁移评估套件。
 
-Governing Principles:
-1. Real-World Performance Priority & Zero Strawman Baselines:
-   - Evaluates frozen simulation-trained `PhyNet-GER v9` (0 real-robot gradient updates) against
-     ALL FOUR fair, bug-free baselines (`PhysCalibLS_v9`, `PureGP_v9`, `TwoStagePhysGP_v9`,
-     and trained `DeepMLP_v9`) plus single-factor neural-physics ablations across all 9 real robots
-     (12 series, including 4,900 Leica T-MAC 6-DoF poses).
-   - Fixes the legacy 6D `IPA UR10` baseline bug where `PhysLS/PhysGP` fell back to zero stubs.
-2. Realistic Industrial Multi-Load & Heavy-Load Protocol:
-   - Never asks a model to predict a heavy-load regime from 0 heavy-load measurements.
-   - Evaluates:
-     (a) 1,960 exact same-pose paired deflections `Delta E_real(q)` & `G` load invariance on
-         `KUKA KR300` (SW1/SW2) and `UNIMORE KUKA KR210`;
-     (b) Realistic **Hybrid Fast-Light + Few-Shot Target Heavy-Load Calibration**: rapid light-load
-         sweep + `K_heavy in {4, 8, 16, 32}` real target heavy-load calibration points (`120 kg` on
-         KR300, `105 kg` on UNIMORE KR210) -> workspace-wide heavy-load query prediction;
-     (c) Multi-load interpolation (`light + heavy -> intermediate load`).
-   - Drops pseudo-metrics (no single-load stiffness inversion claims; no unphysical `after_G < raw`
-     monotonic decay requirement under Earth-gravity mastering; drops `n=1` cluster R3100 repeat).
+核心评估准则：
+1. 真机性能优先与零稻草人基线原则：
+   - 将仅在仿真上训练并冻结权重的 `PhyNet-GER v9`（零真机梯度更新）与全部 4 个公平、无缺陷的代表性基线
+     （`PhysCalibLS_v9`、`PureGP_v9`、`TwoStagePhysGP_v9` 以及可训练纯神经网络 `DeepMLP_v9`）
+     及单因素神经物理消融变体，在全部 9 台真机（12 组测量序列，含 4,900 个 Leica T-MAC 6-DoF 位姿）上同台评测。
+   - 彻底修复旧版在 6D `IPA UR10` 空载序列上 `PhysLS/PhysGP` 回退为零桩代码的缺陷。
+2. 贴合真实工业规范的多负载与重载标定协议：
+   - 绝不要求模型在零重载实测样本的条件下盲目外推未知重载工况。
+   - 重点评估：
+     (a) `KUKA KR300`（SW1/SW2）与 `UNIMORE KUKA KR210` 上共 1,960 组精确同构型配对静力挠度差
+         `Delta E_real(q)` 以及几何项 `G` 的负载不变性；
+     (b) 贴合真实工业现场的**快速轻载扫描 + 少样本目标重载混合标定**：利用快速轻载扫描结合
+         `K_heavy in {4, 8, 16, 32}` 个真实目标重载标定点（KR300 为 `120 kg`，UNIMORE KR210 为 `105 kg`），
+         预测全工作空间内的目标重载查询误差；
+     (c) 多负载内插验证（`轻载 + 重载 -> 中间负载`）。
+   - 彻底剔除伪指标（不作单负载刚度不可辨识反演声称；不强制违背地球重力零点标定物理规律的
+     `after_G < raw` 单调递减假定；剔除簇数仅为 `n=1` 的 R3100 重复性统计）。
 """
 from __future__ import annotations
 
@@ -84,7 +83,7 @@ class RealPrediction3DV9(RealPrediction3D):
 
 
 class Real3DPredictorAdapterV9:
-    """Unified 3D metrology adapter wrapping ANY `UnifiedRequestV6 -> PredictionV9` predictor."""
+    """将任意 `UnifiedRequestV6 -> PredictionV9` 预测器统一封装为三维激光跟踪仪计量输出接口的适配器。"""
 
     def __init__(self, predictor):
         self.predictor = predictor
@@ -193,7 +192,7 @@ def score_real_6d_v9(
     qry_idx: np.ndarray,
     y_qry_6d: np.ndarray,
 ) -> tuple[dict, dict]:
-    """Exact 6-DoF SE(3) scorer computing Pos (mm), Rot (deg), p95, 3D/6D NLL, and chi2 cov95."""
+    """精确 6-DoF SE(3) 评估器，计算位置误差（mm）、姿态误差（deg）、P95 分位数、3D/6D NLL 以及卡方 95% 覆盖率。"""
     nom_qry = ds.nominal_tcp_m[qry_idx]
     p_true = ds.obs_pos_m[qry_idx]
     R_true = ds.obs_rot_mats[qry_idx]
@@ -282,7 +281,7 @@ def score_real_6d_v9(
 
 
 # ---------------------------------------------------------------------------
-# Pillar Real-1(a): Fraunhofer IPA UR10 6-DoF Series (4,900 Poses, Budgets 16..256)
+# 支柱 Real-1(a)：Fraunhofer IPA UR10 6-DoF 激光跟踪序列（共 4,900 个位姿，预算 16..256）
 # ---------------------------------------------------------------------------
 def eval_ipa_6d_series_v9(
     ds: RealRobotDatasetV6,
@@ -385,7 +384,7 @@ def eval_ipa_6d_series_v9(
 
 
 # ---------------------------------------------------------------------------
-# Pillar Real-1(b): All 9 3D Real-Robot Series 5-Fold CV (Budgets 16..256)
+# 支柱 Real-1(b)：全部 9 组三维真机测量序列 5 折分组交叉验证（预算 16..256）
 # ---------------------------------------------------------------------------
 def eval_all_3d_series_cv_v9(
     datasets_3d: list[RealRobotDatasetV6],
@@ -499,7 +498,7 @@ def eval_all_3d_series_cv_v9(
 
 
 # ---------------------------------------------------------------------------
-# Pillar Real-2: Paired Multi-Load dE_real (1,960 pairs) & Realistic Hybrid Heavy-Load Calibration
+# 支柱 Real-2：同构型配对多负载静力挠度差 dE_real（1,960 对）与真实工业混合重载标定
 # ---------------------------------------------------------------------------
 def _eval_hybrid_heavy_real_series(
     ds: RealRobotDatasetV6,
@@ -511,7 +510,7 @@ def _eval_hybrid_heavy_real_series(
     heavy_shots_list: tuple[int, ...],
     seed: int = 909,
 ) -> dict:
-    """Realistic industrial protocol: fast light-load sweep + K_heavy target heavy-load points -> heavy query."""
+    """真实工业混合标定协议：快速轻载扫描 + K_heavy 个目标重载实测标定点 -> 全工作空间重载查询预测。"""
     folds = group_kfold_v9(ds.groups, k=5, seed=seed)
     res_by_shots = {}
     for k_h in heavy_shots_list:
@@ -558,7 +557,7 @@ def eval_multiload_pillar_v9(
         "unimore_kr210_100lhs": {},
     }
 
-    # 1. KR300 exact ||dq||=0 paired delta-E (120kg - 4kg: 569 + 623 = 1,192 pairs) & Hybrid 120kg calibration
+    # 1. KR300 精确同构型（||dq||=0）配对挠度差（120kg - 4kg：569 + 623 = 1,192 对）及 120kg 混合重载标定
     for ds in (kr_sw1, kr_sw2):
         idx_lo = np.where(np.isclose(ds.payload_kg, 4.0))[0]
         idx_hi = np.where(np.isclose(ds.payload_kg, 120.0))[0]
@@ -586,7 +585,7 @@ def eval_multiload_pillar_v9(
                 req, _ = build_real_request(ds, sup_idx, qry_idx, include_load=True, include_chain=True)
                 pr = fn(req, denom_nm=ds.denom_nm)
                 mp = len(hp)
-                # For source-agnostic models (e_pos_mm == 0), total predicted shift is y_pos_mm[mp:] - y_pos_mm[:mp]
+                # 对于源无关模型（e_pos_mm == 0），总预测负载偏移量取 y_pos_mm[mp:] - y_pos_mm[:mp]
                 e_diff = pr.e_pos_mm[mp:] - pr.e_pos_mm[:mp]
                 if float(np.max(np.abs(pr.e_pos_mm))) < 1e-12:
                     e_diff = pr.y_pos_mm[mp:] - pr.y_pos_mm[:mp]
@@ -604,14 +603,14 @@ def eval_multiload_pillar_v9(
             }
         res["kr300_paired_delta_E"][ds.name] = sw_entry
 
-        # Realistic Hybrid Heavy-Load Calibration: 4kg light sweep (128 pts) + {4, 8, 16, 32} real 120kg points -> 120kg query
+        # 真实工业混合重载标定：4kg 轻载快速扫描（128 点）+ {4, 8, 16, 32} 个真实 120kg 标定点 -> 120kg 查询集
         res["kr300_hybrid_heavy_120kg_calibration"][ds.name] = _eval_hybrid_heavy_real_series(
             ds, adapters_3d,
             light_load_kg=4.0, heavy_load_kg=120.0,
             light_budget_cap=128, heavy_shots_list=(4, 8, 16, 32), seed=404,
         )
 
-        # Payload Interpolation: (4kg + 120kg) -> intermediate load (66kg / 80kg)
+        # 负载内插验证：(4kg + 120kg) 支撑集 -> 中间负载（66kg / 80kg）查询集
         loads = sorted(np.unique(ds.payload_kg).tolist())
         m_lo, m_mid, m_hi = loads[0], loads[1], loads[2]
         folds3 = group_kfold_v9(ds.groups, k=3, seed=303)
@@ -627,7 +626,7 @@ def eval_multiload_pillar_v9(
             interp_entry[mname] = avg_dicts_v9(fs)
         res["kr300_payload_interpolation"][f"{ds.name}_interp_to_{int(m_mid)}kg"] = interp_entry
 
-    # 2. KR300 Cross-Subworkspace Transfer (SW1 <-> SW2, all operational loads present in source workspace)
+    # 2. KR300 跨子工作空间迁移（SW1 <-> SW2，源子工作空间已覆盖全部运行负载）
     for src_ds, tgt_ds, tag in ((kr_sw1, kr_sw2, "SW1_to_SW2"), (kr_sw2, kr_sw1, "SW2_to_SW1")):
         sup_idx = subsample_balanced_v9(np.arange(len(src_ds.q_rad)), 256, seed=505, strata=src_ds.payload_kg)
         qry_idx = np.arange(len(tgt_ds.q_rad))
@@ -648,7 +647,7 @@ def eval_multiload_pillar_v9(
             for mname, fn in adapters_3d.items()
         }
 
-    # 3. UNIMORE KR210 Paired delta-E (768 pairs), Realistic Hybrid 105kg Calibration, 79kg Interp & 100pt LHS
+    # 3. UNIMORE KR210 同构型配对挠度差（768 对）、105kg 真实混合重载标定、79kg 负载内插及 100 点 LHS 独立测试集
     folds5_rom = group_kfold_v9(rom_3l.groups, k=5, seed=42)
     b_rom = min(256, min(len(tr) for tr, _ in folds5_rom))
     for tag, off_hi in [("105_minus_39kg", 768), ("79_minus_39kg", 384)]:
@@ -686,14 +685,14 @@ def eval_multiload_pillar_v9(
             }
         res["unimore_kr210_paired_delta_E"][tag] = p_entry
 
-    # Realistic Hybrid Heavy-Load Calibration on UNIMORE KR210: 39kg sweep (96 pts) + {4, 8, 16, 32} real 105kg shots -> 105kg query
+    # UNIMORE KR210 真实混合重载标定：39kg 轻载扫描（96 点）+ {4, 8, 16, 32} 个真实 105kg 标定点 -> 105kg 查询集
     res["unimore_kr210_hybrid_heavy_105kg_calibration"] = _eval_hybrid_heavy_real_series(
         rom_3l, adapters_3d,
         light_load_kg=39.0, heavy_load_kg=105.0,
         light_budget_cap=96, heavy_shots_list=(4, 8, 16, 32), seed=606,
     )
 
-    # UNIMORE Payload Interpolation (39kg + 105kg -> 79kg)
+    # UNIMORE KR210 负载内插验证（39kg + 105kg -> 79kg）
     folds3_rom = group_kfold_v9(rom_3l.groups, k=3, seed=303)
     rom_interp = {}
     for mname, ad in adapters_3d.items():
@@ -707,7 +706,7 @@ def eval_multiload_pillar_v9(
         rom_interp[mname] = avg_dicts_v9(fs)
     res["unimore_kr210_payload_interpolation"]["interp_to_79kg"] = rom_interp
 
-    # Independent 100-pose Latin Hypercube Sampling test set
+    # 独立的 100 位姿拉丁超立方采样（LHS）测试集评估
     sup_grid = subsample_balanced_v9(np.arange(len(rom_3l.q_rad)), 256, seed=555, strata=rom_3l.payload_kg)
     ds_comb = RealRobotDatasetV6(
         name="rom_comb", display_name="rom_comb",
@@ -735,7 +734,7 @@ def eval_multiload_pillar_v9(
 
 
 # ---------------------------------------------------------------------------
-# Pillar Real-3: 20-deg Buffered Spatial Generalization (All 12 Series)
+# 支柱 Real-3：带 20 deg 关节缓冲带的空间泛化评估（覆盖全部 12 组真机序列）
 # ---------------------------------------------------------------------------
 def eval_buffered_spatial_generalization_v9(
     datasets_3d: list[RealRobotDatasetV6],
@@ -833,7 +832,7 @@ def eval_buffered_spatial_generalization_v9(
 
 
 # ---------------------------------------------------------------------------
-# Pillar Real-4: Statistically Valid Multi-Repeat Benchmarks (Drops n=1 R3100!)
+# 支柱 Real-4：具备统计有效性的多次重复到达定位基准测试（剔除簇数 n=1 的 R3100 序列）
 # ---------------------------------------------------------------------------
 def eval_repeatability_pillar_v9(
     ipa_c: RealRobotDatasetV6,
@@ -913,7 +912,7 @@ def eval_repeatability_pillar_v9(
             }
         out[tag] = entry
 
-    # UNIMORE Romano KUKA KR210 216pt x 6-dir repeats (n_clusters = 216)
+    # UNIMORE Romano KUKA KR210 216 位姿 x 6 方向重复到达数据集（有效重复簇数 n_clusters = 216）
     comps_rom = _extract_clusters(rom_216.q_rad, tol_rad=1e-4, min_size=6)
     rep_rom = np.array([c[0] for c in comps_rom], dtype=int)
     emp_rom = np.array([
@@ -947,10 +946,10 @@ def eval_repeatability_pillar_v9(
 
 
 # ---------------------------------------------------------------------------
-# Macro Aggregator Across All 12 Real-Robot Series & Budgets
+# 跨全部 12 组真机测量序列与多采样预算的宏平均汇总器
 # ---------------------------------------------------------------------------
 def _compute_12series_macro_summary(ipa_res: dict, cv_3d_res: dict, model_names: list[str]) -> dict:
-    """Compute macro-averaged 3D position RMSE (mm) & cov95 across all 12 real-robot series."""
+    """计算跨全部 12 组真机测量序列的宏平均三维位置误差 RMSE（mm）与 95% 覆盖率（cov95）。"""
     out = {}
     for m in model_names:
         pos_bmax, cov_bmax = [], []
@@ -978,7 +977,7 @@ def _compute_12series_macro_summary(ipa_res: dict, cv_3d_res: dict, model_names:
 
 
 # ---------------------------------------------------------------------------
-# Master 9-Robot (12-Series) Evaluation Runner
+# 9 台真机（12 组测量序列）主控评估执行入口
 # ---------------------------------------------------------------------------
 def run_real_robots_suite_v9(
     *,
@@ -988,7 +987,7 @@ def run_real_robots_suite_v9(
     deep_mlp_checkpoint: Path | None = None,
     ablation_checkpoints: dict[str, Path] | None = None,
 ) -> dict:
-    """Execute all 4 realistic pillars across all 9 real robots (12 series) with 0 gradient steps."""
+    """在零真机梯度更新条件下，跨全部 9 台真机（12 组序列）执行全部 4 大真实工业评估支柱。"""
     t0 = time.perf_counter()
     ext_open_root = Path(v8_real_root) / "real/registered/external_open"
     xacro_2700 = Path(v8_real_root) / "real/registered/v001/kuka_nominal/kr210_r2700_2_macro.xacro"

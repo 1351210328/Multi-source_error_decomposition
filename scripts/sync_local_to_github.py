@@ -1,4 +1,4 @@
-"""Stage only explicit approved paths, commit, then push. Preview is the default."""
+"""仅暂存显式获批的文件路径，完成提交并推送到远端分支；默认采用只读预览（Preview）模式。"""
 import argparse
 from pathlib import Path
 from sync_common import (SyncError, contains_private_key, git, load_policy, main_guard, policy_reason, relpath, reject_symlink_parents, run)
@@ -37,7 +37,7 @@ def main():
         print("DRY RUN: no index, commit or remote changes")
         return
     git(root, "-c", "core.autocrlf=false", "add", "--", *paths)
-    # Preserve audited Windows CRLF bytes without treating CR as trailing space.
+    # 保留经审计的 Windows CRLF 换行字节，避免将行尾 CR 误判为多余尾随空白。
     git(root, "-c", "core.whitespace=cr-at-eol", "diff", "--cached", "--check")
     if not git(root, "diff", "--cached", "--name-only").strip():
         print("No content changes; nothing committed or pushed")

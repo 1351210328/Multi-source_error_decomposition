@@ -1,4 +1,4 @@
-"""Paired replay of the frozen 608 diagnostic receipts and 20 UR5 installations."""
+"""对冻结的 608 份历史诊断回执与 20 台 UR5 装机实例执行配对重放核验。"""
 import argparse
 import csv
 import gzip
@@ -30,7 +30,7 @@ def initialize(zero_path, archive):
 
 
 def pair_moments(x, y):
-    # Known population mean zero. Per-model marginal SD already divided out.
+    # 总体理论均值已知为零，且各机型的边缘标准差已预先做过归一化消除。
     return [float(np.mean(x*y)), float(np.mean(x*x)), float(np.mean(y*y))]
 
 
@@ -50,8 +50,8 @@ def kernel_pairs(case, q, spec, indices):
 
     grid = canonical_rows(q, case.limits, MODES)
     k = kernel_matrix(coordinates(grid, case.limits, MODES), MODES, spec)
-    # Fixed production fold: one R1 observation per distinct available support q,
-    # one R3 target per distinct query q, no load multiplicity.
+    # 固定生产折设置：每个互异可用支撑构型 q 取单次 R1 观测，
+    # 每个互异查询构型 q 取单次 R3 目标观测，不引入多载荷重复倍数。
     support = np.unique(indices["fold0_R1_support"][:512, 0])
     query = np.unique(indices["fold0_R3_query"][:, 0])
     if np.intersect1d(support, query).size:
@@ -113,8 +113,8 @@ def evaluate(row):
 def summarize_correlations(rows):
     def correlation(m):
         return m[..., 0] / np.sqrt(m[..., 1] * m[..., 2])
-    # Resample whole installations. Equal weight per installation within the
-    # fixed historical diagnostic panel, irrespective of q/load pair count.
+    # 以整台装机实例为单位执行自助法重采样；在固定的历史诊断面板内，
+    # 每台装机赋予相等权重，而不受其内部构型/载荷配对数量差异的影响。
     boot = np.random.default_rng(532022).integers(len(rows), size=(1500, len(rows)))
     result = {}
     for metric in rows[0]["new_corr"]:
@@ -158,7 +158,7 @@ def main():
     write_json(zero_path, zero)
     with ProcessPoolExecutor(args.workers, initializer=initialize, initargs=(zero_path, args.archive)) as pool:
         rows = list(pool.map(evaluate, receipts))
-    # Save individual sufficient statistics and actual failed slot checks for inspection.
+    # 保存各装机的充分统计量及实际未通过的槽位检查明细，便于后续逐项核查。
     write_json(args.output / "paired_installation_statistics.json", rows)
     failed = [(r["model"], r["slot"], k) for r in rows for k,v in r["checks"].items() if not v]
     grouped = defaultdict(list)

@@ -1,4 +1,4 @@
-"""Step 3.5: Aggregate 3-seed formal results, 6 ablations, all baselines, 13-budget curve & 2,000x Paired Bootstrap CIs."""
+"""步骤 3.5：汇总 3 随机种子正式模型结果、6 项模块消融、全部基线、13 档样本预算学习曲线与 2,000 次配对自助法置信区间。"""
 from __future__ import annotations
 
 import argparse
@@ -88,7 +88,7 @@ def main():
             "val2120_full_512": r["validation"]["val2120_full"]["metrics"]["512"],
         }
 
-    # 3-seed validation & test mean +/- std
+    # 计算 3 个正式随机种子在验证集与测试集上的均值 ± 标准差
     summary["formal_3seed_stats"]["validation"]["val2120_full_512"] = mean_std_rows(
         [seed_reports[s]["validation"]["val2120_full"]["metrics"]["512"] for s in avail_seeds]
     )
@@ -102,19 +102,19 @@ def main():
                 if rows:
                     summary["formal_3seed_stats"][split][v][b] = mean_std_rows(rows)
 
-    # Baselines from final_test_eval
+    # 从 final_test_eval 读取各冻结基线模型的测试结果
     for tag in ("C_v4", "D_v4", "phase1_B", "phase1_E", "phase1_G", "v0_1_proto"):
         rep = load_json(root / f"final_test_eval/{tag}_test_report.json")
         if rep is not None:
             summary["baselines"][tag] = rep["results"]
 
-    # 13-budget scaling curves if evaluated
+    # 若已完成多预算评估，则汇总 13 档样本预算扩展曲线
     for tag in ("v0_3_formal_seed17_13b", "D_v4_13b"):
         rep = load_json(root / f"final_test_eval/{tag}_test_report.json")
         if rep is not None:
             summary["budget13_curve"][tag] = rep["results"]
 
-    # 6 Ablations
+    # 汇总 6 项模块消融实验结果
     abl_names = (
         "H_ab1_no_hyperprior",
         "H_ab2_single_gn",
@@ -133,10 +133,10 @@ def main():
                 "test": rep.get("test", {}),
             }
 
-    # Exact 2,000x Model-Stratified Paired Bootstrap CIs (ref - H_formal_seed17; positive => Model H better!)
+    # 精确 2,000 次按机型分层配对自助法置信区间（定义为 ref - H_formal_seed17；正值表示 Model H 更优）
     cand_dir = root / "v0_3_formal/seed_17/test_panels"
     for split in ("Test-ID", "Test-OOD"):
-        # 1. Baselines vs H (seed 17)
+        # 1. 各基线模型 对比 Model H（seed 17）
         comparisons = [
             ("D_v4", root / "final_test_eval/D_v4_panels", "full", (32, 128, 512)),
             ("D_v4", root / "final_test_eval/D_v4_panels", "no_orientation", (32, 128, 512)),
@@ -145,7 +145,7 @@ def main():
             ("phase1_E", root / "final_test_eval/phase1_E_panels", "full", (512,)),
             ("phase1_B", root / "final_test_eval/phase1_B_panels", "full", (512,)),
         ]
-        # 2. Each ablation vs H (seed 17)
+        # 2. 各消融模型 对比 Model H（seed 17）
         for ab in abl_names:
             ab_dir = root / f"ablations/{ab}/test_panels"
             for v in ("full", "no_orientation", "no_load", "no_physical", "native"):
@@ -162,7 +162,7 @@ def main():
                     bi_cand = budget_index(p_cand, b)
                 except ValueError:
                     continue
-                # Align slices cleanly if budgets arrays differ
+                # 若两者的样本预算数组长度不同，则按公共预算对齐切片
                 pr_slice = {"ids": p_ref["ids"], "models": p_ref["models"], "core": p_ref["core"][:, bi_ref:bi_ref + 1]}
                 pc_slice = {"ids": p_cand["ids"], "models": p_cand["models"], "core": p_cand["core"][:, bi_cand:bi_cand + 1]}
                 key = f"{ref_name}_minus_H__{view}__b{b}"

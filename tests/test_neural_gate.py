@@ -1,4 +1,4 @@
-"""Matched ANP decisions from synthetic 53-model, 2,120-installation endpoint records."""
+"""基于合成的 53 款机型、2,120 台装机终点评估记录验证配对 ANP 门禁决策逻辑。"""
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest

@@ -1,7 +1,7 @@
-"""Observe one production attempt and audit it after successful termination.
+"""监控单次生产生成尝试，并在其正常结束后自动调用完整审计。
 
-Never generates, restarts, deletes or modifies datasets. Receipt counts are only
-progress estimates; final correctness is decided by the published audit script.
+本脚本绝不生成、重启、删除或修改数据集；回执计数仅作为进度估计，
+最终数据集正确性完全由已发布的正式审计脚本判定。
 """
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ def command_value(command, flag):
 
 
 def validate_run_record(run_record, dataset, source_root, protocol, manifest, code_commit):
-    """Bind the observed attempt to the exact intended generator and inputs."""
+    """将受监控的运行尝试严格绑定至预期的生成器脚本与输入配置指纹。"""
     start_path = run_record / "start.json"
     reject_symlink_parents(start_path)
     if not start_path.is_file():
@@ -85,7 +85,7 @@ def validate_finish(finish, start):
 
 
 def verify_audit_script(path):
-    """Require the executable audit file to be in a checksum-verified release."""
+    """要求待执行的审计脚本必须位于通过校验和核验的正式发布目录内。"""
     if path.name != "audit_production_dataset.py" or path.parent.name != "scripts":
         raise SyncError("Expected the published production audit script")
     release = path.parent.parent
@@ -166,7 +166,7 @@ def main():
             if finish_path.exists():
                 if file_hash(args.run_record / "start.json") != start_hash:
                     raise SyncError("Start record changed during monitoring")
-                # A small exclusive-write record may become visible just before close.
+                # 小体积独占写入的完成记录可能在进程关闭前一刻刚刚落盘可见。
                 try:
                     finish = read_json(finish_path)
                 except json.JSONDecodeError:

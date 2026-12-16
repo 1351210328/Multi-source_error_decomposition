@@ -1,16 +1,13 @@
-"""GER-v9 Role-Isolated Readers & Realistic Industrial Calibration Episode Builders.
+"""GER-v9 角色隔离数据读取器与贴合真实工业流程的标定任务（Episode）构建器。
 
-Replaces the unrealistic '0 heavy-load support -> blind heavy-load extrapolation' protocol with
-realistic industrial workflows:
-1. Standard Known-Chain Regimes ('full', 'no_orientation', 'no_load') across sample budgets 16..512.
-2. Hybrid Fast-Light + Few-Shot Target-Heavy Calibration (`build_hybrid_heavy_calibration_episode`):
-   In real industrial practice, predicting a heavy-load regime REQUIRES providing measurements of
-   that target heavy load. To minimize hazardous/slow heavy-payload motion, operators combine rapid
-   zero/light-load sweeps (`light_budget` poses) with a small set of target heavy-load calibration
-   measurements (`heavy_shots` in {4, 8, 16, 32}) to predict target heavy-load errors workspace-wide.
-3. Buffered Spatial Generalization (`build_buffered_spatial_extrapolation_episode`):
-   Support includes the operational loads on a source sub-workspace -> predicts across a 20-deg
-   joint buffer gap into an unmeasured workspace region.
+用贴合真实工业实践的标定工作流替代脱离实际的“零重载支撑样本 -> 盲目重载外推”协议：
+1. 标准已知运动链工况（`full`、`no_orientation`、`no_load`），覆盖 16..512 采样预算。
+2. 快速轻载扫描 + 少样本目标重载混合标定（`build_hybrid_heavy_calibration_episode`）：
+   在真实工业现场中，预测重载工况误差必须采集目标重载的实测样本。为尽量减少高风险、低速度的重载运动，
+   现场工程师通常将快速空载/轻载扫描（`light_budget` 个位姿）与少量目标重载标定测量
+   （`heavy_shots` 取 `{4, 8, 16, 32}`）相结合，从而预测全工作空间内的目标重载位姿误差。
+3. 带缓冲带的空间泛化（`build_buffered_spatial_extrapolation_episode`）：
+   支撑集包含源子工作空间内的实际运行负载，跨越 20 deg 关节缓冲隔离带预测未测量工作空间区域的误差。
 """
 from __future__ import annotations
 
@@ -53,10 +50,9 @@ def build_hybrid_heavy_calibration_episode(
     heavy_shots: int = 16,
     seed: int = 909,
 ) -> tuple[UnifiedRequestV6, np.ndarray, np.ndarray]:
-    """Construct realistic Hybrid (Light-Load Sweep + Few-Shot Target Heavy-Load) Support -> Heavy Query.
+    """构建贴合真实工业场景的混合标定任务（轻载扫描 + 少样本目标重载支撑集 -> 重载查询集）。
 
-    Strictly guarantees target heavy-load data IS present in the support set (`heavy_shots >= 4`),
-    while evaluating workspace-wide generalization on disjoint query configurations under heavy loads.
+    严格保证目标重载实测数据存在于支撑集中（`heavy_shots >= 4`），同时在互不重叠的重载查询构型上评估全工作空间泛化性能。
     """
     if grid.actual is None:
         raise ValueError("Grid actual observations must be loaded")

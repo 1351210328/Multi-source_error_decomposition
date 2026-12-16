@@ -1,6 +1,6 @@
-"""GPU-Accelerated End-to-End Differentiable Trainers for PhyJDGPv6 (Model H_v6) & DeepMLPBaselineV6.
+"""面向 PhyJDGPv6（模型 H_v6）与 DeepMLPBaselineV6 的 GPU 加速端到端可微训练器。
 
-Strictly trains on GER-v6 Train (7,420 installations) with Validation-only per-epoch selection.
+严格仅在 GER-v6 训练集（7,420 台安装实例）上训练，并仅依据验证集执行逐轮次模型选择。
 """
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ PARTIAL_BUDGETS_V6 = (16, 32, 48, 64, 96, 128, 192, 256, 384, 512)
 
 
 # ---------------------------------------------------------------------------
-# Fast Parallel CPU Episode Prefetcher for GER-v6 Train Shards
+# 面向 GER-v6 训练集分片的高速并行 CPU 训练任务（Episode）预取器
 # ---------------------------------------------------------------------------
 _LOADER_DS: ProductionV6 | None = None
 
@@ -56,7 +56,7 @@ def _init_loader_worker(ds_root: str, manifest_path: str, report_dir: str) -> No
 
 
 def _prepare_train_episode(job: tuple[RecordV6, int, str, int, int, bool]) -> dict:
-    """Load one Train installation shard and construct a randomized support/query training episode."""
+    """加载单个训练集安装实例分片，并构建随机化的支撑集/查询集训练任务（episode）。"""
     assert _LOADER_DS is not None
     rec, fold, mode, budget, ep_seed, for_deep_mlp = job
     rng = np.random.default_rng(ep_seed)
@@ -64,16 +64,16 @@ def _prepare_train_episode(job: tuple[RecordV6, int, str, int, int, bool]) -> di
     truth = _LOADER_DS.train_labels(rec)
     ep = _LOADER_DS.episodes(rec, grid, repeats=1)[fold]
 
-    # Support rows: budget prefix of fold_R1_support
-    sup_idx = ep.support[:budget]  # (b, 3): [q_i, l_i, k_i]
+    # 支撑集样本行：截取当前折支撑序列的前 budget 个采样点
+    sup_idx = ep.support[:budget]  # (b, 3)：[构型索引 q_i, 负载索引 l_i, 重复采样索引 k_i]
     sq, sl, sk = sup_idx.T
 
-    # Subsample 96 query configurations (or all ~200 if small) x 2 loads per config -> 192 query rows for fast GPU step
+    # 子采样 96 个查询关节构型（若不足则全取），每个构型抽取 2 档负载 -> 共 192 行查询样本以加速 GPU 单步训练
     m_all = len(ep.configs)
     m_sub = min(96, m_all)
     sel_cfg_pos = np.sort(rng.choice(m_all, size=m_sub, replace=False))
-    sel_q_ids = ep.configs[sel_cfg_pos]  # (m_sub,)
-    # Pick 2 distinct loads per selected query config for fast diverse E supervision
+    sel_q_ids = ep.configs[sel_cfg_pos]  # (m_sub,) 选中的查询构型全局索引
+    # 为每个选中的查询构型随机抽取 2 档不同负载，以提供快速且多样化的弹性误差 E 监督信号
     qry_q_list, qry_l_list, qry_cfg_inv = [], [], []
     for c_idx, q_id in enumerate(sel_q_ids):
         ls = rng.choice(len(grid.loads), size=2, replace=False)
@@ -95,15 +95,15 @@ def _prepare_train_episode(job: tuple[RecordV6, int, str, int, int, bool]) -> di
     nom_all = np.concatenate((nom_sup, nom_qry), axis=0)
     act_sup = grid.actual[sq, sl, sk]
 
-    # Ground-truth targets on query rows and unique query configs
-    g_true = truth["G"][qq, ql]           # (Q_rows, 6)
-    e_true = truth["E"][qq, ql]           # (Q_rows, 6)
-    r_mean_true = truth["R_mean"][sel_q_ids]  # (m_sub, 6)
-    r_chol_true = truth["R_chol"][sel_q_ids]  # (m_sub, 6, 6)
-    # Pick 1 independent realized arrival per unique query config (random load & repeat) for Block NLL
+    # 查询样本行与唯一查询构型上的真实监督目标
+    g_true = truth["G"][qq, ql]           # (Q_rows, 6) 真实几何误差
+    e_true = truth["E"][qq, ql]           # (Q_rows, 6) 真实弹性误差
+    r_mean_true = truth["R_mean"][sel_q_ids]  # (m_sub, 6) 真实残差场均值
+    r_chol_true = truth["R_chol"][sel_q_ids]  # (m_sub, 6, 6) 真实局部到达噪声 Cholesky 因子
+    # 为每个唯一查询构型随机抽取 1 次独立到达实现（随机负载与重复序号），用于分块联合 NLL 监督
     l_rand = rng.integers(0, len(grid.loads), size=m_sub)
     k_rand = rng.integers(0, 3, size=m_sub)
-    r_arr_true = truth["R"][sel_q_ids, l_rand, k_rand]  # (m_sub, 6)
+    r_arr_true = truth["R"][sel_q_ids, l_rand, k_rand]  # (m_sub, 6) 真实单次到达残差采样
 
     robot_public = grid.robot_view(mode)
     robot = Robot.from_public(robot_public)
@@ -136,7 +136,7 @@ def _prepare_train_episode(job: tuple[RecordV6, int, str, int, int, bool]) -> di
             "r_arr_true": r_arr_true,
         }
 
-    # For PhyJDGPv6
+    # 构造 PhyJDGPv6 训练所需字典
     item = {
         "mode": mode,
         "robot": robot,
@@ -174,7 +174,7 @@ def _prepare_train_episode(job: tuple[RecordV6, int, str, int, int, bool]) -> di
         item["y_obs"] = chart_log(act_sup @ np.linalg.inv(nom_sup))
         if b_mode == "no_load":
             item["e_unit_sup"] = e_unit_all[:n]
-            # Also attach chainless features in case H_v6_ab6 routes no_load -> native
+            # 额外附带无链特征，以备消融实验 H_v6_ab6 将 no_load 视图路由至 native 模式
             rx_all, ls_all = extract_chainless_features(q_all, nom_all, None, None, None)
             item["row_x_all"] = rx_all
             item["load_scale_all"] = ls_all
@@ -183,26 +183,26 @@ def _prepare_train_episode(job: tuple[RecordV6, int, str, int, int, bool]) -> di
 
 
 # ---------------------------------------------------------------------------
-# Unified Differentiable Losses for PhyJDGPv6
+# PhyJDGPv6 统一可微损失函数
 # ---------------------------------------------------------------------------
 def differentiable_unified_block_nll(
     out: SolveResultV6,
-    X_qry_u: torch.Tensor,  # [M, 6]
-    r_arr_true: torch.Tensor,  # [M, 6]
-    blk: torch.Tensor,      # [K]
-    r_axis: torch.Tensor,   # [6]
+    X_qry_u: torch.Tensor,  # [M, 6] 归一化唯一查询构型
+    r_arr_true: torch.Tensor,  # [M, 6] 真实单次到达残差
+    blk: torch.Tensor,      # [K] 子块构型索引
+    r_axis: torch.Tensor,   # [6] 各轴参考归一化尺度
 ) -> torch.Tensor:
-    """Exact differentiable standardized per-scalar block Joint NLL with heteroscedastic rep_cov."""
+    """包含异方差局部到达协方差 rep_cov 的精确可微标准化单标量分块联合负对数似然（Block Joint NLL）。"""
     res = out.base
     K = len(blk)
     device = X_qry_u.device
-    s = res.r_scale_eff  # [6]
+    s = res.r_scale_eff  # [6] 有效残差轴尺度
 
     K_bb = matern32_ard(X_qry_u[blk], X_qry_u[blk], res.r_length, same=True)
     cov_phys = torch.kron(K_bb, torch.diag(s * s))
 
     if res.full_axis_mode:
-        red_blk = res.reduction[:, :, blk]  # [6, U, K]
+        red_blk = res.reduction[:, :, blk]  # [6, U, K] 子块逐轴消减因子
         for a in range(6):
             sub = red_blk[a]
             cov_phys[a::6, a::6] = cov_phys[a::6, a::6] - (s[a] * s[a]) * (sub.T @ sub)
@@ -213,8 +213,8 @@ def differentiable_unified_block_nll(
     epi_blk = (res.epistemic[:, blk, :] * s[None, None, :]).reshape(res.epistemic.shape[0], 6 * K)
     cov_phys = cov_phys + (epi_blk.T @ epi_blk)
 
-    # Add block-diagonal configuration-conditioned heteroscedastic arrival noise Sigma_rep(q)
-    rep_blk = out.rep_cov_qry[blk]  # [K, 6, 6]
+    # 叠加分块对角的构型条件异方差到达噪声协方差 Sigma_rep(q)
+    rep_blk = out.rep_cov_qry[blk]  # [K, 6, 6] 子块局部到达协方差
     cov_phys = cov_phys + torch.block_diag(*[rep_blk[i] for i in range(K)])
     cov_phys = 0.5 * (cov_phys + cov_phys.T)
 
@@ -230,13 +230,13 @@ def differentiable_unified_block_nll(
 
 
 def differentiable_field_kl(
-    mu_true: torch.Tensor,      # [M, 6]
-    chol_true: torch.Tensor,    # [M, 6, 6]
-    mu_pred: torch.Tensor,      # [M, 6]
-    cov_pred: torch.Tensor,     # [M, 6, 6]
-    r_axis: torch.Tensor,       # [6]
+    mu_true: torch.Tensor,      # [M, 6] 真实高斯均值
+    chol_true: torch.Tensor,    # [M, 6, 6] 真实协方差 Cholesky 因子
+    mu_pred: torch.Tensor,      # [M, 6] 预测高斯均值
+    cov_pred: torch.Tensor,     # [M, 6, 6] 预测高斯协方差
+    r_axis: torch.Tensor,       # [6] 各轴参考归一化尺度
 ) -> torch.Tensor:
-    """Differentiable per-dim Gaussian KL(N(mu_true, Sigma_true) || N(mu_pred, Sigma_pred))."""
+    """可微逐维高斯 KL 散度 KL(N(mu_true, Sigma_true) || N(mu_pred, Sigma_pred))。"""
     inv_s = 1.0 / r_axis
     d_mu = (mu_pred - mu_true) * inv_s[None, :]
     l_true_std = chol_true * inv_s[None, :, None]
@@ -314,7 +314,7 @@ def phyj_v6_episode_loss(
 
     nll = differentiable_unified_block_nll(out, X_qry_u, rarr_true, blk_t, r_axis)
     fkl = differentiable_field_kl(rm_true[blk_t], rchol_true[blk_t], rm_pred[blk_t], out.pred_cov_qry[blk_t], r_axis)
-    # Direct calibration on aleatoric rep_cov_qry vs true r_chol_true (centered, pure covariance match)
+    # 对偶然不确定性协方差 rep_cov_qry 与真实 r_chol_true 进行直接校准（零均值中心化纯协方差匹配）
     rep_kl = differentiable_field_kl(
         torch.zeros_like(rm_true[blk_t]), rchol_true[blk_t],
         torch.zeros_like(rm_pred[blk_t]), out.rep_cov_qry[blk_t], r_axis,
@@ -465,7 +465,7 @@ def train_deep_mlp_v6(
     loader_workers: int = 8,
     epoch_callback=None,
 ) -> list[dict]:
-    """Train DeepMLPBaselineV6 end-to-end on GPU across all 5 views and budgets."""
+    """在 GPU 上跨全部五种观测视图与采样预算端到端训练 DeepMLPBaselineV6。"""
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     ds = ProductionV6(ds_root, manifest_path=manifest_path, report_dir=report_dir)
@@ -533,7 +533,7 @@ def train_deep_mlp_v6(
                 l_e = (de[:, :3] ** 2).sum(-1).mean() / (et_s * et_s) + (de[:, 3:] ** 2).sum(-1).mean() / (er_s * er_s)
                 l_r = (drm[:, :3] ** 2).sum(-1).mean() / (rt_s * rt_s) + (drm[:, 3:] ** 2).sum(-1).mean() / (rr_s * rr_s)
 
-                # Standardized diagonal Gaussian NLL on total prediction error (g+e+rm vs actual arrival)
+                # 总预测误差（g+e+rm 对比实际到达观测）上的标准化对角高斯负对数似然（NLL）
                 res_std = ((g_true + e_true + rarr_true) - (g_hat + e_hat + rm_cond)) / r_axis[None, :]
                 sd_std = (rsd_cond / r_axis[None, :]).clamp_min(1e-4)
                 l_nll = 0.5 * ((res_std / sd_std) ** 2 + 2.0 * torch.log(sd_std) + math.log(2.0 * math.pi)).mean()

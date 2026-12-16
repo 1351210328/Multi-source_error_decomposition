@@ -1,16 +1,10 @@
-"""GER-v6 physical multi-source robot pose error generation and unified evaluation suite.
+"""GER-v6 物理多源机器人位姿误差生成与统一评估套件。
 
-Upgrades over v5.3.2:
-1. Top-level realistic G/E/R variance hierarchy (~65% G : ~28% E : ~7% R) matching industrial
-   calibration benchmarks and real robot error statistics without artificial rescaling.
-2. R (Option R-B): Installation-unique configuration-conditioned heteroscedastic distribution-
-   parameter field q -> (mu_R(q), Sigma_R(q)), smooth over joint space, with independent draws
-   on every physical arrival (q_i, load_l, repeat_k) and unified probabilistic evaluation.
-3. G: Complete 48-DoF rigid kinematic tolerances restoring joint mastering zero-offsets (Delta q_0),
-   axial link length tolerances (Delta d_i), tool flange offsets, and base registration residuals.
-4. E: Literature-grounded 4-tier joint stiffness hierarchy across 65 robots, [0% - 80%] 8-load
-   industrial payload envelope, and smooth hyperbolic-tangent lost-motion (gearbox deadzone)
-   quasi-static equilibrium solver with full SE(3) 4-state Shapley closure.
+相较于 v5.3.2 的升级：
+1. 顶层真实 G/E/R 方差层级（约 65% G : 约 28% E : 约 7% R），无需人为重缩放即可匹配工业标定基准与真实机器人误差统计特性。
+2. R（方案 R-B）：安装实例独有的构型条件异方差分布参数场 q -> (mu_R(q), Sigma_R(q))，在关节空间上平滑，每次物理到达 (q_i, load_l, repeat_k) 均进行独立采样，并采用统一概率评估。
+3. G：完整的 48 自由度（48-DoF）刚体运动学公差，恢复关节零位标定偏移（Delta q_0）、轴向连杆长度公差（Delta d_i）、工具法兰偏移及基座配准残差。
+4. E：面向 65 款机器人的文献支撑四层级关节刚度体系、[0% - 80%] 8 级工业负载包络，以及具备完整 SE(3) 四状态 Shapley 闭合特性的平滑双曲正切空程（减速器死区）准静态平衡求解器。
 """
 from __future__ import annotations
 

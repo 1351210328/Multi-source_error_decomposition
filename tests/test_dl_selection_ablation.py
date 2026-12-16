@@ -1,4 +1,4 @@
-"""Configuration and probability controls, independent of real data or checkpoints."""
+"""独立于真实数据与权重检查点的消融配置与概率校准控制逻辑单元测试。"""
 from types import SimpleNamespace
 import unittest
 

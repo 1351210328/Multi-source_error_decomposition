@@ -1,4 +1,4 @@
-"""Factual-report regression tests; synthetic summaries only."""
+"""生产完成收尾报告的客观事实性回归测试；仅使用合成汇总摘要。"""
 from pathlib import Path
 import sys
 import unittest
@@ -27,7 +27,7 @@ class CompletionReportTests(unittest.TestCase):
         audit.update(missing_count=1, valid_installations=12999,
                      actual_conditions=31197600, actual_observations=93592800)
         self.assertEqual(completion_decision(audit, run, finish)[0], "INCOMPLETE")
-        # Also reject a failed primary attempt even if supplied audit totals claim success.
+        # 即便外部传入的审计总数声称成功，只要主运行记录自身处于失败状态也必须予以拒绝。
         audit, run, finish = self.fixture()
         run["failed"] = [dict(model="synthetic", slot=30, error="quota")]
         self.assertEqual(completion_decision(audit, run, finish)[0], "INCOMPLETE")

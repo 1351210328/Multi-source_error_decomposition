@@ -1,8 +1,8 @@
-"""Model H_v6 (PhyJ-DGP v6): Physics-Informed Kinematic-Graph Hyper-Prior, Unified 5-View Basis,
-Differentiable Unrolled GN-GP Solver, Online EB & Kinematic Heteroscedastic Arrival-Noise Head.
+"""模型 H_v6（PhyJ-DGP v6）：物理信息运动学图超先验、统一五视图基函数、
+可微展开高斯-牛顿联合高斯过程（GN-GP）求解器、在线经验贝叶斯（EB）及运动学异方差到达噪声预测头。
 
-Designed cleanly for the unified GER-v6 contract (Option R-B, merged Task A/B, 8 loads [0-80%],
-48-DoF rigid G, 4-tier VJM + lost-motion E, and installation-unique heteroscedastic R fields).
+专为统一的 GER-v6 协议设计（方案 R-B，合并任务 A/B，覆盖 8 档负载 [0-80%]、
+48 自由度刚性几何误差 G、4 档 VJM + 空程弹性误差 E，以及单安装实例独有的异方差残差场 R）。
 """
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ VALID_ABLATIONS_V6 = (
 
 
 def compute_tcp_jacobian_and_map(robot: Robot, q: np.ndarray) -> tuple[np.ndarray, np.ndarray] | None:
-    """Compute analytical J_tcp [N, 6, 6] (mm/rad, rad/rad) and M_{chart<-tcp} [N, 6, 6] from public chain."""
+    """根据公开运动学链解析计算 J_tcp [N, 6, 6]（单位：mm/rad, rad/rad）与坐标图映射矩阵 M_{chart<-tcp} [N, 6, 6]。"""
     spec = unpack_chain(robot)
     if spec is None:
         return None
@@ -70,12 +70,12 @@ def compute_tcp_jacobian_and_map(robot: Robot, q: np.ndarray) -> tuple[np.ndarra
 @dataclass
 class SolveResultV6:
     base: SolveResult
-    rep_cov_qry: torch.Tensor   # [M, 6, 6] predicted heteroscedastic local arrival covariance Sigma_rep(q)
-    pred_cov_qry: torch.Tensor  # [M, 6, 6] total predictive covariance (GP_post + epistemic + rep_cov)
+    rep_cov_qry: torch.Tensor   # [M, 6, 6] 预测的异方差局部到达噪声协方差 Sigma_rep(q)
+    pred_cov_qry: torch.Tensor  # [M, 6, 6] 总预测协方差（GP 后验方差 + 认知不确定性 + 局部到达协方差）
 
 
 class PhyJDGPv6(nn.Module):
-    """Model H_v6: Unified 5-View Physics-Informed Differentiable Joint GP + Kinematic Heteroscedastic Head."""
+    """模型 H_v6：统一五视图物理融合可微联合高斯过程 + 运动学异方差到达噪声预测头。"""
 
     def __init__(
         self,
@@ -96,7 +96,7 @@ class PhyJDGPv6(nn.Module):
         if self.ablation not in VALID_ABLATIONS_V6:
             raise ValueError(f"Unknown PhyJDGPv6 ablation: {self.ablation}")
 
-        # Map v6 ablation names to KGHyperPrior internal flags where shared
+        # 将 v6 消融实验名称映射至 KGHyperPrior 内部共享的消融标志
         hp_ablation = None
         if self.ablation == "H_v6_ab1_no_hyperprior":
             hp_ablation = "H_ab1_no_hyperprior"
@@ -124,8 +124,8 @@ class PhyJDGPv6(nn.Module):
             dropout=float(self.config.get("neural_dropout", 0.05)),
         )
 
-        # Module 5 (NEW): Kinematic-Jacobian Heteroscedastic Arrival-Noise Head
-        # Predicts robot-conditioned joint repeatability log-std (6) + TCP sensor floor log-std (2)
+        # 模块 5（新增）：基于运动学雅可比的异方差到达噪声预测头
+        # 预测以机器人图为条件的关节重复定位对数标准差（6 维）与 TCP 传感器基底对数标准差（2 维）
         self.het_joint_head = nn.Sequential(
             nn.Linear(hidden, hidden // 2),
             nn.SiLU(),
@@ -143,12 +143,12 @@ class PhyJDGPv6(nn.Module):
         nn.init.zeros_(self.het_sensor_head[-1].weight)
         nn.init.zeros_(self.het_sensor_head[-1].bias)
 
-        # Base log-scales for joint repeatability (rad) and TCP sensor (mm, rad)
+        # 关节重复定位精度（单位：rad）与 TCP 传感器噪声（单位：mm, rad）的基础对数尺度参数
         self.log_sigma_q_base = nn.Parameter(torch.full((6,), math.log(1.8e-5), dtype=torch.float64))
         self.log_sigma_sens_base = nn.Parameter(
             torch.tensor([math.log(0.022), math.log(3.5e-5)], dtype=torch.float64)
         )
-        # Fallback homoscedastic arrival variance multiplier (used when ab5 disables het head or chainless)
+        # 同方差到达方差回退乘子（当 ab5 禁用异方差头或处于无运动链视图时使用）
         self.log_homo_rep_mult = nn.Parameter(torch.zeros(2, dtype=torch.float64))
 
         gn_steps = 1 if self.ablation == "H_v6_ab2_single_gn" else int(self.config.get("gn_steps", 3))
@@ -156,7 +156,7 @@ class PhyJDGPv6(nn.Module):
         joint_marg = (self.ablation != "H_v6_ab4_no_joint_marg")
 
         self.solver = JointGPSolver(
-            eta=1.0,  # Unified task (no legacy Task B sweep attenuation)
+            eta=1.0,  # 统一任务设置（无旧版任务 B 扫描衰减系数）
             gn_steps=gn_steps,
             eb_refine=eb_refine,
             positive_e=True,
@@ -195,7 +195,7 @@ class PhyJDGPv6(nn.Module):
         num_qry: int,
         row_var_fallback: torch.Tensor,
     ) -> torch.Tensor:
-        """Compute configuration-conditioned heteroscedastic arrival covariance [M, 6, 6]."""
+        """计算以关节构型为条件的异方差局部到达协方差矩阵 [M, 6, 6]。"""
         use_het = (
             self.ablation != "H_v6_ab5_no_het_rep"
             and j_tcp_qry is not None
@@ -204,10 +204,10 @@ class PhyJDGPv6(nn.Module):
         if not use_het:
             mult = torch.exp(torch.clamp(self.log_homo_rep_mult, -2.5, 2.5)).repeat_interleave(3)
             if j_tcp_qry is None:
-                # Chainless views (no_physical / native): include full learned chainless row discrepancy floor
+                # 无运动链视图（no_physical / native）：纳入完整可学习的无链单行模型失配方差下界
                 var_diag = (self.r_arrival_sd_anchor * mult) ** 2 + row_var_fallback
             else:
-                # Homoscedastic ablation (H_v6_ab5_no_het_rep) with visible kinematics
+                # 运动链可见时的同方差消融模式（H_v6_ab5_no_het_rep）
                 var_diag = (self.r_arrival_sd_anchor * mult) ** 2 + 1e-10
             return torch.diag(var_diag).unsqueeze(0).expand(num_qry, -1, -1)
 
@@ -215,19 +215,19 @@ class PhyJDGPv6(nn.Module):
             dq_mod = torch.zeros(6, dtype=torch.float64, device=self.device)
             ds_mod = torch.zeros(2, dtype=torch.float64, device=self.device)
         else:
-            h = self.hyperprior.encode_graph(nodes_t, edges_t)  # [8, H]
+            h = self.hyperprior.encode_graph(nodes_t, edges_t)  # [8, H] 机器人运动学图节点嵌入
             g_pool = torch.cat((h[0], h[1:7].mean(0), h[1:7].amax(0), h[7]), dim=-1)
             dq_mod = self.het_joint_head(h[1:7]).squeeze(-1).to(torch.float64)
             ds_mod = self.het_sensor_head(g_pool).to(torch.float64)
 
-        sigma_q = torch.exp(torch.clamp(self.log_sigma_q_base + dq_mod, math.log(1e-6), math.log(5e-3)))  # [6]
-        sigma_s = torch.exp(torch.clamp(self.log_sigma_sens_base + ds_mod, math.log(1e-6), math.log(2.0)))  # [2]
+        sigma_q = torch.exp(torch.clamp(self.log_sigma_q_base + dq_mod, math.log(1e-6), math.log(5e-3)))  # [6] 关节角度噪声标准差
+        sigma_s = torch.exp(torch.clamp(self.log_sigma_sens_base + ds_mod, math.log(1e-6), math.log(2.0)))  # [2] 传感器位置与姿态噪声标准差
         sens_var = torch.stack((
             sigma_s[0] ** 2, sigma_s[0] ** 2, sigma_s[0] ** 2,
             sigma_s[1] ** 2, sigma_s[1] ** 2, sigma_s[1] ** 2,
         ))
-        # Sigma_tcp(q) = J_tcp @ diag(sigma_q^2) @ J_tcp^T + diag(sens_var)
-        j_sc = j_tcp_qry * sigma_q[None, None, :]  # [M, 6, 6]
+        # TCP 空间到达噪声协方差：Sigma_tcp(q) = J_tcp @ diag(sigma_q^2) @ J_tcp^T + diag(sens_var)
+        j_sc = j_tcp_qry * sigma_q[None, None, :]  # [M, 6, 6] 按关节标准差缩放的 TCP 雅可比
         cov_tcp = torch.matmul(j_sc, j_sc.transpose(-1, -2)) + torch.diag(sens_var)[None, :, :]
         cov_chart = torch.matmul(torch.matmul(m_map_qry, cov_tcp), m_map_qry.transpose(-1, -2))
         cov_chart = 0.5 * (cov_chart + cov_chart.transpose(-1, -2))
@@ -236,33 +236,33 @@ class PhyJDGPv6(nn.Module):
     def _assemble_marginal_pred_cov(
         self,
         res: SolveResult,
-        rep_cov_qry: torch.Tensor,  # [M, 6, 6]
+        rep_cov_qry: torch.Tensor,  # [M, 6, 6] 查询构型局部到达协方差
     ) -> torch.Tensor:
-        """Assemble full [M, 6, 6] marginal predictive covariance = GP_post + epistemic + rep_cov."""
+        """组装完整的 [M, 6, 6] 边缘预测协方差矩阵：GP 后验协方差 + 参数认知协方差 + 局部到达协方差。"""
         M = res.r_mean_norm.shape[0]
         device = res.r_mean_norm.device
-        s = res.r_scale_eff  # [6]
+        s = res.r_scale_eff  # [6] 有效残差轴尺度
 
         if res.full_axis_mode:
-            # reduction is [6, U, M] -> diagonal reduction per axis
-            red_diag = (res.reduction ** 2).sum(dim=1).T  # [M, 6]
+            # 消减项形状为 [6, U, M] -> 逐轴对角方差消减
+            red_diag = (res.reduction ** 2).sum(dim=1).T  # [M, 6] 各轴方差消减量
             gp_diag = torch.clamp(1.0 - red_diag, min=1e-6) * (s * s)[None, :]
-            gp_cov = torch.diag_embed(gp_diag)  # [M, 6, 6]
+            gp_cov = torch.diag_embed(gp_diag)  # [M, 6, 6] 对角 GP 后验协方差
         else:
-            # reduction is [R_eff, M, 6] -> full 6x6 reduction per site
-            red_m = res.reduction.permute(1, 0, 2)  # [M, R_eff, 6]
-            red_cov = torch.matmul(red_m.transpose(-1, -2), red_m)  # [M, 6, 6]
+            # 消减项形状为 [R_eff, M, 6] -> 每个查询位点完整的 6x6 协方差消减
+            red_m = res.reduction.permute(1, 0, 2)  # [M, R_eff, 6] 转置至位点优先
+            red_cov = torch.matmul(red_m.transpose(-1, -2), red_m)  # [M, 6, 6] 归一化消减协方差
             eye6 = torch.eye(6, dtype=torch.float64, device=device)[None]
             norm_cov = eye6 - red_cov
             gp_cov = norm_cov * (s[None, :, None] * s[None, None, :])
 
-        # Epistemic covariance from joint parameter uncertainty: [d, M, 6] -> [M, 6, 6]
-        epi_m = (res.epistemic * s[None, None, :]).permute(1, 0, 2)  # [M, d, 6]
+        # 由物理参数后验不确定性传播得到的认知协方差：[d, M, 6] -> [M, 6, 6]
+        epi_m = (res.epistemic * s[None, None, :]).permute(1, 0, 2)  # [M, d, 6] 缩放后的认知不确定性因子
         epi_cov = torch.matmul(epi_m.transpose(-1, -2), epi_m)
 
         total_cov = gp_cov + epi_cov + rep_cov_qry
         total_cov = 0.5 * (total_cov + total_cov.transpose(-1, -2))
-        # Ensure strict SPD numerically
+        # 确保数值上严格对称正定（SPD）
         eye6 = torch.eye(6, dtype=torch.float64, device=device)[None]
         return total_cov + 1e-8 * eye6
 
@@ -391,7 +391,7 @@ class PhyJDGPv6(nn.Module):
 
 
 class PhyJPredictorV6:
-    """Official UnifiedRequestV6 -> UnifiedPredictionV6 inference adapter across all 5 views."""
+    """支持全部五种观测视图的 UnifiedRequestV6 -> UnifiedPredictionV6 官方推理适配器。"""
 
     def __init__(self, model: PhyJDGPv6):
         self.model = model
@@ -483,14 +483,14 @@ class PhyJPredictorV6:
             cov = np.kron(k_bb, np.diag(r_scale ** 2))
             if full_axis:
                 for a in range(6):
-                    sub = red_np[a][:, blk]  # (U, b)
+                    sub = red_np[a][:, blk]  # (U, b) 当前子块的第 a 轴消减因子
                     cov[a::6, a::6] -= (r_scale[a] ** 2) * (sub.T @ sub)
             else:
                 rb = (red_np[:, blk, :] * r_scale[None, None, :]).reshape(red_np.shape[0], 6 * b)
                 cov -= rb.T @ rb
             eb = epi_np[:, blk, :].reshape(epi_np.shape[0], 6 * b)
             cov += eb.T @ eb
-            # Add diagonal heteroscedastic arrival noise blocks
+            # 叠加分块对角的异方差局部到达噪声协方差
             for idx_i, site in enumerate(blk):
                 sl = slice(6 * idx_i, 6 * idx_i + 6)
                 cov[sl, sl] += rep_cov[site]

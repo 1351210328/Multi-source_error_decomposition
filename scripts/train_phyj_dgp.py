@@ -1,4 +1,4 @@
-"""Versioned GPU training, Validation selection & optional Test-ID/OOD evaluation for Model H."""
+"""面向 Model H（PhyJ-DGP）的版本化 GPU 训练、严格验证集遴选及可选的 Test-ID/OOD 测试评估脚本。"""
 from __future__ import annotations
 
 import os
@@ -84,7 +84,7 @@ def run_validation_suite(
 
 
 def composite_val_score(mon_res: dict) -> float:
-    """Scalar Validation selection score across evaluated views (strictly Validation-only!)."""
+    """跨各受评视图聚合的标量验证集遴选得分（严格仅使用验证集数据计算）。"""
     score = 0.0
     if "mon424_full" in mon_res:
         m512 = mon_res["mon424_full"]["metrics"].get("512") or list(mon_res["mon424_full"]["metrics"].values())[-1]
@@ -192,7 +192,7 @@ def main():
     _, monitor = panels(ds)
     val_all = ds.records("Validation")
 
-    # Per-epoch Validation monitor callback for strict Validation-only checkpoint selection
+    # 逐轮次（per-epoch）验证集监控回调，用于严格仅凭验证集表现遴选最优检查点
     epoch_scores = {}
 
     def on_epoch_end(epoch: int, ckpt_path: Path):
@@ -228,7 +228,7 @@ def main():
     train_seconds = time.perf_counter() - t_train
     print(f"--- GPU Training complete in {train_seconds/60.0:.2f} min ---", flush=True)
 
-    # Select best epoch strictly by Validation score
+    # 严格依据验证集综合得分选定最优训练轮次
     best_ep = min(epoch_scores, key=lambda e: epoch_scores[e]["score"])
     best_ckpt = Path(epoch_scores[best_ep]["ckpt"])
     print(f"--- Selected Best Epoch on Validation: ep={best_ep:02d} ({best_ckpt.name}) ---", flush=True)

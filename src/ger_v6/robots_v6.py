@@ -1,20 +1,20 @@
-"""Authoritative 4-tier mechanical architecture & ISO-9283 repeatability table for all 65 robots.
+"""全部 65 款机器人的权威四层级机械架构与 ISO-9283 重复定位精度参数表。
 
-Literature & Engineering Catalog Provenance:
-- Tier 4 (Heavy All-RV Cast-Iron Industrial):
-  Dumas, Caro, Garnier & Furet (2011), RCIM 27(4): 881-888 (KUKA KR240-2 joint stiffness
-  k1..k6 ~ 0.36e6 - 1.41e6+ Nm/rad); Nabtesco RV-160E..500E cycloidal reducer catalogs
-  (torsional rigidity 400 - 3000+ Nm/arcmin, lost motion < 1.0 arcmin).
-- Tier 3 (Medium Hybrid RV-Base + Compact-Wrist Industrial):
-  Nubiola & Bonev (2013), RCIM 29(1): 236-245 (ABB IRB 1600 laser-tracker calibration);
-  Klimchik et al. (2014), MMT 79: 1-28; Nabtesco RV-40E..125E catalogs.
-- Tier 2 (Compact High-Speed Cast-Aluminum Industrial):
-  FANUC LR Mate 200iD / ER-4iA & Yaskawa Motoman GP/NEX datasheets; Harmonic Drive CSG/CSF
-  high-torque industrial strain-wave reducer catalogs.
-- Tier 1 (Lightweight Modular Harmonic-Drive Collaborative):
-  Harmonic Drive AG HFUS-2SH / CSD-2UH catalogs (piecewise flexspline torsional stiffness,
-  preloaded lost motion < 0.3 arcmin) and Universal Robots UR3e-UR30 / FANUC CRX / UFACTORY /
-  Addverb Syncro hollow-tube cobot compliance & ISO 9283 repeatability specifications.
+文献与工程样本数据溯源：
+- 第 4 层级（重型全 RV 减速器铸铁工业机械臂）：
+  Dumas, Caro, Garnier & Furet (2011), RCIM 27(4): 881-888（KUKA KR240-2 关节刚度
+  k1..k6 ~ 0.36e6 - 1.41e6+ Nm/rad）；Nabtesco RV-160E..500E 摆线针轮减速器产品样本
+  （扭转刚度 400 - 3000+ Nm/arcmin，空程 < 1.0 arcmin）。
+- 第 3 层级（中型基座 RV + 紧凑腕部混合传动工业机械臂）：
+  Nubiola & Bonev (2013), RCIM 29(1): 236-245（ABB IRB 1600 激光跟踪仪标定）；
+  Klimchik et al. (2014), MMT 79: 1-28；Nabtesco RV-40E..125E 产品样本。
+- 第 2 层级（紧凑型高速铸铝工业机械臂）：
+  FANUC LR Mate 200iD / ER-4iA 与 Yaskawa Motoman GP/NEX 技术规格书；Harmonic Drive CSG/CSF
+  高转矩工业谐波减速器产品样本。
+- 第 1 层级（轻量化模块化谐波传动协作机械臂）：
+  Harmonic Drive AG HFUS-2SH / CSD-2UH 产品样本（分段柔轮扭转刚度，
+  预紧空程 < 0.3 arcmin）以及 Universal Robots UR3e-UR30 / FANUC CRX / UFACTORY /
+  Addverb Syncro 空心管连杆协作臂柔顺性与 ISO 9283 重复定位精度技术规范。
 """
 from __future__ import annotations
 
@@ -25,12 +25,12 @@ from dataclasses import dataclass
 class TierSpec:
     name: str
     description: str
-    dref_base_rad: float          # J1-J3 characteristic twist at rated static torque envelope
-    dref_wrist_rad: float         # J4-J6 characteristic twist at rated static torque envelope
-    reference_reach_m: float      # Tier nominal reach for mild (L / L_tier)^0.25 slenderness factor
-    lost_motion_base_rad: float   # Half lost-motion deadzone delta_lm (rad) for J1-J3
-    lost_motion_wrist_rad: float  # Half lost-motion deadzone delta_lm (rad) for J4-J6
-    mastering_zero_mrad: float    # Factory mastering angular std (mrad) before reach damping
+    dref_base_rad: float          # J1-J3 在额定静载力矩包络下的特征扭转角
+    dref_wrist_rad: float         # J4-J6 在额定静载力矩包络下的特征扭转角
+    reference_reach_m: float      # 用于温和细长比因子 (L / L_tier)^0.25 的层级名义臂展
+    lost_motion_base_rad: float   # J1-J3 的半空程死区宽度 delta_lm (rad)
+    lost_motion_wrist_rad: float  # J4-J6 的半空程死区宽度 delta_lm (rad)
+    mastering_zero_mrad: float    # 臂展阻尼修正前的出厂零位标定角度标准差 (mrad)
 
 
 TIERS: dict[str, TierSpec] = {
@@ -40,9 +40,9 @@ TIERS: dict[str, TierSpec] = {
         dref_base_rad=0.00165,
         dref_wrist_rad=0.00230,
         reference_reach_m=1.00,
-        lost_motion_base_rad=0.000035,   # ~0.12 arcmin preloaded strain-wave gear
-        lost_motion_wrist_rad=0.000045,  # ~0.15 arcmin
-        mastering_zero_mrad=0.72,        # Modular ring-clamped cobot joint mastering (~0.041 deg)
+        lost_motion_base_rad=0.000035,   # 约 0.12 arcmin（预紧谐波齿轮）
+        lost_motion_wrist_rad=0.000045,  # 约 0.15 arcmin
+        mastering_zero_mrad=0.72,        # 模块化环抱夹紧式协作臂关节零位标定（约 0.041 deg）
     ),
     "tier2_compact_industrial": TierSpec(
         name="tier2_compact_industrial",
@@ -50,9 +50,9 @@ TIERS: dict[str, TierSpec] = {
         dref_base_rad=0.00085,
         dref_wrist_rad=0.00130,
         reference_reach_m=0.95,
-        lost_motion_base_rad=0.000050,   # ~0.17 arcmin
-        lost_motion_wrist_rad=0.000065,  # ~0.22 arcmin
-        mastering_zero_mrad=0.52,        # Precision pin/witness-mark mastering (~0.030 deg)
+        lost_motion_base_rad=0.000050,   # 约 0.17 arcmin
+        lost_motion_wrist_rad=0.000065,  # 约 0.22 arcmin
+        mastering_zero_mrad=0.52,        # 精密定位销/刻线零位标定（约 0.030 deg）
     ),
     "tier3_medium_hybrid_rv": TierSpec(
         name="tier3_medium_hybrid_rv",
@@ -60,9 +60,9 @@ TIERS: dict[str, TierSpec] = {
         dref_base_rad=0.00060,
         dref_wrist_rad=0.00105,
         reference_reach_m=2.00,
-        lost_motion_base_rad=0.000075,   # ~0.26 arcmin half-width (<0.6 arcmin total lost motion)
-        lost_motion_wrist_rad=0.000095,  # ~0.33 arcmin
-        mastering_zero_mrad=0.44,        # Fixture/dial-mastered medium industrial (~0.025 deg)
+        lost_motion_base_rad=0.000075,   # 约 0.26 arcmin 半宽（总空程 < 0.6 arcmin）
+        lost_motion_wrist_rad=0.000095,  # 约 0.33 arcmin
+        mastering_zero_mrad=0.44,        # 夹具/千分表零位标定的中型工业臂（约 0.025 deg）
     ),
     "tier4_heavy_all_rv": TierSpec(
         name="tier4_heavy_all_rv",
@@ -70,9 +70,9 @@ TIERS: dict[str, TierSpec] = {
         dref_base_rad=0.00042,
         dref_wrist_rad=0.00072,
         reference_reach_m=3.00,
-        lost_motion_base_rad=0.000090,   # ~0.31 arcmin half-width (<0.8 arcmin total lost motion)
-        lost_motion_wrist_rad=0.000110,  # ~0.38 arcmin
-        mastering_zero_mrad=0.36,        # EMT/electronic-probe mastered heavy industrial (~0.021 deg)
+        lost_motion_base_rad=0.000090,   # 约 0.31 arcmin 半宽（总空程 < 0.8 arcmin）
+        lost_motion_wrist_rad=0.000110,  # 约 0.38 arcmin
+        mastering_zero_mrad=0.36,        # EMT/电子测头零位标定的重型工业臂（约 0.021 deg）
     ),
 }
 
@@ -81,20 +81,20 @@ TIERS: dict[str, TierSpec] = {
 class RobotPhysicalProfile:
     model: str
     tier: str
-    iso9283_repeatability_mm: float  # Manufacturer datasheet ISO 9283 +/- RP_l (mm)
+    iso9283_repeatability_mm: float  # 厂商技术规格书中的 ISO 9283 重复定位精度 +/- RP_l (mm)
 
 
-# Complete, explicit mapping of all 65 frozen representatives in split_manifest_v531 / v6.
+# split_manifest_v531 / v6 中全部 65 款冻结代表机型的完整显式映射表。
 ROBOT_PROFILES: dict[str, RobotPhysicalProfile] = {
-    # --- Addverb (Modular Harmonic-Drive Cobots) ---
+    # --- Addverb（模块化谐波传动协作机械臂）---
     "Syncro 5": RobotPhysicalProfile("Syncro 5", "tier1_harmonic_cobot", 0.03),
     "Syncro 10": RobotPhysicalProfile("Syncro 10", "tier1_harmonic_cobot", 0.05),
 
-    # --- UFACTORY (Tabletop Harmonic-Drive Cobots) ---
+    # --- UFACTORY（桌面级谐波传动协作机械臂）---
     "Lite 6": RobotPhysicalProfile("Lite 6", "tier1_harmonic_cobot", 0.05),
     "UFACTORY 850": RobotPhysicalProfile("UFACTORY 850", "tier1_harmonic_cobot", 0.05),
 
-    # --- Universal Robots (CB3 & e-Series Harmonic-Drive Cobots) ---
+    # --- Universal Robots（CB3 与 e 系列谐波传动协作机械臂）---
     "UR3": RobotPhysicalProfile("UR3", "tier1_harmonic_cobot", 0.03),
     "UR3e": RobotPhysicalProfile("UR3e", "tier1_harmonic_cobot", 0.03),
     "UR5": RobotPhysicalProfile("UR5", "tier1_harmonic_cobot", 0.03),
@@ -104,17 +104,17 @@ ROBOT_PROFILES: dict[str, RobotPhysicalProfile] = {
     "UR20": RobotPhysicalProfile("UR20", "tier1_harmonic_cobot", 0.08),
     "UR30": RobotPhysicalProfile("UR30", "tier1_harmonic_cobot", 0.08),
 
-    # --- FANUC CRX Collaborative Series (Hollow-Tube Harmonic-Drive Cobots) ---
+    # --- FANUC CRX 协作系列（空心管连杆谐波传动协作机械臂）---
     "CRX-5iA": RobotPhysicalProfile("CRX-5iA", "tier1_harmonic_cobot", 0.03),
     "CRX-10iA": RobotPhysicalProfile("CRX-10iA", "tier1_harmonic_cobot", 0.04),
     "CRX-10iA/L": RobotPhysicalProfile("CRX-10iA/L", "tier1_harmonic_cobot", 0.04),
     "CRX-10iA/L Paint": RobotPhysicalProfile("CRX-10iA/L Paint", "tier1_harmonic_cobot", 0.05),
     "CRX-30iA": RobotPhysicalProfile("CRX-30iA", "tier1_harmonic_cobot", 0.05),
 
-    # --- FANUC Heavy Force-Sensing Cast Collaborative Arm (261 kg RV-Base Cast Arm) ---
+    # --- FANUC 重型力控铸造协作机械臂（261 kg 基座 RV 铸造臂）---
     "CR/50F-16B": RobotPhysicalProfile("CR/50F-16B", "tier3_medium_hybrid_rv", 0.05),
 
-    # --- FANUC Mini / Compact High-Speed Industrial Series ---
+    # --- FANUC 小型/紧凑型高速工业系列 ---
     "ER-4iA": RobotPhysicalProfile("ER-4iA", "tier2_compact_industrial", 0.015),
     "LR Mate 200iD": RobotPhysicalProfile("LR Mate 200iD", "tier2_compact_industrial", 0.02),
     "LR Mate 200iD/7C": RobotPhysicalProfile("LR Mate 200iD/7C", "tier2_compact_industrial", 0.02),
@@ -123,12 +123,12 @@ ROBOT_PROFILES: dict[str, RobotPhysicalProfile] = {
     "LR Mate/10-11A": RobotPhysicalProfile("LR Mate/10-11A", "tier2_compact_industrial", 0.025),
     "LR Mate/10-11A Food/Clean": RobotPhysicalProfile("LR Mate/10-11A Food/Clean", "tier2_compact_industrial", 0.025),
 
-    # --- Yaskawa Compact Industrial Arms ---
+    # --- Yaskawa 紧凑型工业机械臂 ---
     "NEX4": RobotPhysicalProfile("NEX4", "tier2_compact_industrial", 0.02),
     "NEX7": RobotPhysicalProfile("NEX7", "tier2_compact_industrial", 0.025),
     "NEX10": RobotPhysicalProfile("NEX10", "tier2_compact_industrial", 0.03),
 
-    # --- FANUC & Yaskawa Medium Hybrid RV Industrial Series ---
+    # --- FANUC 与 Yaskawa 中型混合 RV 传动工业系列 ---
     "LR Mate/25-19A": RobotPhysicalProfile("LR Mate/25-19A", "tier3_medium_hybrid_rv", 0.04),
     "LR Mate/25-19A Food/Clean": RobotPhysicalProfile("LR Mate/25-19A Food/Clean", "tier3_medium_hybrid_rv", 0.04),
     "LR Mate/35-14A": RobotPhysicalProfile("LR Mate/35-14A", "tier3_medium_hybrid_rv", 0.04),
@@ -150,7 +150,7 @@ ROBOT_PROFILES: dict[str, RobotPhysicalProfile] = {
     "NEX35": RobotPhysicalProfile("NEX35", "tier3_medium_hybrid_rv", 0.05),
     "NHC12": RobotPhysicalProfile("NHC12", "tier3_medium_hybrid_rv", 0.04),
 
-    # --- Heavy & Ultra-Heavy All-RV Cast-Iron Industrial Series ---
+    # --- 重型与超重型全 RV 减速器铸铁工业系列 ---
     "M-800/60-20B": RobotPhysicalProfile("M-800/60-20B", "tier4_heavy_all_rv", 0.05),
     "R-1000iA/80F": RobotPhysicalProfile("R-1000iA/80F", "tier4_heavy_all_rv", 0.06),
     "R-1000iA/130F": RobotPhysicalProfile("R-1000iA/130F", "tier4_heavy_all_rv", 0.06),

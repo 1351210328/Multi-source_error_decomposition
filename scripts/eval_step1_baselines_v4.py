@@ -1,4 +1,4 @@
-"""Step 1 baseline benchmark: evaluate frozen C+GPv4 and D+GPv4 on Validation."""
+"""步骤一基线评测基准：在验证集（Validation）上评估冻结的 C+GPv4 与 D+GPv4 模型。"""
 from __future__ import annotations
 
 import argparse

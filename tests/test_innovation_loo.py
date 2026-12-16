@@ -1,4 +1,4 @@
-"""Frozen Phase 3 command-LOO diagnostic versus literal, uncached folds."""
+"""验证阶段三（Phase 3）冻结的留一指令（command-LOO）快速诊断与未缓存逐折重算结果的严格等价性。"""
 from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory

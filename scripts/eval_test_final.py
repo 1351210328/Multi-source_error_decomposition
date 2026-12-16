@@ -1,4 +1,4 @@
-"""Finalized-model read-only evaluation on Test-ID (1,060) and Test-OOD (2,399)."""
+"""定稿模型在分布内测试集 Test-ID（1,060 台装机）与分布外测试集 Test-OOD（2,399 台装机）上的只读评估。"""
 from __future__ import annotations
 
 import os
@@ -160,7 +160,7 @@ def main():
             dt = time.perf_counter() - t0
             summary = summarize_eval(ev, budgets, include_cluster_macro=(split == "Test-OOD"))
             report["results"][split][view] = {"seconds": dt, "metrics": summary}
-            # Persist compact installation-level core arrays for exact paired Bootstrap later
+            # 持久化保存紧凑的装机级核心指标数组，供后续精确配对自助法（Paired Bootstrap）检验使用
             np.savez_compressed(
                 raw_dir / f"{split}_{view}.npz",
                 ids=ev["ids"],

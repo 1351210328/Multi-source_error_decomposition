@@ -1,4 +1,4 @@
-"""Run only the registered Phase 3 jobs, one process per assigned GPU, on Linux."""
+"""在 Linux 服务器上按分配的每张 GPU 单进程方式，仅执行已注册的阶段三（Phase 3）试运行任务。"""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import fcntl

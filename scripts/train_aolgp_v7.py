@@ -1,4 +1,4 @@
-"""GPU Meta-Bayesian Training & Unified Validation (2,120) Selection for AO-LGP (v7) & Ablations."""
+"""面向 AO-LGP（v7）及其消融模型的 GPU 元贝叶斯训练与统一验证集（2,120 台装机）检查点遴选脚本。"""
 from __future__ import annotations
 
 import os
@@ -47,7 +47,7 @@ def _make_aolgp_pred(ckpt: Path) -> AOLGPPredictorV7:
 
 
 def composite_val_score_v7(val_by_view: dict) -> float:
-    """Unified Validation selection objective identical in weights to v6 for strict apple-to-apple fairness."""
+    """与 v6 权重完全一致的统一验证集综合遴选目标函数，确保跨代对比严格公平（apple-to-apple）。"""
     total = 0.0
     w_sum = 0.0
     for view, entry in val_by_view.items():
@@ -183,7 +183,7 @@ def main() -> None:
     shutil.copy2(epoch_scores[best_ep]["ckpt"], best_ckpt)
     print(f"Selected best epoch={best_ep} (train={train_s/60.0:.2f}m) -> {best_ckpt}", flush=True)
 
-    # Full Validation (2,120) evaluation on selected best.pt across all 5 views
+    # 使用选定的最优检查点 best.pt 在完整验证集（2,120 台装机）全部 5 个观测视图上执行评估
     val_full = {}
     if not args.skip_val2120:
         for view in ALL_VIEWS_V6:

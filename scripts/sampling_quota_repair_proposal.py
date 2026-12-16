@@ -1,8 +1,8 @@
-"""Build an UNAPPLIED proposal for the local rejection-attempt engineering cap.
+"""针对局部拒绝采样尝试上限构建一份【尚未应用】的工程修复提案。
 
-This module never writes or replaces a generation module. Its CLI prints a
-unified diff; tests compile only generate() into a separate in-memory namespace
-with synthetic kinematics and validity gates. Production approval is separate.
+本模块绝不覆写或替换任何现役生产生成模块：其命令行仅打印统一差异补丁（unified diff）；
+单元测试仅将修补后的 generate() 编译至独立的内存命名空间，配合合成运动学与可行性门禁做离线验证。
+正式生产环境的启用仍须另行审批。
 """
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ def proposal_diff(root):
 
 
 def isolated_generate(root, *, proposed=False, replacements=None):
-    """Compile a private function for synthetic tests without patching modules."""
+    """在不修改任何已加载模块的前提下，将修补后的生成函数编译至私有命名空间供合成测试调用。"""
     root = Path(root).resolve()
     sys.path.insert(0, str(root / "docs/geu_v5"))
     original = importlib.import_module("geu_v5.sampling")

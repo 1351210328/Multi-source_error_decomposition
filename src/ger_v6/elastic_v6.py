@@ -1,15 +1,13 @@
-"""GER-v6 4-tier differentiated VJM + [0% - 80%] 8-load schedule + smooth lost-motion solver (E).
+"""GER-v6 四层级差异化虚拟关节模型（VJM）+ [0% - 80%] 8 级负载序列 + 平滑空程求解器（E）。
 
-Upgrades over v5.3.2:
-1. 4-tier architecture-grounded joint stiffness (Harmonic Drive cobots vs Compact / Medium RV /
-   Heavy All-RV industrial arms) with base-to-wrist compliance gradient and reach slenderness.
-2. Hardware torque envelope anchored strictly to 1.0 * rated_payload_kg (decoupled from test loads).
-3. 8-load industrial payload schedule spanning [0% - 80%] rated capacity (6 coaxial + 2 eccentric)
-   with reach-adaptive CoM lever arms.
-4. Smooth differentiable hyperbolic-tangent lost-motion (gearbox torque-reversal deadzone):
+相较于 v5.3.2 的升级：
+1. 基于机械架构的四层级关节刚度（谐波减速协作臂 vs 紧凑型 / 中型 RV / 重型全 RV 工业臂），
+   包含基座至腕部的柔顺度梯度与臂展细长比修正。
+2. 硬件力矩包络严格锚定于 1.0 * rated_payload_kg（与测试负载解耦）。
+3. 覆盖额定容量 [0% - 80%] 的 8 级工业负载序列（6 档同轴 + 2 档偏心），采用臂展自适应质心力臂。
+4. 平滑可微双曲正切空程（减速器力矩反向死区）：
        Phi_j(tau_j) = tau_j / k_j + delta_lm_j * tanh(tau_j / tau_0_j)
-   preserving machine-precision equilibrium convergence, positive-definite tangent stiffness,
-   and exact 4-state SE(3) Shapley closure.
+   保持机器精度的静力平衡收敛性、正定切线刚度矩阵以及精确的四状态 SE(3) Shapley 闭合特性。
 """
 from __future__ import annotations
 
@@ -37,23 +35,23 @@ from geu_v5.physics import chain_frames, gravity_torques, labels_from_states  # 
 from .geometry_v6 import GeometricPerturbationV6, characteristic_reach
 from .robots_v6 import TierSpec
 
-# 8-load [0% - 80%] operational envelope: 6 coaxial steps + 2 eccentric moment loads
+# 8 级负载 [0% - 80%] 运行包络：6 档同轴阶梯负载 + 2 档偏心力矩负载
 LOAD_FRACTIONS_V6 = np.array([0.00, 0.15, 0.30, 0.50, 0.65, 0.80, 0.40, 0.70], dtype=float)
 NUM_LOADS_V6 = int(len(LOAD_FRACTIONS_V6))
 
 
 @dataclass(frozen=True)
 class ElasticInstallationSpecV6:
-    stiffness_nm_rad: np.ndarray     # (6,) linear torsional stiffness k_j
-    lost_motion_rad: np.ndarray      # (6,) half lost-motion deadzone delta_lm_j
-    preload_torque_nm: np.ndarray    # (6,) transition torque width tau_0_j
-    rated_torque_bound_nm: np.ndarray  # (6,) hardware torque ceiling at 100% rating
-    payload_masses_kg: np.ndarray    # (8,) payload mass schedule (kg)
-    payload_com_m: np.ndarray        # (8, 3) flange-frame payload CoM schedule (m)
+    stiffness_nm_rad: np.ndarray     # (6,) 线性扭转刚度 k_j
+    lost_motion_rad: np.ndarray      # (6,) 半空程死区宽度 delta_lm_j
+    preload_torque_nm: np.ndarray    # (6,) 过渡力矩宽度 tau_0_j
+    rated_torque_bound_nm: np.ndarray  # (6,) 100% 额定负载下的硬件力矩上限
+    payload_masses_kg: np.ndarray    # (8,) 末端负载质量序列 (kg)
+    payload_com_m: np.ndarray        # (8, 3) 法兰坐标系下的负载质心位置序列 (m)
 
 
 def payload_com_schedule_v6(chain: dict) -> np.ndarray:
-    """Compute reach-adaptive flange-frame CoM positions (8, 3) in metres."""
+    """计算臂展自适应的法兰坐标系质心位置序列 (8, 3)，单位为米 (m)。"""
     reach_m = characteristic_reach(chain)
     scale = float(np.clip(reach_m / 1.20, 0.45, 2.10))
     coaxial = [0.0, 0.0, 0.042 * scale]
@@ -71,12 +69,12 @@ def build_elastic_spec_v6(
     elastic_seed: int,
     params: dict,
 ) -> ElasticInstallationSpecV6:
-    """Draw installation-specific 4-tier joint stiffness and smooth lost-motion parameters."""
+    """抽样生成特定安装实例的四层级关节刚度与平滑空程参数。"""
     reach_m = characteristic_reach(chain)
     load_com = payload_com_schedule_v6(chain)
     max_com_norm = float(np.linalg.norm(load_com, axis=1).max())
 
-    # Anchor hardware torque envelope strictly to 100% nameplate rating (hardware invariant)
+    # 将硬件力矩包络严格锚定在 100% 铭牌额定负载（硬件不变量）
     rated_bound = torque_envelope(chain, masses, centers, 1.0 * rating_kg, max_com_norm)
 
     slenderness = (reach_m / tier.reference_reach_m) ** float(params["e_slenderness_exp"])
@@ -98,7 +96,7 @@ def build_elastic_spec_v6(
         [tier.lost_motion_base_rad] * 3 + [tier.lost_motion_wrist_rad] * 3,
         dtype=float,
     ) * lm_scale
-    # Installation-specific gearbox wear variation on lost motion
+    # 特定安装实例在空程上的减速器磨损差异
     lm_wear = np.exp(rng.uniform(-0.28, 0.28, size=6))
     lost_motion = lm_nom * lm_wear
 
@@ -121,7 +119,7 @@ def _compliance_map(
     lost_motion: np.ndarray,
     preload_torque: np.ndarray,
 ) -> np.ndarray:
-    """Smooth odd constitutive compliance mapping Phi(tau) = tau / k + delta_lm * tanh(tau / tau_0)."""
+    """平滑奇函数本构柔顺映射 Phi(tau) = tau / k + delta_lm * tanh(tau / tau_0)。"""
     return tau / stiffness + lost_motion * np.tanh(tau / preload_torque)
 
 
@@ -131,7 +129,7 @@ def _differential_stiffness(
     lost_motion: np.ndarray,
     preload_torque: np.ndarray,
 ) -> np.ndarray:
-    """Local tangent stiffness (d Phi / d tau)^(-1) at torque state tau."""
+    """力矩状态 tau 处的局部切线刚度 (d Phi / d tau)^(-1)。"""
     u = np.clip(tau / preload_torque, -25.0, 25.0)
     sech2 = 1.0 / np.square(np.cosh(u))
     dphi_dtau = (1.0 / stiffness) + (lost_motion / preload_torque) * sech2
@@ -147,7 +145,7 @@ def solve_static_v6(
     max_iterations: int = 50,
     check_stability: bool = True,
 ) -> tuple[np.ndarray, dict]:
-    """Damped fixed-point solver for nonlinear smooth lost-motion VJM balance d = Phi(Q(d))."""
+    """面向非线性平滑空程虚拟关节模型（VJM）静力平衡方程 d = Phi(Q(d)) 的阻尼不动点求解器。"""
     k = espec.stiffness_nm_rad
     lm = espec.lost_motion_rad
     tau0 = espec.preload_torque_nm
@@ -185,7 +183,7 @@ def solve_static_v6(
         inv_sqrt_k = 1.0 / np.sqrt(k_diff)
         dq = np.eye(d.shape[-1], dtype=float) * 1e-6
         force_jac = np.stack([(force_fn(d + h) - force_fn(d - h)) / 2e-6 for h in dq], axis=-1)
-        # Normalized tangent stiffness: I - K_diff^(-1/2) * (dQ/dd) * K_diff^(-1/2)
+        # 归一化切线刚度矩阵：I - K_diff^(-1/2) * (dQ/dd) * K_diff^(-1/2)
         eye6 = np.eye(6, dtype=float)
         scaled_jac = inv_sqrt_k[..., :, None] * force_jac * inv_sqrt_k[..., None, :]
         tangent = eye6 - scaled_jac
@@ -219,7 +217,7 @@ def deform_v6(
     check_stability: bool = False,
     gravity: np.ndarray = GRAVITY,
 ) -> tuple[np.ndarray, np.ndarray, dict]:
-    """Solve quasi-static equilibrium across all 8 payload conditions."""
+    """求解全部 8 种负载工况下的准静态平衡变形。"""
     target = np.broadcast_to(q[:, None, :], (len(q), NUM_LOADS_V6, 6))
 
     def read(angle: np.ndarray):
@@ -248,7 +246,7 @@ def load_screen_v6(
     espec: ElasticInstallationSpecV6,
     base: np.ndarray | None = None,
 ) -> tuple[np.ndarray, dict]:
-    """Verify published wrist torque and payload CoG limits across all 8 loads."""
+    """核验全部 8 种负载工况下的公开腕部许用力矩与负载质心偏移限值。"""
     rated, radius, limits = LOAD_SCREEN[model_name]
     b, a, o = chain_frames(angles, before, chain["axes"], chain["after"], base)
     flange = b[..., -1, :, :] @ chain["flange"]
@@ -282,7 +280,7 @@ def evaluate_four_states_v6(
     g_pert: GeometricPerturbationV6,
     espec: ElasticInstallationSpecV6,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict, np.ndarray]:
-    """Compute exact 4-state SE(3) poses (00, 10, 01, 11) and Shapley G/E tangent labels."""
+    """计算精确的四状态 SE(3) 位姿 (00, 10, 01, 11) 以及 Shapley G/E 切空间标签。"""
     q = np.asarray(q, dtype=float)
     if q.ndim != 2 or q.shape[1] != 6:
         raise ValueError("q must have shape (N, 6)")

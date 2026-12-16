@@ -1,11 +1,11 @@
-"""GER-v6 Unified Data Readers (Train / Validation / ReadOnlyTest) & Public Episode Adapter.
+"""GER-v6 统一数据读取器（Train / Validation / ReadOnlyTest）与公开情节适配器。
 
-Merges legacy Task A / Task B into a single unified request-prediction contract:
-- Preserves strict role isolation: ProductionV6 exposes only Train & Validation;
-  ReadOnlyTestDatasetV6 exposes only Test-ID & Test-OOD without training label hooks.
-- Supports all 5 visibility views (full, no_orientation, no_load, no_physical, native)
-  and all 13 support budgets (8..512) over the 400 x 8 x 3 installation grid.
-- Computes Train pooled normalization scales (reference_v6) across G, E, R_mean, and R_arrival.
+将旧版任务 A / 任务 B 合并为单一统一的请求-预测契约：
+- 保持严格的角色隔离：ProductionV6 仅暴露 Train 与 Validation；
+  ReadOnlyTestDatasetV6 仅暴露 Test-ID 与 Test-OOD，且不提供任何训练标签钩子。
+- 在 400 x 8 x 3 安装网格上支持全部 5 种可见性视图（full、no_orientation、no_load、no_physical、native）
+  与全部 13 档支撑集预算（8..512）。
+- 计算跨 G、E、R_mean 与 R_arrival 的训练集汇总归一化尺度（reference_v6）。
 """
 from __future__ import annotations
 
@@ -57,15 +57,15 @@ class RecordV6:
 
 @dataclass(frozen=True)
 class UnifiedRequestV6:
-    """Public inference input for one unified GER-v6 episode (no Task A/B split)."""
+    """单个统一 GER-v6 情节的公开推理输入（无任务 A/B 拆分）。"""
     support_budget: int
     view: str
     robot: Robot
     support: tuple[Row, ...]
     observations: tuple[Observation, ...]
     query: tuple[Row, ...]
-    indices: np.ndarray    # (M_cond,) mapping each query Row to unique query_q [0..M_cfg-1]
-    query_q: np.ndarray    # (M_cfg, 6) unique query joint configurations
+    indices: np.ndarray    # (M_cond,) 将每个查询 Row 映射到唯一查询构型 query_q [0..M_cfg-1]
+    query_q: np.ndarray    # (M_cfg, 6) 唯一查询关节构型
 
 
 @dataclass(frozen=True)
@@ -90,7 +90,7 @@ class GridV6:
 
 
 class EpisodeV6:
-    """Unified 2-fold support/query episode over a 400 x 8 x 3 installation shard."""
+    """在 400 x 8 x 3 安装分片上构建的统一两折支撑/查询情节。"""
 
     def __init__(self, grid: GridV6, tables: dict, fold: int, repeats: int = 1):
         self.grid = grid
@@ -144,7 +144,7 @@ class EpisodeV6:
         directory: str,
         budgets: tuple[int, ...] = BUDGETS,
     ):
-        """Yield leak-free UnifiedRequestV6 objects for each requested support budget."""
+        """为每个请求的支撑集预算生成无数据泄漏的 UnifiedRequestV6 对象。"""
         if self.grid.actual is None:
             raise ValueError("EpisodeV6.public_requests requires loaded actual pose observations")
         hidden_load = view in ("native", "no_load")
@@ -258,7 +258,7 @@ def _load_verified_catalog(
 
 
 class ProductionV6:
-    """Audited Train & Validation reader for GER-v6 (strictly blocks Test-ID / Test-OOD)."""
+    """GER-v6 经审计的训练集与验证集读取器（严格阻断 Test-ID / Test-OOD 访问）。"""
 
     def __init__(
         self,
@@ -329,7 +329,7 @@ class ProductionV6:
 
 
 class ReadOnlyTestDatasetV6:
-    """Strictly separated read-only Test-ID / Test-OOD reader for finalized GER-v6 models."""
+    """面向已定稿 GER-v6 模型的严格隔离只读 Test-ID / Test-OOD 读取器。"""
 
     def __init__(
         self,
@@ -392,7 +392,7 @@ class ReadOnlyTestDatasetV6:
 
 
 def compute_train_reference_v6(data: ProductionV6, compute_cuts: bool = True) -> dict:
-    """Compute model-stratified Train normalization scales strictly from Train records."""
+    """严格仅从训练集记录计算按机型分层的训练集归一化尺度。"""
     records = data.records("Train")
     if not records:
         raise ValueError("Train records cannot be empty")

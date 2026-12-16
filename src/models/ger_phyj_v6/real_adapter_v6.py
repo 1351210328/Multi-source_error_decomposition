@@ -1,16 +1,15 @@
-"""Zero-Retraining Real-World Sim-to-Real Inference Adapters & 3D Metrology Scorers.
+"""零重训练真实物理世界仿真到现实（Sim-to-Real）推理适配器与三维计量评分器。
 
-Strictly freezes all GER-v6 simulation-trained neural weights and adapts them to real
-3D position-only metrology across BOTH:
-  - `no_orientation` (chain + explicit payload + 3D measured position, e.g. KUKA KR300)
-  - `pos_only_no_load` (chain + NO external payload + 3D measured position, e.g. UR5/R2700/R3100/R3330)
-  - `native_pos_only` (NO chain + NO payload + 3D measured position)
+严格冻结所有 GER-v6 仿真训练得到的神经网络权重，并将其适配至真实三维仅位置激光计量场景，同时支持：
+  - `no_orientation`（运动学链 + 显式外部负载 + 三维测量位置，例如 KUKA KR300）
+  - `pos_only_no_load`（运动学链 + 无外部负载 + 三维测量位置，例如 UR5/R2700/R3100/R3330）
+  - `native_pos_only`（无运动学链 + 无外部负载 + 三维测量位置）
 
-Also exposes:
-  - Exact 3D position projections of decomposed components (g_pos_mm, e_pos_mm, r_pos_mm)
-  - Exact 3x3 predictive covariance projection H_pos @ Sigma @ H_pos^T -> 3D NLL & cov50/80/95
-  - Extracted physical joint torsional stiffness K_hat (N*m/rad) directly from solver z_map[42:48]
-  - `g_only` ablation mode (zeroing elastic basis) for E-Real-3 high-torque extrapolation tests
+同时提供以下功能：
+  - 分解误差分量在三维位置空间的精确投影（g_pos_mm, e_pos_mm, r_pos_mm）
+  - 3x3 预测协方差矩阵精确投影 H_pos @ Sigma @ H_pos^T -> 三维 NLL 与 cov50/80/95 覆盖率
+  - 直接从求解器 z_map[42:48] 中提取辨识出的物理关节扭转刚度 K_hat（单位：N*m/rad）
+  - 用于 E-Real-3 高力矩外推实验的 `g_only` 消融模式（将弹性基置零）
 """
 from __future__ import annotations
 
@@ -56,13 +55,13 @@ CHI2_3D_95 = float(chi2.ppf(0.95, df=3))
 
 
 def project_chart_to_pos_mm(xi: np.ndarray, p00_m: np.ndarray) -> np.ndarray:
-    """First-order exact projection of SE(3) left-chart error xi (mm, rad) to 3D TCP pos error (mm)."""
-    # dp_mm = rho_mm + 1000 * (phi x p00_m) = rho_mm - 1000 * skew(p00_m) @ phi
+    """将 SE(3) 左坐标图误差 xi（单位：mm, rad）精确一阶投影为三维 TCP 位置误差（单位：mm）。"""
+    # 三维位置误差一阶展开：dp_mm = rho_mm + 1000 * (phi x p00_m) = rho_mm - 1000 * skew(p00_m) @ phi
     return xi[:, :3] + 1000.0 * np.cross(xi[:, 3:], p00_m)
 
 
 def project_cov_to_pos_mm2(cov6: np.ndarray, p00_m: np.ndarray) -> np.ndarray:
-    """Project 6x6 left-chart covariance (mm, rad) to 3x3 TCP position covariance (mm^2)."""
+    """将 6x6 左坐标图协方差矩阵（单位：mm, rad）投影为 3x3 TCP 位置协方差矩阵（单位：mm^2）。"""
     n = len(p00_m)
     H = np.zeros((n, 3, 6), dtype=np.float64)
     H[:, :, :3] = np.eye(3)[None]
@@ -74,23 +73,23 @@ def project_cov_to_pos_mm2(cov6: np.ndarray, p00_m: np.ndarray) -> np.ndarray:
 
 @dataclass
 class RealPrediction3D:
-    y_pos_mm: np.ndarray          # (Q, 3) total predicted 3D TCP position error (mm)
-    g_pos_mm: np.ndarray          # (Q, 3) geometric component in 3D TCP space (mm)
-    e_pos_mm: np.ndarray          # (Q, 3) elastic component in 3D TCP space (mm)
-    r_pos_mm: np.ndarray          # (Q, 3) residual field mean in 3D TCP space (mm)
-    pos_cov_mm2: np.ndarray       # (Q, 3, 3) total predictive 3x3 covariance (mm^2)
-    rep_cov_mm2: np.ndarray       # (Q, 3, 3) local arrival 3x3 covariance (mm^2)
-    z_map: np.ndarray | None      # (d,) identified physical latent vector if available
-    stiffness_nm_rad: np.ndarray | None  # (6,) identified joint torsional stiffness (N*m/rad)
+    y_pos_mm: np.ndarray          # (Q, 3) 预测的总三维 TCP 位置误差（单位：mm）
+    g_pos_mm: np.ndarray          # (Q, 3) 三维 TCP 空间中的几何误差分量（单位：mm）
+    e_pos_mm: np.ndarray          # (Q, 3) 三维 TCP 空间中的弹性误差分量（单位：mm）
+    r_pos_mm: np.ndarray          # (Q, 3) 三维 TCP 空间中的残差场均值分量（单位：mm）
+    pos_cov_mm2: np.ndarray       # (Q, 3, 3) 总预测 3x3 协方差矩阵（单位：mm^2）
+    rep_cov_mm2: np.ndarray       # (Q, 3, 3) 局部到达噪声 3x3 协方差矩阵（单位：mm^2）
+    z_map: np.ndarray | None      # (d,) 辨识得到的物理隐参数向量（若可用）
+    stiffness_nm_rad: np.ndarray | None  # (6,) 辨识得到的关节扭转刚度（单位：N*m/rad）
 
 
 def score_real_3d(pred: RealPrediction3D, y_true_mm: np.ndarray) -> dict:
-    """Compute exact 3D metrology compensation accuracy and probabilistic calibration metrics."""
-    err = pred.y_pos_mm - y_true_mm  # (Q, 3)
+    """计算精确的三维计量补偿精度与概率校准评估指标。"""
+    err = pred.y_pos_mm - y_true_mm  # (Q, 3) 预测与实测的三维位置残差
     norms = np.linalg.norm(err, axis=-1)
     n = len(y_true_mm)
 
-    # 3D Multivariate Gaussian NLL & Mahalanobis squared distances
+    # 三维多元高斯负对数似然（NLL）与马氏距离平方
     d2 = np.empty(n, dtype=np.float64)
     logdet = np.empty(n, dtype=np.float64)
     for i in range(n):
@@ -102,7 +101,7 @@ def score_real_3d(pred: RealPrediction3D, y_true_mm: np.ndarray) -> dict:
         logdet[i] = float(np.sum(np.log(vals)))
     nll_3d = float(0.5 * np.mean(logdet + d2 + 3.0 * math.log(2.0 * math.pi)))
 
-    # Progressive component subtraction RMSEs
+    # 逐级扣除误差分量的递进 RMSE 指标
     r_raw = np.linalg.norm(y_true_mm, axis=-1)
     r_g = np.linalg.norm(y_true_mm - pred.g_pos_mm, axis=-1)
     r_ge = np.linalg.norm(y_true_mm - pred.g_pos_mm - pred.e_pos_mm, axis=-1)
@@ -143,13 +142,13 @@ def _z_to_stiffness(z_map: np.ndarray, denom_nm: float) -> np.ndarray | None:
 
 
 class RealPhyJAdapterV6:
-    """Zero-retraining adapter for frozen PhyJDGPv6 on real 3D position-only metrology.
+    """面向真实三维仅位置计量数据的冻结 PhyJDGPv6 零重训练推理适配器。
 
-    Supports:
-      - chain + load + 3D pos (`no_orientation`)
-      - chain + NO load + 3D pos (`pos_only_no_load` using 54-dim B_G + e_self + e_unit & no_load hyperprior!)
-      - NO chain + 3D pos (`native_pos_only` via neural basis + position projection)
-      - `g_only=True` (zeroes elastic columns) & `no_gp=True` (zeroes R_mean) for E-Real-3 diagnostics!
+    支持模式：
+      - 运动学链 + 显式负载 + 三维位置（`no_orientation`）
+      - 运动学链 + 无显式负载 + 三维位置（`pos_only_no_load`，采用 54 维 B_G + e_self + e_unit 基与 no_load 超先验）
+      - 无运动学链 + 三维位置（`native_pos_only`，通过神经基函数与位置投影求解）
+      - `g_only=True`（将弹性基列置零）与 `no_gp=True`（将残差均值 R_mean 置零），用于 E-Real-3 诊断消融实验
     """
 
     def __init__(self, model: PhyJDGPv6, *, g_only: bool = False, no_gp: bool = False):
@@ -183,7 +182,7 @@ class RealPhyJAdapterV6:
         inv_t = torch.as_tensor(inv_np, dtype=torch.long, device=self.model.device)
 
         if design_all is None:
-            # Chainless native_pos_only mode via neural basis + position-only solver
+            # 无运动学链 native_pos_only 模式：通过神经基函数与仅位置求解器推断
             tcp_all = np.stack([r.tcp for r in rows_all])
             rating = float(req.robot.features[228]) if bool(req.robot.features[229]) else None
             rx_all, ls_all = extract_chainless_features(q_all, tcp_all, mass_all, com_all, rating)
@@ -211,7 +210,7 @@ class RealPhyJAdapterV6:
             pred_cov = self.model._assemble_marginal_pred_cov(res, rep_cov)
             z_np, stiff = None, None
         else:
-            # Physical mode: either full (48-dim with explicit load) or pos_only_no_load (54-dim B_G + e_self + e_unit)
+            # 物理模式：完整带载模式（48 维显式负载基）或 pos_only_no_load 模式（54 维 B_G + e_self + e_unit 基）
             if self.g_only:
                 design_all = design_all.copy()
                 design_all[:, :, GEOMETRY_DIM:] = 0.0
@@ -223,7 +222,7 @@ class RealPhyJAdapterV6:
                 nodes_t, edges_t, self.model.r_mean_sd_anchor, self.model.r_length_anchor, no_load=no_load_flag
             )
             if self.g_only:
-                # Collapse elastic prior mean/std to tiny values so G-only cannot cheat via elastic prior mean
+                # 将弹性先验均值与标准差坍缩至极小值，防止 G-only 模式借由非零弹性先验均值泄漏弹性补偿
                 prior = dict(prior)
                 mu_new = prior["mu_z"].clone()
                 mu_new[GEOMETRY_DIM:] = 0.0
@@ -270,7 +269,7 @@ class RealPhyJAdapterV6:
 
 
 class RealPhysGPAdapterV6:
-    """Fair classical 48-DoF Physics+GP baseline supporting BOTH explicit load & self-weight no_load."""
+    """同时支持显式负载与自重无外载（no_load）场景的公平经典 48 自由度物理 + GP 基线适配器。"""
 
     def __init__(self, anchor_path: Path, *, g_only: bool = False):
         self.base = PhysBaselineV6(anchor_path)
@@ -299,7 +298,7 @@ class RealPhysGPAdapterV6:
             pcov = project_cov_to_pos_mm2(pred.r_marginal_cov[req.indices], p00_qry)
             return RealPrediction3D(g_pos + e_pos + r_pos, g_pos, e_pos, r_pos, pcov, pcov, None, None)
 
-        # In no_load mode, use 48-dim [B_G (42), e_self (6)] so Phys_v6 fairly handles self-weight!
+        # 在 no_load 模式下截取前 48 维 [B_G (42), e_self (6)]，使 Phys_v6 能够公平补偿连杆自重挠度
         B_48 = design_all[:, :, :48].copy()
         if self.g_only:
             B_48[:, :, GEOMETRY_DIM:] = 0.0
@@ -380,7 +379,7 @@ class RealPhysGPAdapterV6:
 
 
 class RealPhysLSAdapterV6:
-    """Fair classical industrial 48-DoF Phys-LS baseline (no GP) supporting explicit load & self-weight."""
+    """同时支持显式负载与连杆自重的公平经典工业 48 自由度 Phys-LS 基线适配器（不含 GP）。"""
 
     def __init__(self, anchor_path: Path, *, g_only: bool = False):
         self.base = PhysLSBaselineV6(anchor_path)
@@ -429,7 +428,7 @@ class RealPhysLSAdapterV6:
 
 
 class RealGenericPredictorAdapterV6:
-    """Wraps DeepMLPPredictorV6 or PhysMLPPredictorV6 to return RealPrediction3D."""
+    """封装 DeepMLPPredictorV6 或 PhysMLPPredictorV6，输出统一的三维实测预测结构 RealPrediction3D。"""
 
     def __init__(self, pred_fn):
         self.pred_fn = pred_fn

@@ -1,4 +1,4 @@
-"""Audit all persisted Experiment A indices in a bounded set of shards."""
+"""在受限规模的数据分片集合上逐一审计全部持久化保存的实验 A（Experiment A）标定片段索引。"""
 from __future__ import annotations
 
 import argparse

@@ -1,15 +1,14 @@
-"""Core Mathematical Engine of AO-LGP (Amortized Operator-Orthogonal Lie-Algebraic GP).
+"""AO-LGP（摊销算子正交李代数高斯过程）核心数学求解引擎。
 
-Implements:
-1. Operator-Orthogonal Projected Lie-Algebraic RKHS Kernel:
+实现以下三大核心机制：
+1. 算子正交投影李代数再生核希尔伯特空间（RKHS）核函数：
        K_{perp, a}(q, q') = K_{0,a}(q, q') - Psi_a(q) Psi_a(q')^T
-   via Gaussian conditioning on <F_{phys, a}, f_{R, a}>_{L^2(nu_M)} = 0 over a deterministic
-   quasi-Monte-Carlo (6D Halton) quadrature measure nu_M on the robot's configuration manifold Q_M.
-2. Coherent End-to-End 6x6 Adjoint-Pushforward Heteroscedastic Generalized-Information Solver
-   with cached site spectral compression and exact non-stationary posterior covariance tracking.
-3. Mahalanobis Cone-Consistent Conditional Schur Update for (theta_G, theta_E) in R^{d_G} x R_+^{d_E}:
+   通过在机器人关节位形流形 Q_M 上的确定性拟蒙特卡洛（6D Halton）积分测度 nu_M 下施加
+   正交条件 <F_{phys, a}, f_{R, a}>_{L^2(nu_M)} = 0 的高斯条件化实现。
+2. 端到端一致的 6x6 伴随前推异方差广义信息矩阵求解器，具备站点级谱压缩缓存与精确非平稳后验协方差追踪。
+3. 面向 (theta_G, theta_E) in R^{d_G} x R_+^{d_E} 的马氏柔度锥一致条件舒尔（Schur）修正：
        theta_G^* = theta_G^{unc} + Sigma_{GE} Sigma_{EE}^{-1} (P_{R_+}(theta_E^{unc}) - theta_E^{unc}),
-   eliminating inter-operator collinear residual distortion under single-load or offset-load regimes.
+   消除单负载或偏置负载工况下跨算子共线性引起的残差畸变。
 """
 from __future__ import annotations
 
@@ -27,10 +26,10 @@ _PRIMES_6D = (2, 3, 5, 7, 11, 13)
 
 
 def halton_sequence_6d(n_points: int = 64, skip: int = 17) -> np.ndarray:
-    """Deterministic low-discrepancy 6D Halton quadrature nodes in (0, 1)^6.
+    """生成 (0, 1)^6 空间内的确定性低差异度 6D Halton 数值积分节点。
 
-    Used to define the strictly inductive, query-independent Lebesgue quadrature measure nu_M
-    on each robot's joint manifold Q_M = [q_min, q_max].
+    用于在每台机器人的关节流形 Q_M = [q_min, q_max] 上定义严格归纳式、与查询集无关的
+    勒贝格（Lebesgue）积分测度 nu_M。
     """
     pts = np.empty((n_points, 6), dtype=np.float64)
     for dim, base in enumerate(_PRIMES_6D):
@@ -47,20 +46,20 @@ def halton_sequence_6d(n_points: int = 64, skip: int = 17) -> np.ndarray:
 
 
 def build_operator_orthogonal_factors(
-    X_nu: torch.Tensor,          # [M_nu, 6] normalized quadrature nodes in [0, 1]^6
-    F_nu: torch.Tensor,          # [M_nu, 6, d_p] physical tangent basis at quadrature nodes
-    chol_z_phys: torch.Tensor,   # [d_p, d_p] lower Cholesky of prior covariance on (theta_G, theta_{E,0})
-    r_length: torch.Tensor,      # [6] ARD lengthscales
-    ortho_lambda: torch.Tensor,  # [6] positive spectral orthogonality nugget per axis
+    X_nu: torch.Tensor,          # [M_nu, 6] 位于 [0, 1]^6 内的归一化积分节点
+    F_nu: torch.Tensor,          # [M_nu, 6, d_p] 积分节点处的物理切空间灵敏度基
+    chol_z_phys: torch.Tensor,   # [d_p, d_p] (theta_G, theta_{E,0}) 先验协方差的下三角 Cholesky 因子
+    r_length: torch.Tensor,      # [6] ARD 各向异性核长度尺度
+    ortho_lambda: torch.Tensor,  # [6] 各轴正谱正交化正则阻尼项
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-    """Construct low-rank projection factors P_nu [6, M_nu, d_p] and Gu-Wang variance-preserving scale v_bar [6].
+    """构建低秩正交投影因子 P_nu [6, M_nu, d_p] 以及 Gu-Wang 方差保持缩放系数 v_bar [6]。
 
-    For any normalized configuration set X [N, 6]:
+    对于任意归一化位形集合 X [N, 6]：
         Psi_a(X) = K_0(X, X_nu; r_length) @ P_nu[a]   -> [6, N, d_p]
         K_{perp, a}(X_1, X_2) = K_0(X_1, X_2) - Psi_a(X_1) @ Psi_a(X_2)^T
-        tilde_K_{perp, a}(X_1, X_2) = K_{perp, a}(X_1, X_2) / v_bar[a],
-    where v_bar[a] = mean_{u in X_nu}(1 - ||Psi_a(u)||^2) restores unit workspace-mean marginal variance
-    (Gu & Wang, 2018, Annals of Statistics) while preserving exact Schur-complement PSD and Theorem 1 orthogonality.
+        tilde_K_{perp, a}(X_1, X_2) = K_{perp, a}(X_1, X_2) / v_bar[a]，
+    其中 v_bar[a] = mean_{u in X_nu}(1 - ||Psi_a(u)||^2) 用于恢复工作空间平均单位边缘方差
+    （参见 Gu & Wang, 2018, Annals of Statistics），同时严格保持舒尔补半正定性与定理 1 正交性。
     """
     K_nunu = matern32_ard(X_nu, X_nu, r_length, same=True)  # [M_nu, M_nu]
     A = torch.matmul(F_nu.permute(1, 0, 2), chol_z_phys.unsqueeze(0))  # [6, M_nu, d_p]
@@ -78,7 +77,7 @@ def build_operator_orthogonal_factors(
     P_nu_T = torch.linalg.solve_triangular(L_H, A.transpose(-1, -2), upper=False)
     P_nu = P_nu_T.transpose(-1, -2)  # [6, M_nu, d_p]
 
-    # Psi(X_nu) = K_nunu @ P_nu = KA @ L_H^{-T}: [6, M_nu, d_p]
+    # 计算积分节点处的投影因子 Psi(X_nu) = K_nunu @ P_nu = KA @ L_H^{-T}，形状为 [6, M_nu, d_p]
     psi_nu = torch.matmul(K_nunu.unsqueeze(0), P_nu)
     v_bar = (1.0 - (psi_nu * psi_nu).sum(dim=-1)).mean(dim=-1).clamp(min=0.20, max=1.0)  # [6]
     return X_nu, P_nu, v_bar
@@ -86,11 +85,11 @@ def build_operator_orthogonal_factors(
 
 def eval_psi_factors(
     X: torch.Tensor,             # [N, 6]
-    X_nu: torch.Tensor | None,   # [M_nu, 6] or None (when orthogonal kernel is disabled)
-    P_nu: torch.Tensor | None,   # [6, M_nu, d_p] or None
+    X_nu: torch.Tensor | None,   # [M_nu, 6] 或 None（当禁用正交核时）
+    P_nu: torch.Tensor | None,   # [6, M_nu, d_p] 或 None
     r_length: torch.Tensor,      # [6]
 ) -> torch.Tensor | None:
-    """Evaluate Psi(X) [6, N, d_p] at normalized configurations X."""
+    """在归一化关节位形 X 处计算低秩正交投影因子 Psi(X) [6, N, d_p]。"""
     if X_nu is None or P_nu is None:
         return None
     K_x_nu = matern32_ard(X, X_nu, r_length, same=False)  # [N, M_nu]
@@ -98,21 +97,21 @@ def eval_psi_factors(
 
 
 def _mahalanobis_cone_schur_projection(
-    z_raw: torch.Tensor,       # [d] unconstrained Gaussian MAP estimate
-    mu_z: torch.Tensor,        # [d]
-    chol_z: torch.Tensor,      # [d, d] lower triangular prior Cholesky
-    inv_root: torch.Tensor,    # [d, d] L_prec^{-1} so P_post^{-1} = inv_root^T @ inv_root
+    z_raw: torch.Tensor,       # [d] 无约束高斯最大后验（MAP）估计
+    mu_z: torch.Tensor,        # [d] 先验均值
+    chol_z: torch.Tensor,      # [d, d] 先验协方差的下三角 Cholesky 因子
+    inv_root: torch.Tensor,    # [d, d] L_prec^{-1}，使得 P_post^{-1} = inv_root^T @ inv_root
     *,
     g_dim: int = GEOMETRY_DIM,
     enable_cone: bool = True,
     enable_schur: bool = True,
     tau: float = 1e-3,
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    """Project elastic compliance z[g_dim:] onto R_+^{d_E} with exact Mahalanobis Schur update on z[:g_dim].
+    """将弹性柔度参数 z[g_dim:] 投影至正锥 R_+^{d_E}，并对几何参数 z[:g_dim] 施加精确的马氏舒尔条件更新。
 
-    Under posterior covariance Sigma_{z,post} = C C^T (where C = chol_z @ inv_root^T),
-    fixing z_E^+ = softplus_tau(z_E^{unc}) induces the minimum-Mahalanobis conditional mean on z_G:
-        z_G^* = z_G^{unc} + Sigma_{GE} Sigma_{EE}^{-1} (z_E^+ - z_E^{unc}).
+    在后验协方差 Sigma_{z,post} = C C^T（其中 C = chol_z @ inv_root^T）度量下，
+    固定 z_E^+ = softplus_tau(z_E^{unc}) 将在 z_G 上诱导最小马氏距离条件均值修正：
+        z_G^* = z_G^{unc} + Sigma_{GE} Sigma_{EE}^{-1} (z_E^+ - z_E^{unc})。
     """
     if not enable_cone or z_raw.shape[0] <= g_dim:
         u_eff = torch.linalg.solve_triangular(chol_z, (z_raw - mu_z).unsqueeze(-1), upper=False).squeeze(-1)
@@ -120,12 +119,12 @@ def _mahalanobis_cone_schur_projection(
 
     z_g_unc = z_raw[:g_dim]
     z_e_unc = z_raw[g_dim:]
-    # Smooth C^infty projection onto the positive compliance cone R_+^{d_E}
+    # 向正柔度锥 R_+^{d_E} 执行平滑 C^infty 投影
     z_e_pos = F.softplus(z_e_unc / tau) * tau
     delta_e = z_e_pos - z_e_unc
 
     if enable_schur:
-        # C = chol_z @ inv_root^T -> Sigma_{z,post} = C @ C^T
+        # 后验协方差分解因子 C = chol_z @ inv_root^T -> Sigma_{z,post} = C @ C^T
         C = torch.matmul(chol_z, inv_root.transpose(-1, -2))  # [d, d]
         C_g = C[:g_dim, :]                                    # [g_dim, d]
         C_e = C[g_dim:, :]                                    # [d_e, d]
@@ -146,32 +145,32 @@ def _mahalanobis_cone_schur_projection(
 
 @dataclass
 class AOLGPSolveResult:
-    z_map: torch.Tensor             # [d]
-    g_hat: torch.Tensor             # [Q_rows, 6]
-    e_hat: torch.Tensor             # [Q_rows, 6]
-    r_mean_norm: torch.Tensor       # [M, 6] normalized by r_scale_eff
-    reduction: torch.Tensor         # [6, U, M] (full_axis_mode=True) or [R_eff, M, 6] (False)
-    epistemic: torch.Tensor         # [d, M, 6] normalized by r_scale_eff
-    r_scale_eff: torch.Tensor       # [6] effective scale after Posterior EB
-    r_length: torch.Tensor          # [6] ARD lengthscales
-    gamma_eb: torch.Tensor          # [2] (trans, rot) EB multipliers
-    full_axis_mode: bool            # True -> diagonal-axis reduction [6, U, M]; False -> coupled [R_eff, M, 6]
-    psi_qry: torch.Tensor | None    # [6, M, d_p] low-rank orthogonal projection factor on query points
-    k_diag_qry: torch.Tensor        # [M, 6] exact non-stationary prior diagonal 1 - ||Psi_qry||^2
+    z_map: torch.Tensor             # [d] 后验物理参数估计
+    g_hat: torch.Tensor             # [Q_rows, 6] 几何误差预测
+    e_hat: torch.Tensor             # [Q_rows, 6] 弹性误差预测
+    r_mean_norm: torch.Tensor       # [M, 6] 经 r_scale_eff 归一化的残差均值
+    reduction: torch.Tensor         # [6, U, M]（full_axis_mode=True）或 [R_eff, M, 6]（False）方差缩减因子
+    epistemic: torch.Tensor         # [d, M, 6] 经 r_scale_eff 归一化的参数认知因子
+    r_scale_eff: torch.Tensor       # [6] 后验经验贝叶斯校准后的有效幅值尺度
+    r_length: torch.Tensor          # [6] ARD 各向异性核长度尺度
+    gamma_eb: torch.Tensor          # [2] 平动与转动经验贝叶斯乘子
+    full_axis_mode: bool            # True 表示各轴解耦对角缩减 [6, U, M]；False 表示跨轴耦合缩减 [R_eff, M, 6]
+    psi_qry: torch.Tensor | None    # [6, M, d_p] 查询点处的低秩正交投影因子
+    k_diag_qry: torch.Tensor        # [M, 6] 精确非平稳先验核对角元 1 - ||Psi_qry||^2
 
 
 @dataclass
 class _CompressedSites:
-    """Cached site sufficient statistics independent of scalar EB amplitude multiplier gamma_eb."""
-    configs: torch.Tensor           # [R_eff] long
-    root_r_base: torch.Tensor       # [R_eff, 6] using unscaled r_scale=1
+    """与标量经验贝叶斯幅值乘子 gamma_eb 无关的站点级充分统计量缓存。"""
+    configs: torch.Tensor           # [R_eff] 唯一位形长整型索引
+    root_r_base: torch.Tensor       # [R_eff, 6] 未缩放基准尺度（r_scale=1）下的特征根因子
     data_r: torch.Tensor            # [R_eff, d+1]
     info_orth: torch.Tensor         # [d+1, d+1]
     U: int
 
 
 class AOLGPSolver:
-    """Unified Operator-Orthogonal & 6x6 Adjoint-Heteroscedastic Lie-Algebraic GP Solver."""
+    """统一的算子正交与 6x6 伴随异方差李代数高斯过程求解器。"""
 
     def __init__(
         self,
@@ -190,10 +189,10 @@ class AOLGPSolver:
 
     @staticmethod
     def _k_prior_diag(psi: torch.Tensor | None, n_pts: int, device: torch.device) -> torch.Tensor:
-        """Exact non-stationary prior diagonal k_{perp, a}(q, q) = 1 - ||Psi_a(q)||^2 -> [N, 6]."""
+        """计算精确的非平稳先验核对角元 k_{perp, a}(q, q) = 1 - ||Psi_a(q)||^2 -> [N, 6]。"""
         if psi is None:
             return torch.ones((n_pts, 6), dtype=torch.float64, device=device)
-        # psi: [6, N, d_p] -> sq norm [6, N] -> transpose [N, 6]
+        # psi 形状为 [6, N, d_p] -> 平方范数 [6, N] -> 转置为 [N, 6]
         diag = 1.0 - (psi * psi).sum(dim=-1).transpose(0, 1)
         return diag.clamp_min(1e-6)
 
@@ -207,7 +206,7 @@ class AOLGPSolver:
         U: int,
         chol_z: torch.Tensor,    # [d, d]
     ) -> _CompressedSites:
-        """Compress n arbitrary-rank heteroscedastic observations into R_eff <= 6*U site statistics."""
+        """将 n 条任意秩异方差观测谱压缩为 R_eff <= 6*U 个站点充分统计量。"""
         n, k = d_obs.shape
         d = chol_z.shape[0]
         device = d_obs.device
@@ -261,25 +260,25 @@ class AOLGPSolver:
         r_scale: torch.Tensor,          # [6]
         shared_var: torch.Tensor,       # [6]
         K0_uu: torch.Tensor,            # [U, U]
-        K0_target: torch.Tensor | None, # [U, M_t] or None
-        psi_sup: torch.Tensor | None,   # [6, U, d_p] or None
-        psi_tgt: torch.Tensor | None,   # [6, M_t, d_p] or None
+        K0_target: torch.Tensor | None, # [U, M_t] 或 None
+        psi_sup: torch.Tensor | None,   # [6, U, d_p] 或 None
+        psi_tgt: torch.Tensor | None,   # [6, M_t, d_p] 或 None
         *,
         g_dim: int = GEOMETRY_DIM,
         enforce_pos_e: bool = True,
     ):
-        """Solve Joint Operator-Orthogonal GP from pre-compressed site sufficient statistics."""
+        """基于预压缩的站点充分统计量求解联合算子正交高斯过程后验。"""
         d = mu_z.shape[0]
         device = mu_z.device
         configs = sites.configs
         R_eff = len(configs)
         root_r = sites.root_r_base * r_scale[None, :]  # [R_eff, 6]
 
-        # Base stationary spatial covariance term: K_0[u_r, u_s] * (root_r @ root_r^T)
+        # 基础平稳空间协方差项：K_0[u_r, u_s] * (root_r @ root_r^T)
         K_sub = K0_uu[configs][:, configs]
         prior_mat = K_sub * (root_r @ root_r.T)
 
-        # Subtract operator-orthogonal low-rank projection sum_{a=1}^6 M_a M_a^T (zero [6, R_eff, R_eff] alloc!)
+        # 减去算子正交低秩投影项 sum_{a=1}^6 M_a M_a^T（无需分配 [6, R_eff, R_eff] 大张量！）
         if psi_sup is not None:
             ortho_sub = torch.zeros_like(prior_mat)
             for a in range(6):
@@ -288,7 +287,7 @@ class AOLGPSolver:
                 ortho_sub = ortho_sub + torch.matmul(m_a, m_a.T)
             prior_mat = prior_mat - ortho_sub
 
-        # Shared per-config model-discrepancy floor
+        # 每个唯一位形共享的模型失配本底方差
         nuisance = sites.root_r_base * torch.sqrt(shared_var)[None, :]
         same_cfg = (configs[:, None] == configs[None, :]).to(torch.float64)
         prior_mat = prior_mat + same_cfg * (nuisance @ nuisance.T)
@@ -351,16 +350,16 @@ class AOLGPSolver:
         chol_z: torch.Tensor,           # [d, d]
         r_scale: torch.Tensor,          # [6]
         shared_var: torch.Tensor,       # [6]
-        row_var_diag: torch.Tensor,     # [6] homoscedastic diagonal row variance
+        row_var_diag: torch.Tensor,     # [6] 同方差对角行噪声方差
         K0_uu: torch.Tensor,            # [U, U]
-        K0_uq: torch.Tensor | None,     # [U, M] or None
-        psi_sup: torch.Tensor | None,   # [6, U, d_p] or None
-        psi_qry: torch.Tensor | None,   # [6, M, d_p] or None
+        K0_uq: torch.Tensor | None,     # [U, M] 或 None
+        psi_sup: torch.Tensor | None,   # [6, U, d_p] 或 None
+        psi_qry: torch.Tensor | None,   # [6, M, d_p] 或 None
         *,
         g_dim: int = GEOMETRY_DIM,
         enforce_pos_e: bool = True,
     ):
-        """Exact O(6 U^3) fast path when observation row covariance is diagonal across the 6 axes."""
+        """当观测行协方差在 6 个坐标轴间呈对角解耦时的精确 O(6 U^3) 快速求解路径。"""
         d = mu_z.shape[0]
         U = counts.shape[0]
         device = y_obs.device
@@ -459,15 +458,15 @@ class AOLGPSolver:
         inv_idx: torch.Tensor,             # [n] long
         counts: torch.Tensor,              # [U] float64
         prior: dict[str, torch.Tensor],
-        rep_cov_sup_u: torch.Tensor | None = None,  # [U, 6, 6] intrinsic heteroscedastic cov on Q_S (or None for diag)
-        y_obs: torch.Tensor | None = None,          # [n, 6] for full / no_load / no_physical / native
-        y_pos_mm: torch.Tensor | None = None,       # [n, 3] for no_orientation
-        p00_m: torch.Tensor | None = None,          # [n, 3] for no_orientation
-        e_unit_sup: torch.Tensor | None = None,     # [n, 6, 6] for no_load latent-wrench marginalization
-        X_nu: torch.Tensor | None = None,           # [M_nu, 6] quadrature nodes for K_perp
-        P_nu: torch.Tensor | None = None,           # [6, M_nu, d_p] projection factor for K_perp
+        rep_cov_sup_u: torch.Tensor | None = None,  # [U, 6, 6] 支撑位形集 Q_S 上的内禀异方差协方差（对角模式时为 None）
+        y_obs: torch.Tensor | None = None,          # [n, 6] 适用于 full / no_load / no_physical / native 视图
+        y_pos_mm: torch.Tensor | None = None,       # [n, 3] 适用于 no_orientation 仅位置视图
+        p00_m: torch.Tensor | None = None,          # [n, 3] 适用于 no_orientation 的名义 TCP 位置
+        e_unit_sup: torch.Tensor | None = None,     # [n, 6, 6] 适用于 no_load 潜旋量边缘化的单位负载弹性基
+        X_nu: torch.Tensor | None = None,           # [M_nu, 6] K_perp 的数值积分节点
+        P_nu: torch.Tensor | None = None,           # [6, M_nu, d_p] K_perp 的低秩投影因子
     ) -> AOLGPSolveResult:
-        """Single unified inference equation across all 5 observation regimes."""
+        """横跨全部 5 种观测机制的单一统一贝叶斯推断求解入口。"""
         r_length = prior["r_length"]
         mu_z, chol_z = prior["mu_z"], prior["chol_z"]
         r_scale = prior["r_scale"]
@@ -485,7 +484,7 @@ class AOLGPSolver:
         psi_qry = eval_psi_factors(X_qry_u, X_nu, P_nu, r_length)
         k_diag_qry = self._k_prior_diag(psi_qry, M, device)
 
-        # Case A: Diagonal row noise fast path (chainless views or homoscedastic ablation ab2 in 'full')
+        # 情形 A：对角行噪声快速求解路径（无运动学链视图，或 'full' 视图下的同方差消融 ab2）
         if mode in ("full", "no_physical", "native") and rep_cov_sup_u is None:
             assert y_obs is not None
             z_map, _, resid_w, tr_axes, r_mean_norm, root, epistemic = self._fast_diag_ortho_step(
@@ -519,18 +518,18 @@ class AOLGPSolver:
                 k_diag_qry=k_diag_qry,
             )
 
-        # Build intrinsic per-support-row 6x6 covariance: Sigma_rep(q_i) + diag(row_var_disc)
+        # 构建每个支撑样本行的内禀 6x6 观测协方差：Sigma_rep(q_i) + diag(row_var_disc)
         n = B_sup.shape[0]
         if rep_cov_sup_u is not None:
             base_row_cov6 = rep_cov_sup_u[inv_idx] + torch.diag(row_var)[None, :, :]
         else:
             base_row_cov6 = torch.diag(row_var)[None, :, :].expand(n, -1, -1)
 
-        # Case B: Unified 6x6 Heteroscedastic Solve for 'full' and 'no_load'
+        # 情形 B：面向 'full' 与 'no_load' 视图的统一 6x6 异方差求解路径
         if mode in ("full", "no_load"):
             assert y_obs is not None
             if mode == "no_load" and e_unit_sup is not None and prior.get("noload_row_sd") is not None:
-                # Analytic latent-wrench Gaussian marginalization:
+                # 未知潜旋量的解析高斯边缘化：
                 # Cov[L_E(q, w_i) theta_E | q_i] = L_{E,unit}(q_i) Omega_w L_{E,unit}(q_i)^T
                 B_sd = e_unit_sup * prior["noload_row_sd"][None, None, :]
                 row_cov = base_row_cov6 + torch.matmul(B_sd, B_sd.transpose(-1, -2))
@@ -581,7 +580,7 @@ class AOLGPSolver:
                 k_diag_qry=k_diag_qry,
             )
 
-        # Case C: Nonlinear SE(3) Manifold Projection Censoring ('no_orientation') via Iterative Laplace-GN
+        # 情形 C：面向 'no_orientation' 姿态删失观测的迭代式拉普拉斯-高斯-牛顿非线性 SE(3) 流形投影求解路径
         if mode == "no_orientation":
             assert y_pos_mm is not None and p00_m is not None
             damping = prior["gn_damping"]
@@ -594,7 +593,7 @@ class AOLGPSolver:
                 pos_pred, H = chart_exp_position_and_jacobian(xi_sup, p00_m)  # [n, 3], [n, 3, 6]
                 lin_shift = torch.einsum("nab,b->na", B_sup, z_cur - mu_z) + r_sup_cur[inv_idx]
                 d_tilde = (y_pos_mm - pos_pred) + torch.einsum("nka,na->nk", H, lin_shift)
-                # Exact 3x3 pushforward of full 6x6 heteroscedastic covariance Sigma_rep(q_i):
+                # 完整 6x6 异方差协方差 Sigma_rep(q_i) 向 3D 位置空间的精确 3x3 雅可比前推：
                 row_cov3 = torch.matmul(torch.matmul(H, base_row_cov6), H.transpose(-1, -2))
 
                 is_last = (step == self.gn_steps - 1)

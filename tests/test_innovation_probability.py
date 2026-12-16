@@ -1,4 +1,4 @@
-"""Independent dense reference, grouped leakage and streaming estimator tests."""
+"""独立稠密矩阵参考实现、按构型簇防泄漏检查及流式协方差估计器单元测试。"""
 from dataclasses import replace
 import json
 from types import SimpleNamespace
@@ -27,7 +27,7 @@ def fixture(n=12, seed=731):
     q = rng.uniform(-1., 1., size=(inverse[-1]+1, 6))
     query_q = rng.uniform(-1., 1., size=(11, 6))
     nominal = chart_exp(rng.normal(size=(n, 6)) * np.repeat([500., .5], 3))
-    # Keep angles inside the principal chart for the measured increments.
+    # 将测试旋转角限制在主局部坐标图（principal chart）范围内以准确度量小增量。
     r = rng.normal(size=q.shape)[inverse] * scale
     ge = rng.normal(size=(n, 12)) * np.tile(scale, 2)
     actual = chart_exp(ge[:, :6] + ge[:, 6:] + r) @ nominal

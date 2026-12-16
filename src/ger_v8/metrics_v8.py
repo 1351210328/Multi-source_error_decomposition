@@ -1,21 +1,21 @@
-"""GER-v8 Objective, Transparent & Unit-Rigorous Multi-Source Evaluation Metrics.
+"""GER-v8 客观、透明且量纲严格的多源误差分解评估指标体系。
 
-Fixes every metric flaw uncovered in the full-project audit:
-1. True Physical Units vs. Dimensionless NRMSE (Zero Unit Mislabeling):
-   - Physical TCP 3D positional & rotational decomposition RMSEs in exact `mm` and `deg`:
-     `G_pos_mm`, `G_rot_deg`, `E_pos_mm`, `E_rot_deg`, `R_pos_mm`, `R_rot_deg` (using exact
-     4-state Shapley projection onto the TCP frame so G_tcp + E_tcp + R_tcp closes exactly!).
-   - Dimensionless Normalized Relative RMSEs (all 6 components exposed, never hiding rotation or R_mean):
-     `G_nrmse_t`, `G_nrmse_r`, `E_nrmse_t`, `E_nrmse_r`, `R_nrmse_t`, `R_nrmse_r`.
-2. Observable-Aligned Probabilistic Calibration (True Chi-Square Mahalanobis Ellipsoids):
-   - `pos3d_nll` & `cov95_pos3d`: Exact 3D TCP position distribution calibration (fair & observable
-     across ALL 5 views including `no_orientation` single-SMR laser tracker!).
-   - `joint6d_nll`, `marg6d_nll`, & `cov95_pose6d`: Exact 6D SE(3) pose Mahalanobis ellipsoid calibration.
-3. Strictly Separated Intrinsic Aleatoric Repeatability Field Evaluation:
-   - `rep_std_ratio`: Median ratio pred_rep_pos_std / true_rep_pos_std (ideal = 1.000; catches inflation!).
-   - `rep_std_rmse_mm`: Absolute RMSE (mm) of predicted 3D repeatability std vs true repeatability std.
-   - `rep_cov_w2` & `het_spearman_rho`: Pure aleatoric Bures-Wasserstein distance and spatial rank alignment.
-4. Inter-Source Error Crosstalk (`abs_crosstalk_GE`, `abs_crosstalk_ER`).
+修复了全项目审计中发现的所有指标缺陷：
+1. 真实物理量纲与无量纲 NRMSE 严格区分（彻底杜绝单位误标）：
+   - 精确以 `mm` 与 `deg` 表示的 TCP 物理 3D 位置与姿态分解均方根误差（RMSE）：
+     `G_pos_mm`、`G_rot_deg`、`E_pos_mm`、`E_rot_deg`、`R_pos_mm`、`R_rot_deg`（采用精确的
+     四状态 Shapley 值向 TCP 坐标系投影，使得 G_tcp + E_tcp + R_tcp 达到机器精度闭合！）。
+   - 无量纲归一化相对均方根误差（完整公开全部 6 个分量，绝不隐藏姿态项或 R_mean 项）：
+     `G_nrmse_t`、`G_nrmse_r`、`E_nrmse_t`、`E_nrmse_r`、`R_nrmse_t`、`R_nrmse_r`。
+2. 与可观测量对齐的概率校准指标（真实卡方马氏椭球）：
+   - `pos3d_nll` 与 `cov95_pos3d`：精确的 3D TCP 位置分布概率校准（在包含 `no_orientation`
+     单靶球激光跟踪仪场景在内的全部 5 种观测视图下均公平且直接可观测！）。
+   - `joint6d_nll`、`marg6d_nll` 与 `cov95_pose6d`：精确的 6D SE(3) 位姿马氏椭球概率校准。
+3. 严格剥离认知方差后的内禀偶然重复定位场评估：
+   - `rep_std_ratio`：预测位置重复性标准差与真实重复性标准差的中位数之比（理想值 = 1.000；精准捕捉方差膨胀！）。
+   - `rep_std_rmse_mm`：预测 3D 重复定位标准差相对于真实重复定位标准差的绝对 RMSE（mm）。
+   - `rep_cov_w2` 与 `het_spearman_rho`：纯偶然协方差 Bures-Wasserstein 距离与空间秩相关对齐度。
+4. 跨误差源串扰度指标（`abs_crosstalk_GE`、`abs_crosstalk_ER`）。
 """
 from __future__ import annotations
 
@@ -37,51 +37,51 @@ for _sub in ("geu_v5_2_1", "geu_v5_2", "geu_v5"):
 from geu_v5.physics import chart_exp, log_rot, skew  # noqa: E402
 from src.ger_v6.metrics_v6 import _spd_sqrt  # noqa: E402
 
-CHI2_3D_95 = float(chi2.ppf(0.95, df=3))   # 7.814727903251179
-CHI2_6D_95 = float(chi2.ppf(0.95, df=6))   # 12.591587243743977
+CHI2_3D_95 = float(chi2.ppf(0.95, df=3))   # 3 自由度 95% 卡方分位数（7.814727903251179）
+CHI2_6D_95 = float(chi2.ppf(0.95, df=6))   # 6 自由度 95% 卡方分位数（12.591587243743977）
 
 
 @dataclass
 class PredictionV8:
-    """Complete prediction contract separating total predictive covariance from intrinsic aleatoric covariance."""
-    g_hat: np.ndarray                    # (M_cond, 6) left-chart geometric prediction [mm, rad]
-    e_hat: np.ndarray                    # (M_cond, 6) left-chart elastic prediction [mm, rad]
-    y_hat: np.ndarray                    # (M_cond, 6) left-chart total mean prediction
-    config_indices: np.ndarray           # (M_cond,) mapping query condition row -> unique config [0..M_cfg-1]
-    r_mean: np.ndarray                   # (M_cfg, 6) predicted systematic residual field mu_R(q)
-    pred_cov: np.ndarray                 # (M_cond, 6, 6) OR (M_cfg, 6, 6) full predictive covariance (epistemic + aleatoric)
-    rep_cov: np.ndarray                  # (M_cfg, 6, 6) stripped intrinsic aleatoric repeatability covariance Sigma_rep(q)
-    block_covariance_fn: object | None = None  # callable(blk_cfg_idx, row_idx_for_blk) -> (6*B, 6*B)
+    """将总预测协方差与内禀偶然重复定位协方差严格分离的完整预测输出契约。"""
+    g_hat: np.ndarray                    # (M_cond, 6) 左局部坐标图下的几何误差预测 [mm, rad]
+    e_hat: np.ndarray                    # (M_cond, 6) 左局部坐标图下的弹性误差预测 [mm, rad]
+    y_hat: np.ndarray                    # (M_cond, 6) 左局部坐标图下的总均值误差预测
+    config_indices: np.ndarray           # (M_cond,) 查询工况行到唯一位形索引 [0..M_cfg-1] 的映射
+    r_mean: np.ndarray                   # (M_cfg, 6) 预测的系统残差均值场 mu_R(q)
+    pred_cov: np.ndarray                 # (M_cond, 6, 6) 或 (M_cfg, 6, 6) 完整预测协方差（认知 + 偶然）
+    rep_cov: np.ndarray                  # (M_cfg, 6, 6) 剥离后的纯内禀偶然重复定位协方差 Sigma_rep(q)
+    block_covariance_fn: object | None = None  # 可调用对象：(blk_cfg_idx, row_idx_for_blk) -> (6*B, 6*B)
 
 
 CORE_KEYS_V8 = (
-    # 1. True physical-unit TCP decomposition RMSEs (mm / deg)
+    # 1. 真实物理量纲的 TCP 分解均方根误差（mm / deg）
     "G_pos_mm",
     "G_rot_deg",
     "E_pos_mm",
     "E_rot_deg",
     "R_pos_mm",
     "R_rot_deg",
-    # 2. Dimensionless relative decomposition errors (all 6 exposed)
+    # 2. 无量纲相对分解误差（全部 6 个分量完整公开）
     "G_nrmse_t",
     "G_nrmse_r",
     "E_nrmse_t",
     "E_nrmse_r",
     "R_nrmse_t",
     "R_nrmse_r",
-    # 3. Total compensation RMSE across all arrivals
+    # 3. 跨所有重复到达样本的总位姿补偿 RMSE
     "pos_rmse_mm",
     "rot_rmse_deg",
-    # 4. Observable 3D & Full 6D probabilistic calibration
+    # 4. 可观测 3D 与完整 6D 概率校准指标
     "pos3d_nll",
     "marg6d_nll",
     "joint6d_nll",
-    # 5. Pure intrinsic aleatoric repeatability field recovery
+    # 5. 纯内禀偶然重复定位场恢复指标
     "rep_std_rmse_mm",
     "rep_cov_w2",
 )
 
-# True for MSE-stored metrics (take sqrt after macro pooling), False for additive expectations
+# 以均方误差（MSE）形式累计存储的指标标记为 True（宏平均汇总后开平方），可加期望类指标标记为 False
 CORE_IS_SQUARED_V8 = np.array(
     [True] * 14 + [False, False, False] + [True, True],
     dtype=bool,
@@ -98,7 +98,7 @@ AUX_KEYS_V8 = (
 
 
 def _chart_to_tcp_pos_mm(xi: np.ndarray, t00: np.ndarray) -> np.ndarray:
-    """Exact TCP 3D displacement (mm) from left-chart twist xi [..., 6] at nominal pose t00 [..., 4, 4]."""
+    """在名义位姿 t00 [..., 4, 4] 处由左局部坐标旋量 xi [..., 6] 计算精确 TCP 3D 位置位移（mm）。"""
     pose = chart_exp(xi) @ t00
     return 1000.0 * (pose[..., :3, 3] - t00[..., :3, 3])
 
@@ -109,7 +109,7 @@ def _shapley_tcp_decomposition_mm(
     r_xi: np.ndarray,       # (M_cond, 6)
     t00: np.ndarray,        # (M_cond, 4, 4)
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Map left-chart (G, E, R_mean) into exact Shapley TCP 3D displacements (mm) matching generator truth."""
+    """将左局部坐标下的 (G, E, R_mean) 映射为与数据生成器真值严格一致的精确 Shapley TCP 3D 位移（mm）。"""
     p10 = _chart_to_tcp_pos_mm(g_xi, t00)
     p01 = _chart_to_tcp_pos_mm(e_xi, t00)
     p11 = _chart_to_tcp_pos_mm(g_xi + e_xi, t00)
@@ -121,7 +121,7 @@ def _shapley_tcp_decomposition_mm(
 
 
 def _pos_jacobian_3x6(p00_m: np.ndarray) -> np.ndarray:
-    """First-order pushforward Jacobian H [N, 3, 6] mapping left-chart [drho_mm, dphi_rad] -> dp_tcp_mm."""
+    """将左局部坐标微元 [drho_mm, dphi_rad] 映射至 dp_tcp_mm 的一阶前推雅可比矩阵 H [N, 3, 6]。"""
     n = len(p00_m)
     H = np.zeros((n, 3, 6), dtype=np.float64)
     H[:, :, :3] = np.eye(3, dtype=np.float64)[None, :, :]
@@ -130,7 +130,7 @@ def _pos_jacobian_3x6(p00_m: np.ndarray) -> np.ndarray:
 
 
 def _pure_covariance_w2_sq(chol_true: np.ndarray, cov_pred: np.ndarray, axis_scale: np.ndarray) -> float:
-    """Standardized zero-mean Bures-Wasserstein squared distance W2^2(N(0, Sigma_true), N(0, Sigma_pred))."""
+    """标准化零均值高斯分布间的 Bures-Wasserstein 平方距离 W2^2(N(0, Sigma_true), N(0, Sigma_pred))。"""
     inv_s = 1.0 / np.asarray(axis_scale, dtype=np.float64)
     l_t = chol_true * inv_s[None, :, None]
     c_t = np.einsum("nij,nkj->nik", l_t, l_t)
@@ -146,16 +146,16 @@ def _pure_covariance_w2_sq(chol_true: np.ndarray, cov_pred: np.ndarray, axis_sca
 
 def score_episode_v8(
     pred: PredictionV8,
-    query_conditions: np.ndarray,   # (M_cond, 2) [q_idx, load_idx]
-    unique_q_indices: np.ndarray,   # (M_cfg,)
-    nominal_m: np.ndarray,          # (400, 8, 4, 4)
-    actual_pose_m: np.ndarray,      # (400, 8, 3, 4, 4)
+    query_conditions: np.ndarray,   # (M_cond, 2) 查询工况对 [q_idx, load_idx]
+    unique_q_indices: np.ndarray,   # (M_cfg,) 唯一查询位形索引
+    nominal_m: np.ndarray,          # (400, 8, 4, 4) 名义位姿矩阵
+    actual_pose_m: np.ndarray,      # (400, 8, 3, 4, 4) 实际观测位姿矩阵
     truth: dict[str, np.ndarray],
-    reference: dict,                # ge: [4], r_mean: [2], axis: [6]
+    reference: dict,                # 参考归一化尺度：ge: [4], r_mean: [2], axis: [6]
     *,
     blocks: np.ndarray | None = None,
 ) -> tuple[np.ndarray, dict[str, float]]:
-    """Score one query episode objectively across physical decomposition, calibration, and aleatoric recovery."""
+    """从物理误差分解、概率校准与偶然重复定位恢复三个维度对单个查询任务进行客观评分。"""
     query_conditions = np.asarray(query_conditions, dtype=int)
     unique_q_indices = np.asarray(unique_q_indices, dtype=int)
     q_idx, l_idx = query_conditions.T
@@ -170,7 +170,7 @@ def score_episode_v8(
     rm_true = truth["R_mean"][unique_q_indices]   # (M_cfg, 6)
     rchol_true = truth["R_chol"][unique_q_indices]  # (M_cfg, 6, 6)
 
-    # 1. Exact Physical TCP Decomposition Errors (mm & deg)
+    # 1. 精确物理 TCP 分解误差（mm 与 deg）
     g_tcp_hat, e_tcp_hat, r_tcp_hat_cond = _shapley_tcp_decomposition_mm(
         pred.g_hat, pred.e_hat, pred.r_mean[cfg_inv], nom_cond
     )
@@ -184,7 +184,7 @@ def score_episode_v8(
         )
         r_tcp_true_cfg = np.array([r_tcp_cond_t[cfg_inv == c].mean(axis=0) for c in range(m_cfg)])
 
-    # Average predicted R_tcp across loads at each unique query config
+    # 在每个唯一查询位形处对跨负载预测的 R_tcp 取均值
     r_tcp_hat_cfg = np.zeros((m_cfg, 3), dtype=np.float64)
     cnt_cfg = np.zeros((m_cfg, 1), dtype=np.float64)
     np.add.at(r_tcp_hat_cfg, cfg_inv, r_tcp_hat_cond)
@@ -203,7 +203,7 @@ def score_episode_v8(
     e_rot_mse = float(np.mean(np.sum(np.rad2deg(pred.e_hat[:, 3:] - e_true[:, 3:]) ** 2, axis=-1)))
     r_rot_mse = float(np.mean(np.sum(np.rad2deg(pred.r_mean[:, 3:] - rm_true[:, 3:]) ** 2, axis=-1)))
 
-    # 2. Dimensionless Normalized Relative Errors (all 6 components exposed!)
+    # 2. 无量纲归一化相对误差（全部 6 个分量均公开评估！）
     ge_scales = np.asarray(reference["ge"], dtype=np.float64)         # [G_t, G_r, E_t, E_r]
     rm_scales = np.asarray(reference.get("r_mean", reference["r"]), dtype=np.float64)  # [Rm_t, Rm_r]
     axis_scale = np.asarray(reference["axis"], dtype=np.float64)      # [6]
@@ -219,7 +219,7 @@ def score_episode_v8(
     r_nrmse_t2 = float(np.mean(np.sum(drm[:, :3] ** 2, axis=1)) / (rm_scales[0] ** 2))
     r_nrmse_r2 = float(np.mean(np.sum(drm[:, 3:] ** 2, axis=1)) / (rm_scales[1] ** 2))
 
-    # 3. Total SE(3) Compensation Error across all M_cond x 3 independent arrivals
+    # 3. 跨全部 M_cond x 3 次独立重复到达样本的总 SE(3) 位姿补偿误差
     fitted = chart_exp(pred.y_hat) @ nom_cond               # (M_cond, 4, 4)
     act_q = actual_pose_m[q_idx, l_idx]                     # (M_cond, 3, 4, 4)
     pos_diff_mm = 1000.0 * (act_q[..., :3, 3] - fitted[:, None, :3, 3])  # (M_cond, 3, 3)
@@ -229,13 +229,13 @@ def score_episode_v8(
     ang_deg = np.rad2deg(np.linalg.norm(log_rot(rel_rot), axis=-1))
     rot_mse = float(np.mean(ang_deg ** 2))
 
-    # Expand predictive covariance to condition level (M_cond, 6, 6)
+    # 将预测协方差展开至工况行维度 (M_cond, 6, 6)
     if pred.pred_cov.shape[0] == m_cond:
         cov_cond = pred.pred_cov
     else:
         cov_cond = pred.pred_cov[cfg_inv]
 
-    # 4a. Observable 3D TCP Position Calibration (Exact 3D Mahalanobis Ellipsoid & 3D NLL in mm)
+    # 4a. 可观测 3D TCP 位置概率校准（精确 3D 马氏椭球与以 mm 计量的 3D NLL）
     p00_cond = nom_cond[:, :3, 3]
     H_cond = _pos_jacobian_3x6(p00_cond)  # (M_cond, 3, 6)
     cov_pos3 = np.einsum("nia,nab,njb->nij", H_cond, cov_cond, H_cond)
@@ -251,7 +251,7 @@ def score_episode_v8(
     pos3d_nll = float(0.5 * np.mean((maha3_sq + logdet3_flat) / 3.0 + np.log(2.0 * np.pi)))
     cov95_pos3d = float(np.mean(maha3_sq <= CHI2_3D_95))
 
-    # 4b. Full 6D SE(3) Pose Calibration (Exact 6D Mahalanobis Ellipsoid, Marginal NLL & Multi-Site Block Joint NLL)
+    # 4b. 完整 6D SE(3) 位姿概率校准（精确 6D 马氏椭球、边缘 NLL 与多站点分块联合 NLL）
     inv_s = 1.0 / axis_scale
     cov6_std = cov_cond * (inv_s[None, :, None] * inv_s[None, None, :])
     cov6_std = 0.5 * (cov6_std + np.swapaxes(cov6_std, -1, -2)) + 1e-9 * np.eye(6)[None, :, :]
@@ -291,7 +291,7 @@ def score_episode_v8(
     else:
         joint6d_nll = marg6d_nll
 
-    # 5. Pure Intrinsic Aleatoric Repeatability Field Recovery (Strictly Stripped from Epistemic Variance!)
+    # 5. 纯内禀偶然重复定位场恢复评估（已严格从参数认知方差中剥离！）
     first_row_cfg = np.array([int(np.flatnonzero(cfg_inv == c)[0]) for c in range(m_cfg)], dtype=int)
     H_cfg = _pos_jacobian_3x6(nom_cond[first_row_cfg, :3, 3])  # (M_cfg, 3, 6)
     cov_true_cfg = np.einsum("nij,nkj->nik", rchol_true, rchol_true)
@@ -309,7 +309,7 @@ def score_episode_v8(
     else:
         het_rho = 0.0
 
-    # 6. Inter-Source Error Crosstalk
+    # 6. 跨误差源串扰度评估
     eg_flat = err_g_pos.ravel()
     ee_flat = err_e_pos.ravel()
     er_flat = (r_tcp_hat_cond - r_tcp_true_cfg[cfg_inv]).ravel()

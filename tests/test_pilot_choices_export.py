@@ -1,4 +1,4 @@
-"""Small JSON fixtures only. No arrays, weights, installation data or model imports."""
+"""仅使用小型 JSON 夹具测试试运行结果导出；不加载大数组、模型权重、装机数据或模型定义模块。"""
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest

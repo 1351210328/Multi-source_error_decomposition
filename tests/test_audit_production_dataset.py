@@ -1,4 +1,4 @@
-"""Offline temporary receipt fixtures; no physics generation, SSH or production datasets."""
+"""基于离线临时回执夹具的数据集审计测试；不触发物理仿真生成、SSH 连接或真实生产数据集读取。"""
 from pathlib import Path
 import copy
 import json
@@ -17,8 +17,8 @@ def record(model, g, e, r, observations=7200):
 
 class ProductionAuditTests(unittest.TestCase):
     def test_distinct_ratio_estimands_and_fixed_bootstrap(self):
-        # Unequal installation energies and model sample counts distinguish all
-        # three required estimands. A mean of installation ratios is incorrect.
+        # 利用不等的装机能量与各机型样本数，显式区分三类目标统计估计量；
+        # 直接对单台装机比值取算术平均是错误的统计口径。
         rows = [record("A", 9, 0, 1), record("A", 1, 0, 1), record("B", 1, 2, 1)]
         result = aggregate_sources(rows, bootstrap=500, seed=9)
         self.assertAlmostEqual(result["models"]["A"]["ratios"]["R"], 1 / 6)
@@ -89,9 +89,9 @@ class ProductionAuditTests(unittest.TestCase):
             self.assertTrue(any("checksum mismatch" in error for error in errors))
 
     def test_serial_and_process_workers_keep_order_errors_and_source_statistics(self):
-        # Exercise real Runtime initialization and process IPC with tiny receipt
-        # fixtures. This test deliberately creates no NPZ or physical simulation;
-        # full NPZ/episode readback remains exercised on the server dataset.
+        # 使用极小规模的回执夹具测试真实的 Runtime 初始化与多进程 IPC 通信；
+        # 本测试有意不生成大体积 NPZ 或运行物理仿真，
+        # 完整 NPZ 分片与标定片段回读校验由服务器端生产数据集审计负责覆盖。
         root = Path(__file__).resolve().parents[1]
         protocol, manifest = root / "configs/generation_parameter_protocol.json", root / "configs/split_manifest_v531.json"
         generator = load_generator(root)

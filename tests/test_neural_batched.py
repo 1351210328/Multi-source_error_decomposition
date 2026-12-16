@@ -1,4 +1,4 @@
-"""Packed and serial paths must agree on centers, diagnostics and parameter gradients."""
+"""验证打包批处理路径与逐条串行路径在预测中心、诊断统计量及参数梯度上严格一致。"""
 from copy import deepcopy
 import unittest
 

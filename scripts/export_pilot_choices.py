@@ -1,4 +1,4 @@
-"""Export a compact diagnostic snapshot from JSON receipts. No model or dataset imports."""
+"""直接从 JSON 回执导出紧凑的诊断快照，不导入任何模型或数据集模块。"""
 import argparse
 import json
 import math
@@ -46,7 +46,7 @@ def vector(values, size):
 
 
 def core(values):
-    # coordinates() writes 14 pooled values before its 13 budget-specific blocks.
+    # coordinates() 在写入 13 个分预算指标块之前，会先写入 14 个跨预算汇总指标值。
     return vector(values[:len(CORE)], len(CORE))
 
 

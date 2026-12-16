@@ -1,13 +1,13 @@
-"""Unified End-to-End Pipeline CLI for GER-v9-Realistic & PhyNet-GER (v9).
+"""面向 GER-v9-Realistic 数据集与 PhyNet-GER (v9) 模型的统一端到端流水线命令行接口（CLI）。
 
-Subcommands:
-  1. generate      : Generate 13,000 GER-v9-Realistic causal shards + cryptographic audit summary.
-  2. fit-artifacts : Fit Train-only reference_v9.json, graph_stats_v9.json & phys_anchor_v9.npz.
-  3. train         : Train PhyNetGERv9 (full or single-factor ablation) with 3-view Validation selection.
-  4. train-mlp     : Train DeepMLPV9 pure neural baseline with identical Validation selection.
-  5. eval-sim      : Evaluate Validation / Test-ID / Test-OOD (3 realistic views, budgets, hybrid heavy-load
-                     calibration, buffered spatial generalization, 2000x paired bootstrap).
-  6. eval-real     : Zero-shot evaluation across all 9 real robots (12 series) across Pillars R1..R4.
+支持子命令：
+  1. generate      ：生成 13,000 个 GER-v9-Realistic 因果物理数据分片及加密哈希审计摘要。
+  2. fit-artifacts ：仅基于 Train 划分拟合 reference_v9.json、graph_stats_v9.json 与 phys_anchor_v9.npz。
+  3. train         ：训练 PhyNetGERv9 主模型或单因素消融模型，并执行三真实视图验证集选模。
+  4. train-mlp     ：在完全一致的验证集选模准则下训练纯神经网络基线 DeepMLPV9。
+  5. eval-sim      ：评估 Validation / Test-ID / Test-OOD（覆盖 3 种真实视图、全预算曲线、混合重载标定、
+                     带缓冲带空间泛化以及 2,000 次分层配对自助法置信区间）。
+  6. eval-real     ：在全部 9 台真机（12 组测量序列）上跨 R1..R4 四大支柱执行零样本虚实迁移评估。
 """
 from __future__ import annotations
 
@@ -308,7 +308,7 @@ def cmd_eval_sim(args: argparse.Namespace) -> None:
         "paired_bootstrap_vs_primary_b64": {"test_id": {}, "test_ood": {}},
     }
 
-    # 1. Validation (2,120) selection audit across 3 realistic known-chain views
+    # 1. 在 Validation（2,120 个安装实例）上跨 3 种真实已知运动链视图执行选模审计
     if not args.skip_validation:
         print("\n=== [Sim-v9 1/4] Full Validation (2,120 installs) 3-View Audit ===", flush=True)
         for mname, p_fn in predictors.items():
@@ -330,7 +330,7 @@ def cmd_eval_sim(args: argparse.Namespace) -> None:
                 flush=True,
             )
 
-    # 2. Test-ID (1,060) & Test-OOD (2,400) across 3 realistic views + budgets + 2,000x paired bootstrap
+    # 2. 在 Test-ID（1,060 个实例）与 Test-OOD（2,400 个实例）上跨 3 种真实视图与多预算评估，并执行 2,000 次配对自助法检验
     key_budgets_6 = (16, 32, 64, 128, 256, 512)
     for split_key, split_label, recs, role_tag in [
         ("test_id_1060", "test_id", tid_recs, 930),
@@ -363,7 +363,7 @@ def cmd_eval_sim(args: argparse.Namespace) -> None:
                 flush=True,
             )
 
-        # 2,000x model-stratified paired bootstrap at budget=512 AND few-shot budget=64
+        # 在充足预算 budget=512 与少样本预算 budget=64 下执行 2,000 次按机型分层的配对自助法（Bootstrap）检验
         for vw in REALISTIC_VIEWS_V9:
             summary["paired_bootstrap_vs_primary_b512"][split_label][vw] = {}
             summary["paired_bootstrap_vs_primary_b64"][split_label][vw] = {}
@@ -388,7 +388,7 @@ def cmd_eval_sim(args: argparse.Namespace) -> None:
                     {"_raw_rows": prim_64_only}, {"_raw_rows": oth_64_only}, budget_index=0, n_boot=2000
                 )
 
-    # 3. Realistic Hybrid Heavy-Load Calibration & Buffered Spatial Generalization
+    # 3. 贴合真实工业流程的混合重载标定与 20 deg 关节缓冲带空间泛化评估
     print("\n=== [Sim-v9 3/4] Realistic Hybrid Heavy-Load Calibration (96 light + {4,8,16,32} heavy shots) & 20-deg Spatial ===", flush=True)
     for split_label, recs in [("test_id", tid_recs), ("test_ood", tood_recs)]:
         for mname, p_fn in predictors.items():
@@ -439,98 +439,98 @@ def build_cli() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    # 1. generate
-    p_gen = sub.add_parser("generate", help="Generate GER-v9-Realistic causal dataset shards + audit")
-    p_gen.add_argument("--source-root", type=Path, default=ROOT)
-    p_gen.add_argument("--protocol", type=Path, default=ROOT / "configs/generation_parameter_protocol.v9.json")
-    p_gen.add_argument("--manifest", type=Path, default=ROOT / "configs/split_manifest_v6.json")
-    p_gen.add_argument("--v6-dataset", type=Path, default=None)
-    p_gen.add_argument("--output", type=Path, required=True)
-    p_gen.add_argument("--report-dir", type=Path, required=True)
-    p_gen.add_argument("--workers", type=int, default=64)
-    p_gen.add_argument("--production", action="store_true")
-    p_gen.add_argument("--resume", action="store_true")
-    p_gen.add_argument("--models", nargs="*", default=None)
-    p_gen.add_argument("--start", type=int, default=0)
-    p_gen.add_argument("--slots", type=int, default=2)
+    # 1. generate 子命令：生成因果数据集分片与审计摘要
+    p_gen = sub.add_parser("generate", help="生成 GER-v9-Realistic 因果物理数据集分片与审计报告")
+    p_gen.add_argument("--source-root", type=Path, default=ROOT, help="项目源码与资产根目录路径")
+    p_gen.add_argument("--protocol", type=Path, default=ROOT / "configs/generation_parameter_protocol.v9.json", help="GER-v9 生成参数协议 JSON 路径")
+    p_gen.add_argument("--manifest", type=Path, default=ROOT / "configs/split_manifest_v6.json", help="数据集角色划分清单 JSON 路径")
+    p_gen.add_argument("--v6-dataset", type=Path, default=None, help="可选的 v6 数据集目录（用于复用关节采样网格与任务划分表）")
+    p_gen.add_argument("--output", type=Path, required=True, help="输出数据集分片根目录路径")
+    p_gen.add_argument("--report-dir", type=Path, required=True, help="生成审计报告输出目录路径")
+    p_gen.add_argument("--workers", type=int, default=64, help="并行生成进程数")
+    p_gen.add_argument("--production", action="store_true", help="是否按正式生产清单生成全部 13,000 个安装分片")
+    p_gen.add_argument("--resume", action="store_true", help="是否跳过已存在且回执校验一致的安装分片以支持断点续跑")
+    p_gen.add_argument("--models", nargs="*", default=None, help="仅生成指定的代表性机型名称列表")
+    p_gen.add_argument("--start", type=int, default=0, help="非生产模式下的起始安装槽位编号")
+    p_gen.add_argument("--slots", type=int, default=2, help="非生产模式下每个机型生成的槽位数量")
     p_gen.set_defaults(func=cmd_generate)
 
-    # 2. fit-artifacts
-    p_fit = sub.add_parser("fit-artifacts", help="Fit Train-only reference & anchor artifacts")
-    p_fit.add_argument("--dataset", type=Path, required=True)
-    p_fit.add_argument("--manifest", type=Path, default=ROOT / "configs/split_manifest_v6.json")
-    p_fit.add_argument("--report-dir", type=Path, required=True)
-    p_fit.add_argument("--out-dir", type=Path, required=True)
-    p_fit.add_argument("--workers", type=int, default=48)
+    # 2. fit-artifacts 子命令：拟合仅基于训练集的统计与先验锚点产物
+    p_fit = sub.add_parser("fit-artifacts", help="仅基于 Train 划分拟合参考尺度、图统计量与物理先验锚点产物")
+    p_fit.add_argument("--dataset", type=Path, required=True, help="GER-v9 数据集根目录路径")
+    p_fit.add_argument("--manifest", type=Path, default=ROOT / "configs/split_manifest_v6.json", help="数据集角色划分清单 JSON 路径")
+    p_fit.add_argument("--report-dir", type=Path, required=True, help="数据集审计报告目录路径")
+    p_fit.add_argument("--out-dir", type=Path, required=True, help="拟合产物输出目录路径")
+    p_fit.add_argument("--workers", type=int, default=48, help="并行统计拟合进程数")
     p_fit.set_defaults(func=cmd_fit_artifacts)
 
-    # 3. train (PhyNet-GER v9)
-    p_tr = sub.add_parser("train", help="Train PhyNetGERv9 or single-factor ablation")
-    p_tr.add_argument("--dataset", type=Path, required=True)
-    p_tr.add_argument("--manifest", type=Path, default=ROOT / "configs/split_manifest_v6.json")
-    p_tr.add_argument("--report-dir", type=Path, required=True)
-    p_tr.add_argument("--artifacts-dir", type=Path, required=True)
-    p_tr.add_argument("--out-dir", type=Path, required=True)
-    p_tr.add_argument("--ablation", type=str, default="none")
-    p_tr.add_argument("--device", type=str, default="cpu")
-    p_tr.add_argument("--torch-threads", type=int, default=2)
-    p_tr.add_argument("--epochs", type=int, default=8)
-    p_tr.add_argument("--batch-size", type=int, default=8)
-    p_tr.add_argument("--lr", type=float, default=1.5e-3)
-    p_tr.add_argument("--weight-decay", type=float, default=1e-3)
-    p_tr.add_argument("--hidden", type=int, default=96)
-    p_tr.add_argument("--steps", type=int, default=3)
-    p_tr.add_argument("--dk-dim", type=int, default=24)
-    p_tr.add_argument("--seed", type=int, default=17)
-    p_tr.add_argument("--loader-workers", type=int, default=10)
-    p_tr.add_argument("--eval-workers", type=int, default=20)
-    p_tr.add_argument("--val-per-model", type=int, default=8)
-    p_tr.add_argument("--samples-per-epoch", type=int, default=None)
+    # 3. train 子命令：训练 PhyNet-GER v9 主模型或单因素消融模型
+    p_tr = sub.add_parser("train", help="训练 PhyNetGERv9 主模型或单因素神经物理消融变体")
+    p_tr.add_argument("--dataset", type=Path, required=True, help="GER-v9 数据集根目录路径")
+    p_tr.add_argument("--manifest", type=Path, default=ROOT / "configs/split_manifest_v6.json", help="数据集角色划分清单 JSON 路径")
+    p_tr.add_argument("--report-dir", type=Path, required=True, help="数据集审计报告目录路径")
+    p_tr.add_argument("--artifacts-dir", type=Path, required=True, help="训练集拟合锚点产物目录路径")
+    p_tr.add_argument("--out-dir", type=Path, required=True, help="模型检查点与训练历史输出目录路径")
+    p_tr.add_argument("--ablation", type=str, default="none", help="消融模式标识（none 或单因素消融名称）")
+    p_tr.add_argument("--device", type=str, default="cpu", help="PyTorch 训练设备（例如 cpu 或 cuda:0）")
+    p_tr.add_argument("--torch-threads", type=int, default=2, help="主训练进程 PyTorch CPU 线程数")
+    p_tr.add_argument("--epochs", type=int, default=8, help="训练总轮数")
+    p_tr.add_argument("--batch-size", type=int, default=8, help="梯度累积批大小（每批包含的安装任务数）")
+    p_tr.add_argument("--lr", type=float, default=1.5e-3, help="AdamW 初始学习率")
+    p_tr.add_argument("--weight-decay", type=float, default=1e-3, help="AdamW 权重衰减系数")
+    p_tr.add_argument("--hidden", type=int, default=96, help="图网络与深度核网络隐藏层维度")
+    p_tr.add_argument("--steps", type=int, default=3, help="形态图神经网络消息传递步数")
+    p_tr.add_argument("--dk-dim", type=int, default=24, help="深度核流形特征嵌入维度")
+    p_tr.add_argument("--seed", type=int, default=17, help="随机种子")
+    p_tr.add_argument("--loader-workers", type=int, default=10, help="后台任务数据加载并行进程数")
+    p_tr.add_argument("--eval-workers", type=int, default=20, help="每轮验证集监控并行评估进程数")
+    p_tr.add_argument("--val-per-model", type=int, default=8, help="验证集监控面板中每个机型抽取的实例数")
+    p_tr.add_argument("--samples-per-epoch", type=int, default=None, help="每轮可选的最大训练实例抽样上限")
     p_tr.set_defaults(func=cmd_train)
 
-    # 4. train-mlp (DeepMLP_v9 baseline)
-    p_mlp = sub.add_parser("train-mlp", help="Train DeepMLPV9 pure neural baseline")
-    p_mlp.add_argument("--dataset", type=Path, required=True)
-    p_mlp.add_argument("--manifest", type=Path, default=ROOT / "configs/split_manifest_v6.json")
-    p_mlp.add_argument("--report-dir", type=Path, required=True)
-    p_mlp.add_argument("--artifacts-dir", type=Path, required=True)
-    p_mlp.add_argument("--out-dir", type=Path, required=True)
-    p_mlp.add_argument("--device", type=str, default="cpu")
-    p_mlp.add_argument("--torch-threads", type=int, default=2)
-    p_mlp.add_argument("--width", type=int, default=192)
-    p_mlp.add_argument("--epochs", type=int, default=8)
-    p_mlp.add_argument("--batch-size", type=int, default=8)
-    p_mlp.add_argument("--lr", type=float, default=1.5e-3)
-    p_mlp.add_argument("--weight-decay", type=float, default=1e-3)
-    p_mlp.add_argument("--seed", type=int, default=17)
-    p_mlp.add_argument("--loader-workers", type=int, default=10)
-    p_mlp.add_argument("--eval-workers", type=int, default=20)
-    p_mlp.add_argument("--val-per-model", type=int, default=8)
-    p_mlp.add_argument("--samples-per-epoch", type=int, default=None)
+    # 4. train-mlp 子命令：训练 DeepMLP_v9 纯神经网络基线
+    p_mlp = sub.add_parser("train-mlp", help="训练源无关纯神经网络基线 DeepMLPV9")
+    p_mlp.add_argument("--dataset", type=Path, required=True, help="GER-v9 数据集根目录路径")
+    p_mlp.add_argument("--manifest", type=Path, default=ROOT / "configs/split_manifest_v6.json", help="数据集角色划分清单 JSON 路径")
+    p_mlp.add_argument("--report-dir", type=Path, required=True, help="数据集审计报告目录路径")
+    p_mlp.add_argument("--artifacts-dir", type=Path, required=True, help="训练集拟合锚点产物目录路径")
+    p_mlp.add_argument("--out-dir", type=Path, required=True, help="DeepMLPV9 检查点与训练历史输出目录路径")
+    p_mlp.add_argument("--device", type=str, default="cpu", help="PyTorch 训练设备（例如 cpu 或 cuda:0）")
+    p_mlp.add_argument("--torch-threads", type=int, default=2, help="主训练进程 PyTorch CPU 线程数")
+    p_mlp.add_argument("--width", type=int, default=192, help="DeepMLPV9 隐藏层通道宽度")
+    p_mlp.add_argument("--epochs", type=int, default=8, help="训练总轮数")
+    p_mlp.add_argument("--batch-size", type=int, default=8, help="梯度累积批大小")
+    p_mlp.add_argument("--lr", type=float, default=1.5e-3, help="AdamW 初始学习率")
+    p_mlp.add_argument("--weight-decay", type=float, default=1e-3, help="AdamW 权重衰减系数")
+    p_mlp.add_argument("--seed", type=int, default=17, help="随机种子")
+    p_mlp.add_argument("--loader-workers", type=int, default=10, help="后台任务数据加载并行进程数")
+    p_mlp.add_argument("--eval-workers", type=int, default=20, help="每轮验证集监控并行评估进程数")
+    p_mlp.add_argument("--val-per-model", type=int, default=8, help="验证集监控面板中每个机型抽取的实例数")
+    p_mlp.add_argument("--samples-per-epoch", type=int, default=None, help="每轮可选的最大训练实例抽样上限")
     p_mlp.set_defaults(func=cmd_train_mlp)
 
-    # 5. eval-sim
-    p_es = sub.add_parser("eval-sim", help="Run full realistic simulation & hybrid heavy-load evaluation")
-    p_es.add_argument("--dataset", type=Path, required=True)
-    p_es.add_argument("--manifest", type=Path, default=ROOT / "configs/split_manifest_v6.json")
-    p_es.add_argument("--report-dir", type=Path, required=True)
-    p_es.add_argument("--artifacts-dir", type=Path, required=True)
-    p_es.add_argument("--checkpoints", nargs="+", required=True, help="List of Name=/path/to/best.pt")
-    p_es.add_argument("--deep-mlp", type=Path, default=None, help="Optional DeepMLPV9 best.pt")
-    p_es.add_argument("--primary-name", type=str, default="PhyNet_v9")
-    p_es.add_argument("--workers", type=int, default=48)
-    p_es.add_argument("--skip-validation", action="store_true")
-    p_es.add_argument("--out", type=Path, required=True)
+    # 5. eval-sim 子命令：执行完整仿真基准与混合重载标定评估
+    p_es = sub.add_parser("eval-sim", help="运行完整真实工况仿真评估、混合重载标定与空间泛化套件")
+    p_es.add_argument("--dataset", type=Path, required=True, help="GER-v9 数据集根目录路径")
+    p_es.add_argument("--manifest", type=Path, default=ROOT / "configs/split_manifest_v6.json", help="数据集角色划分清单 JSON 路径")
+    p_es.add_argument("--report-dir", type=Path, required=True, help="数据集审计报告目录路径")
+    p_es.add_argument("--artifacts-dir", type=Path, required=True, help="训练集拟合锚点产物目录路径")
+    p_es.add_argument("--checkpoints", nargs="+", required=True, help="待评估模型检查点列表，格式为 名称=/path/to/best.pt")
+    p_es.add_argument("--deep-mlp", type=Path, default=None, help="可选的 DeepMLPV9 最优检查点 best.pt 路径")
+    p_es.add_argument("--primary-name", type=str, default="PhyNet_v9", help="作为配对自助法参考基准的主模型名称")
+    p_es.add_argument("--workers", type=int, default=48, help="并行仿真评估进程数")
+    p_es.add_argument("--skip-validation", action="store_true", help="是否跳过 Validation 全量 2,120 实例选模审计")
+    p_es.add_argument("--out", type=Path, required=True, help="仿真评估汇总 JSON 输出路径")
     p_es.set_defaults(func=cmd_eval_sim)
 
-    # 6. eval-real
-    p_er = sub.add_parser("eval-real", help="Run zero-shot 9-robot (12-series) real-world evaluation")
-    p_er.add_argument("--v8-real-root", type=Path, required=True)
-    p_er.add_argument("--anchor", type=Path, required=True)
-    p_er.add_argument("--checkpoints", nargs="+", required=True, help="Primary PhyNet seed checkpoints")
-    p_er.add_argument("--deep-mlp", type=Path, default=None, help="Optional DeepMLPV9 best.pt")
-    p_er.add_argument("--ablations", nargs="*", default=None, help="Optional Name=/path/to/best.pt")
-    p_er.add_argument("--out", type=Path, required=True)
+    # 6. eval-real 子命令：执行 9 台真机（12 组序列）零样本虚实迁移评估
+    p_er = sub.add_parser("eval-real", help="运行 9 台真机（12 组测量序列）零样本虚实迁移评估套件")
+    p_er.add_argument("--v8-real-root", type=Path, required=True, help="真机注册数据资产根目录路径")
+    p_er.add_argument("--anchor", type=Path, required=True, help="物理先验锚点文件 phys_anchor_v9.npz 路径")
+    p_er.add_argument("--checkpoints", nargs="+", required=True, help="主模型 PhyNet 多随机种子检查点路径列表")
+    p_er.add_argument("--deep-mlp", type=Path, default=None, help="可选的 DeepMLPV9 最优检查点 best.pt 路径")
+    p_er.add_argument("--ablations", nargs="*", default=None, help="可选的单因素消融检查点列表，格式为 名称=/path/to/best.pt")
+    p_er.add_argument("--out", type=Path, required=True, help="真机评估汇总 JSON 输出路径")
     p_er.set_defaults(func=cmd_eval_real)
 
     return ap

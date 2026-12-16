@@ -1,15 +1,15 @@
-"""Machine-Precision Mathematical & End-to-End Verification Suite for GER-v8 & MO-LGP (v8).
+"""面向 GER-v8 与 MO-LGP（v8）的机器精度数学定理与端到端闭环验证测试套件。
 
-Tests every theoretical guarantee and bug fix introduced in Iteration 1:
-1. Exact Universal-Kriging Total Predictive Covariance Equivalence (`Cov(B_qry z + f_Q | y)` < 1e-8),
-   proving the fix for the legacy missing `B_qry L_z` epistemic term in both marginal & block covariance.
-2. Differentiable Cone-Consistent Mean & Schur Covariance Contraction at active compliance boundaries.
-3. Canonical L^2(Q_M) Sobol Orthogonality (< 1e-9), non-isomorphic 18-DoF tilted VJM + harmonic ripple
-   residual field, and exact 4-state Shapley TCP physical displacement closure (< 1e-8 mm).
-4. Objective Metrics (`metrics_v8`): exact physical mm/deg & NRMSE zeroing on oracle truth, separated
-   pure aleatoric `rep_std_ratio = 1.000`, and Monte-Carlo empirical coverage of chi2_3(0.95) & chi2_6(0.95).
-5. Inductive Query-Set Invariance (< 1e-11) across ALL 5 simulation views + 3D real-robot modes,
-   plus finite end-to-end backprop gradients across full MOLGPv8 and all 8 single-factor ablations.
+逐项核验本轮迭代引入的核心理论保证与缺陷修复：
+1. 泛克里金（Universal Kriging）总预测协方差精确等价性（`Cov(B_qry z + f_Q | y)` 误差 < 1e-8），
+   证明在边缘协方差与块协方差中补齐旧版缺失的 `B_qry L_z` 参数认知不确定性项后的精确性。
+2. 激活物理柔顺锥边界处的可微锥一致均值投影与舒尔补（Schur complement）协方差收缩。
+3. 标准 L^2(Q_M) Sobol 正交性（< 1e-9）、非同构 18-DoF 倾斜虚拟关节（VJM）+ 谐波纹波残差场，
+   以及精确的四状态 Shapley TCP 物理位移闭合性（闭合残差 < 1e-8 mm）。
+4. 客观评价指标（`metrics_v8`）：在真值下物理 mm/deg 与 NRMSE 精确归零、纯偶然不确定性比值
+   `rep_std_ratio = 1.000` 严格解耦，以及 chi2_3(0.95) 与 chi2_6(0.95) 蒙特卡洛经验覆盖率校准。
+5. 全部 5 个仿真视图与 3D 真机模式下的归纳式查询集不变性（< 1e-11），
+   以及完整 MOLGPv8 与全部 8 项单因素消融模型的端到端反向传播有限梯度验证。
 """
 from __future__ import annotations
 
@@ -105,7 +105,7 @@ def _make_dummy_molgp(robot: Robot, ablation: str | None = None) -> MOLGPv8:
 
 class TestMOLGPv8Suite(unittest.TestCase):
     def test_01_exact_universal_kriging_total_pose_covariance(self) -> None:
-        """Verify MOLGPSolverV8 total pose covariance matches brute-force Cov(B_qry z + f_Q | y) < 1e-8."""
+        """验证 MOLGPSolverV8 输出的总位姿后验协方差与暴力求解 Cov(B_qry z + f_Q | y) 的误差小于 1e-8。"""
         torch.manual_seed(2026)
         U, M, Q_rows, M_nu, d = 6, 4, 7, 16, 10
         g_dim = 6
@@ -115,7 +115,7 @@ class TestMOLGPv8Suite(unittest.TestCase):
         counts = torch.bincount(inv_idx).to(torch.float64)
 
         X_sup_u = torch.rand((U, 6), dtype=torch.float64)
-        # Put last query point far from support so K_{*S} -> 0: tests non-vanishing parameter epistemic variance!
+        # 将最后一个查询点置于远离支撑集区域使 K_{*S} -> 0，专门检验不随距离消失的参数认知方差项
         X_qry_u = torch.cat((torch.rand((M - 1, 6), dtype=torch.float64), torch.full((1, 6), 25.0, dtype=torch.float64)), dim=0)
         X_nu = torch.tensor(halton_sequence_6d(M_nu), dtype=torch.float64)
         F_nu = torch.randn((M_nu, 6, d), dtype=torch.float64) * 0.35
@@ -143,7 +143,7 @@ class TestMOLGPv8Suite(unittest.TestCase):
             "mu_z": mu_z, "chol_z": chol_z, "r_scale": r_scale, "r_length": r_length,
             "shared_var": shared_var, "row_var": row_var, "g_dim": g_dim,
         }
-        # Disable cone nonlinearity (positive_e=False) so Gaussian posterior is exact linear Universal Kriging
+        # 关闭柔顺锥非线性（positive_e=False），使高斯后验退化为精确线性泛克里金解析解
         solver = MOLGPSolverV8(positive_e=False, cone_schur=False, legacy_eb_patch=False)
         res = solver.solve_unified(
             mode="full", B_sup=B_sup, B_qry=B_qry, X_sup_u=X_sup_u, X_qry_u=X_qry_u,
@@ -151,7 +151,7 @@ class TestMOLGPv8Suite(unittest.TestCase):
             y_obs=y_obs, X_nu=X_nu, P_nu=P_nu,
         )
 
-        # Brute-force joint Gaussian conditioning for TOTAL LATENT POSE eta_Q = B_qry @ z + S_qry @ f_Q
+        # 针对总隐位姿 eta_Q = B_qry @ z + S_qry @ f_Q 执行暴力联合高斯条件化
         X_all_u = torch.cat((X_sup_u, X_qry_u), dim=0)
         K0_all = matern32_ard(X_all_u, X_all_u, r_length, same=True)
         psi_all = eval_psi_factors(X_all_u, X_nu, P_nu, r_length)
@@ -182,7 +182,7 @@ class TestMOLGPv8Suite(unittest.TestCase):
         Prior_eta_QQ = B_qry_flat @ cov_z @ B_qry_flat.T + S_qry @ Sigma_ff_QQ @ S_qry.T
         Post_eta_bf = Prior_eta_QQ - Cross_eta_y @ torch.linalg.solve(Sigma_yy, Cross_eta_y.T)
 
-        # Solver's assembled latent pose covariance (GP_post + Universal-Kriging Epistemic)
+        # 求解器组装的总隐位姿后验协方差（GP 残差后验项 + 泛克里金参数认知项）
         s = res.r_scale_eff
         red_m = res.reduction.permute(1, 0, 2)
         gp_cov_cfg = (torch.diag_embed(res.k_diag_qry) - torch.matmul(red_m.transpose(-1, -2), red_m)) * (
@@ -196,7 +196,7 @@ class TestMOLGPv8Suite(unittest.TestCase):
             bf_block = Post_eta_bf[6 * q:6 * (q + 1), 6 * q:6 * (q + 1)]
             self.assertLess(float(torch.max(torch.abs(Post_eta_solver_marg[q] - bf_block))), 1e-8)
 
-        # Also check diagonal fast path matches coupled 6x6 site path on total latent covariance!
+        # 同时核验对角快速路径与 6x6 耦合站点路径在总隐位姿协方差上完全一致
         res_fast = solver.solve_unified(
             mode="full", B_sup=B_sup, B_qry=B_qry, X_sup_u=X_sup_u, X_qry_u=X_qry_u,
             inv_idx=inv_idx, counts=counts, prior=prior, rep_cov_sup_u=None,
@@ -216,7 +216,7 @@ class TestMOLGPv8Suite(unittest.TestCase):
         self.assertLess(float(torch.max(torch.abs(epi_fast - epi_site))), 1e-7)
 
     def test_02_cone_consistent_schur_covariance_contraction(self) -> None:
-        """Verify active cone boundary contracts Sigma_GG to Schur complement Sigma_GG - Sigma_GE Sigma_EE^{-1} Sigma_EG."""
+        """验证激活锥边界约束时几何子块协方差 Sigma_GG 精确收缩为舒尔补 Sigma_GG - Sigma_GE Sigma_EE^{-1} Sigma_EG。"""
         torch.manual_seed(99)
         d, g_dim = 8, 5
         mu_z = torch.zeros(d, dtype=torch.float64)
@@ -224,7 +224,7 @@ class TestMOLGPv8Suite(unittest.TestCase):
         R = torch.randn((d, d), dtype=torch.float64)
         R[:g_dim, g_dim:] -= 1.8
         inv_root = R
-        Sigma_unc = inv_root.T @ inv_root  # since chol_z = I -> C = inv_root.T -> Sigma = C @ C^T
+        Sigma_unc = inv_root.T @ inv_root  # 由于 chol_z = I，故 C = inv_root.T，从而 Sigma = C @ C^T
         C = chol_z @ inv_root.T
         Sigma_full = C @ C.T
         Sigma_gg = Sigma_full[:g_dim, :g_dim]
@@ -232,7 +232,7 @@ class TestMOLGPv8Suite(unittest.TestCase):
         Sigma_ee = Sigma_full[g_dim:, g_dim:]
         Schur_gg = Sigma_gg - Sigma_ge @ torch.linalg.solve(Sigma_ee + 1e-8 * torch.eye(d - g_dim, dtype=torch.float64), Sigma_ge.T)
 
-        # Deep boundary: all elastic coords strongly negative -> gate -> 0
+        # 深度越界情形：所有弹性坐标均强负 -> 软门控权值趋近于 0
         z_raw_bdry = torch.cat((torch.randn(g_dim, dtype=torch.float64), torch.full((d - g_dim,), -1.0, dtype=torch.float64)))
         z_map, _, cone_root = _cone_consistent_mean_and_whitened_root(
             z_raw_bdry, mu_z, chol_z, inv_root, g_dim=g_dim, enable_cone=True, enable_schur=True, tau=1e-3
@@ -242,7 +242,7 @@ class TestMOLGPv8Suite(unittest.TestCase):
         self.assertLess(float(torch.max(torch.abs(Sigma_cone[:g_dim, :g_dim] - Schur_gg))), 1e-6)
         self.assertLess(float(torch.max(torch.abs(Sigma_cone[g_dim:, g_dim:]))), 1e-10)
 
-        # Verify shifted physical compliance cone floor (g_dim=42, d=48) enforces z_E >= e_floor_frac * mu_E
+        # 验证平移后的物理柔顺锥下界（g_dim=42, d=48）严格保证 z_E >= e_floor_frac * mu_E
         mu48 = torch.cat((torch.zeros(42, dtype=torch.float64), torch.full((6,), 2.0, dtype=torch.float64)))
         chol48 = torch.eye(48, dtype=torch.float64)
         z48_neg = torch.cat((torch.zeros(42, dtype=torch.float64), torch.full((6,), -5.0, dtype=torch.float64)))
@@ -252,7 +252,7 @@ class TestMOLGPv8Suite(unittest.TestCase):
         self.assertTrue(bool(torch.all(z48_map[42:] >= 0.25 * 2.0 - 1e-9)))
 
     def test_03_canonical_generator_orthogonality_and_shapley_closure(self) -> None:
-        """Verify GER-v8 generator satisfies Sobol L^2 orthogonality < 1e-9 and exact TCP Shapley closure < 1e-8 mm."""
+        """验证 GER-v8 数据生成器同时满足 Sobol L^2 正交性（< 1e-9）与精确 TCP Shapley 物理位移闭合（< 1e-8 mm）。"""
         rt = RuntimeV8(
             ROOT,
             ROOT / "configs/generation_parameter_protocol.v8.json",
@@ -298,7 +298,7 @@ class TestMOLGPv8Suite(unittest.TestCase):
         r_out = field.sample_arrivals(q_grid, NUM_LOADS_V6, NUM_REPEATS_V6)
         total_chart, pose = compose_v6(nominal, g, e, r_out["R"])
 
-        # Exact 4-state Shapley TCP physical displacement closure!
+        # 检验精确的四状态 Shapley TCP 物理位移闭合恒等式
         p00, p10, p01, p11 = np.moveaxis(states[..., :3, 3], 2, 0)
         g_tcp_mm = ((p10 - p00) + (p11 - p01)) * 500.0
         e_tcp_mm = ((p01 - p00) + (p11 - p10)) * 500.0
@@ -309,7 +309,7 @@ class TestMOLGPv8Suite(unittest.TestCase):
         pose_rmean = compose_v6(nominal, g, e, np.broadcast_to(r_out["R_mean"][:, None, None, :], r_out["R"].shape))[1]
         r_mean_tcp_mm = ((pose_rmean[..., 0, :3, 3] - p11) * 1000.0).mean(axis=1)
 
-        # Verify metric oracle consistency
+        # 验证评价指标在真值（Oracle）输入下的零误差与单位校准一致性
         m_cfg = len(q_grid)
         q_conds = [(i, l) for i in range(m_cfg) for l in range(3)]
         cfg_idx = np.array([c[0] for c in q_conds], dtype=int)
@@ -354,7 +354,7 @@ class TestMOLGPv8Suite(unittest.TestCase):
         self.assertAlmostEqual(aux["het_spearman_rho"], 1.0, places=6)
 
     def test_04_inductive_invariance_5views_and_all_ablation_gradients(self) -> None:
-        """Verify query-set invariance < 1e-11 across all 5 views + 3D real adapter & finite gradients across all ablations."""
+        """验证全部 5 视图及 3D 真机适配器的查询集归纳不变性（< 1e-11），以及全部消融模型的有限梯度反传。"""
         pub, robot, chain, limits = _make_kr300_robot()
         rng = np.random.default_rng(42)
         q_sup = limits[:, 0][None, :] + rng.uniform(0.2, 0.8, size=(18, 6)) * (limits[:, 1] - limits[:, 0])[None, :]
@@ -416,7 +416,7 @@ class TestMOLGPv8Suite(unittest.TestCase):
             self.assertLess(float(np.max(np.abs(p_all.y_hat[0] - p_one.y_hat[0]))), tol_batch, msg=f"Invariance failed in {vw}")
             self.assertLess(float(np.max(np.abs(p_all.pred_cov[0] - p_one.pred_cov[0]))), tol_batch, msg=f"Cov invariance failed in {vw}")
 
-            # Same-batch-size perturbation of query rows 1..9 must leave query row 0 identical to < 1e-12!
+            # 保持相同批大小扰动第 1..9 行查询样本，第 0 行查询输出必须保持不变（差异 < 1e-12）
             q_qry_mut = q_qry.copy()
             q_qry_mut[1:] = np.clip(q_qry_mut[1:] + 0.35, limits[:, 0], limits[:, 1])
             qry_mut = (qry_all[0],) + tuple(
@@ -432,7 +432,7 @@ class TestMOLGPv8Suite(unittest.TestCase):
             self.assertLess(float(np.max(np.abs(p_all.y_hat[0] - p_mut.y_hat[0]))), 1e-12, msg=f"Cross-query leak in {vw}")
             self.assertLess(float(np.max(np.abs(p_all.pred_cov[0] - p_mut.pred_cov[0]))), 1e-12, msg=f"Cross-query cov leak in {vw}")
 
-        # Verify RealMOLGP3DAdapterV8 across explicit-load 3D, zero-load 3D, and chainless native 3D
+        # 在显式负载 3D、空载 3D 与无运动学链 native 3D 三种模式下验证真机适配器 RealMOLGP3DAdapterV8
         ad3d = RealMOLGP3DAdapterV8(model)
         for vw_3d in ("no_orientation", "no_load", "native"):
             v_pub = _mask_pub(pub, vw_3d)
@@ -457,7 +457,7 @@ class TestMOLGPv8Suite(unittest.TestCase):
             self.assertEqual(pr3.y_pos_mm.shape, (len(q_qry), 3))
             self.assertTrue(bool(np.all(np.isfinite(pr3.pos_cov_mm2))))
 
-        # Verify finite end-to-end loss & gradients across ALL 8 single-factor ablations + full model
+        # 验证完整模型与全部 8 项单因素消融模型的端到端损失及反向传播梯度均为有限值
         design_all, _, _ = build_basis(robot, np.vstack((q_sup, q_qry)), np.r_[m_sup, m_qry], np.vstack((c_sup, c_qry)))
         item = {
             "mode": "full",
@@ -492,11 +492,11 @@ class TestMOLGPv8Suite(unittest.TestCase):
             self.assertGreater(len(grad_norms), 0)
             self.assertTrue(all(math.isfinite(gn) for gn in grad_norms), msg=f"Non-finite grad for ablation={ab}")
 
-        # Verify pipeline CLI parses cleanly
+        # 验证统一流水线命令行参数解析器能够正常解析各子命令
         cli = build_v8_pipeline_cli()
         self.assertIsNotNone(cli)
 
-        # Verify 2-component Cochran scale responds to high-noise support while keeping rep_cov 100% pure
+        # 验证双分量 Cochran 方差缩放能够响应高噪声支撑集，同时保持固有重复协方差 rep_cov 纯净不变
         req_clean = UnifiedRequestV6(
             support_budget=len(sup_rows), view="no_orientation", robot=robot, support=sup_rows,
             observations=obs3, query=qry_rows, query_q=q_qry, indices=np.arange(len(q_qry)),

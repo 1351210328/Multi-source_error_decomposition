@@ -1,4 +1,4 @@
-"""Unit & smoke tests for GER-v6 baselines (V0, Phys, DeepMLP) and Model H_v6 (PhyJ-DGP v6)."""
+"""面向 GER-v6 各基线模型（V0、Phys、DeepMLP 等）与主模型 Model H_v6（PhyJ-DGP v6）的单元与冒烟测试。"""
 from __future__ import annotations
 
 from pathlib import Path
@@ -46,7 +46,7 @@ class TestPhyJv6(unittest.TestCase):
             sig = rec["request"]["fk_signature"]
             sdir = tmp_path / f"{sig}.21009"
 
-            # Create synthetic anchor file for unit test
+            # 为单元测试构造合成的物理先验锚点文件
             anchor = tmp_path / "anchor.npz"
             np.savez(
                 anchor,
@@ -87,7 +87,7 @@ class TestPhyJv6(unittest.TestCase):
                 )
                 ep = EpisodeV6(grid, epz, fold=0, repeats=1)
 
-                # Test V0_v6, Phys_v6, DeepMLP_v6, and PhyJDGPv6 across all 5 views
+                # 在全部 5 个观测视图上测试 V0_v6、Phys_v6、DeepMLP_v6 与 PhyJDGPv6
                 v0 = V0BaselineV6(anchor)
                 phys = PhysBaselineV6(anchor)
                 deep = DeepMLPPredictorV6(DeepMLPBaselineV6(np.zeros(35), np.ones(35), np.asarray(ref["axis"], dtype=np.float32)))
@@ -108,7 +108,7 @@ class TestPhyJv6(unittest.TestCase):
                         )
                         self.assertTrue(np.isfinite(core).all(), f"Nonfinite core for {model_fn} on {view}")
 
-                # Verify differentiable backward pass of PhyJDGPv6 across full + no_orientation + no_load + native
+                # 验证 PhyJDGPv6 在 full、no_orientation、no_load 与 native 视图下的可微反向传播
                 phyj.train()
                 ref_t = {
                     "ge": torch.tensor(ref["ge"], dtype=torch.float64),
@@ -167,7 +167,7 @@ class TestPhyJv6(unittest.TestCase):
                     self.assertTrue(torch.isfinite(loss))
                     loss.backward()
 
-                # Verify all 6 ablation configs instantiate and run full view cleanly
+                # 验证全部 6 项消融配置均可正常实例化并在 full 视图下干净运行
                 with np.load(anchor) as d:
                     for ab in VALID_ABLATIONS_V6:
                         if ab is None:
@@ -181,7 +181,7 @@ class TestPhyJv6(unittest.TestCase):
                         pred = PhyJPredictorV6(m_ab)(req)
                         self.assertTrue(np.isfinite(pred.y_hat).all(), f"Ablation {ab} produced nonfinite y_hat")
 
-                # Verify new perfect-paper baselines (Phys-LS_v6 & Phys+MLP_v6) and diagnostics
+                # 验证论文完整版新增基线（Phys-LS_v6 与 Phys+MLP_v6）及专项诊断接口
                 from src.models.ger_phyj_v6.baselines_extra_v6 import (
                     PhysLSBaselineV6,
                     PhysMLPBaselineV6,
@@ -205,7 +205,7 @@ class TestPhyJv6(unittest.TestCase):
                         core, _ = score_unified_episode_v6(pred, ep.query, ep.configs, grid.nominal, grid.actual, truth, ref)
                         self.assertTrue(np.isfinite(core).all(), f"{name} {view} core nonfinite")
 
-                # Verify repeats=2 & repeats=3 episodes work cleanly
+                # 验证 repeats=2 与 repeats=3 重复测量标定片段能够正常运行
                 for rep_k in (1, 2, 3):
                     ep_r = EpisodeV6(grid, epz, fold=0, repeats=rep_k)
                     req_r = next(ep_r.public_requests("full", sdir.name, budgets=(48,)))
@@ -214,7 +214,7 @@ class TestPhyJv6(unittest.TestCase):
                     self.assertEqual(phyj_pred.last_rep_cov.shape, (len(ep_r.configs), 6, 6))
                     self.assertTrue(np.isfinite(pred_r.y_hat).all())
 
-                # Verify diagnostic worker (8-load backlash, heteroscedastic alignment, crosstalk)
+                # 验证专项诊断工作函数（8 载荷反向间隙、异方差空间对齐度与多源串扰矩阵）
                 class _MockRec:
                     model = "test_robot"
                     tier = "tier1_harmonic_cobot"

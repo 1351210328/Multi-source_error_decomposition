@@ -1,14 +1,14 @@
-"""Train-Only Anchor Fitting & Coherent 3-Term Meta-Bayesian Trainer for MO-LGP (v8).
+"""面向 MO-LGP (v8) 的仅训练集先验锚点拟合器与一致三项式元贝叶斯训练器。
 
-Fixes the legacy training-vs-evaluation NLL target mismatch:
-- Legacy `aolgp_train.py` trained Block-NLL against `r_arr_true - r_mean_pred` while putting
-  parameter epistemic variance into the covariance denominator!
-- `train_v8.py` trains `differentiable_total_block_nll` on the EXACT total arrival residual
+修复了旧版训练与评估阶段的 NLL 目标不一致缺陷：
+- 旧版 `aolgp_train.py` 以 `r_arr_true - r_mean_pred` 为残差训练分块 NLL，却在协方差分母中放入了
+  参数认知方差，导致统计口径失配！
+- `train_v8.py` 在精确的总到达残差
       e_total = (G_true + E_true + R_arr_true) - (G_hat + E_hat + mu_R_hat)
-  against the exact total predictive covariance (GP_post + Universal-Kriging Epistemic + Sigma_rep
-  + Sigma_disc + Latent-Load), 100% matching true predictive calibration!
-- Clean 3-term objective (zero stitched ad-hoc regularizers):
-      L_total = L_decomp(G, E, mu_R) + L_TotalBlockNLL(y_arr | D_S) + L_aleatoric(Sigma_rep).
+  与精确的总预测协方差（GP 后验 + 泛克里金参数认知方差 + Sigma_rep + Sigma_disc + 潜负载方差）之间训练
+  `differentiable_total_block_nll`，与真实预测概率校准目标 100% 严格一致！
+- 简洁的三项式训练目标（零临时拼凑正则项）：
+      L_total = L_decomp(G, E, mu_R) + L_TotalBlockNLL(y_arr | D_S) + L_aleatoric(Sigma_rep)。
 """
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ from src.models.ger_v0.public import BUDGETS, Robot  # noqa: E402
 from src.models.molgp_v8.model_v8 import MOLGPOutputV8, MOLGPv8  # noqa: E402
 
 # ---------------------------------------------------------------------------
-# 1. Parallel Train-Only Anchor & Reference Scale Fitter for GER-v8
+# 1. 面向 GER-v8 的仅训练集并行先验锚点与参考归一化尺度拟合器
 # ---------------------------------------------------------------------------
 _FIT_DS_V8: ProductionV8 | None = None
 
@@ -211,7 +211,7 @@ def fit_train_artifacts_v8(
 
 
 # ---------------------------------------------------------------------------
-# 2. Fast Episode Loader & Coherent 3-Term Loss for MO-LGP (v8)
+# 2. 面向 MO-LGP (v8) 的快速任务采样加载器与一致三项式损失函数
 # ---------------------------------------------------------------------------
 _LOADER_DS_V8: ProductionV8 | None = None
 
@@ -265,7 +265,7 @@ def _prepare_molgp_episode(job: tuple[RecordV6, int, str, int, int]) -> dict:
     e_true = truth["E"][qq, ql]
     r_mean_true = truth["R_mean"][sel_q_ids]
     r_chol_true = truth["R_chol"][sel_q_ids]
-    # Exact realized total arrival on first_rows (independent repeat draw k_rand) for Total Block-NLL!
+    # 提取 first_rows 上的精确单次随机到达总观测真值（独立重复抽样索引 k_rand），供总分块联合 NLL 训练使用！
     k_rand = rng.integers(0, 3, size=m_sub)
     y_total_arr_cfg = truth["total"][qq[first_rows], ql[first_rows], k_rand]  # (m_sub, 6)
 
@@ -329,13 +329,13 @@ def _prepare_molgp_episode(job: tuple[RecordV6, int, str, int, int]) -> dict:
 
 def differentiable_total_block_nll(
     out: MOLGPOutputV8,
-    X_qry_u: torch.Tensor,          # [M_cfg, 6]
-    y_total_arr_cfg: torch.Tensor,  # [M_cfg, 6] exact realized total arrival on first_rows
-    first_rows: torch.Tensor,       # [M_cfg] long row index per unique query config
-    blk: torch.Tensor,              # [K] long block of unique config indices
-    r_axis: torch.Tensor,           # [6]
+    X_qry_u: torch.Tensor,          # [M_cfg, 6] 归一化查询位形
+    y_total_arr_cfg: torch.Tensor,  # [M_cfg, 6] first_rows 上精确实现的单次总到达位姿误差
+    first_rows: torch.Tensor,       # [M_cfg] 每个唯一查询位形对应的工况行索引
+    blk: torch.Tensor,              # [K] 分块唯一位形索引
+    r_axis: torch.Tensor,           # [6] 各轴参考归一化尺度
 ) -> torch.Tensor:
-    """Exact differentiable Multi-Site Total Block Joint NLL matching evaluation target 100%."""
+    """与评估目标 100% 严格对齐的精确可微多站点总分块联合负对数似然（Total Block Joint NLL）。"""
     res = out.base
     K = len(blk)
     device = X_qry_u.device
@@ -343,7 +343,7 @@ def differentiable_total_block_nll(
     s_cov = res.r_scale_eff * res.gamma_gp
     rows_blk = first_rows[blk]  # [K]
 
-    # 1. Cross-site Orthogonal GP Posterior Covariance [6*K, 6*K]
+    # 1. 跨站点正交高斯过程后验协方差 [6*K, 6*K]
     K0_bb = matern32_ard(X_qry_u[blk], X_qry_u[blk], res.r_length, same=True)
     cov_phys = torch.zeros((6 * K, 6 * K), dtype=torch.float64, device=device)
     for a in range(6):
@@ -363,14 +363,14 @@ def differentiable_total_block_nll(
         red_blk = (res.reduction[:, blk, :] * s_cov[None, None, :]).reshape(res.reduction.shape[0], 6 * K)
         cov_phys = cov_phys - (red_blk.T @ red_blk)
 
-    # 2. Cross-site Universal-Kriging Cone-Consistent Parameter Epistemic Covariance!
+    # 2. 跨站点泛克里金柔度锥一致参数认知协方差！
     p_blk_T = res.P_qry[rows_blk].transpose(-1, -2)          # [K, d, 6]
     gp_sens_blk = res.gp_u_sens[:, blk, :].permute(1, 0, 2)  # [K, d, 6]
     j_epi_blk = torch.matmul(res.cone_u_root.unsqueeze(0), p_blk_T - gp_sens_blk) * res.gamma_gp[None, None, :]
     j_flat = j_epi_blk.permute(1, 0, 2).reshape(j_epi_blk.shape[1], 6 * K)         # [d, 6*K]
     cov_phys = cov_phys + torch.matmul(j_flat.transpose(0, 1), j_flat)
 
-    # 3. Exact single-site diagonal blocks from out.pred_cov_cond[rows_blk] (includes rep_cov + disc + latent load)
+    # 3. 来自 out.pred_cov_cond[rows_blk] 的精确单站点对角块（已包含 rep_cov + 模型失配项 + 潜负载项）
     for i in range(K):
         sl = slice(6 * i, 6 * (i + 1))
         cov_phys[sl, sl] = out.pred_cov_cond[rows_blk[i]]
@@ -432,7 +432,7 @@ def molgp_v8_episode_loss(
     rmt_s, rmr_s = ref_tensors["r_mean"]
     r_axis = ref_tensors["axis"]
 
-    # Term 1: Canonical Multi-Source Decomposition Risk (G, E, mu_R)
+    # 第 1 项：规范多源误差分解经验风险（G, E, mu_R）
     dg = res.g_hat - g_true
     de = res.e_hat - e_true
     loss_gt = (dg[:, :3] ** 2).sum(-1).mean() / (gt_s * gt_s)
@@ -445,7 +445,7 @@ def molgp_v8_episode_loss(
     loss_rt = (drm[:, :3] ** 2).sum(-1).mean() / (rmt_s * rmt_s)
     loss_rr = (drm[:, 3:] ** 2).sum(-1).mean() / (rmr_s * rmr_s)
 
-    # Term 2: Coherent Multi-Site Total Block Joint NLL
+    # 第 2 项：一致多站点总分块联合负对数似然（Total Block Joint NLL）
     M = len(item["q_qry_unique"])
     K = min(16, M)
     robot = item["robot"]
@@ -454,7 +454,7 @@ def molgp_v8_episode_loss(
     blk_t = torch.as_tensor(rng.choice(M, size=K, replace=False), dtype=torch.long, device=dev)
     nll = differentiable_total_block_nll(out, X_qry_u, y_arr_cfg, first_rows, blk_t, r_axis)
 
-    # Term 3: Pure Intrinsic Aleatoric Measure Consistency KL(N(0, Sigma_rep^*) || N(0, Sigma_rep_hat))
+    # 第 3 项：纯内禀偶然重复定位测度一致性散度 KL(N(0, Sigma_rep^*) || N(0, Sigma_rep_hat))
     zeros_k = torch.zeros((K, 6), dtype=torch.float64, device=dev)
     rep_kl = differentiable_field_kl(
         zeros_k, rchol_true[blk_t], zeros_k, out.rep_cov_qry_cfg[blk_t], ref_tensors["r_arrival_axis"]

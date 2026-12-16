@@ -1,4 +1,4 @@
-"""Offline orchestration tests with manufactured panels and no training callback."""
+"""基于人工构造评估面板且不触发任何训练回调的正式模型遴选离线编排测试。"""
 from pathlib import Path
 import tempfile
 import unittest
@@ -140,7 +140,7 @@ class FormalTests(unittest.TestCase):
                 return stats()
 
             output = root / "experiment"
-            # The decision tests separately exercise all 2,000 real bootstrap replicates.
+            # 决策逻辑单元测试已另行完整覆盖全部 2,000 次真实自助法重采样。
             from src.model_competition.evaluation_report import weights
 
             def small(labels, seed, replicates=8):
@@ -152,7 +152,7 @@ class FormalTests(unittest.TestCase):
                 self.assertEqual(len(events), 15)
                 result = run_formal(config, output, monitor, scorer)
                 self.assertEqual(len(events), 60)
-                # Neighbor review adds epoch 4; identical scores prefer the earliest.
+                # 邻域复核机制额外纳入第 4 轮（epoch 4）；得分完全相同时优先保留最早轮次。
                 self.assertEqual(result["decision"]["keep"], ["4"])
                 self.assertEqual(result["reviewed"], [4, 6])
                 self.assertFalse(result["test_authorized"])

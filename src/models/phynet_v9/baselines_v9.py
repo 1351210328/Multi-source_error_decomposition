@@ -1,17 +1,14 @@
-"""Fair, Bug-Free Representative Baselines for GER-v9 & 9-Robot Real-World Benchmarks.
+"""面向 GER-v9 与 9 台真机评测基准的公平、无缺陷代表性基线模型集。
 
-Fixes the v6-v8 'strawman fallback' bugs (`mode != 'full' -> zero V0 stub` on 6D zero-load IPA UR10
-and `no_load` simulation, plus unnormalized cobot-biased prior mean blow-up on heavy KUKA R2700):
-1. `PhysCalibLSV9`  : Classical 48-DoF kinematic + static-compliance regularized least-squares
-                      calibration (works seamlessly across BOTH multi-load and zero-load 6D/3D!).
-2. `PureGPV9`       : Source-agnostic ARD Matern-3/2 Gaussian Process directly interpolating total
-                      pose error over joint & payload features with empirical variance calibration.
-3. `TwoStagePhysGPV9`: Fair analytical 48-DoF linear physics + standard joint-space Matern-3/2 GP
-                      with empirical chi-square variance calibration (the pure analytical ceiling
-                      without neural context-mastering prior, neural 3D-moment compliance, or DKL).
-4. `DeepMLPV9`      : Trainable source-agnostic Context-Conditioned Deep Residual Neural Network
-                      (Neural Process style: Support Set Encoder + Query Residual MLP predicting
-                      total 6D error mean and heteroscedastic covariance).
+彻底修复了 v6-v8 版本中的“稻草人回退”缺陷（例如在 6D 空载 `IPA UR10` 与 `no_load` 仿真工况下
+因 `mode != 'full'` 直接退化为零输出的 V0 桩代码，以及在重型 `KUKA R2700` 上因未按质量分档归一化
+导致偏向轻量协作臂的柔顺先验均值爆炸问题）：
+1. `PhysCalibLSV9`  ：经典 48 自由度运动学 + 静力柔顺正则化最小二乘标定（在多负载与零负载 6D/3D 工况下均无缝运行）。
+2. `PureGPV9`       ：源无关 ARD Matern-3/2 高斯过程，直接在关节角与负载特征上插值总位姿误差并配以经验方差校准。
+3. `TwoStagePhysGPV9`：公平的解析 48 自由度线性物理基 + 标准关节空间 Matern-3/2 高斯过程 + 经验卡方方差校准
+                      （代表不含神经形态图先验、不含神经深度核学习与不含伴随异方差重复性网络的纯解析方法上限）。
+4. `DeepMLPV9`      ：可训练的源无关上下文条件深度残差神经网络（神经过程风格：支撑集编码器 + 查询残差 MLP，
+                      联合预测总 6D 位姿误差均值与异方差协方差）。
 """
 from __future__ import annotations
 
@@ -51,13 +48,13 @@ def _pos_H_np(p00_m: np.ndarray) -> np.ndarray:
 def _size_scaled_prior_48(
     robot, mu_z_base: np.ndarray, chol_z_base: np.ndarray
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Scale compliance prior mean & columns mildly by robot mass class to avoid cobot-bias on 1-ton arms."""
+    """按机器人整机质量量级温和缩放柔顺先验均值与协方差因子列，避免在吨级重载机械臂上出现轻量协作臂偏置。"""
     f = np.asarray(robot.features, dtype=np.float64)
     mu = mu_z_base.copy()
     chol = chol_z_base.copy()
     if bool(f[208]):
         arm_mass = max(float(f[202:208].sum()), 5.0)
-        # Heavy cast-iron arms (>250 kg) have ~3x lower dimensionless twist dref than 20 kg cobots
+        # 重型铸铁机械臂（>250 kg）的无量纲特征柔顺扭转角 dref 约为 20 kg 协作臂的 1/3
         mass_damp = float(np.clip((45.0 / arm_mass) ** 0.30, 0.25, 1.45))
         mu[GEOMETRY_DIM:] *= mass_damp
         chol[GEOMETRY_DIM:, GEOMETRY_DIM:] *= mass_damp
@@ -71,7 +68,7 @@ def _conditional_nonneg_z_np(
     prec: np.ndarray,
     g_dim: int = GEOMETRY_DIM,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Enforce z[g_dim:] >= 0 with exact conditional Gaussian update on u[:g_dim]."""
+    """强制柔顺参数满足 z[g_dim:] >= 0，并对几何潜变量 u[:g_dim] 执行精确的条件高斯更新。"""
     z_raw = mu_z + chol @ u_map
     if len(mu_z) <= g_dim or np.all(z_raw[g_dim:] >= 0.0):
         return z_raw, u_map
@@ -106,10 +103,10 @@ def _extract_obs_arrays(req: UnifiedRequestV6) -> tuple[bool, np.ndarray, np.nda
 
 
 # ---------------------------------------------------------------------------
-# Baseline 1: PhysCalibLSV9 (Classical 48-DoF Kinematic + Compliance LS, No GP)
+# 基线 1：PhysCalibLSV9（经典 48 自由度运动学 + 静力柔顺最小二乘标定，不含 GP）
 # ---------------------------------------------------------------------------
 class PhysCalibLSV9:
-    """Fair classical 48-DoF physical regularized least-squares calibration across ALL regimes."""
+    """适用于所有观测与负载工况的公平经典 48 自由度物理正则化最小二乘标定基线。"""
 
     def __init__(self, anchor_path: Path, *, g_only: bool = False):
         with np.load(anchor_path, allow_pickle=False) as d:
@@ -137,7 +134,7 @@ class PhysCalibLSV9:
         mf = extract_mechanical_features_v9(req.robot, q_all, mass_all, com_all)
         b_48, _ = build_linear_48_basis(mf)
         if b_48 is None:
-            # Chainless fallback: exact 12-D Base+Tip rigid LS
+            # 无运动链回退：精确 12 维基座+末端（Base+Tip）刚体最小二乘标定
             B_all = base_tip_basis(tcp_all)
             mu_z = np.zeros(BASE_TIP_DIM, dtype=np.float64)
             chol = np.diag([2.5, 2.5, 2.5, 0.6, 0.6, 0.6, 2.5, 2.5, 2.5, 0.6, 0.6, 0.6])
@@ -184,7 +181,7 @@ class PhysCalibLSV9:
         g_hat = np.einsum("qab,b->qa", B_qry[:, :, :g_dim], z_hat[:g_dim])
         e_hat = np.einsum("qab,b->qa", B_qry[:, :, g_dim:], z_hat[g_dim:]) if d > g_dim else np.zeros_like(g_hat)
 
-        # Epistemic parameter covariance + empirical residual variance
+        # 认知参数后验协方差 + 经验残差方差估计
         inv_prec = cho_solve(cf, np.eye(d))
         cov_z = chol @ inv_prec @ chol.T
         epi_diag = np.einsum("qad,de,qae->qa", B_qry, cov_z, B_qry)
@@ -220,10 +217,10 @@ class PhysCalibLSV9:
 
 
 # ---------------------------------------------------------------------------
-# Baseline 2: PureGPV9 (Source-Agnostic Pure ARD Matern-3/2 Gaussian Process)
+# 基线 2：PureGPV9（源无关纯 ARD Matern-3/2 高斯过程）
 # ---------------------------------------------------------------------------
 class PureGPV9:
-    """Source-agnostic ARD Matern-3/2 GP directly interpolating total pose error over (q, load)."""
+    """直接在 (q, load) 联合特征空间对总位姿误差进行插值的源无关 ARD Matern-3/2 高斯过程基线。"""
 
     def __init__(self, anchor_path: Path):
         with np.load(anchor_path, allow_pickle=False) as d:
@@ -278,7 +275,7 @@ class PureGPV9:
                 p_var = gamma2 * (np.maximum(s2 - np.sum(v ** 2, axis=0), 1e-10) + nv)
                 pred_cov[:, a, a] = p_var
         else:
-            # 3D position observations directly interpolated in mm, zero orientation mean
+            # 三维位置观测直接以 mm 为单位进行高斯过程插值，姿态误差均值置零
             H_qry = _pos_H_np(np.stack([r.tcp[:3, 3] for r in req.query]))
             for a in range(3):
                 s2 = float((self.gp_sd[a] * 1.4) ** 2)
@@ -295,7 +292,7 @@ class PureGPV9:
                 pred_cov[:, a, a] = (self.gp_sd[a] ** 2) * 2.0 + self.nugget_var[a]
             _ = H_qry
 
-        # Aggregate condition-level y_hat onto unique query configs for r_mean reporting
+        # 将工况级预测 y_hat 聚合至唯一查询关节构型，用于 r_mean 字段汇报
         r_mean_cfg = np.zeros((m_cfg, 6), dtype=np.float64)
         cnt = np.zeros((m_cfg, 1), dtype=np.float64)
         np.add.at(r_mean_cfg, req.indices, y_hat)
@@ -316,10 +313,10 @@ class PureGPV9:
 
 
 # ---------------------------------------------------------------------------
-# Baseline 3: TwoStagePhysGPV9 (Fair Analytical 48-D Linear Physics + Joint GP)
+# 基线 3：TwoStagePhysGPV9（公平解析 48 维线性物理基 + 标准关节空间 GP）
 # ---------------------------------------------------------------------------
 class TwoStagePhysGPV9:
-    """Fair analytical 48-DoF linear physics + standard joint Matern-3/2 GP across ALL regimes."""
+    """适用于所有工况的公平解析 48 自由度线性物理基 + 标准关节空间 Matern-3/2 高斯过程基线。"""
 
     def __init__(self, anchor_path: Path, *, g_only: bool = False):
         self.ls_fallback = PhysCalibLSV9(anchor_path, g_only=g_only)
@@ -525,15 +522,15 @@ class TwoStagePhysGPV9:
 
 
 # ---------------------------------------------------------------------------
-# Baseline 4: DeepMLPV9 (Trainable Pure Context-Conditioned Neural Network)
+# 基线 4：DeepMLPV9（可训练的纯上下文条件深度残差神经网络）
 # ---------------------------------------------------------------------------
 class DeepMLPV9(nn.Module):
-    """Source-agnostic Context-Conditioned Neural Process / Residual MLP baseline."""
+    """源无关的上下文条件神经过程 / 深度残差多层感知机（MLP）基线模型。"""
 
     def __init__(self, width: int = 192, dropout: float = 0.05):
         super().__init__()
         self.width = width
-        # Support item encoder: [row_x(35), obs_err_scaled(6), has_rot(1)] = 42 dims
+        # 支撑集样本编码器：[行特征 row_x(35), 缩放后观测误差 obs_err_scaled(6), 姿态可用标志 has_rot(1)] = 共 42 维
         self.sup_enc = nn.Sequential(
             nn.Linear(42, width),
             nn.LayerNorm(width),
@@ -543,7 +540,7 @@ class DeepMLPV9(nn.Module):
             nn.LayerNorm(width),
             nn.SiLU(),
         )
-        # Query decoder: [row_x(35), ctx_mean(W), ctx_max(W)] = 35 + 2*W
+        # 查询集解码器输入：[行特征 row_x(35), 上下文均值池化 ctx_mean(W), 上下文最大池化 ctx_max(W)] = 共 35 + 2*W 维
         self.qry_in = nn.Linear(35 + 2 * width, width)
         self.res1 = nn.Sequential(
             nn.LayerNorm(width), nn.SiLU(), nn.Dropout(dropout),
@@ -569,10 +566,10 @@ class DeepMLPV9(nn.Module):
 
     def forward_arrays(
         self,
-        rx_sup: torch.Tensor,      # [n, 35] float32
-        y_sup_6d: torch.Tensor,    # [n, 6] float64 (mm, rad; rot=0 when missing)
+        rx_sup: torch.Tensor,      # 支撑集输入特征，形状 [n, 35]，float32 类型
+        y_sup_6d: torch.Tensor,    # 支撑集 6D 观测误差，形状 [n, 6]，float64 类型（单位 mm, rad；无姿态时旋转维置 0）
         has_rot: bool,
-        rx_qry: torch.Tensor,      # [Q, 35] float32
+        rx_qry: torch.Tensor,      # 查询集输入特征，形状 [Q, 35]，float32 类型
     ) -> tuple[torch.Tensor, torch.Tensor]:
         n = rx_sup.shape[0]
         q_n = rx_qry.shape[0]
@@ -612,7 +609,7 @@ class DeepMLPV9(nn.Module):
 
 
 class DeepMLPPredictorV9:
-    """Inference wrapper adapting DeepMLPV9 into PredictionV9."""
+    """将 `DeepMLPV9` 模型封装为标准 `PredictionV9` 输出的推理适配器。"""
 
     def __init__(self, model: DeepMLPV9):
         self.model = model

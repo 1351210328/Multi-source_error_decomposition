@@ -1,12 +1,11 @@
-"""Objective Simulation Evaluation, Extrapolation Benchmarks & Single-Factor Bootstrap for MO-LGP (v8).
+"""面向 MO-LGP (v8) 的客观仿真评估、跨工况外推基准与单因素配对自助法统计检验。
 
-Evaluates:
-1. Validation monitoring (424 stratified installs) & full Validation (2,120 installs) model selection.
-2. Frozen Test-ID (1,060) & Test-OOD (2,400) across ALL 5 views with full 19 core + 6 aux metrics
-   (exposing all 6 physical mm/deg & dimensionless NRMSE components, 3D/6D Mahalanobis cov95, and
-   pure aleatoric repeatability ratio/W2).
-3. Dedicated Extrapolation Protocols (Light-Load -> Unseen Heavy-Load & 20-deg Buffered Spatial Gap).
-4. Zero-training analytical physical rulers (`PhysLS_v8`, `PhysGP_v8`) & 2,000x Paired Bootstrap CIs.
+涵盖以下评估内容：
+1. 验证集快速监控面板（424 组分层抽样安装实例）与全量验证集（2,120 组安装实例）模型选择。
+2. 冻结的 Test-ID（1,060 组）与 Test-OOD（2,400 组）在全部 5 种观测视图下的完整 19 项核心指标 + 6 项辅助指标评估
+   （完整公开全部 6 个物理量纲 mm/deg 与无量纲 NRMSE 分量、3D/6D 马氏椭球 cov95 以及纯偶然重复定位标准差比值/W2 距离）。
+3. 专用跨工况外推评估协议（轻载 -> 未见重载外推、带 20 deg 缓冲带的跨空间外推）。
+4. 零训练解析物理标尺（`PhysLS_v8`、`PhysGP_v8`）以及 2,000 次按机型分层的配对自助法（Paired Bootstrap）置信区间。
 """
 from __future__ import annotations
 
@@ -52,7 +51,7 @@ from src.models.ger_v0.validation import panel as make_spatial_panel  # noqa: E4
 
 
 class AnalyticalRulerAdapterV8:
-    """Wrap zero-training analytical rulers (PhysLS / PhysGP) into the PredictionV8 contract."""
+    """将零训练解析物理标尺（PhysLS / PhysGP）封装适配至统一的 PredictionV8 输出契约。"""
 
     def __init__(self, kind: str, anchor_path: Path):
         self.kind = kind
@@ -60,7 +59,7 @@ class AnalyticalRulerAdapterV8:
             arr_sd = np.maximum(d["r_arrival_sd"].astype(np.float64), 1e-5)
             v0_stub_needed = "v0_rx_mean" not in d.files
         if v0_stub_needed:
-            # Ensure standalone v8 anchor npz works with legacy analytical fallback if chainless
+            # 确保独立的 v8 锚点 npz 在无运动学链场景下能够兼容旧版解析回退接口
             self._arr_var = arr_sd ** 2
         else:
             self._arr_var = arr_sd ** 2
@@ -72,7 +71,7 @@ class AnalyticalRulerAdapterV8:
         with np.load(self._anchor_path, allow_pickle=False) as d:
             has_v0 = "v0_rx_mean" in d.files
         if not has_v0:
-            # Synthesize zero V0 fallback tensors in temporary dict-compatible npz if needed
+            # 如有需要，在临时兼容 npz 文件中合成零值 V0 回退占位张量
             tmp = self._anchor_path.parent / "phys_anchor_v8_with_v0stub.npz"
             if not tmp.exists():
                 with np.load(self._anchor_path, allow_pickle=False) as d:
@@ -263,7 +262,7 @@ def evaluate_split_v8(
 
 
 # ---------------------------------------------------------------------------
-# Dedicated Cross-Regime Extrapolation Evaluator (Payload & Buffered Spatial)
+# 专用跨工况外推评估器（跨负载外推与带缓冲带跨空间外推）
 # ---------------------------------------------------------------------------
 _EXTRAP_CTX_V8: dict = {}
 
@@ -356,7 +355,7 @@ def evaluate_extrapolation_v8(
 
 
 def compute_validation_selection_score_v8(val_by_view: dict[str, dict], budget: str = "128") -> float:
-    """Objective multi-view Validation selection score combining decomposition, compensation, NLL, and aleatoric match."""
+    """综合多源分解误差、位姿补偿、NLL 与偶然重复定位匹配度的客观多视图验证集模型选择得分。"""
     weights = {"full": 0.35, "no_orientation": 0.25, "no_load": 0.15, "no_physical": 0.15, "native": 0.10}
     score = 0.0
     for view, w in weights.items():
@@ -378,7 +377,7 @@ def paired_bootstrap_ci_v8(
     n_boot: int = 2000,
     seed: int = 20261214,
 ) -> dict:
-    """2,000x Model-Stratified Paired Bootstrap comparing Model A minus Model B (negative = A lower/better)."""
+    """比较“模型 A 减 模型 B”的 2,000 次按机型分层配对自助法置信区间（负值表示模型 A 误差更低/更优）。"""
     rows_a = {r["directory"]: r for r in eval_a["_raw_rows"]}
     rows_b = {r["directory"]: r for r in eval_b["_raw_rows"]}
     common = sorted(set(rows_a) & set(rows_b))

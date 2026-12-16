@@ -1,14 +1,13 @@
-"""Complete Frozen Test-ID & Test-OOD Evaluation Suite for AO-LGP (v7).
+"""面向 AO-LGP（v7）的完整冻结仿真测试集 Test-ID 与 Test-OOD 评估套件。
 
-Evaluates frozen 8-epoch AO-LGP (3 seeds: 17, 29, 43) and its 6 mathematical ablations
-(AOLGP_ab1 .. AOLGP_ab6) alongside the 5 GER-v6 baselines (V0_v6, DeepMLP_v6, Phys-LS_v6,
-Phys+MLP_v6, Phys_v6) and predecessor Model_H_v6:
-  1. Sim-Main 1: AO-LGP (3-Seed mean +- std) across all 5 views + 4 stiffness tiers + 12 OOD models.
-  2. Sim-Main 2: AO-LGP vs 5 baselines & Model_H_v6 across ALL 5 VIEWS with 2,000x Paired Bootstrap CIs.
-  3. Sim-Main 3: Complete 6-pillar AO-LGP ablations across ALL 5 VIEWS with 2,000x Paired Bootstrap CIs.
-  4. Sim-Main 4: 13-budget learning curves (b = 8..512, full view) on Test-OOD & Test-ID.
-  5. Sim-A1..A5: 8-load backlash, R=1/2/3 repeat trade-off, 6x6 Adjoint-Heteroscedastic Q1..Q4 alignment,
-                 G/E/R cross-talk matrix, and CPU/GPU online solve latency benchmark.
+联合评估冻结的 8 轮 AO-LGP（3 个正式随机种子：17, 29, 43）及其 6 项数学消融模型（AOLGP_ab1 .. AOLGP_ab6），
+并与 5 个 GER-v6 基线模型（V0_v6、DeepMLP_v6、Phys-LS_v6、Phys+MLP_v6、Phys_v6）及前代模型 Model_H_v6 对比：
+  1. Sim-Main 1：AO-LGP（3 随机种子均值±标准差）在全部 5 个视图、4 个刚度层级及 12 款 OOD 机型上的表现。
+  2. Sim-Main 2：AO-LGP 在全部 5 个视图上对比 5 个基线与 Model_H_v6 的 2,000 次配对自助法置信区间。
+  3. Sim-Main 3：完整 6 大支柱 AO-LGP 消融在全部 5 个视图上的表现及 2,000 次配对自助法置信区间。
+  4. Sim-Main 4：Test-OOD 与 Test-ID 上的 13 档样本预算学习曲线（b = 8..512，full 视图）。
+  5. Sim-A1..A5：8 载荷反向间隙、R=1/2/3 重复测量权衡、6x6 伴随异方差在 Q1..Q4 可达半径区间的对齐度、
+                 G/E/R 多源串扰矩阵以及 CPU/GPU 在线标定求解延迟基准。
 """
 from __future__ import annotations
 
@@ -179,7 +178,7 @@ def main() -> None:
         print(f"\n================ {split_name} ({len(recs)} installs): AO-LGP 3 Seeds & Baselines x 5 Views ================", flush=True)
         raw_by_view: dict[str, dict[str, dict]] = {v: {} for v in ALL_VIEWS_V6}
 
-        # 1. Evaluate AO-LGP 3 formal seeds across all 5 views
+        # 1. 在全部 5 个观测视图上评估 AO-LGP 的 3 个正式随机种子
         seed_view_evals = {v: [] for v in ALL_VIEWS_V6}
         for s_name, ckpt in seed_ckpts.items():
             m_key = f"AOLGP_v7_{s_name}"
@@ -199,7 +198,7 @@ def main() -> None:
             for view in ALL_VIEWS_V6:
                 summary["aolgp_v7_3seed_mean_std"][split_name][view] = aggregate_seeds(seed_view_evals[view], (512,))
 
-        # 2. Evaluate Baselines + Predecessor Model_H_v6 for exact 2,000x Paired Bootstrap across ALL 5 VIEWS
+        # 2. 在全部 5 个视图上评估各基线与前代 Model_H_v6，用于 2,000 次精确配对自助法对比
         base_factories: dict = {
             "V0_v6": partial(_make_v0, anchor),
             "Phys-LS_v6": partial(_make_phys_ls, anchor),
@@ -222,7 +221,7 @@ def main() -> None:
                 summary["views_b512"][split_name][m_name][view] = strip_raw_rows(ev)
                 print(f"  [{split_name} {m_name:18s} {view:14s}] ({ev['seconds']:.1f}s) | {fmt_v6_row(ev['metrics']['512'])}", flush=True)
 
-        # 2,000x Model-Stratified Paired Bootstrap across ALL 5 VIEWS vs Baselines & Model_H_v6
+        # 在全部 5 个视图上对比各基线及 Model_H_v6 执行 2,000 次按机型分层的配对自助法检验
         for view in ALL_VIEWS_V6:
             summary["bootstrap_all5views_vs_baselines"][split_name][view] = {}
             if "AOLGP_v7_seed_17" not in raw_by_view[view]:
@@ -243,7 +242,7 @@ def main() -> None:
                         flush=True,
                     )
 
-        # 3. Complete 6-Pillar AO-LGP Ablations x ALL 5 VIEWS + 2,000x Paired Bootstrap across ALL 5 VIEWS
+        # 3. 完整 6 大支柱 AO-LGP 消融 × 全部 5 视图评估 + 2,000 次配对自助法检验
         print(f"\n================ {split_name}: 6 AO-LGP Mathematical Ablations x ALL 5 Views ================", flush=True)
         for view in ALL_VIEWS_V6:
             summary["bootstrap_all5views_vs_ablations"][split_name][view] = {}
@@ -262,10 +261,10 @@ def main() -> None:
                     )
                     summary["bootstrap_all5views_vs_ablations"][split_name][view][f"AOLGP_vs_{ab_name}"] = ci
 
-        # Free raw_by_view memory before curves
+        # 在运行多预算学习曲线前释放 raw_by_view 内存占用
         del raw_by_view
 
-        # 4. 13-Budget Learning Curves (b = 8..512, full view)
+        # 4. 13 档样本预算学习曲线（b = 8..512，full 视图）
         if "seed_17" in seed_ckpts:
             print(f"\n================ {split_name}: 13-Budget Learning Curve (AO-LGP seed_17) ================", flush=True)
             ev_c = evaluate_split_v6(
@@ -276,7 +275,7 @@ def main() -> None:
             print(f"  [Curve {split_name} AOLGP_v7_seed_17] ({ev_c['seconds']:.1f}s) b=32/128/512 pos: "
                   f"{ev_c['metrics']['32']['position_mm']:.4f} / {ev_c['metrics']['128']['position_mm']:.4f} / {ev_c['metrics']['512']['position_mm']:.4f}", flush=True)
 
-        # 5. Fixed-Budget Repeat Trade-off (R=1, 2, 3) & Secondary Diagnostics
+        # 5. 固定总预算下的重复测量次数权衡（R=1, 2, 3）与专项辅助诊断
         rep_budgets = (48, 96, 192, 384)
         rep_models = []
         if "AOLGP_ab2_no_adjoint_het" in ab_ckpts:
@@ -318,7 +317,7 @@ def main() -> None:
             json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
 
-    # 6. Online Calibration Solve Latency Benchmark
+    # 6. 在线标定求解延迟基准测试
     if "seed_17" in seed_ckpts:
         ood_recs = splits["Test-OOD"][0]
         seen_m = set()

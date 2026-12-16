@@ -1,10 +1,10 @@
-"""P2-1 Paired Installation-Level Bootstrap Significance Audit (2,000 resamples).
+"""P2-1 装机级配对自助法（Paired Bootstrap，2,000 次重采样）统计显著性审计。
 
-Computes exact paired Bootstrap 95% CIs, P(H_v6 better), and two-sided p-values for:
-  1. Model_H_v6_seed_17 vs ALL 6 Module Ablations (ab1..ab6) across ALL 5 views on Test-ID & Test-OOD (@ b=512)
-  2. Model_H_v6_seed_17 vs ALL 5 Baselines (V0, DeepMLP, Phys-LS, Phys+MLP, Phys_v6) across ALL 5 views on Test-ID & Test-OOD (@ b=512)
+计算以下对比在冻结 Test-ID（1,060）与 Test-OOD（2,400）各视图（b=512）下的精确配对 95% 置信区间、胜率 P(H_v6 更优) 与双侧 p 值：
+  1. Model_H_v6_seed_17 对比全部 6 项模块消融（ab1..ab6），覆盖全部 5 个观测视图
+  2. Model_H_v6_seed_17 对比全部 5 个基线模型（V0、DeepMLP、Phys-LS、Phys+MLP、Phys_v6），覆盖全部 5 个观测视图
 
-Strictly read-only evaluation on frozen Test-ID (1,060) & Test-OOD (2,400).
+全程在冻结 Test-ID（1,060）与 Test-OOD（2,400）上严格执行只读评估。
 """
 from __future__ import annotations
 

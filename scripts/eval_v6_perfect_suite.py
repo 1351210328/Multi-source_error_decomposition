@@ -1,14 +1,14 @@
-"""Publication-Grade Complete Frozen Test Evaluation Suite for GER-v6 (Perfect Paper Edition).
+"""面向发表标准的 GER-v6 完整冻结测试集评估套件（论文完整版）。
 
-Strictly read-only evaluation on frozen Test-ID (1,060) & Test-OOD (2,400) covering:
-  1. Table 1: 6-Model Progression Ladder x 5 Views @ b=512 + 2,000x Paired Bootstrap 95% CIs
-     (V0_v6, DeepMLP_v6, Phys-LS_v6, Phys+MLP_v6, Phys_v6, Model_H_v6 3 seeds)
-  2. Table 2: Complete 6-Module Ablations (ab1..ab6) x ALL 5 Views on Frozen Test-ID & Test-OOD
-  3. Fig. 1:  13-Budget Learning Curves (b=8..512) + 8-Load Backlash Breakdown (b=128 vs b=512)
-  4. Fig. 2:  Fixed-Budget Repeat Trade-off (R=1 vs R=2 vs R=3) + Module 5 Heteroscedastic
-              Variance Spatial Alignment across TCP Reach-Radius Quartiles (Q1..Q4)
-  5. Fig. 3:  4-Tier + 12 Unseen OOD Per-Model + G/E/R Multi-Source Decomposition Cross-Talk Matrix
-  6. Table 3: Online Calibration Solve Latency (CPU & GPU ms at b=32, 128, 512) & Parameter Counts
+在冻结 Test-ID（1,060）与 Test-OOD（2,400）上严格执行只读评估，涵盖：
+  1. 表 1：6 模型递进阶梯 × 5 观测视图（b=512）+ 2,000 次配对自助法 95% 置信区间
+     （V0_v6、DeepMLP_v6、Phys-LS_v6、Phys+MLP_v6、Phys_v6 以及 Model_H_v6 三随机种子）
+  2. 表 2：冻结 Test-ID 与 Test-OOD 上完整 6 模块消融（ab1..ab6）× 全部 5 观测视图
+  3. 图 1：13 档样本预算学习曲线（b=8..512）+ 8 载荷反向间隙分解对比（b=128 对比 b=512）
+  4. 图 2：固定总预算下重复测量权衡（R=1 对比 R=2 对比 R=3）+ 模块 5 异方差预测
+           在 TCP 可达半径四分位区间（Q1..Q4）上的空间对齐度
+  5. 图 3：4 刚度层级 + 12 款未见 OOD 机型逐模型表现 + G/E/R 多源误差分解串扰矩阵
+  6. 表 3：在线标定求解延迟（b=32, 128, 512 下 CPU 与 GPU 耗时 ms）及模型参数量
 """
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ from src.models.ger_v0.public import BUDGETS  # noqa: E402
 
 
 # ---------------------------------------------------------------------------
-# Predictor Factories (top-level picklable for ProcessPoolExecutor)
+# 预测器工厂函数（顶层定义以支持 ProcessPoolExecutor 序列化）
 # ---------------------------------------------------------------------------
 def _make_test_ds(ds_root: Path, manifest: Path, report_dir: Path) -> ReadOnlyTestDatasetV6:
     return ReadOnlyTestDatasetV6(ds_root, manifest_path=manifest, report_dir=report_dir)
@@ -102,10 +102,10 @@ def aggregate_seeds(seed_dicts: list[dict], budgets: tuple[int, ...]) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# Specialized Diagnostic Worker:
-#   (A) 8-Load Backlash Breakdown (b=128 vs b=512)
-#   (B) Module 5 Heteroscedastic Variance Spatial Alignment vs Reach Quartiles
-#   (C) G/E/R Multi-Source Decomposition Cross-Talk / Leakage Matrix
+# 专项诊断工作函数：
+#   (A) 8 载荷反向间隙误差细分（b=128 对比 b=512）
+#   (B) 模块 5 异方差空间分布与可达半径四分位区间的对齐度
+#   (C) G/E/R 多源误差分解串扰/泄漏矩阵
 # ---------------------------------------------------------------------------
 _DIAG_CTX: dict = {}
 
@@ -128,7 +128,7 @@ def _diag_one_record(job: tuple[RecordV6, str, tuple[int, ...]]) -> dict:
 
     grid = ds.grid(rec)
     truth = ds.test_labels(rec)
-    ep = ds.episodes(rec, grid, repeats=1)[0]  # Fold 0 deterministic diagnostic
+    ep = ds.episodes(rec, grid, repeats=1)[0]  # 第 0 折（Fold 0）确定性专项诊断
 
     q_ids, l_ids = ep.query[:, 0], ep.query[:, 1]
     n_loads = len(grid.loads)
@@ -137,7 +137,7 @@ def _diag_one_record(job: tuple[RecordV6, str, tuple[int, ...]]) -> dict:
     rm_true = truth["R_mean"][ep.configs]      # (M, 6)
     r_chol_true = truth["R_chol"][ep.configs]  # (M, 6, 6)
     r_cov_true = np.matmul(r_chol_true, r_chol_true.swapaxes(-1, -2))  # (M, 6, 6)
-    # TCP reach radius (meters) per unique query config
+    # 每个唯一查询构型的 TCP 可达半径（单位：m）
     reach_m = np.linalg.norm(grid.nominal[ep.configs, 0, :3, 3], axis=-1)  # (M,)
 
     out = {"model": rec.model, "tier": rec.tier, "budgets": {}}
@@ -148,7 +148,7 @@ def _diag_one_record(job: tuple[RecordV6, str, tuple[int, ...]]) -> dict:
         e_err = pred.e_hat - e_true
         r_err = pred.r_mean[pred.config_indices] - rm_true[pred.config_indices]
 
-        # 1. Per-load breakdown of E_t^2, G_t^2, total pos_mm^2
+        # 1. 按载荷工况细分 E_t^2、G_t^2 与总位置平方误差 pos_mm^2
         per_load_e2 = np.zeros(n_loads, dtype=np.float64)
         per_load_g2 = np.zeros(n_loads, dtype=np.float64)
         per_load_pos2 = np.zeros(n_loads, dtype=np.float64)
@@ -160,15 +160,15 @@ def _diag_one_record(job: tuple[RecordV6, str, tuple[int, ...]]) -> dict:
                 per_load_g2[l_idx] = float(np.mean(np.sum(g_err[mask, :3] ** 2, axis=-1)) / (ge_t_scale ** 2))
                 per_load_pos2[l_idx] = float(np.mean(np.sum(tot_err[mask, :3] ** 2, axis=-1)))
 
-        # 2. Cross-talk 3x3 Gram matrix of normalized translational error vectors (G, E, R)
-        # Flatten (Q, 3) into 1D vectors scaled by reference norms
+        # 2. 归一化平移误差向量（G、E、R）的 3x3 串扰 Gram 矩阵
+        # 将 (Q, 3) 展平为一维向量并按参考范数缩放
         vg = (g_err[:, :3] / ge_t_scale).reshape(-1)
         ve = (e_err[:, :3] / e_t_scale).reshape(-1)
         vr = (r_err[:, :3] / r_t_scale).reshape(-1)
         V = np.stack((vg, ve, vr), axis=0)  # (3, 3Q)
         gram = (V @ V.T) / float(len(vg))   # (3, 3)
 
-        # 3. Heteroscedastic arrival variance spatial alignment (for b == max(budgets))
+        # 3. 异方差到达方差的空间对齐诊断（针对最大预算 b == max(budgets)）
         het_stats = None
         if len(req.support) == max(budgets):
             rep_cov = getattr(pred_fn, "last_rep_cov", None)
@@ -179,12 +179,12 @@ def _diag_one_record(job: tuple[RecordV6, str, tuple[int, ...]]) -> dict:
             true_tr_r = np.maximum(np.trace(r_cov_true[:, 3:, 3:], axis1=1, axis2=2), 1e-14)
             pred_tr_r = np.maximum(np.trace(rep_cov[:, 3:, 3:], axis1=1, axis2=2), 1e-14)
 
-            # Log-determinant mismatch on 6x6 arrival covariance
+            # 6x6 到达协方差的对数行列式偏差
             _, ld_true = np.linalg.slogdet(r_cov_true + 1e-12 * np.eye(6)[None])
             _, ld_pred = np.linalg.slogdet(rep_cov + 1e-12 * np.eye(6)[None])
             logdet_mae = float(np.mean(np.abs(ld_pred - ld_true)))
 
-            # Spatial correlation within this installation (does variance track reach/pose?)
+            # 单台装机内部的空间相关性（检验预测方差是否随可达半径与位姿同步变化）
             x_t = np.log(true_tr_t)
             y_t = np.log(pred_tr_t)
             if np.std(y_t) > 1e-10 and np.std(x_t) > 1e-10:
@@ -193,7 +193,7 @@ def _diag_one_record(job: tuple[RecordV6, str, tuple[int, ...]]) -> dict:
             else:
                 p_corr, s_corr = 0.0, 0.0
 
-            # Quartiles of TCP reach within this robot
+            # 当前机器人内部的 TCP 可达半径四分位分组
             qs = np.quantile(reach_m, [0.25, 0.50, 0.75])
             q_bins = np.digitize(reach_m, qs)  # 0, 1, 2, 3
             q_true_rms_t = np.zeros(4, dtype=np.float64)
@@ -250,7 +250,7 @@ def run_diagnostics(
         ) as pool:
             rows = list(pool.map(_diag_one_record, jobs, chunksize=max(1, len(jobs) // (workers * 4))))
 
-    # Model-stratified aggregation
+    # 按机型分层的宏平均聚合
     by_model: dict[str, list[dict]] = defaultdict(list)
     for row in rows:
         by_model[row["model"]].append(row)
@@ -312,7 +312,7 @@ def run_diagnostics(
 
 
 # ---------------------------------------------------------------------------
-# Table 3: Online Inference Latency & Parameter Count Benchmark
+# 表 3：在线推理求解延迟与参数量基准测试
 # ---------------------------------------------------------------------------
 def benchmark_latency(
     ds: ReadOnlyTestDatasetV6,
@@ -323,7 +323,7 @@ def benchmark_latency(
     phyj_ckpt: Path | None,
     gpu_device: str = "cuda:0",
 ) -> dict:
-    # Preload 12 requests per budget (one from each of 12 OOD models)
+    # 每个样本预算预加载 12 个标定请求（12 款 OOD 机型各取 1 台）
     budgets = (32, 128, 512)
     reqs_by_b: dict[int, list] = {b: [] for b in budgets}
     for rec in sample_records:
@@ -335,7 +335,7 @@ def benchmark_latency(
     def _time_predictor(pred_fn, use_cuda: bool = False) -> dict:
         out = {}
         for b in budgets:
-            # Warmup
+            # 预热运行
             _ = pred_fn(reqs_by_b[b][0])
             if use_cuda and torch.cuda.is_available():
                 torch.cuda.synchronize()
@@ -391,7 +391,7 @@ def benchmark_latency(
 
 
 # ---------------------------------------------------------------------------
-# Main Complete Frozen Evaluation Orchestrator
+# 完整冻结测试集评估主调度流程
 # ---------------------------------------------------------------------------
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -481,7 +481,7 @@ def main() -> None:
                 summary["views_b512"][split_name][m_name][view] = strip_raw_rows(ev)
                 print(f"  [{split_name} {m_name:11s} {view:14s}] ({ev['seconds']:.1f}s) | {fmt_v6_row(ev['metrics']['512'])}", flush=True)
 
-        # Model H_v6 3 formal seeds across all 5 views
+        # 在全部 5 个观测视图上评估 Model H_v6 的 3 个正式随机种子
         seed_view_evals = {v: [] for v in ALL_VIEWS_V6}
         for s_name, ckpt in seed_ckpts.items():
             m_key = f"Model_H_v6_{s_name}"
@@ -501,7 +501,7 @@ def main() -> None:
             for view in ALL_VIEWS_V6:
                 summary["phyj_v6_3seed_mean_std"][split_name][view] = aggregate_seeds(seed_view_evals[view], (512,))
 
-        # 2,000x Model-Stratified Paired Bootstrap vs ALL 5 baselines
+        # 对比全部 5 个基线模型执行 2,000 次按机型分层的配对自助法检验
         if "Model_H_v6_seed_17" in raw_full_cache:
             for comp_name in ("Phys_v6", "Phys+MLP_v6", "Phys-LS_v6", "DeepMLP_v6", "V0_v6"):
                 if comp_name in raw_full_cache:
@@ -517,7 +517,7 @@ def main() -> None:
                         flush=True,
                     )
 
-        # Table 2: Complete 6-Module Ablations x ALL 5 Views on Frozen Test
+        # 表 2：冻结测试集上完整 6 模块消融 × 全部 5 观测视图评估
         print(f"\n================ {split_name}: Table 2 — 6 Ablations x ALL 5 Views @ b=512 ================", flush=True)
         for ab_name, ckpt in ab_ckpts.items():
             summary["ablations_all5views_b512"][split_name][ab_name] = {}
@@ -529,7 +529,7 @@ def main() -> None:
                 summary["ablations_all5views_b512"][split_name][ab_name][view] = strip_raw_rows(ev)
                 print(f"  [{split_name} {ab_name:24s} {view:14s}] | {fmt_v6_row(ev['metrics']['512'])}", flush=True)
 
-        # Fig. 1: 13-Budget Learning Curve (full)
+        # 图 1：full 视图下的 13 档样本预算学习曲线
         print(f"\n================ {split_name}: Fig. 1 — 13-Budget Learning Curves (full) ================", flush=True)
         curve_models = [
             ("Phys-LS_v6", partial(_make_phys_ls, anchor)),
@@ -548,7 +548,7 @@ def main() -> None:
             summary["budget_curves_full"][split_name][c_name] = strip_raw_rows(ev)
             print(f"  [Curve {split_name} {c_name:18s}] ({ev['seconds']:.1f}s) done.", flush=True)
 
-        # Fig. 2a: Fixed-Budget Repeat Trade-off (R=1 vs R=2 vs R=3 at b=48, 96, 192, 384)
+        # 图 2a：固定总预算下的重复测量次数权衡（b=48, 96, 192, 384 下对比 R=1、R=2、R=3）
         print(f"\n================ {split_name}: Fig. 2a — Repeat Trade-off (R=1,2,3) ================", flush=True)
         rep_budgets = (48, 96, 192, 384)
         rep_models = [("Phys_v6", partial(_make_phys, anchor))]
@@ -569,7 +569,7 @@ def main() -> None:
                     flush=True,
                 )
 
-        # Fig. 1b / 2b / 3b: 8-Load Backlash + Heteroscedastic Variance Alignment + Cross-Talk Matrix
+        # 图 1b / 2b / 3b：8 载荷反向间隙 + 异方差空间对齐度 + 多源串扰矩阵
         print(f"\n================ {split_name}: Diagnostics (8-Load Backlash, Heteroscedastic Alignment, Cross-Talk) ================", flush=True)
         diag_models = [
             ("Phys-LS_v6", partial(_make_phys_ls, anchor), ("full", "no_orientation")),
@@ -600,11 +600,11 @@ def main() -> None:
                     flush=True,
                 )
 
-        # Save incremental checkpoint JSON after each split completes
+        # 每完成一个数据集划分即增量保存检查点 JSON
         out_json = out / "ger_v6_perfect_summary.json"
         out_json.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    # Table 3: Online Calibration Solve Latency Benchmark (12 distinct OOD models)
+    # 表 3：在线标定求解延迟基准测试（基于 12 款不同 OOD 机型）
     print("\n================ Table 3: Online Calibration Solve Latency Benchmark ================", flush=True)
     ood_recs = splits["Test-OOD"][0]
     seen_m = set()

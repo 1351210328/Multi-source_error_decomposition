@@ -1,4 +1,4 @@
-"""Fetch explicit small reports only; reject all data and differing local files."""
+"""仅从服务器拉取显式指定的小体积轻量报告；拒绝一切原始数据文件及与本地现有内容冲突的文件。"""
 import argparse
 import json
 from pathlib import Path
@@ -56,7 +56,7 @@ print(json.dumps(records))
         print("DRY RUN: remote metadata read; no local downloads")
         return
     outcomes = []
-    # Fetch into temporary storage first. Only verified bytes enter local report collection.
+    # 先下载至本地临时目录完成策略与私钥核验，仅经校验无误的字节流才允许写入本地报告目录。
     with tempfile.TemporaryDirectory(prefix="ger-reports-") as temp:
         downloads = []
         for index, record in enumerate(records):

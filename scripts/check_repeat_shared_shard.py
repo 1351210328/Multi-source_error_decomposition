@@ -1,4 +1,4 @@
-"""Validate one real formal-slot shard or create an isolated one-installation pilot."""
+"""校验单个真实正式槽位数据分片，或创建互不干扰的单装机实例试运行分片。"""
 import argparse
 import json
 from pathlib import Path

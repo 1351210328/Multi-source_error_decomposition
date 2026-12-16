@@ -1,4 +1,4 @@
-"""GPU-accelerated end-to-end differentiable trainer for Model H (PhyJ-DGP) across all 5 views."""
+"""面向模型 H（PhyJ-DGP）横跨全部 5 种观测视图的 GPU 加速端到端可微训练器。"""
 from __future__ import annotations
 
 from concurrent.futures import ProcessPoolExecutor
@@ -31,11 +31,11 @@ def differentiable_block_nll(
     res: SolveResult,
     X_qry_u: torch.Tensor,     # [M, 6]
     r_true: torch.Tensor,      # [M, 6]
-    blk: torch.Tensor,         # [K] long
+    blk: torch.Tensor,         # [K] int64 索引
     r_axis: torch.Tensor,      # [6]
     c_task: float,
 ) -> torch.Tensor:
-    """Exact differentiable standardized per-scalar block Joint NLL matching evaluation_scores."""
+    """与 evaluation_scores 完全对齐的精确可微标准化逐标量分块联合负对数似然（Joint NLL）。"""
     K = len(blk)
     device = X_qry_u.device
     K_bb = matern32_ard(X_qry_u[blk], X_qry_u[blk], res.r_length, same=True)
@@ -74,10 +74,10 @@ def episode_loss(
     weights: dict[str, float],
     rng: np.random.Generator,
 ) -> tuple[torch.Tensor, dict[str, float]]:
-    """Compute multi-objective G/E/R + Joint NLL loss for one Train episode across all 5 views."""
+    """计算单个训练回合在全部 5 种观测视图下的 G/E/R + 联合 NLL 多目标损失。"""
     mode = item["mode"]
     robot = item["robot"]
-    # For H_ab6_no_noload_phys, route no_load to native chainless branch during training too
+    # 对于消融项 H_ab6_no_noload_phys，在训练阶段同样将 no_load 路由至无运动链 native 分支
     eff_mode = "native" if (mode == "no_load" and model.ablation == "H_ab6_no_noload_phys") else mode
 
     res = model.predict_tensors(
@@ -176,7 +176,7 @@ def _init_loader(dataset_root: str, h_ab6: bool = False):
 
 
 def _prepare_train_item(task: tuple[int, str, int, int]) -> dict:
-    """Load one Train installation and build strictly public inputs + Train labels."""
+    """加载单个训练集安装实例并构建严格公开的输入特征与训练标签。"""
     rec_idx, mode, budget, fold_idx = task
     rec = _W_DS.records("Train")[rec_idx]
     eps = train_episodes(_W_DS, rec)
@@ -247,7 +247,7 @@ def _prepare_train_item(task: tuple[int, str, int, int]) -> dict:
 
 
 def collect_train_graph_stats(dataset: Production, allowed_indices: list[int] | None = None) -> dict:
-    """Compute robot graph standardization statistics strictly over Train robots (or LCO subset)."""
+    """严格仅在训练集机器人（或留一簇交叉验证 LCO 子集）上计算机器人图标准化统计量。"""
     recs = dataset.records("Train")
     indices = range(len(recs)) if allowed_indices is None else allowed_indices
     seen = set()
@@ -282,7 +282,7 @@ def train_phyj_dgp(
     loss_weights: dict[str, float] | None = None,
     epoch_callback=None,
 ) -> list[dict]:
-    """Train PhyJDGP end-to-end on GPU strictly on Train (or Train-subset for LCO-CV)."""
+    """严格在训练集（或用于留一簇交叉验证 LCO-CV 的训练子集）上于 GPU 端到端训练 PhyJDGP。"""
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     ds = Production(dataset_root)

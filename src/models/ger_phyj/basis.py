@@ -1,4 +1,4 @@
-"""Module 2: Unified Physics Basis (full / no_orientation / no_load) & vectorized SE(3) map."""
+"""模块 2：统一物理基函数（full / no_orientation / no_load）与向量化 SE(3) 映射。"""
 from __future__ import annotations
 
 import numpy as np
@@ -19,17 +19,17 @@ def build_basis(
     mass: np.ndarray | None = None,
     com: np.ndarray | None = None,
 ) -> tuple[np.ndarray, str, np.ndarray | None]:
-    """Build physics response basis strictly from public Robot & Row fields.
+    """严格基于公开 Robot 与 Row 字段构建物理响应基函数矩阵。
 
-    Returns
-    -------
+    返回
+    ----
     design : np.ndarray
-        - mode == 'full': [N, 6, 48] matching ger_physics.response.basis exactly.
-        - mode == 'no_load': [N, 6, 54] = [B_G (42), B_E_self (6), B_E_unit_flange (6)].
+        - mode == 'full'：形状为 [N, 6, 48]，与 ger_physics.response.basis 完全一致。
+        - mode == 'no_load'：形状为 [N, 6, 54] = [B_G (42), B_E_self (6), B_E_unit_flange (6)]。
     mode : {'full', 'no_load', 'none'}
     unit_flange_basis : np.ndarray | None
-        When mode == 'no_load', [N, 6, 6] elastic sensitivity to unit-scaled flange mass
-        for computing configuration-dependent unknown-load row covariance.
+        当 mode == 'no_load' 时，为形状 [N, 6, 6] 的单位缩放法兰负载弹性灵敏度矩阵，
+        用于计算构型相关的未知负载逐行协方差。
     """
     f = np.asarray(robot.features, dtype=np.float64)
     spec = unpack_chain(robot)
@@ -48,7 +48,7 @@ def build_basis(
     bodies, directions, origins = chain_frames(unique, pre, axes, post)
     tip = bodies[:, -1] @ flange
 
-    # 42-dim geometric perturbation basis (identical to ger_physics.response.basis)
+    # 42 维几何摄动基函数（与 ger_physics.response.basis 完全一致）
     frames = np.concatenate((np.broadcast_to(np.eye(4), (len(unique), 1, 4, 4)), bodies), axis=1)
     reach = np.r_[np.linalg.norm(pre[:, :3, 3], axis=1), np.linalg.norm(flange[:3, 3])]
     reach[1:] += np.linalg.norm(post[:, :3, 3], axis=1)
@@ -82,13 +82,13 @@ def build_basis(
         design = np.concatenate((geometry[index], elastic), axis=-1)
         return design, "full", None
 
-    # no_load mode: retain exact 42-dim B_G + exact self-weight B_E + unit-flange-load B_E
+    # no_load 模式：保留精确的 42 维 B_G + 精确自重 B_E + 单位法兰负载 B_E
     zeros_m = np.zeros(len(unique), dtype=np.float64)
     zeros_c = np.zeros((len(unique), 3), dtype=np.float64)
     tau_self = gravity_torques(
         bodies, directions, origins, weights, centers, tip, zeros_m, zeros_c, GRAVITY
     )
-    # Unit-scaled flange mass = total arm weight (dimensionless comparable scale to self-weight)
+    # 单位缩放法兰质量 = 机械臂总自重（与自重具有可比性的无量纲尺度）
     ref_mass = np.full(len(unique), float(weights.sum()), dtype=np.float64)
     tau_plus = gravity_torques(
         bodies, directions, origins, weights, centers, tip, ref_mass, zeros_c, GRAVITY
@@ -136,14 +136,14 @@ def chart_exp_position_and_jacobian(
     xi: torch.Tensor,
     p00_m: torch.Tensor,
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    """Vectorized differentiable position error (mm) and 3x6 Jacobian for position-only obs.
+    """面向仅位置观测的向量化可微位置误差（mm）与 3x6 雅可比矩阵。
 
     p(xi) = 1000 * (R(phi) @ p00_m - p00_m) + J_l(phi) @ rho_mm
-    xi: [N, 6] (float64), p00_m: [N, 3] (float64)
-    Returns (pos_mm: [N, 3], H: [N, 3, 6]).
+    输入 xi: [N, 6] (float64)，p00_m: [N, 3] (float64)
+    返回 (pos_mm: [N, 3], H: [N, 3, 6])。
     """
-    rho = xi[..., :3]   # [N, 3] in mm
-    phi = xi[..., 3:]   # [N, 3] in rad
+    rho = xi[..., :3]   # [N, 3]，单位 mm
+    phi = xi[..., 3:]   # [N, 3]，单位 rad
 
     def _pos(rho_in: torch.Tensor, phi_in: torch.Tensor) -> torch.Tensor:
         rot = _torch_exp_rot(phi_in)
@@ -154,7 +154,7 @@ def chart_exp_position_and_jacobian(
     rot = _torch_exp_rot(phi)
     pos_mm = 1000.0 * ((rot @ p00_m[..., None])[..., 0] - p00_m) + (jl @ rho[..., None])[..., 0]
 
-    # Exact derivative wrt rho is J_l(phi); vectorized central diff wrt phi (h=1e-6 rad)
+    # 对 rho 的精确导数为 J_l(phi)；对 phi 采用向量化中心差分（步长 h=1e-6 rad）
     h = 1e-6
     eye3 = torch.eye(3, dtype=xi.dtype, device=xi.device) * h  # [3, 3]
     phi_plus = phi[:, None, :] + eye3[None, :, :]               # [N, 3, 3]
@@ -170,7 +170,7 @@ def chart_exp_position_and_jacobian(
     jl_m = _torch_left_jacobian(phi_minus)
     pos_m = 1000.0 * ((rot_m @ p00_exp[..., None])[..., 0] - p00_exp) + (jl_m @ rho_exp[..., None])[..., 0]
 
-    # pos_p - pos_m has shape [N, 3 (perturbation axis), 3 (output xyz)] -> transpose last two
+    # pos_p - pos_m 形状为 [N, 3（摄动轴）, 3（输出 xyz）] -> 转置最后两个维度
     d_phi = ((pos_p - pos_m) / (2.0 * h)).transpose(-1, -2)  # [N, 3, 3]
     H = torch.cat((jl, d_phi), dim=-1)                       # [N, 3, 6]
     return pos_mm, H

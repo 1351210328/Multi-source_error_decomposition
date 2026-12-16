@@ -1,15 +1,15 @@
-"""GER-v9 Main-Metric Focused Evaluation Suite (Prioritizing Real-World Utility & True Physical R^2).
+"""GER-v9 核心主指标评估套件（优先聚焦真实工业实用价值与真实物理方差解释率 R^2）。
 
-Design Principles:
-1. Prioritize Primary Practical Metrics over Secondary/Pseudo Metrics:
-   - Primary 1 (Compensation Accuracy): `pos_rmse_mm`, `pos_p95_mm`, `rot_rmse_deg`.
-   - Primary 2 (Physical Decomposition Fidelity): Physical `G_pos_mm`, `E_pos_mm`, `R_pos_mm`,
-     `G_rot_deg`, `E_rot_deg`, `R_rot_deg` AND Instance-Wise Variance Explained (`G_r2`, `E_r2`, `R_r2`)
-     alongside reference NRMSEs.
-   - Primary 3 (Probabilistic Calibration): `pos3d_nll`, `joint6d_nll`, `cov95_pos3d`, `cov95_pose6d`.
-   - Primary 4 (Aleatoric Repeatability Separation): `rep_std_rmse_mm`, `rep_std_ratio`, `het_spearman_rho`.
-2. Model Selection Focused Strictly on Realistic Known-Chain Scenarios (`full`, `no_orientation`, `no_load`):
-   Eliminates weight dilution from artificial chainless (`native` / `no_physical`) regimes.
+设计原则：
+1. 优先评估核心实用指标，剔除次要或伪指标干扰：
+   - 核心指标 1（总补偿精度）：`pos_rmse_mm`、`pos_p95_mm`、`rot_rmse_deg`。
+   - 核心指标 2（物理分解保真度）：物理误差量 `G_pos_mm`、`E_pos_mm`、`R_pos_mm`、
+     `G_rot_deg`、`E_rot_deg`、`R_rot_deg`，单实例方差解释率（`G_r2`、`E_r2`、`R_r2`），
+     以及参考归一化均方根误差（NRMSE）。
+   - 核心指标 3（概率校准质量）：`pos3d_nll`、`joint6d_nll`、`cov95_pos3d`、`cov95_pose6d`。
+   - 核心指标 4（偶然重复性误差分离）：`rep_std_rmse_mm`、`rep_std_ratio`、`het_spearman_rho`。
+2. 模型选择严格聚焦真实已知运动链工业场景（`full`、`no_orientation`、`no_load`）：
+   消除人为无运动链（`native` / `no_physical`）虚拟工况对模型权重的稀释。
 """
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ AUX_KEYS_V9 = AUX_KEYS_V8 + (
 
 
 def _instance_r2(err_vec: np.ndarray, true_vec: np.ndarray, floor_mm2: float = 1e-4) -> float:
-    """Variance-explained R^2 on one installation episode (clamped in [-1, 1] for macro stability)."""
+    """计算单个安装实例任务上的方差解释率 R^2（截断在 [-1, 1] 区间以保证宏平均数值稳定）。"""
     mse = float(np.mean(np.sum(err_vec ** 2, axis=-1)))
     var = float(np.mean(np.sum((true_vec - true_vec.mean(axis=0, keepdims=True)) ** 2, axis=-1)))
     denom = max(var, float(np.mean(np.sum(true_vec ** 2, axis=-1))), floor_mm2)
@@ -103,7 +103,7 @@ def score_episode_v9(
 
 
 def compute_validation_selection_score_v9(val_by_view: dict[str, dict], budget: str = "128") -> float:
-    """Main-metric selection score focused strictly on realistic known-chain industrial views."""
+    """严格聚焦真实已知运动链工业观测视图的核心主指标验证集选模评分。"""
     weights = {"full": 0.45, "no_orientation": 0.35, "no_load": 0.20}
     score = 0.0
     total_w = 0.0
@@ -111,7 +111,7 @@ def compute_validation_selection_score_v9(val_by_view: dict[str, dict], budget: 
         if view not in val_by_view:
             continue
         m = val_by_view[view]["metrics"][budget]
-        # Primary focus: Total compensation accuracy + G/E/R physical fidelity + NLL calibration
+        # 核心权重聚焦：总位姿补偿精度 + G/E/R 物理分解保真度 + NLL 概率校准 + 重复性幅值比偏差
         acc = 2.0 * m["pos_rmse_mm"] + (4.0 * m["rot_rmse_deg"] if view != "no_orientation" else 1.0 * m["rot_rmse_deg"])
         decomp = 0.8 * m["G_nrmse_t"] + 0.8 * m["E_nrmse_t"] + 0.4 * m["R_nrmse_t"]
         nll = 0.35 * (m["pos3d_nll"] if view == "no_orientation" else m["joint6d_nll"])

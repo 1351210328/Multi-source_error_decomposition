@@ -1,4 +1,4 @@
-"""Local unit test for Real-Robot Sim-to-Real adapters, counterfactuals, and 3D scoring."""
+"""面向真机仿真到现实（Sim-to-Real）适配器、反事实扰动注入与三维指标评分的本地单元测试。"""
 from __future__ import annotations
 
 from pathlib import Path
@@ -64,7 +64,7 @@ class TestRealRobotsV6(unittest.TestCase):
             literature_stiffness_range_nm_rad=(2e5, 3e6),
         )
 
-        # Test self-weight torque & counterfactual injection
+        # 测试自重重力力矩计算与反事实物理扰动注入恢复
         tau, n23 = compute_self_gravity_torque_norm(ds)
         self.assertEqual(tau.shape, (40, 6))
         self.assertTrue(np.all(n23 >= 0.0))

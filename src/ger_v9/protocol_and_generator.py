@@ -1,20 +1,17 @@
-"""GER-v9 Realistic Causal Multi-Source Pose-Error Dataset Generator.
+"""GER-v9 真实因果多源位姿误差数据集生成器。
 
-Resolves three critical Sim-to-Real physical contradictions identified in v6-v8:
-1. Purely Causal Unprojected Ground-Truth (Zero Circular Self-Validation):
-   - Eliminates artificial L^2 projection of R_sys* onto the model's 48-D linear basis.
-   - G*, E*, and R_sys* are defined strictly by their independent physical generating mechanisms:
-     rigid tolerances/registration (G*), 18-DoF nonlinear static compliance (E*), and reducer gear
-     harmonic transmission ripple + C^2 non-rigid Matern-5/2 spatial distortion (R_sys*).
-2. Earth-Gravity Factory/Field Zero-Mastering Coupling (Gravity-Compensated Mastering):
-   - Real industrial arms are zero-mastered under Earth gravity (not zero-G space!). Around the
-     installation's mastering posture q_master, effective joint zero-offsets naturally compensate a
-     fraction eta_master in [0, 1] of self-weight static deflection:
-         Delta q_0 = Delta q_{0,free} - eta_master * d_self(q_master),
-     reproducing the real-world negative (G, E_self) correlation observed on KUKA/UR robots.
-3. Realistic Multi-Regime Base/Tool Hand-Eye Registration Dispersion:
-   - Covers both precision multi-point laser registration and rapid 20-pt hand-eye / nominal TCP
-     setups via log-uniform extrinsic registration scaling.
+解决 v6-v8 版本中发现的三项关键虚实迁移（Sim-to-Real）物理矛盾：
+1. 纯因果非投影物理真值（零循环自验证）：
+   - 彻底取消将 R_sys* 人为 L^2 正交投影到模型 48 维线性基上的做法。
+   - G*、E* 与 R_sys* 严格由各自独立的物理生成机制定义：刚体几何公差与基座/工具配准（G*）、
+     18 自由度非线性静力柔顺变形（E*），以及减速器齿轮谐波传动纹波 + C^2 非刚体 Matern-5/2 空间畸变（R_sys*）。
+2. 地球重力场下出厂/现场零点标定耦合（重力补偿零点标定）：
+   - 真实工业机械臂是在地球重力场（而非失重太空）中完成零点标定的。围绕安装实例的零点标定姿态 q_master，
+     等效关节零点偏置会自然抵消比例为 eta_master in [0, 1] 的自重静力变形：
+         Delta q_0 = Delta q_{0,free} - eta_master * d_self(q_master)，
+     准确复现 KUKA/UR 真机上观测到的 (G, E_self) 负相关物理现象。
+3. 贴合真实多工况的基座/工具手眼配准离散度：
+   - 通过对数均匀外参配准缩放因子，同时覆盖高精度多点激光跟踪仪配准与快速 20 点手眼/名义 TCP 标定场景。
 """
 from __future__ import annotations
 
@@ -118,22 +115,22 @@ def perturb_chain_with_gravity_mastering_v9(
     params: dict,
     reg_seed: int,
 ) -> tuple[GeometricPerturbationV6, dict]:
-    """Construct realistic geometric perturbation with wide hand-eye registration & gravity mastering."""
+    """构建兼具宽范围手眼配准离散度与地球重力零点标定耦合的真实几何摄动。"""
     base_pert = perturb_chain_v6(chain, z48, tier, params)
     rng = np.random.default_rng(reg_seed)
 
-    # 1. Log-uniform extrinsic registration multiplier (precision laser alignment -> rapid hand-eye)
+    # 1. 对数均匀分布的外参配准乘子（覆盖精密激光多点对准至快速手眼配准）
     m_lo = float(params.get("g_extrinsic_reg_mult_min", 0.35))
     m_hi = float(params.get("g_extrinsic_reg_mult_max", 4.20))
     reg_mult = float(np.exp(rng.uniform(np.log(m_lo), np.log(m_hi))))
 
     phys = base_pert.physical_vector.copy()
-    # Scale base registration [42:48] and mild flange/tool extrinsic part [36:42]
+    # 按比例缩放基座配准分量 [42:48] 与轻度法兰/工具外参配准分量 [36:42]
     phys[42:48] *= reg_mult
     tool_mult = 1.0 + 0.35 * max(reg_mult - 1.0, 0.0)
     phys[36:42] *= tool_mult
 
-    # 2. Earth-gravity zero-mastering coupling around median reference configuration q_master
+    # 2. 围绕中位参考构型 q_master 的地球重力场零点标定耦合
     prob_gm = float(params.get("g_gravity_mastering_prob", 0.65))
     hi_lo, hi_hi = params.get("g_gravity_mastering_high_range", [0.65, 1.00])
     lw_lo, lw_hi = params.get("g_gravity_mastering_low_range", [0.00, 0.25])
@@ -142,18 +139,18 @@ def perturb_chain_with_gravity_mastering_v9(
     else:
         eta_master = float(rng.uniform(float(lw_lo), float(lw_hi)))
 
-    # Reference mastering posture: configuration closest to workspace center / home median
+    # 参考零点标定姿态：取最接近工作空间中心/零位中位数的关节构型
     q_med = np.median(q_grid, axis=0)
     ref_idx = int(np.argmin(np.linalg.norm(q_grid - q_med[None, :], axis=1)))
     q_master = q_grid[ref_idx:ref_idx + 1]
 
-    # Compute exact zero-external-load (index 0) self-weight torsional deflection at q_master
+    # 计算 q_master 处零外部负载（索引 0）下的精确自重扭转弹性变形
     _, d_ref_all, _, _ = deform_v8(q_master, chain, chain["before"], masses, centers, espec, base=None)
-    d_self_master = d_ref_all[0, 0]  # (6,) rad
+    d_self_master = d_ref_all[0, 0]  # 形状 (6,)，单位 rad
 
     dq0_coupled = base_pert.delta_q0_rad - eta_master * d_self_master
 
-    # Ensure perturbed joint angles remain strictly inside mechanical limits safety margin across q_grid
+    # 确保摄动后的关节角在整个 q_grid 上严格处于机械限位安全裕度之内
     margin_lo = (limits[:, 0] - 0.008) - q_grid.min(axis=0)
     margin_hi = (limits[:, 1] + 0.008) - q_grid.max(axis=0)
     dq0_safe = np.clip(dq0_coupled, margin_lo + 1e-4, margin_hi - 1e-4)
@@ -175,7 +172,7 @@ def perturb_chain_with_gravity_mastering_v9(
 
 
 class CausalRFieldV9:
-    """Purely causal unprojected reducer-harmonic + C^2 Matern-5/2 systematic & aleatoric R field."""
+    """纯因果非投影的减速器多频谐波 + C^2 Matern-5/2 系统残差与偶然重复性误差场 R。"""
 
     def __init__(
         self,
@@ -244,7 +241,7 @@ class CausalRFieldV9:
         self.sensor_pos_std_mm = float(params["r_sensor_pos_mm"]) * self.kappa_amb
         self.sensor_rot_std_rad = float(params["r_sensor_rot_rad"]) * self.kappa_amb
 
-        # Multi-harmonic reducer transmission error (strain-wave 2x/4x & cycloidal/gear 3x/6x/8x)
+        # 多频谐波减速器传动误差（覆盖谐波减速器 2x/4x 与摆线/齿轮减速器 3x/6x/8x 阶次）
         rip_rng = np.random.default_rng(_substream_seed_v9(global_seed, signature, slot, "gear_ripple"))
         self.gear_freqs = rip_rng.choice([2.0, 3.0, 4.0, 6.0, 8.0], size=(6, 2))
         self.gear_phases = rip_rng.uniform(0.0, 2.0 * np.pi, size=(6, 2))
@@ -273,7 +270,7 @@ class CausalRFieldV9:
         return u
 
     def causal_mu_chart(self, q_arr: np.ndarray) -> np.ndarray:
-        """Pure causal systematic residual field (NO projection onto model's linear basis!)."""
+        """纯因果系统残差均值场（严禁向模型的线性基子空间做任何投影！）。"""
         u = self.normalize_q(q_arr)
         _, j_tcp, m_map = tcp_jacobian_and_chart_map(self.chain, q_arr)
         smooth_q = self.gp_eta_q(u)
@@ -519,7 +516,7 @@ def generate_installation_v9(runtime: RuntimeV9, name: str, slot: int, output: P
     r_mean_tcp_mm = ((pose_rmean[..., 0, :3, 3] - p11) * 1000.0).mean(axis=1)
     dr_stoch_mm = dr_mm - ((pose_rmean[..., 0, :3, 3] - p11) * 1000.0)[:, :, None, :]
 
-    # Empirical cosine correlation between G_tcp_mm(0% load) and E_tcp_mm(0% load) to audit gravity mastering
+    # 计算零负载工况下 G_tcp_mm 与 E_tcp_mm 之间的经验余弦相关系数，用于审计重力零点标定耦合效应
     g0_flat = g_tcp_mm[:, 0, :].ravel()
     e0_flat = e_tcp_mm[:, 0, :].ravel()
     ge0_cos = float(np.dot(g0_flat, e0_flat) / max(np.linalg.norm(g0_flat) * np.linalg.norm(e0_flat), 1e-12))

@@ -1,4 +1,4 @@
-"""First-order position-only field observation audit on the held Train structures."""
+"""在留存训练集（Train）结构上执行一阶纯位置场观测审计。"""
 import numpy as np
 from scipy.linalg import solve_triangular
 from scipy.spatial.distance import cdist
@@ -9,7 +9,7 @@ from src.model_competition.gp_cv import BUDGETS
 
 
 def posterior(q, xyz, field, s, u, sd):
-    # H_i acts in mm/rad at the nominal base-frame TCP. No orientation observation.
+    # H_i 在名义基坐标系 TCP 处以 mm/rad 作用，不包含姿态观测。
     eye=np.broadcast_to(np.eye(3),(len(s),3,3))
     H=np.concatenate((eye,np.cross(eye,xyz[s,None,:]*1000).transpose(0,2,1)),axis=2)
     z=(H@field[s,0,:,None]).ravel()

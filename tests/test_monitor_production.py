@@ -1,4 +1,4 @@
-"""Monitor target safety tests; no subprocesses or generated robot data."""
+"""生产监控目标安全性单元测试；不启动外部子进程，也不生成任何机器人仿真数据。"""
 import json
 from pathlib import Path
 import sys

@@ -1,16 +1,13 @@
-"""MO-LGP Model Architecture (v8): Clean Morphology-Amortized Orthogonal Lie-Algebraic GP.
+"""MO-LGP 模型架构 (v8)：简洁去缝合的构型摊销正交李代数高斯过程。
 
-Eliminates stitched patches while achieving full mathematical self-consistency:
-1. Morphology-Amortized Prior `KGHyperPrior` with minimum compliance coefficient-of-variation
-   floor (`min_e_cv=0.38`) so multi-load real robots adapt freely to true structural/fixture
-   compliance while single-load robots remain safely anchored.
-2. Dual-Tier Operator-Orthogonal Kernel `tilde_K_perp^{(M)}` over 160 deterministic 6D Halton nodes.
-3. Coherent 6x6 Adjoint-Pushforward Heteroscedastic Aleatoric Measure `Sigma_rep^{(M)}(q)` strictly
-   decoupled from deterministic basis-discrepancy variance `Sigma_disc`.
-4. Exact Universal-Kriging Cone-Consistent Epistemic + Query Latent-Load Predictive Covariance.
-5. Clean Inductive Hybrid `[Base+Tip (12) + Bounded Neural Operator]` in chainless views (removing
-   harmful small-sample support boundary subtraction).
-6. Strictly Single-Factor Ablation Flags (zero multi-mechanism bundling).
+在彻底消除启发式缝合补丁的同时实现完整的数学自洽性：
+1. 带最小柔度变异系数下界（`min_e_cv=0.38`）的构型摊销超先验 `KGHyperPrior`，使多负载真机能够自由适配
+   真实结构/工装柔度，同时保证单负载真机安全锚定于物理先验。
+2. 基于 160 个确定性 6D Halton 积分节点的双层算子正交投影核 `tilde_K_perp^{(M)}`。
+3. 与确定性基函数失配方差 `Sigma_disc` 严格解耦的一致 6x6 伴随前推异方差偶然重复定位测度 `Sigma_rep^{(M)}(q)`。
+4. 精确的泛克里金（Universal-Kriging）柔度锥一致参数认知协方差 + 查询集潜负载预测协方差。
+5. 无运动学链视图下简洁的归纳式混合基 `[底座+末端边界基 (12) + 有界神经算子]`（移除了有害的小样本支撑集边界减法）。
+6. 严格的单因素消融标志位（杜绝多机制捆绑消融）。
 """
 from __future__ import annotations
 
@@ -45,16 +42,16 @@ from src.models.molgp_v8.solver_v8 import (  # noqa: E402
 )
 
 VALID_ABLATIONS_V8 = (
-    None,                           # Clean full MO-LGP (with single-pass Cochran cal & shifted physical cone)
-    "ab_no_ortho_kernel",           # Single-factor: disable K_perp projection ONLY
-    "ab_no_cone_schur",             # Single-factor: disable Mahalanobis cone-Schur coupling ONLY
-    "ab_no_morph_prior",            # Single-factor: disable graph morphology prior ONLY
-    "ab_no_adjoint_het",            # Single-factor: disable 6x6 Adjoint-Heteroscedastic measure ONLY
-    "ab_no_cochran_cal",            # Single-factor: disable 2-component Cochran posterior variance calibration ONLY
-    "ab_single_gn",                 # Single-factor: 1-step tangent linearization instead of 3-step SE(3) Laplace-GN
-    "ab_no_latent_load_phys",       # Single-factor: disable no_load 54-D latent-wrench physics ONLY
-    "ab_add_legacy_eb_patch",       # Subtraction check: re-enable legacy 2-pass heuristic Online-EB patch
-    "ab_add_legacy_boundary_orth",  # Subtraction check: re-enable legacy chainless support Pi_partial subtraction
+    None,                           # 完整纯净版 MO-LGP（含单遍 Cochran 校准与平移物理柔度锥）
+    "ab_no_ortho_kernel",           # 单因素消融：仅禁用 K_perp 正交核投影
+    "ab_no_cone_schur",             # 单因素消融：仅禁用马氏柔度锥-舒尔条件耦合
+    "ab_no_morph_prior",            # 单因素消融：仅禁用运动学图构型超先验
+    "ab_no_adjoint_het",            # 单因素消融：仅禁用 6x6 伴随异方差重复定位测度
+    "ab_no_cochran_cal",            # 单因素消融：仅禁用双分量 Cochran 后验方差校准
+    "ab_single_gn",                 # 单因素消融：采用 1 步切空间线性化替代 3 步 SE(3) 拉普拉斯-高斯-牛顿迭代
+    "ab_no_latent_load_phys",       # 单因素消融：仅禁用 no_load 视图下的 54 维潜旋量重力物理基
+    "ab_add_legacy_eb_patch",       # 减法验证：重新启用旧版两遍启发式 Online-EB 补丁
+    "ab_add_legacy_boundary_orth",  # 减法验证：重新启用旧版无运动学链支撑集 Pi_partial 边界减法
 )
 
 _HALTON_160_V8 = halton_sequence_6d(160, skip=17)
@@ -63,14 +60,14 @@ _HALTON_160_V8 = halton_sequence_6d(160, skip=17)
 @dataclass
 class MOLGPOutputV8:
     base: MOLGPSolveResult
-    rep_cov_qry_cfg: torch.Tensor    # [M_cfg, 6, 6] pure intrinsic aleatoric repeatability Sigma_rep(q)
-    pred_cov_cond: torch.Tensor      # [Q_rows, 6, 6] exact full predictive covariance per query condition
-    disc_var_diag: torch.Tensor      # [6] deterministic basis-discrepancy variance floor
-    prior_mu_z: torch.Tensor         # [d] morphology prior mean (for transparent Prior vs Posterior K audit)
+    rep_cov_qry_cfg: torch.Tensor    # [M_cfg, 6, 6] 纯内禀偶然重复定位协方差 Sigma_rep(q)
+    pred_cov_cond: torch.Tensor      # [Q_rows, 6, 6] 每个查询工况行的精确完整预测协方差
+    disc_var_diag: torch.Tensor      # [6] 确定性基函数模型失配方差下界
+    prior_mu_z: torch.Tensor         # [d] 构型先验均值（用于透明的先验-后验刚度 K 对比审计）
 
 
 class MOLGPv8(nn.Module):
-    """MO-LGP: Clean Morphology-Amortized Orthogonal Lie-Algebraic Gaussian Process."""
+    """MO-LGP：简洁去缝合的构型摊销正交李代数高斯过程。"""
 
     def __init__(
         self,
@@ -145,7 +142,7 @@ class MOLGPv8(nn.Module):
             nn.init.zeros_(hd.weight)
             nn.init.zeros_(hd.bias)
 
-        # Initialize near realistic ISO-9283 joint repeatability (~2e-5 rad) and laser-tracker floor (~0.02 mm)
+        # 在符合实际的 ISO-9283 关节重复性（~2e-5 rad）与激光跟踪仪测量本底噪声（~0.02 mm）附近初始化
         self.log_sigma_q_base = nn.Parameter(torch.full((6,), math.log(2.0e-5), dtype=torch.float64))
         self.log_sigma_sens_base = nn.Parameter(
             torch.tensor([math.log(0.022), math.log(3.2e-5)], dtype=torch.float64)
@@ -226,7 +223,7 @@ class MOLGPv8(nn.Module):
         return out
 
     def _apply_compliance_cv_floor(self, prior: dict[str, torch.Tensor]) -> dict[str, torch.Tensor]:
-        """Ensure elastic compliance prior std >= min_e_cv * mu_e so multi-load real robots never over-shrink."""
+        """确保弹性柔度先验标准差 >= min_e_cv * mu_e，使多负载真机绝不发生先验过度收缩。"""
         if self.min_e_cv <= 0.0:
             return prior
         mu_z = prior["mu_z"]
@@ -280,7 +277,7 @@ class MOLGPv8(nn.Module):
         *,
         chainless: bool = False,
     ) -> torch.Tensor:
-        """Evaluate PURE intrinsic aleatoric repeatability covariance Sigma_rep(q) [N, 6, 6] (never polluted by basis disc!)."""
+        """计算纯内禀偶然重复定位协方差 Sigma_rep(q) [N, 6, 6]（绝不被基函数模型失配方差污染！）。"""
         use_het = (
             self.ablation != "ab_no_adjoint_het"
             and not chainless
@@ -302,17 +299,17 @@ class MOLGPv8(nn.Module):
     def _assemble_condition_pred_cov(
         self,
         res: MOLGPSolveResult,
-        qry_cfg_inv: torch.Tensor,          # [Q_rows] long mapping row -> unique config [0..M_cfg-1]
-        rep_cov_qry_cfg: torch.Tensor,      # [M_cfg, 6, 6] pure aleatoric repeatability
-        disc_var_diag: torch.Tensor,        # [6] deterministic basis-discrepancy variance
-        e_unit_qry: torch.Tensor | None = None,      # [Q_rows, 6, 6] for 'no_load'
-        noload_row_sd: torch.Tensor | None = None,   # [6] for 'no_load'
+        qry_cfg_inv: torch.Tensor,          # [Q_rows] 查询行到唯一位形索引 [0..M_cfg-1] 的长整型映射
+        rep_cov_qry_cfg: torch.Tensor,      # [M_cfg, 6, 6] 纯偶然重复定位协方差
+        disc_var_diag: torch.Tensor,        # [6] 确定性基函数失配方差对角元
+        e_unit_qry: torch.Tensor | None = None,      # [Q_rows, 6, 6] 面向 'no_load' 视图的单位负载弹性基
+        noload_row_sd: torch.Tensor | None = None,   # [6] 面向 'no_load' 视图的未知负载标准差
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        """Exact condition-level predictive covariance [Q_rows, 6, 6] & epistemic factor J_epi [Q_rows, d, 6]."""
+        """组装精确的工况级总预测协方差 [Q_rows, 6, 6] 与认知灵敏度因子 J_epi [Q_rows, d, 6]。"""
         s = res.r_scale_eff
         k_diag = res.k_diag_qry  # [M_cfg, 6]
 
-        # 1. Config-level Orthogonal GP Posterior Covariance [M_cfg, 6, 6]
+        # 1. 位形级正交高斯过程后验协方差 [M_cfg, 6, 6]
         if res.full_axis_mode:
             red_diag = (res.reduction ** 2).sum(dim=1).T  # [M_cfg, 6]
             gp_diag = torch.clamp(k_diag - red_diag, min=1e-7) * (s * s)[None, :]
@@ -323,7 +320,7 @@ class MOLGPv8(nn.Module):
             norm_cov = torch.diag_embed(k_diag) - red_cov
             gp_cov_cfg = norm_cov * (s[None, :, None] * s[None, None, :])
 
-        # 2. Exact Universal-Kriging Cone-Consistent Parameter Epistemic Covariance [Q_rows, 6, 6]:
+        # 2. 精确的泛克里金柔度锥一致参数认知协方差 [Q_rows, 6, 6]：
         #    D_net[q] = P_qry[q]^T - gp_u_sens[:, cfg_inv[q], :]  -> [Q_rows, d, 6]
         #    J_epi[q] = cone_u_root @ D_net[q]                    -> [Q_rows, d, 6]
         p_qry_T = res.P_qry.transpose(-1, -2)                     # [Q_rows, d, 6]
@@ -332,10 +329,10 @@ class MOLGPv8(nn.Module):
         j_epi = torch.matmul(res.cone_u_root.unsqueeze(0), d_net)   # [Q_rows, d, 6]
         epi_cov_cond = torch.matmul(j_epi.transpose(-1, -2), j_epi)  # [Q_rows, 6, 6]
 
-        # 3. 2-Component Single-Pass Cochran Variance Calibration:
-        #    - Structural uncertainty (GP_post + Epistemic) scaled by gamma_gp
-        #    - Condition uncertainty (Aleatoric + Basis Discrepancy) scaled by gamma_cond
-        #    (Pure intrinsic aleatoric field `rep_cov_qry_cfg` itself remains 100% unscaled!)
+        # 3. 双分量单遍 Cochran 后验方差校准：
+        #    - 结构不确定性（GP 后验 + 参数认知方差）由 gamma_gp 缩放
+        #    - 工况不确定性（偶然重复定位 + 基函数模型失配）由 gamma_cond 缩放
+        #    （纯内禀偶然重复定位场 `rep_cov_qry_cfg` 本身保持 100% 未缩放状态！）
         disc_mult = torch.exp(torch.clamp(self.log_qry_disc_mult, -2.5, 2.0)).repeat_interleave(3)
         disc_mat = torch.diag(disc_var_diag * disc_mult)[None, :, :]
 
@@ -399,7 +396,7 @@ class MOLGPv8(nn.Module):
         use_ortho_kernel = (self.ablation != "ab_no_ortho_kernel")
         use_legacy_b_orth = (self.ablation == "ab_add_legacy_boundary_orth")
 
-        # 1. Chainless Views ('no_physical', 'native') — Clean Inductive Hybrid Basis
+        # 1. 无运动学链视图（'no_physical'、'native'）——简洁归纳式混合基
         if mode in ("no_physical", "native"):
             kappa = torch.exp(torch.clamp(self.hyperprior.log_kappa, math.log(2.0), math.log(500.0)))
             eb_s = (
@@ -456,7 +453,7 @@ class MOLGPv8(nn.Module):
                 prior_mu_z=prior["mu_z"],
             )
 
-        # 2. Known-Morphology Views ('full', 'no_orientation', 'no_load')
+        # 2. 已知构型视图（'full'、'no_orientation'、'no_load'）
         nodes_np, edges_np = extract_robot_graph(robot)
         nodes_t = self._to_t(nodes_np, dtype=torch.float32)
         edges_t = self._to_t(edges_np, dtype=torch.float32)
@@ -604,7 +601,7 @@ class MOLGPv8(nn.Module):
 
 
 class MOLGPPredictorV8:
-    """UnifiedRequestV6 -> PredictionV8 inference adapter across all 5 observation regimes."""
+    """横跨全部 5 种观测机制的 UnifiedRequestV6 -> PredictionV8 统一推理适配器。"""
 
     def __init__(
         self,
@@ -726,7 +723,7 @@ class MOLGPPredictorV8:
         self.last_prior_mu_z = out.prior_mu_z.cpu().numpy()
         self.last_post_z_map = res.z_map.cpu().numpy()
 
-        # Precompute exact Cochran-calibrated Universal-Kriging J_epi [Q_rows, d, 6] for multi-site block joint NLL
+        # 预计算经 Cochran 校准的精确泛克里金认知因子 J_epi [Q_rows, d, 6]，供多站点分块联合 NLL 使用
         p_qry_T = res.P_qry.transpose(-1, -2)
         gp_sens_cond = res.gp_u_sens.permute(1, 0, 2)[torch.as_tensor(req.indices, dtype=torch.long, device=res.P_qry.device)]
         j_epi_np = (torch.matmul(res.cone_u_root.unsqueeze(0), p_qry_T - gp_sens_cond) * res.gamma_gp[None, None, :]).cpu().numpy()
@@ -769,7 +766,7 @@ class MOLGPPredictorV8:
                 rb = (red_np[:, blk, :] * r_scale_cal[None, None, :]).reshape(red_np.shape[0], 6 * b)
                 cov -= rb.T @ rb
 
-            # Exact cross-site Universal-Kriging parameter epistemic covariance J_epi^T @ J_epi!
+            # 精确跨站点泛克里金参数认知协方差 J_epi^T @ J_epi！
             j_blk = j_epi_np[rows_blk].transpose(1, 0, 2).reshape(j_epi_np.shape[1], 6 * b)  # (d, 6*b)
             cov += j_blk.T @ j_blk
 

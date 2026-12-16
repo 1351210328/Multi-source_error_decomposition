@@ -1,4 +1,4 @@
-"""Full PhyJ-DGP (Model H) module covering all 5 views and official Request predictor."""
+"""涵盖全部 5 种观测视图与官方 Request 预测器的完整 PhyJ-DGP（模型 H）模块。"""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -31,7 +31,7 @@ VALID_ABLATIONS = (
 
 
 class PhyJDGP(nn.Module):
-    """Model H: Physics-Informed Neural Hyper-Prior, Unified 5-View Basis & Joint GP Solver."""
+    """模型 H：物理引导神经超先验、统一五视图基函数与联合高斯过程（GP）求解器。"""
 
     def __init__(
         self,
@@ -120,7 +120,7 @@ class PhyJDGP(nn.Module):
         bt_basis_all: np.ndarray | None = None,
         graph_tensors: tuple[torch.Tensor, torch.Tensor] | None = None,
     ) -> SolveResult:
-        """Unified differentiable forward pass across all 5 views."""
+        """横跨全部 5 种观测视图的统一可微前向传播。"""
         kern_a2, span_np = canonical_law(self.base, robot, q_sup)
         a2_sd = self._to_t(kern_a2.scale)
         k1_len = self._to_t(np.broadcast_to(np.asarray(kern_a2.length, dtype=np.float64), (6,)))
@@ -203,7 +203,7 @@ class PhyJDGP(nn.Module):
         anchors = payload["anchors"]
         cfg = dict(payload["config"])
         sd = payload["state_dict"]
-        # Backward compatibility with v0_1_proto checkpoints (which lacked neural_basis & dropout layers)
+        # 向后兼容 v0_1_proto 检查点（旧版不含 neural_basis 与 dropout 层）
         has_nb = any(k.startswith("neural_basis.") for k in sd)
         cfg["use_neural_basis"] = has_nb
         model = cls(
@@ -215,7 +215,7 @@ class PhyJDGP(nn.Module):
             phys_row=np.asarray(anchors["phys_row"], dtype=np.float64),
             config=cfg,
         )
-        # Map v0_1_proto sequential indices (without dropout layer at index 2) if needed
+        # 如有需要，映射 v0_1_proto 的 Sequential 层索引（旧版索引 2 处无 dropout 层）
         if "hyperprior.msg_mlp.2.weight" in sd and "hyperprior.msg_mlp.3.weight" in model.state_dict():
             remapped = {}
             for k, v in sd.items():
@@ -237,7 +237,7 @@ class PhyJDGP(nn.Module):
 
 
 class PhyJPredictor:
-    """Official Request -> (Prediction A, Prediction B) adapter covering all 5 views natively."""
+    """原生支持全部 5 种观测视图的官方 Request -> (Prediction A, Prediction B) 预测适配器。"""
 
     def __init__(self, model: PhyJDGP, fallback=None):
         self.model = model
@@ -260,7 +260,7 @@ class PhyJPredictor:
         has_all_rot = all(o.position is not None and o.orientation is not None for o in request.observations)
         has_pos_only = all(o.position is not None and o.orientation is None for o in request.observations)
 
-        # Ablation H_ab6: disable physical no_load basis (route to chainless native branch)
+        # 消融实验 H_ab6：禁用物理 no_load 基函数（路由至无运动链 native 分支）
         if basis_mode == "no_load" and self.model.ablation == "H_ab6_no_noload_phys":
             basis_mode = "none"
 

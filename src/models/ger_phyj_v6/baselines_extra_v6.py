@@ -1,10 +1,9 @@
-"""Additional Publication-Grade Baselines for GER-v6:
-1. PhysLSBaselineV6 (`Phys-LS_v6`): Zero-training classical industrial 48-DoF physical
-   least-squares calibration (fits G + positive-constrained E via exact spatial adjoint &
-   compliance bases, NO GP residual field, isotropic empirical residual variance).
-2. PhysMLPBaselineV6 (`Phys+MLP_v6`): Hybrid classical-physics + deep residual MLP baseline
-   (starts from closed-form Phys-LS anchor when chain+load available, predicts residual
-   corrections delta_G, delta_E, R_mean, and heteroscedastic diagonal R_sd end-to-end).
+"""GER-v6 补充发表级基线模型：
+1. PhysLSBaselineV6（`Phys-LS_v6`）：零训练经典工业 48 自由度（48-DoF）物理最小二乘标定
+   （通过精确空间伴随与柔度基拟合 G 与非负约束 E，不含高斯过程 GP 残差场，采用各向同性经验残差方差）。
+2. PhysMLPBaselineV6（`Phys+MLP_v6`）：经典物理与深度残差 MLP 混合基线
+   （在运动链与负载已知时以闭式 Phys-LS 锚点为起点，端到端预测残差修正项
+   delta_G、delta_E、R_mean 以及异方差对角标准差 R_sd）。
 """
 from __future__ import annotations
 
@@ -30,18 +29,18 @@ from src.models.ger_phyj_v6.priors_v6 import V0BaselineV6  # noqa: E402
 
 
 def solve_phys_ls_core(
-    B_sup: np.ndarray,           # (n, 6, 48)
-    B_qry: np.ndarray,           # (m, 6, 48)
-    y_obs: np.ndarray,           # (n, 6) full or (n, 3) pos_mm
+    B_sup: np.ndarray,           # (n, 6, 48) 支撑集物理基矩阵
+    B_qry: np.ndarray,           # (m, 6, 48) 查询集物理基矩阵
+    y_obs: np.ndarray,           # (n, 6) 完整位姿观测或 (n, 3) 位置误差 pos_mm
     has_rot: bool,
-    p00_m: np.ndarray,           # (n, 3) nominal tcp position in meters
-    mu_z: np.ndarray,            # (48,)
-    chol_z: np.ndarray,          # (48, 48)
-    obs_sd: np.ndarray,          # (6,) axis-wise observation noise floor
+    p00_m: np.ndarray,           # (n, 3) 名义 TCP 位置（单位：m）
+    mu_z: np.ndarray,            # (48,) 物理先验均值
+    chol_z: np.ndarray,          # (48, 48) 物理先验协方差 Cholesky 因子
+    obs_sd: np.ndarray,          # (6,) 逐轴观测噪声下界
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """Closed-form classical 48-DoF regularized physical least-squares (no GP residual field).
+    """闭式经典 48 自由度正则化物理最小二乘求解（不含 GP 残差场）。
 
-    Returns:
+    返回：
         g_sup (n,6), e_sup (n,6), g_qry (m,6), e_qry (m,6), emp_var (6,)
     """
     n = len(B_sup)
@@ -64,14 +63,14 @@ def solve_phys_ls_core(
         A = HP.reshape(3 * n, d)
         b = d0.reshape(3 * n)
 
-    # Mild ridge prior (weakened slightly relative to Bayesian MAP to represent classical regularized LS)
+    # 温和岭回归先验（相对于贝叶斯 MAP 略微减弱，以表征经典正则化最小二乘）
     prec = A.T @ A + 0.25 * np.eye(d)
     prec = 0.5 * (prec + prec.T)
     L_p = cholesky(prec, lower=True)
     rhs = A.T @ b
     u_hat = np.linalg.solve(L_p.T, np.linalg.solve(L_p, rhs))
     z_hat = mu_z + chol_z @ u_hat
-    # Enforce physical non-negativity of joint compliance
+    # 强制关节柔度满足物理非负性约束
     z_hat[GEOMETRY_DIM:] = np.maximum(z_hat[GEOMETRY_DIM:], 0.0)
 
     g_sup = np.einsum("nab,b->na", B_sup[:, :, :GEOMETRY_DIM], z_hat[:GEOMETRY_DIM])
@@ -79,7 +78,7 @@ def solve_phys_ls_core(
     g_qry = np.einsum("qab,b->qa", B_qry[:, :, :GEOMETRY_DIM], z_hat[:GEOMETRY_DIM])
     e_qry = np.einsum("qab,b->qa", B_qry[:, :, GEOMETRY_DIM:], z_hat[GEOMETRY_DIM:])
 
-    # Empirical isotropic residual variance per axis
+    # 逐轴经验各向同性残差方差
     floor_var = np.maximum(obs_sd ** 2, 1e-8)
     if has_rot:
         res = y_obs - (g_sup + e_sup)
@@ -97,7 +96,7 @@ def solve_phys_ls_core(
 
 
 class PhysLSBaselineV6:
-    """Classical industrial 48-DoF physical least-squares calibration (NO GP residual field)."""
+    """经典工业 48 自由度物理最小二乘标定基线（不含 GP 残差场）。"""
 
     def __init__(self, anchor_path: Path):
         self.fallback = V0BaselineV6(anchor_path)
@@ -156,12 +155,11 @@ class PhysLSBaselineV6:
 
 
 class PhysMLPBaselineV6(nn.Module):
-    """Hybrid classical-physics + deep residual MLP baseline (`Phys+MLP_v6`).
+    """经典物理与深度残差 MLP 混合基线（`Phys+MLP_v6`）。
 
-    When physical chain + load are available, computes closed-form 48-DoF Phys-LS
-    (g_phys, e_phys) first, then uses a set-conditioned wide residual MLP to predict
-    (delta_G, delta_E, mu_R, log_sigma_R). Gracefully degrades to pure neural mode when
-    chain or load is missing.
+    当物理运动链与负载信息可用时，首先求解闭式 48 自由度 Phys-LS 解 (g_phys, e_phys)，
+    随后利用集合条件宽残差 MLP 预测 (delta_G, delta_E, mu_R, log_sigma_R)。
+    当运动链或负载信息缺失时，平滑退化为纯神经网络模式。
     """
 
     def __init__(
@@ -182,7 +180,7 @@ class PhysMLPBaselineV6(nn.Module):
         self.register_buffer("chart_scale", torch.tensor([1.0, 1.0, 1.0, 1e-3, 1e-3, 1e-3], dtype=torch.float32))
         self.register_buffer("r_axis_init", torch.tensor(r_axis_scale, dtype=torch.float32))
 
-        # Support encoder: [norm_rx (35), phys_res_scaled (6), obs_mask (6), has_phys (1)] = 48
+        # 支撑集编码器：[norm_rx (35), phys_res_scaled (6), obs_mask (6), has_phys (1)] = 48 维
         self.sup_enc = nn.Sequential(
             nn.Linear(48, width),
             nn.LayerNorm(width),
@@ -200,7 +198,7 @@ class PhysMLPBaselineV6(nn.Module):
             nn.LayerNorm(ctx_dim),
             nn.SiLU(),
         )
-        # Query decoder: [norm_rx (35), g_phys_scaled (6), e_phys_scaled (6), has_phys (1), ctx (256)]
+        # 查询集解码器：[norm_rx (35), g_phys_scaled (6), e_phys_scaled (6), has_phys (1), ctx (256)]
         self.qry_dec = nn.Sequential(
             nn.Linear(48 + ctx_dim, width),
             nn.LayerNorm(width),
@@ -231,13 +229,13 @@ class PhysMLPBaselineV6(nn.Module):
 
     def forward(
         self,
-        rx_sup: torch.Tensor,      # [n, 35]
-        y_sup: torch.Tensor,       # [n, 6]
-        y_mask: torch.Tensor,      # [n, 6]
-        ge_phys_sup: torch.Tensor, # [n, 6] (g_phys_sup + e_phys_sup, or 0 if no phys)
-        rx_qry: torch.Tensor,      # [m, 35]
-        g_phys_qry: torch.Tensor,  # [m, 6]
-        e_phys_qry: torch.Tensor,  # [m, 6]
+        rx_sup: torch.Tensor,      # [n, 35] 支撑集无链特征
+        y_sup: torch.Tensor,       # [n, 6] 支撑集观测误差
+        y_mask: torch.Tensor,      # [n, 6] 支撑集观测掩码
+        ge_phys_sup: torch.Tensor, # [n, 6] 支撑集物理预测（g_phys_sup + e_phys_sup，无物理模型时为 0）
+        rx_qry: torch.Tensor,      # [m, 35] 查询集无链特征
+        g_phys_qry: torch.Tensor,  # [m, 6] 查询集物理几何分量
+        e_phys_qry: torch.Tensor,  # [m, 6] 查询集物理弹性分量
         has_phys: float,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         xs = torch.clamp((rx_sup - self.rx_mean) / self.rx_sd, -10.0, 10.0)
@@ -295,7 +293,7 @@ class PhysMLPBaselineV6(nn.Module):
 
 
 class PhysMLPPredictorV6:
-    """Inference wrapper for Phys+MLP_v6 converting UnifiedRequestV6 -> UnifiedPredictionV6."""
+    """Phys+MLP_v6 推理封装器，将 UnifiedRequestV6 转换为 UnifiedPredictionV6。"""
 
     def __init__(self, model: PhysMLPBaselineV6, anchor_path: Path):
         self.model = model
@@ -355,7 +353,7 @@ class PhysMLPPredictorV6:
             )
             ge_phys_sup = (g_ps + e_ps).astype(np.float32)
             if not has_rot:
-                # Project support physical prediction into 3D position residual space to match y_sup[:3]
+                # 将支撑集物理预测投影至三维位置残差空间以匹配 y_sup[:3]
                 H = np.zeros((n, 3, 6), dtype=np.float64)
                 H[:, :, :3] = np.eye(3)[None]
                 H[:, :, 3:] = -1000.0 * skew(p00_m)

@@ -1,4 +1,4 @@
-"""Safety regression tests; no robot generation or dataset writes."""
+"""生产数据生成启动器的安全边界回归测试；不执行任何机器人仿真生成或数据集写入。"""
 import json
 from pathlib import Path
 import sys

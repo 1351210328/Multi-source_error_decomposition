@@ -1,29 +1,23 @@
-"""PhyNet-GER (v9): Lean Physics-Fused Neural Error Decomposition Network (Zero-Redundancy Final Architecture).
+"""PhyNet-GER (v9)：精简零冗余物理融合神经位姿误差分解网络（最终定稿架构）。
 
-Following systematic single-factor real-world & simulation ablation verification, all redundant or
-sim-overfitting modules (support-set prior-scaling head, synthetic nonlinear deadzone/tilt compliance
-basis, 3-step unrolled GN loop, shifted compliance cone + Schur contraction, 160-node Halton box
-projection, and idle 256-D chainless MLP) have been permanently pruned.
+经过系统的单因素真机与仿真消融验证，所有冗余或易在仿真中过拟合的模块（支撑集先验缩放头、
+合成非线性死区/倾覆柔顺基、3 步展开高斯-牛顿循环、平移柔顺锥与舒尔收缩、160 节点 Halton 盒投影
+以及闲置的 256 维无运动链 MLP）均已被永久裁剪。
 
-The final architecture consists of THREE non-redundant physics-fused neural modules, each verified to
-deliver clear positive gain on real industrial robots:
-1. `MorphologyGraphPriorNet` (`KGHyperPrior`):
-   Message-passing GNN over the 8-node, 14-edge physical robot kinematic & inertial graph predicting
-   robot-adapted 48-D/54-D rigid + linear Hookean compliance priors (mu_z(G), Sigma_z(G)), residual
-   GP scales, and observation discrepancy floors, fused directly with the analytical screw & static
-   gravity-torque operator [B_G(q), B_E(q, w)].
-   -> Single-factor ablation: `ab_no_morph_prior`
-2. `HarmonicKinematicDeepKernelNet`:
-   FiLM-modulated Fourier-harmonic Deep Kernel Learning (unit-diagonal Bochner-SPD convex mixture of
-   base joint ARD Matern-3/2, neural kinematic manifold Matern-3/2, and multi-frequency reducer
-   gear-harmonic cosine kernels over {2, 3, 4, 6, 8}x q_j).
-   -> Single-factor ablation: `ab_no_harmonic_dkl`
-3. `AdjointMetrologicalHetNet`:
-   Physics-fused neural repeatability network predicting joint-level encoder/gearbox jitter and
-   distance-anisotropic 3D laser-tracker sensor covariance pushed forward through the exact SE(3)
-   kinematic adjoint M(q) J_tcp(q), solved jointly in a single closed-form differentiable pass with
-   single-pass Cochran variance calibration.
-   -> Single-factor ablation: `ab_no_adjoint_het`
+最终定稿架构仅由三个无冗余的物理融合神经模块组成，每个模块在真实工业机器人上均经过验证具有明确的正向增益：
+1. `MorphologyGraphPriorNet`（`KGHyperPrior`）：
+   在 8 节点、14 边的物理机器人运动学与惯性图上运行消息传递图神经网络（GNN），预测适配具体机型的
+   48 维/54 维刚体几何与线性胡克柔顺先验（mu_z(G), Sigma_z(G)）、残差高斯过程尺度及观测失配下界，
+   并与解析螺旋与静重力力矩算子 `[B_G(q), B_E(q, w)]` 直接融合。
+   -> 单因素消融标识：`ab_no_morph_prior`
+2. `HarmonicKinematicDeepKernelNet`：
+   FiLM 调制的傅里叶谐波深度核学习网络（由关节空间 ARD Matern-3/2 基础核、神经运动学流形 Matern-3/2 核
+   以及 `{2, 3, 4, 6, 8}x q_j` 多频减速器齿轮谐波余弦核构成的单位对角线 Bochner-SPD 凸组合核）。
+   -> 单因素消融标识：`ab_no_harmonic_dkl`
+3. `AdjointMetrologicalHetNet`：
+   物理融合神经重复性网络，预测关节级编码器/减速器抖动与距离各向异性的三维激光跟踪仪传感器协方差，
+   通过精确 SE(3) 运动学伴随算子 M(q) J_tcp(q) 前推传播，并在单次闭式可微求解中结合 Cochran 方差校准联合求解。
+   -> 单因素消融标识：`ab_no_adjoint_het`
 """
 from __future__ import annotations
 
@@ -57,17 +51,17 @@ from src.models.phynet_v9.physics_features_v9 import (  # noqa: E402
 )
 
 VALID_ABLATIONS_V9 = (
-    None,                  # Full 3-module PhyNet-GER v9
-    "ab_no_morph_prior",   # Remove Morphology Graph Neural Prior (use global empirical anchor prior)
-    "ab_no_harmonic_dkl",  # Remove FiLM Harmonic-Kinematic Deep Kernel Net (standard joint Matern-3/2)
-    "ab_no_adjoint_het",   # Remove Adjoint + Distance-Anisotropic neural repeatability net
+    None,                  # 完整三模块 PhyNet-GER v9 模型
+    "ab_no_morph_prior",   # 移除形态图神经先验模块（退化为全局经验锚点先验）
+    "ab_no_harmonic_dkl",  # 移除 FiLM 谐波运动学深度核模块（退化为标准关节空间 Matern-3/2 核）
+    "ab_no_adjoint_het",   # 移除伴随前推与距离各向异性神经重复性模块（退化为同方差对角噪声）
 )
 
 HARMONIC_FREQS_V9 = (2.0, 3.0, 4.0, 6.0, 8.0)
 
 
 def _pos_obs_jacobian_torch(p00_m: torch.Tensor) -> torch.Tensor:
-    """Exact first-order SE(3) left-chart -> 3D TCP position (mm) operator H [N, 3, 6]."""
+    """从 SE(3) 左平凡化李代数坐标到三维 TCP 位置误差（单位 mm）的精确一阶观测雅可比算子 H [N, 3, 6]。"""
     n = p00_m.shape[0]
     device = p00_m.device
     dtype = p00_m.dtype
@@ -86,12 +80,12 @@ def _pos_obs_jacobian_torch(p00_m: torch.Tensor) -> torch.Tensor:
 
 
 class HarmonicKinematicDeepKernelNet(nn.Module):
-    """FiLM-Modulated Fourier-Harmonic Deep Kernel Network with Exact Unit Diagonal K(q, q) == 1.
+    """严格满足单位对角线 K(q, q) == 1 的 FiLM 调制傅里叶谐波深度核网络。
 
-    Combines:
-    1. Base joint ARD Matern-3/2 kernel (guarantees smooth spatial fallback);
-    2. FiLM-conditioned Neural Manifold Matern-3/2 kernel phi_theta(q; h_G) in R^24;
-    3. Additive Bochner-SPD Quasi-Periodic Gear-Harmonic kernel over frequencies {2, 3, 4, 6, 8}x q_j.
+    由以下三部分凸组合构成：
+    1. 基础关节空间 ARD Matern-3/2 核（保障平滑的空间回退能力）；
+    2. FiLM 条件调制的 24 维神经流形 Matern-3/2 核 phi_theta(q; h_G)；
+    3. 覆盖频率 `{2, 3, 4, 6, 8}x q_j` 的可加 Bochner 对称正定准周期齿轮谐波余弦核。
     """
 
     def __init__(self, hidden: int = 96, dk_dim: int = 24, dropout: float = 0.05):
@@ -222,7 +216,7 @@ class PhyNetSolveResultV9:
 
 
 class PhyNetGERv9(nn.Module):
-    """Lean 3-Module Physics-Fused Neural Error Decomposition Network (v9)."""
+    """精简三模块物理融合神经多源位姿误差分解网络（v9）。"""
 
     def __init__(
         self,
@@ -256,7 +250,7 @@ class PhyNetGERv9(nn.Module):
                 0.15 * np.asarray(phys_row, dtype=np.float64),
             )
 
-        # Module 1: Morphology Graph Neural Prior (`KGHyperPrior`)
+        # 模块 1：形态图神经先验网络（`KGHyperPrior`）
         hp_ablation = "H_ab1_no_hyperprior" if self.ablation == "ab_no_morph_prior" else None
         self.hyperprior = KGHyperPrior(
             stats=graph_stats,
@@ -272,12 +266,12 @@ class PhyNetGERv9(nn.Module):
             ablation=hp_ablation,
         )
 
-        # Module 2: FiLM Harmonic-Kinematic Deep Kernel Net
+        # 模块 2：FiLM 谐波运动学深度核网络
         self.deep_kernel = HarmonicKinematicDeepKernelNet(
             hidden=hidden, dk_dim=int(self.config.get("dk_dim", 24)), dropout=dropout
         )
 
-        # Module 3: Adjoint-Anisotropic Metrological Repeatability Net
+        # 模块 3：伴随前推与距离各向异性计量重复性网络
         self.het_joint_head = nn.Sequential(
             nn.Linear(hidden, hidden // 2),
             nn.SiLU(),
@@ -286,7 +280,7 @@ class PhyNetGERv9(nn.Module):
         self.het_sensor_head = nn.Sequential(
             nn.Linear(4 * hidden, hidden // 2),
             nn.SiLU(),
-            nn.Linear(hidden // 2, 4),  # [pos_sens, rot_sens, deadzone_play_logit, dist_aniso_logit]
+            nn.Linear(hidden // 2, 4),  # 4 维输出依次对应：[位置传感器噪声, 姿态传感器噪声, 死区间隙对数几率, 距离各向异性对数几率]
         )
         for hd in (self.het_joint_head[-1], self.het_sensor_head[-1]):
             nn.init.zeros_(hd.weight)
@@ -300,7 +294,7 @@ class PhyNetGERv9(nn.Module):
         self.log_homo_rep_mult = nn.Parameter(torch.zeros(2, dtype=torch.float64))
         self.log_qry_disc_mult = nn.Parameter(torch.zeros(2, dtype=torch.float64))
 
-        # Minimal 12-D analytical Base+Tip chainless fallback (zero bloated 256-D MLP!)
+        # 极简 12 维解析基座+末端（Base+Tip）无运动链回退分支（彻底摒弃臃肿的 256 维 MLP）
         self.log_chainless_bt_sd = nn.Parameter(
             torch.tensor([math.log(2.5), math.log(0.6), math.log(2.5), math.log(0.6)], dtype=torch.float64)
         )
@@ -333,7 +327,7 @@ class PhyNetGERv9(nn.Module):
         return torch.as_tensor(arr, dtype=dtype, device=self.device)
 
     def _prepare_prior(self, raw_prior: dict[str, torch.Tensor], *, no_load: bool) -> dict[str, torch.Tensor]:
-        """Prepare out-of-place lower-triangular prior factor F_z with healthy compliance CV >= 0.35."""
+        """以非原地方式构建下三角先验因子矩阵 F_z，并保证柔顺分量变异系数 CV >= 0.35。"""
         mu_raw = raw_prior["mu_z"]
         chol_raw = raw_prior["chol_z"]
         row_var = raw_prior["row_var"]
@@ -377,7 +371,7 @@ class PhyNetGERv9(nn.Module):
         *,
         chainless: bool = False,
     ) -> torch.Tensor:
-        """Pure intrinsic aleatoric repeatability covariance Sigma_rep(q) [U, 6, 6]."""
+        """计算纯内禀偶然重复性误差协方差矩阵 Sigma_rep(q) [U, 6, 6]。"""
         use_het = (
             self.ablation != "ab_no_adjoint_het"
             and not chainless
@@ -451,7 +445,7 @@ class PhyNetGERv9(nn.Module):
         g_dim: int = GEOMETRY_DIM,
         enforce_pos_e: bool = True,
     ) -> PhyNetSolveResultV9:
-        """Clean single-pass 6D/3D site-compressed closed-form solver."""
+        """单次站点压缩的 6D/3D 闭式联合求解器。"""
         device = B_sup.device
         n = B_sup.shape[0]
         d = mu_z.shape[0]
@@ -524,7 +518,7 @@ class PhyNetGERv9(nn.Module):
         u_map = inv_root.T @ (inv_root @ info[1:, 0])
         z_raw = mu_z + F_z @ u_map
 
-        # Physical non-negativity on compliance dimensions with exact conditional u_G|u_E rebalance
+        # 对柔顺参数维度施加物理非负约束，并对几何潜变量执行精确的条件高斯更新 u_G | u_E
         if enforce_pos_e and d > g_dim:
             tau_pos = 1e-3
             z_e_pos = F.softplus(z_raw[g_dim:] / tau_pos) * tau_pos
@@ -671,7 +665,7 @@ class PhyNetGERv9(nn.Module):
         need_k_qq: bool = False,
         g_only: bool = False,
     ) -> tuple[PhyNetSolveResultV9, torch.Tensor, torch.Tensor, torch.Tensor]:
-        """Unified differentiable forward pass returning (solve_res, pred_cov_cond, rep_cov_qry_cfg, prior_mu_z)."""
+        """统一的可微前向求解流程，返回 (solve_res, pred_cov_cond, rep_cov_qry_cfg, prior_mu_z)。"""
         n = len(q_sup)
         if robot.limits is not None:
             span_np = np.ptp(np.asarray(robot.limits, dtype=np.float64), axis=1)
@@ -737,7 +731,7 @@ class PhyNetGERv9(nn.Module):
             pred_cov_cond, _ = self._assemble_pred_cov(res, q_inv_t, rep_cov_q, noise_var)
             return res, pred_cov_cond, rep_cov_q, mu_z
 
-        # Known-Chain Physics-Fused Neural Inference ('full', 'no_orientation', 'no_load')
+        # 已知运动链工况下的物理融合神经推理（覆盖 'full'、'no_orientation'、'no_load' 三种视图）
         nodes_np, edges_np = extract_robot_graph(robot)
         nodes_t = self._to_t(nodes_np, dtype=torch.float32)
         edges_t = self._to_t(edges_np, dtype=torch.float32)
@@ -751,16 +745,16 @@ class PhyNetGERv9(nn.Module):
         )
         prior = self._prepare_prior(raw_prior, no_load=is_noload)
 
-        # Clean, exact analytical 48-D / 54-D Hookean physical basis (zero synthetic deadzone/tilt overfitting!)
+        # 纯净精确的 48 维 / 54 维解析胡克线性物理基（杜绝合成非线性死区/倾覆特征导致的过拟合）
         b_48_np, b_unit_np = build_linear_48_basis(mf_all)
         assert b_48_np is not None
         b_48_t = self._to_t(b_48_np)
         if is_noload and b_unit_np is not None:
             b_e_unit = self._to_t(b_unit_np)
-            B_all = torch.cat((b_48_t, b_e_unit), dim=-1)  # [N, 6, 54]
+            B_all = torch.cat((b_48_t, b_e_unit), dim=-1)  # 无负载元数据模式下拼接单位负载基，形状 [N, 6, 54]
         else:
             b_e_unit = None
-            B_all = b_48_t                                 # [N, 6, 48]
+            B_all = b_48_t                                 # 标准显式负载模式物理基，形状 [N, 6, 48]
 
         mu_z = prior["mu_z"]
         F_z = prior["factor_z"]
@@ -772,7 +766,7 @@ class PhyNetGERv9(nn.Module):
             F_z = torch.cat((top_g, bot_g), dim=0)
             B_all = torch.cat((B_all[:, :, :GEOMETRY_DIM], torch.zeros_like(B_all[:, :, GEOMETRY_DIM:])), dim=-1)
 
-        # Adjoint-Anisotropic Aleatoric Repeatability on both Support & Query
+        # 在支撑集与查询集上同步评估伴随前推与距离各向异性的偶然重复性协方差
         if j_tcp_sup_u is None or m_map_sup_u is None:
             jm_s = compute_tcp_jacobian_and_map(robot, u_q_sup)
             if jm_s is not None:
@@ -902,7 +896,7 @@ class PhyNetGERv9(nn.Module):
 
 
 class PhyNetPredictorV9:
-    """UnifiedRequestV6 -> PredictionV9 zero-shot inference adapter."""
+    """从 `UnifiedRequestV6` 到 `PredictionV9` 的零样本推理适配器。"""
 
     def __init__(
         self,

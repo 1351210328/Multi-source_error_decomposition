@@ -1,11 +1,10 @@
-"""Step 4: Read-Only Final Evaluation Suite on Frozen GER-v6 Test-ID (1,060) & Test-OOD (2,400).
+"""步骤四：在冻结 GER-v6 Test-ID（1,060）与 Test-OOD（2,400）上的只读终版评估套件。
 
-Evaluates all Validation-selected models (V0_v6, Phys_v6, DeepMLP_v6, Model H_v6 3 seeds, and 6
-ablations) across:
-1. All 5 views (full, no_orientation, no_load, no_physical, native) at b=512
-2. Complete 13-budget learning curve (b=8..512) on full view
-3. 4-tier structural breakdown (Tier 1..4)
-4. 2,000x Model-Stratified Paired Bootstrap 95% CIs
+对全部经验证集选定的模型（V0_v6、Phys_v6、DeepMLP_v6、Model H_v6 三随机种子及 6 项模块消融）执行以下评测：
+1. b=512 下全部 5 个观测视图（full、no_orientation、no_load、no_physical、native）
+2. full 视图下完整 13 档样本预算学习曲线（b=8..512）
+3. 4 个结构刚度层级（Tier 1..4）分层表现剖析
+4. 2,000 次按机型分层的配对自助法（Paired Bootstrap）95% 置信区间
 """
 from __future__ import annotations
 
@@ -103,7 +102,7 @@ def main() -> None:
         "Test-OOD": (ds.records("Test-OOD"), 2002),
     }
 
-    # Discover models
+    # 自动发现待评估模型检查点
     deep_ckpt = artifacts / "deep_mlp_v6/best.pt"
     seed_ckpts = {
         f"seed_{s}": args.exp_root / f"phyj_v6_formal/seed_{s}/best.pt"
@@ -135,7 +134,7 @@ def main() -> None:
         "phyj_v6_3seed_mean_std": {"Test-ID": {}, "Test-OOD": {}},
     }
 
-    # 1. All 5 views @ b=512 for V0_v6, Phys_v6, DeepMLP_v6, and Model H_v6 (3 seeds)
+    # 1. b=512 下评估 V0_v6、Phys_v6、DeepMLP_v6 与 Model H_v6（3 个随机种子）的全部 5 个视图
     for split_name, (recs, rtag) in splits.items():
         print(f"\n================ {split_name} ({len(recs)} installs): 5-View Benchmark @ b=512 ================", flush=True)
         raw_full_cache = {}
@@ -158,7 +157,7 @@ def main() -> None:
                 summary["views_b512"][split_name][m_name][view] = strip_raw_rows(ev)
                 print(f"  [{split_name} {m_name:10s} {view:14s}] ({ev['seconds']:.1f}s) | {fmt_v6_row(ev['metrics']['512'])}", flush=True)
 
-        # Model H_v6 3 formal seeds across all 5 views
+        # 在全部 5 个观测视图上汇总 Model H_v6 的 3 个正式随机种子
         seed_view_evals = {v: [] for v in ALL_VIEWS_V6}
         for s_name, ckpt in seed_ckpts.items():
             m_key = f"Model_H_v6_{s_name}"
@@ -178,7 +177,7 @@ def main() -> None:
             for view in ALL_VIEWS_V6:
                 summary["phyj_v6_3seed_mean_std"][split_name][view] = aggregate_seeds(seed_view_evals[view], (512,))
 
-        # Paired Bootstrap (Model H_v6 seed_17 vs Phys_v6, DeepMLP_v6, V0_v6 on full b=512)
+        # 配对自助法显著性检验（full 视图 b=512 下 Model H_v6 seed_17 对比 Phys_v6、DeepMLP_v6、V0_v6）
         if "Model_H_v6_seed_17" in raw_full_cache:
             for comp_name in ("Phys_v6", "DeepMLP_v6", "V0_v6"):
                 if comp_name in raw_full_cache:
@@ -196,7 +195,7 @@ def main() -> None:
                         flush=True,
                     )
 
-        # 2. Complete 13-Budget Learning Curve on full view (b=8..512)
+        # 2. full 视图下完整 13 档样本预算学习曲线（b=8..512）
         print(f"\n================ {split_name}: 13-Budget Learning Curve (full) ================", flush=True)
         curve_models = [("Phys_v6", partial(_make_phys, anchor))]
         if deep_ckpt.exists():
@@ -210,7 +209,7 @@ def main() -> None:
             summary["budget_curves_full"][split_name][c_name] = strip_raw_rows(ev)
             print(f"  [Curve {split_name} {c_name}] ({ev['seconds']:.1f}s) done for 13 budgets.", flush=True)
 
-        # 3. 6 Module Ablations on their primary target views @ b=512
+        # 3. b=512 下 6 项模块消融在其对应核心目标视图上的评估
         print(f"\n================ {split_name}: 6 Module Ablations @ b=512 ================", flush=True)
         ab_views_map = {
             "H_v6_ab1_no_hyperprior": ("full", "no_orientation"),

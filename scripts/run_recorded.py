@@ -1,4 +1,4 @@
-"""Run a command from a verified release and record immutable version/config provenance."""
+"""从经校验的不可变发布目录执行命令，并写入不可篡改的版本与配置溯源记录。"""
 import argparse
 import json
 import os

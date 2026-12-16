@@ -1,4 +1,4 @@
-"""One-off, non-destructive archival of the initial 2026-12-02 local inventory."""
+"""针对 2026-12-02 初始本地文件清单的一次性非破坏性归档打包工具。"""
 from pathlib import Path, PurePosixPath
 import collections, datetime, gzip, hashlib, json, os, tarfile
 

@@ -1,11 +1,11 @@
-"""Unified End-to-End Pipeline CLI for GER-v8-Canonical & MO-LGP (v8).
+"""面向 GER-v8-Canonical 数据集与 MO-LGP（v8）模型的统一端到端流水线命令行入口。
 
-Subcommands:
-  1. generate      : Generate 13,000 GER-v8-Canonical shards + cryptographic audit summary.
-  2. fit-artifacts : Fit Train-only reference_v8.json, graph_stats_v8.json & phys_anchor_v8.npz.
-  3. train         : Train MOLGPv8 (full or single-factor ablation) with 5-view Validation selection.
-  4. eval-sim      : Evaluate Validation / Test-ID / Test-OOD (5 views, budgets, extrapolations, 2000x bootstrap).
-  5. eval-real     : Zero-shot evaluation across all 9 real robots (12 series) across Pillars R1..R4.
+支持子命令：
+  1. generate      ：生成 13,000 个 GER-v8-Canonical 数据分片及密码学哈希审计摘要。
+  2. fit-artifacts ：严格在训练集（Train）上拟合 reference_v8.json、graph_stats_v8.json 与 phys_anchor_v8.npz。
+  3. train         ：训练 MOLGPv8（完整模型或单因素消融模型），并基于 5 视图验证集执行检查点遴选。
+  4. eval-sim      ：评估 Validation / Test-ID / Test-OOD（涵盖 5 视图、多预算曲线、专项外推基准与 2,000 次自助法）。
+  5. eval-real     ：在全部 9 台真机（12 个评测序列）上围绕四大支柱 R1..R4 执行零样本评估。
 """
 from __future__ import annotations
 
@@ -198,7 +198,7 @@ def cmd_eval_sim(args: argparse.Namespace) -> None:
     tid_recs = ds_test.records("Test-ID")
     tood_recs = ds_test.records("Test-OOD")
 
-    # Ensure V0 stub is synthesized once before spawning worker processes
+    # 在派发多进程工作器之前，确保 V0 桩参数已先行合成完毕
     _ = AnalyticalRulerAdapterV8("PhysGP", anchor_path)
 
     predictors: dict[str, object] = {
@@ -223,7 +223,7 @@ def cmd_eval_sim(args: argparse.Namespace) -> None:
         "paired_bootstrap_vs_primary": {"test_id": {}, "test_ood": {}},
     }
 
-    # 1. Validation (2,120) selection audit at budget=128 & 512 across 5 views for primary + ablations
+    # 1. 主模型与各消融模型在验证集（2,120 台装机）budget=128 与 512 下的 5 视图遴选审计
     if not args.skip_validation:
         print("\n=== [Sim-v8 1/4] Full Validation (2,120 installs) 5-View Audit ===", flush=True)
         for mname, p_fn in predictors.items():
@@ -244,7 +244,7 @@ def cmd_eval_sim(args: argparse.Namespace) -> None:
                 flush=True,
             )
 
-    # 2. Test-ID (1,060) & Test-OOD (2,400) across all 5 views + 2,000x paired bootstrap
+    # 2. Test-ID（1,060）与 Test-OOD（2,400）在全部 5 视图上的正式评估 + 2,000 次配对自助法检验
     for split_key, split_label, recs, role_tag in [
         ("test_id_1060", "test_id", tid_recs, 830),
         ("test_ood_2400", "test_ood", tood_recs, 840),
@@ -275,7 +275,7 @@ def cmd_eval_sim(args: argparse.Namespace) -> None:
                 flush=True,
             )
 
-        # 2,000x model-stratified paired bootstrap at budget=512 across all 5 views
+        # budget=512 下覆盖全部 5 个视图的 2,000 次按机型分层配对自助法显著性检验
         for vw in VIEWS:
             summary["paired_bootstrap_vs_primary"][split_label][vw] = {}
             prim_rows = raw_cache[vw][primary_name]
@@ -291,7 +291,7 @@ def cmd_eval_sim(args: argparse.Namespace) -> None:
                     seed=20261214,
                 )
 
-    # 3. Dedicated Extrapolation Benchmarks (Payload Light->Heavy & 20-deg Buffered Spatial)
+    # 3. 专项外推基准测试（轻载->重载跨负载外推 与 带 20 度缓冲区的空间半区外推）
     print("\n=== [Sim-v8 3/4] Dedicated Extrapolation Benchmarks (Payload Light->Heavy & 20-deg Spatial Gap) ===", flush=True)
     for split_label, recs in [("test_id", tid_recs), ("test_ood", tood_recs)]:
         for kind in ("payload_light_to_heavy", "spatial_buffered_20deg"):
@@ -337,7 +337,7 @@ def build_cli() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    # 1. generate
+    # 1. generate 子命令：数据生成与审计
     p_gen = sub.add_parser("generate", help="Generate GER-v8-Canonical dataset shards + audit")
     p_gen.add_argument("--source-root", type=Path, default=ROOT)
     p_gen.add_argument("--protocol", type=Path, default=ROOT / "configs/generation_parameter_protocol.v8.json")
@@ -353,7 +353,7 @@ def build_cli() -> argparse.ArgumentParser:
     p_gen.add_argument("--slots", type=int, default=2)
     p_gen.set_defaults(func=cmd_generate)
 
-    # 2. fit-artifacts
+    # 2. fit-artifacts 子命令：拟合仅训练集先验产物
     p_fit = sub.add_parser("fit-artifacts", help="Fit Train-only reference & anchor artifacts")
     p_fit.add_argument("--dataset", type=Path, required=True)
     p_fit.add_argument("--manifest", type=Path, default=ROOT / "configs/split_manifest_v6.json")
@@ -362,7 +362,7 @@ def build_cli() -> argparse.ArgumentParser:
     p_fit.add_argument("--workers", type=int, default=48)
     p_fit.set_defaults(func=cmd_fit_artifacts)
 
-    # 3. train
+    # 3. train 子命令：训练主模型或消融模型
     p_tr = sub.add_parser("train", help="Train MOLGPv8 or single-factor ablation")
     p_tr.add_argument("--dataset", type=Path, required=True)
     p_tr.add_argument("--manifest", type=Path, default=ROOT / "configs/split_manifest_v6.json")
@@ -387,7 +387,7 @@ def build_cli() -> argparse.ArgumentParser:
     p_tr.add_argument("--samples-per-epoch", type=int, default=None)
     p_tr.set_defaults(func=cmd_train)
 
-    # 4. eval-sim
+    # 4. eval-sim 子命令：仿真测试集评估
     p_es = sub.add_parser("eval-sim", help="Run full objective simulation & extrapolation evaluation")
     p_es.add_argument("--dataset", type=Path, required=True)
     p_es.add_argument("--manifest", type=Path, default=ROOT / "configs/split_manifest_v6.json")
@@ -400,7 +400,7 @@ def build_cli() -> argparse.ArgumentParser:
     p_es.add_argument("--out", type=Path, required=True)
     p_es.set_defaults(func=cmd_eval_sim)
 
-    # 5. eval-real
+    # 5. eval-real 子命令：真机零样本迁移评估
     p_er = sub.add_parser("eval-real", help="Run zero-shot 9-robot (12-series) real-world evaluation")
     p_er.add_argument("--v8-real-root", type=Path, required=True)
     p_er.add_argument("--anchor", type=Path, required=True)

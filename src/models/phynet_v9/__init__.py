@@ -1,1 +1,1 @@
-"""PhyNet-GER (v9): Physics-Informed Context-Amortized Neural Error Decomposition Package."""
+"""PhyNet-GER (v9)：物理融合上下文摊销式神经多源位姿误差分解软件包。"""

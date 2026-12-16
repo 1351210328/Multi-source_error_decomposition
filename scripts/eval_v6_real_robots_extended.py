@@ -1,22 +1,22 @@
-"""Extended Zero-Shot Real-World Validation Suite (P2-2 + P2-3 + P3):
+"""扩展零样本真机验证套件（P2-2 + P2-3 + P3）：
 
-1. Open-Source 4-Robot Benchmark Expansion (Zero Fine-Tuning on Real Data!):
-   - Fraunhofer IPA UR10 6-DoF (Leica T-MAC, Series_C 2,773 random 6D poses + Series_C -> Series_D ISO 9283):
-     FULL 6D position (mm) + orientation (deg) + 6D Joint NLL + cov95!
-   - Tsinghua External UR5 (GTS3800 Laser Tracker, 1,020 poses, FK residual 0.013 mm)
-   - Alvin External UR10 (Leica T-MAC, 80 poses, FK residual 0.0015 mm)
-   - ABB IRB 120 (IEEE TNNLS 2022, 1,042 poses, ABB brand expansion!)
+1. 开源 4 台真机基准扩展（真机数据零微调）：
+   - Fraunhofer IPA UR10 6-DoF（Leica T-MAC，Series_C 2,773 个随机 6D 位姿 + Series_C -> Series_D ISO 9283 跨任务迁移）：
+     完整 6D 位置（mm）+ 姿态（deg）+ 6D 联合 NLL + 95% 覆盖率（cov95）评测。
+   - 清华大学外部 UR5（GTS3800 激光跟踪仪，1,020 个位姿，正运动学残差 0.013 mm）
+   - Alvin 外部 UR10（Leica T-MAC，80 个位姿，正运动学残差 0.0015 mm）
+   - ABB IRB 120（IEEE TNNLS 2022，1,042 个位姿，跨品牌扩展至 ABB 机型）
 
-2. P2-2 Global Geometric (G) Transfer Dissection (Decomposed Cross-Region & Cross-Session):
-   - KUKA KR300 SW1 -> SW2 & SW2 -> SW1: Raw vs G-only vs G+E vs G+E+R
-   - KUKA KR210 R3100 batch1 -> batch2/3/4: Raw vs G-only vs G+E vs G+E+R
+2. P2-2 全局几何项（G）跨区与跨批次迁移剖析：
+   - KUKA KR300 SW1 -> SW2 与 SW2 -> SW1：对比 Raw、仅 G、G+E 与 G+E+R
+   - KUKA KR210 R3100 batch1 -> batch2/3/4：对比 Raw、仅 G、G+E 与 G+E+R
 
-3. P2-3 + P3 Direct Real-World Repeatability (R & Module 5) Validation:
-   - Fraunhofer IPA UR10 Series_D (ISO 9283 cubes, 31 repeat clusters)
-   - Fraunhofer IPA UR10 Series_B (293 near-exact repeat pairs)
-   - KUKA KR210 R3100 (28 exact/near-exact repeat pairs)
-   Compares Model H_v6 Module 5 pose-dependent predicted repeatability sigma_rep(q)
-   against real measured same-pose repeatability dispersion (vs ab5 & Phys_v6 constant baselines).
+3. P2-3 + P3 真机实测重复定位误差（R 项与模块 5）直接验证：
+   - Fraunhofer IPA UR10 Series_D（ISO 9283 立方体轨迹，31 个重复测量簇）
+   - Fraunhofer IPA UR10 Series_B（293 对近精确重复位姿）
+   - KUKA KR210 R3100（28 对精确/近精确重复位姿）
+   将 Model H_v6 模块 5 预测的位姿相关重复定位标准差 sigma_rep(q)
+   与真机同位姿实测重复离散度进行直接对比（参照 ab5 与 Phys_v6 常方差基线）。
 """
 from __future__ import annotations
 
@@ -102,16 +102,16 @@ def subsample_support(tr_idx: np.ndarray, budget: int, seed: int = 0) -> np.ndar
 
 
 def score_real_6d(pred, ds: RealRobotDatasetV6, qry_idx: np.ndarray, y_qry_6d: np.ndarray) -> dict:
-    """Exact 6D (position mm + geodesic rotation deg + 6D joint NLL + cov95) scorer."""
+    """精确 6D 指标评分器（三维位置 mm + 测地线旋转角 deg + 6D 联合 NLL + 95% 覆盖率 cov95）。"""
     nom_qry = ds.nominal_tcp_m[qry_idx]
     p_true = ds.obs_pos_m[qry_idx]
     R_true = ds.obs_rot_mats[qry_idx]
 
-    # Raw 6D errors
+    # 未补偿的原始 6D 位姿误差
     raw_pos_mm = np.linalg.norm(1000.0 * (p_true - nom_qry[:, :3, 3]), axis=-1)
     raw_rot_deg = np.degrees(Rotation.from_matrix(np.einsum("nji,njk->nik", nom_qry[:, :3, :3], R_true)).magnitude())
 
-    # Predicted corrected pose T_pred = chart_exp(y_hat) @ T_nom
+    # 预测补偿后位姿 T_pred = chart_exp(y_hat) @ T_nom
     def _stage_err(xi_hat: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         T_p = chart_exp(xi_hat) @ nom_qry
         pos_e = np.linalg.norm(1000.0 * (T_p[:, :3, 3] - p_true), axis=-1)
@@ -122,7 +122,7 @@ def score_real_6d(pred, ds: RealRobotDatasetV6, qry_idx: np.ndarray, y_qry_6d: n
     pos_g, rot_g = _stage_err(pred.g_hat)
     pos_ge, rot_ge = _stage_err(pred.g_hat + pred.e_hat)
 
-    # 6D Joint NLL & Mahalanobis coverage on left-chart residual (y_hat - y_qry_6d)
+    # 基于左局部坐标图残差 (y_hat - y_qry_6d) 计算 6D 联合 NLL 与马氏距离覆盖率
     err6 = pred.y_hat - y_qry_6d
     cov6 = pred.r_marginal_cov[pred.config_indices]
     n = len(qry_idx)
@@ -137,7 +137,7 @@ def score_real_6d(pred, ds: RealRobotDatasetV6, qry_idx: np.ndarray, y_qry_6d: n
         logdet[i] = float(np.sum(np.log(vals)))
     nll_6d = float(0.5 * np.mean(logdet + d2 + 6.0 * math.log(2.0 * math.pi)))
 
-    # Also 3D projected position NLL for direct cross-table comparability
+    # 同时计算三维位置边缘投影 NLL，便于跨表直接横向对比
     cov3 = project_cov_to_pos_mm2(cov6, nom_qry[:, :3, 3])
     err3 = 1000.0 * ((chart_exp(pred.y_hat) @ nom_qry)[:, :3, 3] - p_true)
     d2_3 = np.empty(n, dtype=np.float64)
@@ -213,7 +213,7 @@ def _knn_autocorr(q_rad: np.ndarray, res_mm: np.ndarray, k: int = 5) -> float:
 
 
 def run_open_3d_robot(ds: RealRobotDatasetV6, adapters_3d: dict, h3_adapters: list) -> dict:
-    """5-fold group CV + budget curve + native对照 + stiffness & whitening for 3D open robots."""
+    """面向 3D 开源真机的 5 折分组交叉验证、样本预算曲线、无运动学链（native）对照及刚度与残差白化评估。"""
     folds = group_kfold_indices(ds.groups, k=5, seed=42)
     b_max = min(256, min(len(tr) for tr, _ in folds))
     budgets = [b for b in (16, 32, 64, 128, 256) if b <= b_max]
@@ -230,7 +230,7 @@ def run_open_3d_robot(ds: RealRobotDatasetV6, adapters_3d: dict, h3_adapters: li
             fscores.append(score_real_3d(pred, y_qry))
         main_bmax[mname] = _avg_dicts(fscores)
 
-    # 3-seed Model H_v6
+    # Model H_v6 三随机种子评估
     s_metrics = []
     for ad in h3_adapters:
         fscores = []
@@ -245,7 +245,7 @@ def run_open_3d_robot(ds: RealRobotDatasetV6, adapters_3d: dict, h3_adapters: li
         vals = np.array([m[k] for m in s_metrics], dtype=float)
         h3_summary[k] = {"mean": float(vals.mean()), "std": float(vals.std(ddof=0))}
 
-    # Native pos-only (no DH chain)
+    # 无运动学链（native）纯位置模式（不提供 DH 运动学链）
     nat_scores = []
     for fi, (tr, te) in enumerate(folds):
         sup = subsample_support(tr, b_max, seed=100 + fi)
@@ -253,7 +253,7 @@ def run_open_3d_robot(ds: RealRobotDatasetV6, adapters_3d: dict, h3_adapters: li
         pred = h3_adapters[0](req, denom_nm=ds.denom_nm)
         nat_scores.append(score_real_3d(pred, y_qry))
 
-    # Budget curve for Model H_v6 seed 17 & Phys_v6
+    # Model H_v6（seed 17）与 Phys_v6 的样本预算学习曲线
     bcurve = {}
     for mname in ("Model_H_v6_seed_17", "Phys_v6", "Phys-LS_v6"):
         ad = adapters_3d[mname]
@@ -267,7 +267,7 @@ def run_open_3d_robot(ds: RealRobotDatasetV6, adapters_3d: dict, h3_adapters: li
                 fscores.append(score_real_3d(pred, y_qry))
             bcurve[mname][str(b)] = _avg_dicts(fscores)
 
-    # Stiffness & progressive whitening on fold 0..4 pooled
+    # 汇总第 0..4 折预测结果进行物理刚度汇总与渐进式残差白化检验
     stiff_list, q_all, y_all, g_all, e_all, r_all = [], [], [], [], [], []
     for fi, (tr, te) in enumerate(folds):
         sup = subsample_support(tr, b_max, seed=100 + fi)
@@ -280,7 +280,7 @@ def run_open_3d_robot(ds: RealRobotDatasetV6, adapters_3d: dict, h3_adapters: li
     q_cat = np.concatenate(q_all); y_cat = np.concatenate(y_all)
     g_cat = np.concatenate(g_all); e_cat = np.concatenate(e_all); r_cat = np.concatenate(r_all)
     _, tau_norm = compute_self_gravity_torque_norm(ds)
-    # align tau_norm to concatenated fold order
+    # 将力矩范数 tau_norm 对齐至拼接后的折顺序
     tau_cat = np.concatenate([tau_norm[te] for _, te in folds])
 
     def _grav_c(res):
@@ -326,7 +326,7 @@ def run_open_3d_robot(ds: RealRobotDatasetV6, adapters_3d: dict, h3_adapters: li
 
 
 def run_ipa_6d_benchmark(ds_c: RealRobotDatasetV6, ds_d: RealRobotDatasetV6, predictors_6d: dict, h3_6d: list) -> dict:
-    """Full 6D (position + orientation) 5-fold group CV on IPA UR10 Series_C + cross-task C->D."""
+    """IPA UR10 Series_C 上的完整 6D（位置 + 姿态）5 折分组交叉验证及 C->D 跨任务迁移评测。"""
     folds = group_kfold_indices(ds_c.groups, k=5, seed=42)
     b_max = 256
     main_bmax = {}
@@ -339,7 +339,7 @@ def run_ipa_6d_benchmark(ds_c: RealRobotDatasetV6, ds_d: RealRobotDatasetV6, pre
             fscores.append(score_real_6d(pred, ds_c, te, y6))
         main_bmax[mname] = _avg_dicts(fscores)
 
-    # 3-seed Model H_v6 6D
+    # Model H_v6 三随机种子 6D 评估
     s_metrics = []
     for pfn in h3_6d:
         fscores = []
@@ -354,7 +354,7 @@ def run_ipa_6d_benchmark(ds_c: RealRobotDatasetV6, ds_d: RealRobotDatasetV6, pre
         vals = np.array([m[k] for m in s_metrics], dtype=float)
         h3_sum[k] = {"mean": float(vals.mean()), "std": float(vals.std(ddof=0))}
 
-    # Native 6D (no chain)
+    # 无运动学链（native）6D 模式（不提供运动学链）
     nat_scores = []
     for fi, (tr, te) in enumerate(folds):
         sup = subsample_support(tr, b_max, seed=300 + fi)
@@ -362,7 +362,7 @@ def run_ipa_6d_benchmark(ds_c: RealRobotDatasetV6, ds_d: RealRobotDatasetV6, pre
         pred = h3_6d[0](req)
         nat_scores.append(score_real_6d(pred, ds_c, te, y6))
 
-    # Budget curve b=16..256 for Model H_v6 seed 17 & Phys_v6
+    # Model H_v6（seed 17）与 Phys_v6 在 b=16..256 下的样本预算曲线
     bcurve = {}
     for mname in ("Model_H_v6_seed_17", "Phys_v6", "Phys-LS_v6"):
         pfn = predictors_6d[mname]
@@ -376,8 +376,8 @@ def run_ipa_6d_benchmark(ds_c: RealRobotDatasetV6, ds_d: RealRobotDatasetV6, pre
                 fscores.append(score_real_6d(pred, ds_c, te, y6))
             bcurve[mname][str(b)] = _avg_dicts(fscores)
 
-    # Cross-task 6D transfer: support from Series_C (256 random) -> query all Series_D (632 ISO 9283 cubes)
-    # Build combined temporary dataset so build_real_request_6d works cleanly
+    # 跨任务 6D 迁移：以 Series_C（256 个随机位姿）为支撑集 -> 预测全部 Series_D（632 个 ISO 9283 立方体位姿）
+    # 构造合并的临时数据集对象，以便直接复用 build_real_request_6d 接口
     sup_c = subsample_support(np.arange(len(ds_c.q_rad)), 256, seed=500)
     ds_cd = RealRobotDatasetV6(
         name="IPA_C_to_D", display_name="IPA C->D",
@@ -419,7 +419,7 @@ def run_ipa_6d_benchmark(ds_c: RealRobotDatasetV6, ds_d: RealRobotDatasetV6, pre
 
 
 def run_p2_global_G_transfer(kr_sw1: RealRobotDatasetV6, kr_sw2: RealRobotDatasetV6, r3100: RealRobotDatasetV6, adapters_3d: dict) -> dict:
-    """P2-2: Explicit stage-by-stage (Raw -> G-only -> G+E -> G+E+R) cross-region & cross-session transfer."""
+    """P2-2：显式分阶段（Raw -> 仅 G -> G+E -> G+E+R）跨工作区与跨采集批次迁移验证。"""
     out = {}
 
     def _eval_transfer(ds_src: RealRobotDatasetV6, ds_tgt: RealRobotDatasetV6, has_load: bool) -> dict:
@@ -458,7 +458,7 @@ def run_p2_global_G_transfer(kr_sw1: RealRobotDatasetV6, kr_sw2: RealRobotDatase
     out["KR300_SW1_to_SW2"] = _eval_transfer(kr_sw1, kr_sw2, has_load=True)
     out["KR300_SW2_to_SW1"] = _eval_transfer(kr_sw2, kr_sw1, has_load=True)
 
-    # R3100 cross-session batch1 -> batch2/3/4 stage-by-stage
+    # R3100 跨采集批次（batch1 -> batch2/3/4）逐阶段分解迁移
     b1_idx = np.where(r3100.batch_id == "batch1")[0]
     other_idx = np.where(r3100.batch_id != "batch1")[0]
     req_r31, y_r31 = build_real_request(r3100, b1_idx, other_idx, include_load=False, include_chain=True)
@@ -485,7 +485,7 @@ def run_real_repeatability_R_audit(
     predictors_6d: dict,
     adapters_3d: dict,
 ) -> dict:
-    """P2-3 + P3: Direct real-world same-pose repeatability (R & Module 5) verification."""
+    """P2-3 + P3：真机同位姿实测重复定位精度（R 项与模块 5）直接核验。"""
     out = {}
 
     def _extract_repeat_clusters(ds: RealRobotDatasetV6, tol_rad: float = 1e-3, min_size: int = 2):
@@ -507,14 +507,14 @@ def run_real_repeatability_R_audit(
                     comps.append(comp)
         return comps
 
-    # 1) IPA Series_D (ISO 9283 cubes, clusters >= 3) & Series_B (293 repeat pairs) conditioned on Series_C
+    # 1) 以 Series_C 为支撑集条件化，评估 IPA Series_D（ISO 9283 立方体，簇大小 >= 3）与 Series_B（293 对重复测量）
     for tag, ds_rep, min_sz in [
         ("IPA_UR10_Series_D_ISO", ipa_d, 3),
         ("IPA_UR10_Series_B_Repeats", ipa_b, 2),
     ]:
         comps = _extract_repeat_clusters(ds_rep, tol_rad=1e-3, min_size=min_sz)
         rep_idx = np.array([c[0] for c in comps], dtype=int)
-        # Empirical unbiased 3D arrival std per repeat pose: sqrt(sum(var_xyz, ddof=1))
+        # 每个重复位姿的经验无偏三维到达标准差：sqrt(sum(var_xyz, ddof=1))
         emp_std_mm = np.array([
             float(np.sqrt(np.sum(np.var(ds_rep.obs_pos_m[c] * 1000.0, axis=0, ddof=1))))
             for c in comps
@@ -527,7 +527,7 @@ def run_real_repeatability_R_audit(
         emp_rot_std_deg = np.asarray(emp_rot_std_deg, dtype=np.float64)
         reach_m = np.linalg.norm(ds_rep.nominal_tcp_m[rep_idx, :3, 3], axis=-1)
 
-        # Condition on 256 Series_C poses, predict local arrival std at rep_idx
+        # 基于 256 个 Series_C 位姿条件化，预测重复位姿索引 rep_idx 处的局部到达标准差
         sup_c = subsample_support(np.arange(len(ipa_c.q_rad)), 256, seed=800)
         ds_comb = RealRobotDatasetV6(
             name="rep_comb", display_name="rep_comb",
@@ -581,7 +581,7 @@ def run_real_repeatability_R_audit(
             }
         out[tag] = entry
 
-    # 2) KUKA KR210 R3100 exact/near-exact repeat pairs (28 pairs)
+    # 2) KUKA KR210 R3100 精确/近精确重复位姿对（共 28 对）
     comps_r31 = _extract_repeat_clusters(r3100, tol_rad=1e-3, min_size=2)
     rep_i31 = np.array([c[0] for c in comps_r31], dtype=int)
     emp31 = np.array([float(np.sqrt(np.sum(np.var(r3100.obs_pos_m[c] * 1000.0, axis=0, ddof=1)))) for c in comps_r31])

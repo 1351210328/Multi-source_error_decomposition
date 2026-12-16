@@ -1,23 +1,22 @@
-"""Comprehensive 9-Robot Zero-Shot Sim-to-Real & 6D Orientation Decomposition Suite.
+"""覆盖全部 9 台真机（12 个评测序列）的零样本仿真到现实（Sim-to-Real）与 6D 位姿多源误差分解综合评测套件。
 
-Executes the full horizontal rollout across ALL 9 qualified real robots (5 open-source + 4 internal,
-totaling 12 evaluation series) with 0 real-robot gradient steps:
-  1. Pillar 1 (Total Error - Position & 6D Orientation):
-     - All 3 Fraunhofer IPA UR10 6-DoF series (Series_C 2,773 random, Series_B 1,495 joint-grid,
-       Series_D 632 ISO 9283 cubes = 4,900 6-DoF Leica T-MAC poses): 3D pos + 3D rot + 6D Joint NLL.
-     - Newly ingested UNIMORE Multi-Load KUKA KR210 (Romano et al., RCIM 2026, Mendeley 6k37n6v5k5:
-       39 / 79 / 105 kg, 1,152 multi-load rows + 100-pt LHS independent evaluation).
-  2. Pillar 2 (Horizontal Component Decomposition E / G / R in Position + 6D Orientation):
-     - E: Romano KUKA 768 exact paired delta-E (105-39 kg & 79-39 kg) + unseen 105 kg extrapolation
-          + zero-shot stiffness K_hat across ALL 12 series (9 robots) + 6D orientation torque audit.
-     - G: Bidirectional Half-Workspace (Zone A <-> Zone B by J1 median) G-only global kinematic
-          extrapolation across ALL 12 series (3D position on all 12 + 3D orientation on all 3 IPA 6D series!).
-     - R: Progressive whitening (Raw -> G -> GE -> GER) in 3D position (all 12 series) & 3D orientation
-          (all 3 IPA 6D series), PLUS direct real-world repeatability std Sigma_rep (Module 5) in BOTH
-          3D position AND 3D orientation (IPA Series_D ISO, IPA Series_B, Romano KUKA 216pt 6-dir, R3100).
-  3. Secondary / Boundary Archive (Principle 1 & Principle 2):
-     - Counterfactual delta-G / delta-E rolled out across all new robots (incl. 6D orientation delta-G_rot / delta-E_rot).
-     - Zero-load self-weight high-torque extrapolation rolled out across open-source zero-load robots.
+在零真机梯度更新的前提下，对全部 9 台合格真机（5 台开源 + 4 台自有，共 12 个评测序列）执行全量横向评估：
+  1. 支柱一（总误差：三维位置与 6D 姿态）：
+     - Fraunhofer IPA UR10 全部 3 个 6-DoF 序列（Series_C 2,773 随机位姿、Series_B 1,495 关节网格、
+       Series_D 632 ISO 9283 立方体轨迹，合计 4,900 个 Leica T-MAC 6-DoF 位姿）：评估 3D 位置 + 3D 姿态 + 6D 联合 NLL。
+     - 新接入的 UNIMORE 多负载 KUKA KR210 数据集（Romano 等，RCIM 2026，Mendeley 6k37n6v5k5：
+       涵盖 39 / 79 / 105 kg 三档负载共 1,152 条多负载记录 + 100 点 LHS 独立测试集）。
+  2. 支柱二（位置 + 6D 姿态下的横向多源分量分解 E / G / R）：
+     - 弹性项 E：Romano KUKA 768 对精确同构型配对 delta-E（105-39 kg 与 79-39 kg）+ 未见 105 kg 重载外推
+                + 全部 12 个序列（9 台真机）零样本刚度辨识 K_hat + 6D 姿态力矩相关性审计。
+     - 几何项 G：按 J1 关节角中位数划分双向半工作空间（Zone A <-> Zone B）纯几何项 G 全局运动学外推，
+                覆盖全部 12 个序列的三维位置以及全部 3 个 IPA 6D 序列的三维姿态。
+     - 随机与残差项 R：渐进式残差白化（Raw -> G -> GE -> GER），覆盖全部 12 个序列三维位置与 3 个 IPA 6D 序列三维姿态；
+                      同时在三维位置与三维姿态上直接验证真机重复定位标准差 Sigma_rep（模块 5）
+                      （涵盖 IPA Series_D ISO、IPA Series_B、Romano KUKA 216 点 6 方向逼近以及 R3100）。
+  3. 辅助与边界归档实验（准则一与准则二）：
+     - 在全部新增真机上横向展开反事实 delta-G / delta-E 扰动注入（含 6D 姿态 delta-G_rot / delta-E_rot）。
+     - 在全部开源空载真机上横向展开自重高力矩外推测试。
 """
 from __future__ import annotations
 
@@ -146,7 +145,7 @@ def _knn_autocorr(q_rad: np.ndarray, res: np.ndarray, k: int = 5) -> float:
 
 
 def score_real_6d_detailed(pred, ds: RealRobotDatasetV6, qry_idx: np.ndarray, y_qry_6d: np.ndarray) -> dict:
-    """Exact 6D scorer + per-stage 3D pos & 3D rot residual vectors for whitening & G-transfer."""
+    """精确 6D 评分函数，同时返回各分解阶段的三维位置与三维姿态残差向量用于白化分析与几何项迁移。"""
     nom_qry = ds.nominal_tcp_m[qry_idx]
     p_true = ds.obs_pos_m[qry_idx]
     R_true = ds.obs_rot_mats[qry_idx]
@@ -236,7 +235,7 @@ def score_real_6d_detailed(pred, ds: RealRobotDatasetV6, qry_idx: np.ndarray, y_
 
 
 # ---------------------------------------------------------------------------
-# 1. All 3 IPA UR10 6D Series: Total 6D Error + Stiffness + 6D Pos/Rot Whitening
+# 1. IPA UR10 全部 3 个 6D 序列：6D 总误差 + 刚度辨识 + 6D 位置/姿态渐进白化
 # ---------------------------------------------------------------------------
 def eval_ipa_6d_series(
     ds: RealRobotDatasetV6,
@@ -258,7 +257,7 @@ def eval_ipa_6d_series(
             fscores.append(sc)
         main_bmax[mname] = _avg_dicts(fscores)
 
-    # 3-seed Model H_v6 6D + 6D whitening & stiffness extraction
+    # Model H_v6 三随机种子 6D 评估 + 6D 残差白化与物理刚度提取
     s_metrics = []
     pos_stages = [[], [], [], []]
     rot_stages = [[], [], [], []]
@@ -280,7 +279,7 @@ def eval_ipa_6d_series(
                     rot_mags[k_i].append(vecs["rot_mag"][k_i])
                 q_list.append(ds.q_rad[te])
                 tau_list.append(tau_norm[te])
-                # Also extract physical stiffness via RealPhyJAdapterV6 on same 6D support
+                # 同时在相同 6D 支撑集上通过 RealPhyJAdapterV6 提取辨识出的物理关节刚度
                 ad_pred = h_adapter_3d_s17(req, denom_nm=ds.denom_nm)
                 if ad_pred.stiffness_nm_rad is not None:
                     stiff_list.append(ad_pred.stiffness_nm_rad)
@@ -291,7 +290,7 @@ def eval_ipa_6d_series(
         vals = np.array([m[k] for m in s_metrics], dtype=float)
         h3_sum[k] = {"mean": float(vals.mean()), "std": float(vals.std(ddof=0))}
 
-    # Native 6D (no DH chain)
+    # 无运动学链（native）6D 模式（不提供 DH 运动学链）
     nat_scores = []
     for fi, (tr, te) in enumerate(folds):
         sup = subsample_balanced(tr, b_max, seed=300 + fi)
@@ -340,7 +339,7 @@ def eval_ipa_6d_series(
 
 
 # ---------------------------------------------------------------------------
-# 2. Romano Multi-Load KUKA KR210: 5-Fold CV + Paired dE + 105kg Extrap + 100LHS
+# 2. Romano 多负载 KUKA KR210：5 折分组交叉验证 + 配对 dE + 105kg 外推 + 100 点 LHS 测试
 # ---------------------------------------------------------------------------
 def eval_romano_kuka_suite(
     ds_3load: RealRobotDatasetV6,
@@ -352,7 +351,7 @@ def eval_romano_kuka_suite(
     b_max = min(256, min(len(tr) for tr, _ in folds))
     _, tau_norm = compute_self_gravity_torque_norm(ds_3load)
 
-    # 2A. 5-fold group CV across 39/79/105 kg (N=1,152, 64 spatial groups)
+    # 2A. 跨 39/79/105 kg 三档负载的 5 折空间分组交叉验证（N=1,152，共 64 个空间簇）
     main_bmax = {}
     for mname, ad in adapters_3d.items():
         fs = []
@@ -403,7 +402,7 @@ def eval_romano_kuka_suite(
     }
     stiff_med = np.median(np.stack(stiff_list, axis=0), axis=0) if stiff_list else None
 
-    # 2B. Exact same-pose same-direction paired dE: (105 - 39 kg, 384 pairs) & (79 - 39 kg, 384 pairs)
+    # 2B. 精确同位姿同逼近方向配对弹性差分 dE：（105 - 39 kg，384 对）与（79 - 39 kg，384 对）
     paired_dE = {}
     for tag, off_hi in [("105_minus_39kg", 768), ("79_minus_39kg", 384)]:
         dE_true = ds_3load.raw_err_mm[off_hi:off_hi + 384] - ds_3load.raw_err_mm[0:384]
@@ -438,7 +437,7 @@ def eval_romano_kuka_suite(
             }
         paired_dE[tag] = p_entry
 
-    # 2C. Spatially disjoint 3-fold group CV Cross-Payload Extrapolation (39 + 79 -> unseen 105 kg) & Interp (39 + 105 -> 79 kg)
+    # 2C. 空间不相交 3 折分组跨负载外推（39 + 79 -> 未见 105 kg）与内插（39 + 105 -> 79 kg）
     folds3 = group_kfold_indices(ds_3load.groups, k=3, seed=303)
     cross_payload = {}
     for tname, sup_loads, qry_load in [
@@ -457,7 +456,7 @@ def eval_romano_kuka_suite(
             tres[mname] = _avg_dicts(fs)
         cross_payload[tname] = tres
 
-    # 2D. Independent 100pt LHS test evaluation conditioned on 64pt grid
+    # 2D. 基于 64 点网格支撑集条件化的独立 100 点拉丁超立方（LHS）测试集评估
     sup_grid = subsample_balanced(np.arange(len(ds_3load.q_rad)), 256, seed=555, strata=ds_3load.payload_kg)
     ds_comb = RealRobotDatasetV6(
         name="rom_comb", display_name="rom_comb",
@@ -498,7 +497,7 @@ def eval_romano_kuka_suite(
 
 
 # ---------------------------------------------------------------------------
-# 3. Horizontal Half-Workspace (Zone A <-> Zone B) G-only Transfer Across ALL Robots (Pos + 6D Rot!)
+# 3. 全部真机横向半工作空间（Zone A <-> Zone B）纯几何项 G 迁移（涵盖位置 + 6D 姿态）
 # ---------------------------------------------------------------------------
 def eval_horizontal_halfspace_G_transfer(
     datasets_3d: list[RealRobotDatasetV6],
@@ -506,8 +505,8 @@ def eval_horizontal_halfspace_G_transfer(
     adapters_3d: dict,
     predictors_6d: dict,
 ) -> dict:
-    """Split each robot's spatial groups into two disjoint half-workspaces by J1 median (Zone A <-> Zone B)
-    and evaluate bidirectional Raw -> G-only -> GE -> GER extrapolation across ALL models."""
+    """按 J1 关节角中位数将每台真机的空间构型簇划分为两个不相交的半工作空间（Zone A <-> Zone B），
+    并在全部对比模型上评估双向 Raw -> 仅 G -> GE -> GER 跨区外推表现。"""
     out = {"pos_3d": {}, "pose_6d": {}}
     core_models = ("DeepMLP_v6", "Phys+MLP_v6", "Phys-LS_v6", "Phys_v6", "Model_H_v6_seed_17")
 
@@ -516,7 +515,7 @@ def eval_horizontal_halfspace_G_transfer(
         g_j1 = np.array([ds.q_rad[ds.groups == g, 0].mean() for g in ug])
         med = float(np.median(g_j1))
         za_g = set(ug[g_j1 <= med].tolist())
-        # ensure non-empty both sides even if ties exist
+        # 即使中位数处存在并列值，也确保两侧半区均非空
         if len(za_g) == len(ug):
             half = len(ug) // 2
             za_g = set(ug[np.argsort(g_j1)[:half]].tolist())
@@ -576,7 +575,7 @@ def eval_horizontal_halfspace_G_transfer(
 
 
 # ---------------------------------------------------------------------------
-# 4. Direct Real-World Repeatability (R & Module 5) in 3D Position AND 3D Orientation!
+# 4. 三维位置与三维姿态下的真机重复定位精度（R 项与模块 5）直接验证
 # ---------------------------------------------------------------------------
 def eval_repeatability_pos_and_rot(
     ipa_c: RealRobotDatasetV6,
@@ -609,7 +608,7 @@ def eval_repeatability_pos_and_rot(
                     comps.append(sorted(comp))
         return comps
 
-    # 4A. IPA UR10 6D (Series_D ISO 9283 & Series_B): BOTH 3D Position std AND 3D Orientation std!
+    # 4A. IPA UR10 6D（Series_D ISO 9283 与 Series_B）：同时验证三维位置重复标准差与三维姿态重复标准差
     for tag, ds_rep, min_sz in [
         ("IPA_UR10_Series_D_ISO_6D", ipa_d, 3),
         ("IPA_UR10_Series_B_Repeats_6D", ipa_b, 2),
@@ -680,12 +679,12 @@ def eval_repeatability_pos_and_rot(
             }
         out[tag] = entry
 
-    # 4B. Romano KUKA 216pt x 6 approach directions (216 exact clusters = 1,296 rows)
+    # 4B. Romano KUKA 216 位姿点 × 6 逼近方向（216 个精确重复簇，共 1,296 条记录）
     comps_rom = _extract_clusters(rom_216.q_rad, tol_rad=1e-4, min_size=6)
     rep_rom = np.array([c[0] for c in comps_rom], dtype=int)
     emp_rom = np.array([float(np.sqrt(np.sum(np.var(rom_216.obs_pos_m[c] * 1000.0, axis=0, ddof=1)))) for c in comps_rom])
     reach_rom = np.linalg.norm(rom_216.nominal_tcp_m[rep_rom, :3, 3], axis=-1)
-    # 5-fold group CV over the 216 clusters so query clusters are strictly unseen
+    # 在 216 个构型簇上执行 5 折分组交叉验证，确保查询簇在标定支撑集中严格未见
     folds_rom = group_kfold_indices(np.arange(len(comps_rom)), k=5, seed=91)
     rom_entry = {
         "n_repeat_clusters": int(len(comps_rom)),
@@ -715,7 +714,7 @@ def eval_repeatability_pos_and_rot(
         }
     out["Romano_KUKA_216pt_6Dir_Repeats"] = rom_entry
 
-    # 4C. Internal KUKA KR210 R3100 (28 repeat pairs)
+    # 4C. 自有 KUKA KR210 R3100（28 对重复测量位姿）
     comps_31 = _extract_clusters(r3100.q_rad, tol_rad=1e-2, min_size=2)
     rep_31 = np.array([c[0] for c in comps_31], dtype=int)
     emp_31 = np.array([float(np.sqrt(np.sum(np.var(r3100.obs_pos_m[c] * 1000.0, axis=0, ddof=1)))) for c in comps_31])
@@ -743,7 +742,7 @@ def eval_repeatability_pos_and_rot(
 
 
 # ---------------------------------------------------------------------------
-# 5. Secondary Diagnostics Horizontal Rollout (Counterfactual 3D+6D & Self-Weight Extrap)
+# 5. 辅助诊断实验横向展开（3D+6D 反事实扰动注入与自重高力矩外推）
 # ---------------------------------------------------------------------------
 def eval_secondary_horizontal_diagnostics(
     ipa_c: RealRobotDatasetV6,
@@ -757,7 +756,7 @@ def eval_secondary_horizontal_diagnostics(
     out = {"counterfactual_3d": {}, "counterfactual_6d_ipa_ur10": {}, "self_weight_torque_extrap_open": {}}
     core_models = ("DeepMLP_v6", "Phys+MLP_v6", "Phys-LS_v6", "Phys_v6", "Model_H_v6_seed_17")
 
-    # 5A. 3D Counterfactual injection across ALL remaining 3D robots (5 seeds each)
+    # 5A. 其余全部 3D 真机上的三维反事实扰动注入实验（每台 5 个随机种子）
     for ds in datasets_3d_cf:
         folds = group_kfold_indices(ds.groups, k=5, seed=444)
         sup_all, qry_idx = folds[0]
@@ -793,7 +792,7 @@ def eval_secondary_horizontal_diagnostics(
                 }
             out["counterfactual_3d"][ds.name][f"inject_{kind}"] = kres
 
-    # 5B. 6D Position + Orientation Counterfactual on IPA UR10 Series_C (5 seeds)
+    # 5B. IPA UR10 Series_C 上的 6D 位置+姿态联合反事实扰动注入实验（5 个随机种子）
     folds_c = group_kfold_indices(ipa_c.groups, k=5, seed=444)
     sup_all_c, qry_c = folds_c[0]
     sup_c = subsample_balanced(sup_all_c, 192, seed=445)
@@ -844,7 +843,7 @@ def eval_secondary_horizontal_diagnostics(
             }
         out["counterfactual_6d_ipa_ur10"][f"inject_{kind}"] = kres6
 
-    # 5C. Self-Weight High-Torque Extrapolation on open-source zero-load robots
+    # 5C. 开源空载真机上的自重高力矩外推实验
     sw_variants = {
         "Phys_GP_G_only": RealPhysGPAdapterV6(anchor, g_only=True),
         "Phys_GP_G_Eself": RealPhysGPAdapterV6(anchor, g_only=False),

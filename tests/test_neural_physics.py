@@ -1,4 +1,4 @@
-"""Eight frozen physical acceptance checks on analytical public chains."""
+"""在解析公开运动学链上执行八项冻结的物理合理性验收检查。"""
 from dataclasses import replace
 from pathlib import Path
 import sys

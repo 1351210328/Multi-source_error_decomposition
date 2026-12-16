@@ -1,17 +1,15 @@
-"""GER-v8 Canonical Non-Isomorphic Multi-Source Pose-Error Dataset Generator.
+"""GER-v8 规范化非同构多源机器人位姿误差数据集生成器。
 
-Resolves two fundamental scientific couplings identified in the full-project audit:
-1. Canonical L^2(Q_M) Ground-Truth Identifiability (Fixing D1 Subspace Confounding):
-   Projects raw unmodeled systematic residual fields onto the L^2-orthogonal complement of the
-   zero-load rigid+gravity physical operator space [B_G(q), B_E(q, 0)] over an independent 1,024-point
-   scrambled 6D Sobol workspace measure (strictly disjoint from any model quadrature nodes).
-2. Breaking Generator-Model Structural Isomorphism (Fixing D2 Inverse Crime):
-   - Elasticity E*: 6-axis nonlinear lost-motion VJM PLUS 12-DoF off-axis bearing tilt compliance
-     under 3D bending moments and realistic industrial mounting stiffness dispersion.
-   - Systematic Residual mu_R*(q): C^2 Matern-5/2 field PLUS periodic harmonic-drive / cycloidal
-     gear transmission ripple sin(h * m_j * q_j + phi).
-   - Aleatoric Repeatability Sigma_R*(q): Torque-zero deadzone play modulation PLUS laser-tracker
-     radial/transverse distance-dependent angular metrology anisotropy.
+解决了全项目审计中识别出的两项根本性科学耦合问题：
+1. 规范化 L^2(Q_M) 真值可辨识性（解决 D1 子空间混杂问题）：
+   在包含 1,024 个点的独立置乱 6D Sobol 工作空间测度上（与任何模型积分节点严格不相交），
+   将原始未建模系统残差场投影至零负载刚体+重力物理算子空间 [B_G(q), B_E(q, 0)] 的 L^2 正交补子空间。
+2. 打破生成器与模型的结构同构性（消除 D2“反演犯罪 / Inverse Crime”）：
+   - 弹性项 E*：6 轴非线性空程虚拟关节模型（VJM）叠加 3D 弯矩作用下的 12 自由度离轴轴承倾覆柔度，
+     并引入符合工业实际的底座安装刚度离散度。
+   - 系统残差均值场 mu_R*(q)：C^2 阶 Matern-5/2 随机场叠加谐波减速器/摆线针轮传动周期性谐波脉动
+     sin(h * m_j * q_j + phi)。
+   - 偶然重复定位协方差 Sigma_R*(q)：力矩过零死区间隙调制叠加激光跟踪仪径向/横向距离相关的测角各向异性噪声。
 """
 from __future__ import annotations
 
@@ -106,22 +104,22 @@ def _substream_seed_v8(global_seed: int, signature: str, slot: int, tag: str) ->
 
 
 # ---------------------------------------------------------------------------
-# 1. Non-Isomorphic Elasticity V8: 6-DoF Nonlinear Torsional + 12-DoF Off-Axis Bearing Tilt
+# 1. 非同构弹性模型 V8：6 自由度非线性扭转 + 12 自由度离轴轴承倾覆柔度
 # ---------------------------------------------------------------------------
 @dataclass(frozen=True)
 class ElasticSpecV8:
-    stiffness_nm_rad: np.ndarray        # (6,) main drive torsional stiffness k_j
-    offaxis_compliance_rad_nm: np.ndarray  # (6, 2) orthogonal bearing tilt compliance
-    ortho_axes_local: np.ndarray        # (6, 2, 3) unit orthogonal axes perpendicular to local drive axis
-    lost_motion_rad: np.ndarray         # (6,) half lost-motion deadzone
-    preload_torque_nm: np.ndarray       # (6,) transition torque width
-    rated_torque_bound_nm: np.ndarray   # (6,) hardware torque ceiling at 100% rating
-    payload_masses_kg: np.ndarray       # (8,)
-    payload_com_m: np.ndarray           # (8, 3)
+    stiffness_nm_rad: np.ndarray        # (6,) 主传动轴扭转刚度 k_j
+    offaxis_compliance_rad_nm: np.ndarray  # (6, 2) 正交离轴轴承倾覆柔度
+    ortho_axes_local: np.ndarray        # (6, 2, 3) 垂直于局部驱动轴的单位正交基轴
+    lost_motion_rad: np.ndarray         # (6,) 半空程死区角
+    preload_torque_nm: np.ndarray       # (6,) 预紧过渡力矩宽度
+    rated_torque_bound_nm: np.ndarray   # (6,) 100% 额定负载下的硬件力矩上限
+    payload_masses_kg: np.ndarray       # (8,) 负载质量序列
+    payload_com_m: np.ndarray           # (8, 3) 负载质心偏置序列
 
 
 def _build_ortho_axes(axes: np.ndarray) -> np.ndarray:
-    """Return (6, 2, 3) orthonormal basis perpendicular to each canonical joint drive axis."""
+    """返回垂直于各规范关节驱动轴的单位正交基 (6, 2, 3)。"""
     ortho = np.zeros((6, 2, 3), dtype=np.float64)
     for j in range(6):
         ax = np.asarray(axes[j], dtype=np.float64)
@@ -164,7 +162,7 @@ def build_elastic_spec_v8(
     local = rng.uniform(-1.0, 1.0, size=6) * w_joint
     stiffness = (rated_bound / dref_vec) * np.exp(shared + local)
 
-    # Off-axis bearing tilt compliance (10-15% of torsional compliance, varying across bearings)
+    # 离轴轴承倾覆柔度（为主扭转柔度的 10%–15%，各轴承之间存在随机离散）
     off_ratio = float(params.get("e_offaxis_bearing_compliance_ratio", 0.12))
     off_mult = rng.uniform(0.70, 1.30, size=(6, 2))
     offaxis_comp = (off_ratio / stiffness[:, None]) * off_mult
@@ -192,14 +190,14 @@ def build_elastic_spec_v8(
 
 def _chain_frames_with_tilt(
     angles: np.ndarray,           # (..., 6)
-    tilt_rad: np.ndarray | None,  # (..., 6, 2) or None
+    tilt_rad: np.ndarray | None,  # (..., 6, 2) 或 None
     before: np.ndarray,           # (6, 4, 4)
     axes: np.ndarray,             # (6, 3)
     ortho_axes: np.ndarray,       # (6, 2, 3)
     after: np.ndarray,            # (6, 4, 4)
     base: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """Forward kinematics incorporating both drive angles and 2-DoF bearing tilt per joint."""
+    """同时包含各关节驱动角与 2 自由度离轴轴承倾覆角的正向运动学递推。"""
     lead = angles.shape[:-1]
     cur = np.broadcast_to(np.eye(4, dtype=np.float64) if base is None else base, (*lead, 4, 4)).copy()
     bodies = np.empty((*lead, 6, 4, 4), dtype=np.float64)
@@ -241,7 +239,7 @@ def _full_gravity_moments_3d(
     payload_com: np.ndarray,      # (L, 3)
     gravity: np.ndarray = GRAVITY,
 ) -> np.ndarray:
-    """Compute full 3D world-frame static gravity moment vector M_{g,j} [N, L, 6, 3] at each joint origin."""
+    """计算各关节原点处的完整 3D 世界坐标系静重力矩矢量 M_{g,j} [N, L, 6, 3]。"""
     com_world = np.einsum("nljab,jb->nlja", bodies[..., :3, :3], centers) + bodies[..., :3, 3]
     load_world = np.einsum("nlab,lb->nla", flange[..., :3, :3], payload_com) + flange[..., :3, 3]
     f_links = masses[None, None, :, None] * gravity[None, None, None, :]       # (1, 1, 6, 3)
@@ -265,7 +263,7 @@ def deform_v8(
     espec: ElasticSpecV8,
     base: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict]:
-    """Solve coupled 18-DoF (6 torsional + 12 off-axis bearing tilt) nonlinear quasi-static equilibrium."""
+    """求解耦合的 18 自由度（6 个主轴扭转 + 12 个离轴轴承倾覆）非线性准静态静力平衡方程。"""
     n_q = len(q)
     target = np.broadcast_to(q[:, None, :], (n_q, NUM_LOADS_V6, 6))
     d = np.zeros((n_q, NUM_LOADS_V6, 6), dtype=np.float64)
@@ -326,7 +324,7 @@ def evaluate_four_states_v8(
     g_pert: GeometricPerturbationV6,
     espec: ElasticSpecV8,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict, np.ndarray]:
-    """Compute exact 4-state SE(3) poses (00, 10, 01, 11) and Shapley G/E tangent labels."""
+    """计算精确的四状态 SE(3) 位姿（00、10、01、11）以及 Shapley 几何/弹性切空间真值标签。"""
     q = np.asarray(q, dtype=np.float64)
     q_pert = q + g_pert.delta_q0_rad[None, :]
 
@@ -356,7 +354,7 @@ def evaluate_four_states_v8(
 
     cmd_nom = np.broadcast_to(q[:, None, :], d0.shape)
     cmd_pert = np.broadcast_to(q_pert[:, None, :], d1.shape)
-    # Check reasonable mechanical deflection & joint range with tiny tolerance margin for widened compliance
+    # 检验机械挠度与关节角范围合法性（针对拓宽后的柔度留出微小的限位容差裕度）
     lim_lo = limits[:, 0] - 0.012
     lim_hi = limits[:, 1] + 0.012
     legal = True
@@ -379,10 +377,10 @@ def evaluate_four_states_v8(
 
 
 # ---------------------------------------------------------------------------
-# 2. Canonical L^2-Orthogonal Matern-5/2 + Gear-Harmonic Residual Field (R-C)
+# 2. 规范化 L^2 正交 Matern-5/2 + 齿轮谐波传动残差场 (R-C)
 # ---------------------------------------------------------------------------
 def _matern52_kernel(x1: np.ndarray, x2: np.ndarray, lengths: np.ndarray) -> np.ndarray:
-    """C^2 Matern-5/2 ARD kernel (strictly non-isomorphic to model's C^1 Matern-3/2 kernel)."""
+    """C^2 阶 Matern-5/2 ARD 核函数（与模型侧使用的 C^1 阶 Matern-3/2 核函数严格非同构）。"""
     d = cdist(x1 / lengths[None, :], x2 / lengths[None, :], metric="euclidean")
     s5 = np.sqrt(5.0) * d
     return (1.0 + s5 + (5.0 / 3.0) * (d * d)) * np.exp(-s5)
@@ -415,7 +413,7 @@ class ContinuousMatern52Field:
 
 
 class CanonicalRFieldV8:
-    """Canonical L^2(Q_M)-orthogonal non-isomorphic R distribution field."""
+    """规范化 L^2(Q_M) 正交的非同构残差分布场 R。"""
 
     def __init__(
         self,
@@ -487,7 +485,7 @@ class CanonicalRFieldV8:
         self.sensor_pos_std_mm = float(params["r_sensor_pos_mm"]) * self.kappa_amb
         self.sensor_rot_std_rad = float(params["r_sensor_rot_rad"]) * self.kappa_amb
 
-        # Gear transmission harmonic ripple parameters (2x and 4x cyclic frequencies in joint angle)
+        # 齿轮传动谐波脉动参数（随关节角变化的周期倍频分量）
         rip_rng = np.random.default_rng(_substream_seed_v8(global_seed, signature, slot, "gear_ripple"))
         self.gear_freqs = rip_rng.choice([3.0, 4.0, 6.0, 8.0], size=(6, 2))
         self.gear_phases = rip_rng.uniform(0.0, 2.0 * np.pi, size=(6, 2))
@@ -503,7 +501,7 @@ class CanonicalRFieldV8:
             num_knots, 7, self.lengths_sigma, _substream_seed_v8(global_seed, signature, slot, "gp_logvar")
         )
 
-        # Fit exact canonical L^2(Q_M) projection onto [B_G(q), B_E(q, 0)]^perp over 1,024 independent Sobol points!
+        # 在 1,024 个独立 Sobol 采样点上拟合向 [B_G(q), B_E(q, 0)]^perp 的精确规范 L^2(Q_M) 正交投影！
         sob_rng = np.random.default_rng(_substream_seed_v8(global_seed, signature, slot, "canonical_sobol"))
         sob = qmc.Sobol(d=6, scramble=True, seed=int(sob_rng.integers(2**31)))
         u_sob = sob.random_base2(int(np.round(np.log2(sobol_pts))))
@@ -522,7 +520,7 @@ class CanonicalRFieldV8:
         for a in range(6):
             Fa = f0_sob[:, a, :]  # (1024, 48)
             ya = raw_sob[:, a]
-            # SVD minimum-norm least squares projection onto col(Fa) in L^2(Q_M)
+            # 基于奇异值分解（SVD）计算 L^2(Q_M) 中向 col(Fa) 列空间的最小范数最小二乘投影
             u_s, s_s, vt_s = np.linalg.svd(Fa, full_matrices=False)
             keep = s_s > (s_s[0] * 1e-10 if len(s_s) and s_s[0] > 0 else 1e-12)
             coeff = (vt_s[keep].T / s_s[keep][None, :]) @ (u_s[:, keep].T @ ya)
@@ -533,7 +531,7 @@ class CanonicalRFieldV8:
             if perp_rms > 1e-12:
                 self.energy_restore[a] = np.clip(raw_rms / perp_rms, 1.0, 1.8)
 
-        # Verify canonical L^2 orthogonality on Q_sob to machine precision
+        # 在 Q_sob 点集上验证规范 L^2 正交性达到机器精度
         mu_sob_check = self._canonical_mu_chart(q_sob)
         max_ip = max(
             float(np.max(np.abs((f0_sob[:, a, :].T @ mu_sob_check[:, a]) / len(q_sob))))
@@ -590,7 +588,7 @@ class CanonicalRFieldV8:
         t00, j_tcp, m_map = tcp_jacobian_and_chart_map(self.chain, q_arr)
         mu_chart = self._canonical_mu_chart(q_arr)
 
-        # Compute self-weight torque proximity to zero-crossing deadzone for subtle play modulation
+        # 计算自重力矩与过零死区的接近程度，用于模拟间隙引起的细微重复性调制
         b_f, d_f, _, o_f = _chain_frames_with_tilt(
             q_arr, None, self.chain["before"], self.chain["axes"], self.espec.ortho_axes_local, self.chain["after"]
         )
@@ -606,7 +604,7 @@ class CanonicalRFieldV8:
         sigma_q = self.sigma_q0_rad[None, :] * np.exp(0.5 * self.gamma_sigma * g_mod[:, 1:]) * np.sqrt(deadzone_boost)
         amb_mult = np.exp(self.gamma_amb * g_mod[:, 0])
 
-        # Distance-dependent laser-tracker angular metrology anisotropy in TCP frame
+        # TCP 坐标系下与距离相关的激光跟踪仪测角各向异性计量噪声
         p_tcp = t00[:, :3, 3]
         dist_m = np.linalg.norm(p_tcp, axis=-1, keepdims=True)
         r_hat = p_tcp / np.maximum(dist_m, 1e-4)
@@ -649,7 +647,7 @@ class CanonicalRFieldV8:
 
 
 # ---------------------------------------------------------------------------
-# 3. Runtime & Fast Parallel Shard Builder (Reusing Verified GER-v6 Grids)
+# 3. 运行时环境与快速并行分片构建器（复用已校验的 GER-v6 位形网格）
 # ---------------------------------------------------------------------------
 class RuntimeV8:
     def __init__(self, root: Path, protocol_path: Path, manifest_path: Path, v6_dataset_dir: Path | None = None):
@@ -736,7 +734,7 @@ def generate_installation_v8(runtime: RuntimeV8, name: str, slot: int, output: P
     e_seed = int(e_seq.generate_state(1)[0])
     espec = build_elastic_spec_v8(chain, mass, com, rating, tier, e_seed, runtime.params)
 
-    # Load verified collision-free q_rad & episode tables from GER-v6 shard when available
+    # 若存在已校验的无碰撞 GER-v6 分片，则直接复用其 q_rad 与任务采样表
     q_grid = None
     ep_tables = None
     if runtime.v6_dataset_dir is not None:
@@ -797,8 +795,8 @@ def generate_installation_v8(runtime: RuntimeV8, name: str, slot: int, output: P
     if float(np.max(np.abs(recovered - total_chart))) >= 1e-8:
         raise ValueError("SE(3) pose recovery mismatch in GER-v8")
 
-    # Exact physical TCP 3D positional decomposition in mm (machine-precision closure!)
-    p00, p10, p01, p11 = np.moveaxis(states[..., :3, 3], 2, 0)  # each (400, 8, 3) m
+    # 精确物理 TCP 3D 位置误差分解（以 mm 计量，达机器精度闭合！）
+    p00, p10, p01, p11 = np.moveaxis(states[..., :3, 3], 2, 0)  # 各状态形状均为 (400, 8, 3)，单位 m
     g_tcp_mm = ((p10 - p00) + (p11 - p01)) * 500.0              # (400, 8, 3) mm
     e_tcp_mm = ((p01 - p00) + (p11 - p10)) * 500.0              # (400, 8, 3) mm
     dr_mm = (pose[..., :3, 3] - p11[:, :, None, :]) * 1000.0

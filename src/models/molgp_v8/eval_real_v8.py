@@ -1,22 +1,22 @@
-"""Objective 9-Robot (12-Series) Zero-Shot Sim-to-Real Evaluation Suite for MO-LGP (v8).
+"""面向 MO-LGP (v8) 的客观 9 台真机（12 个测试序列）零样本仿真到真机（Sim-to-Real）评估套件。
 
-Evaluates frozen simulation-trained MO-LGP (v8) checkpoints (0 real-robot gradient steps) alongside
-zero-training analytical physical rulers (`PhysLS_v8`, `PhysGP_v8`) and single-factor ablations across
-ALL 9 real robots (12 series, including 4,900 Leica T-MAC 6-DoF poses) organized around 4 strict pillars:
+在全部 9 台真实机器人（12 个序列，包含 4,900 个 Leica T-MAC 6-DoF 位姿）上，将冻结的纯仿真训练
+MO-LGP (v8) 检查点（0 步真机梯度微调）与零训练解析物理标尺（`PhysLS_v8`、`PhysGP_v8`）及单因素消融变体
+围绕四大严格实证支柱展开对比评估：
 
-  - Pillar R1 (Compensation & True Chi-Square Calibration):
-      5-fold grouped CV across all 3 IPA UR10 6-DoF series (Pos mm, Rot deg, 3D/6D NLL, true chi2_3/chi2_6 cov95,
-      native 6D) + all 9 3D series (budgets 16..256, 3D NLL, true chi2_3 cov95, native 3D, UNIMORE 100pt LHS).
-  - Pillar R2 (Multi-Load Elastic Isolation & Transparent Prior-vs-Posterior Stiffness Audit):
-      1,960 exact same-pose paired dE_real across KR300 (SW1/SW2) & UNIMORE KR210 (RCIM 2026),
-      3 unseen heavy-load extrapolations (120 kg & 105 kg), G load invariance, and an explicit
-      `Prior K` vs `Posterior K` comparison across all 12 series (zero false claims on zero-load robots).
-  - Pillar R3 (Buffered Spatial Extrapolation):
-      Cross-subworkspace transfer (KR300 SW1 <-> SW2) + 20-deg J1-buffered horizontal half-workspace
-      extrapolation across all 12 series in both 3D Position (mm) and 3D Orientation (deg).
-  - Pillar R4 (All-12-Series Progressive Whitening & Direct Repeatability Field Sigma_rep):
-      Unfiltered 12-series progressive residual whitening (RMSE, gravity-torque correlation, kNN-5 spatial
-      autocorrelation) + 4 real repeatability datasets evaluating both magnitude ratio and spatial correlation.
+  - 支柱 R1（位姿补偿与真实卡方概率校准）：
+      全部 3 组 IPA UR10 6-DoF 序列上的 5 折分组交叉验证（位置 mm、姿态 deg、3D/6D NLL、真实 chi2_3/chi2_6 cov95、
+      无运动学链 native 6D）+ 全部 9 组 3D 序列（预算 16..256、3D NLL、真实 chi2_3 cov95、native 3D、UNIMORE 100 点 LHS）。
+  - 支柱 R2（多负载弹性分离与透明的先验-后验刚度审计）：
+      横跨 KR300（SW1/SW2）与 UNIMORE KR210（RCIM 2026）的 1,960 对同位形精确配对差分挠度 dE_real、
+      3 组未见重载外推（120 kg 与 105 kg）、几何项 G 负载不变性，以及全部 12 个序列上的显式
+      `先验刚度 Prior K` 对比 `后验刚度 Posterior K` 审计（对零负载真机绝不作虚假刚度辨识宣称）。
+  - 支柱 R3（带缓冲带的跨空间外推）：
+      跨子工作空间迁移（KR300 SW1 <-> SW2）+ 全部 12 个序列上带 20 deg J1 缓冲带的水平半工作空间
+      双向外推（同时评估 3D 位置 mm 与 3D 姿态 deg）。
+  - 支柱 R4（全 12 序列逐阶段残差白化与直接重复定位场 Sigma_rep 验证）：
+      无筛选的全 12 序列逐阶段残差白化（RMSE、重力矩相关性、5 近邻空间自相关性）+ 4 组真实重复定位数据集上
+      幅值比与空间相关性的双重评估。
 """
 from __future__ import annotations
 
@@ -80,15 +80,15 @@ class RealPrediction3DV8(RealPrediction3D):
 
 
 class RealMOLGP3DAdapterV8:
-    """Zero-retraining 3D metrology adapter for frozen MOLGPv8 exposing both Prior & Posterior stiffness."""
+    """面向冻结 MOLGPv8 的零重训练 3D 计量推理适配器，同时输出先验与后验关节刚度。"""
 
     def __init__(self, model: MOLGPv8, *, g_only: bool = False, no_gp: bool = False):
         self.model = model
         self.model.eval()
         self.g_only = bool(g_only)
         self.no_gp = bool(no_gp)
-        # Fixed-tool zero-load real metrology campaigns have constant SMR/T-MAC mass (absorbed in z[48:54]),
-        # not pose-to-pose random payload switching.
+        # 固定工装零负载真机测量活动具有恒定的靶球/T-MAC 质量（由潜弹性分量 z[48:54] 吸收），
+        # 不存在位姿间的随机负载切换噪声。
         self.predictor = MOLGPPredictorV8(
             model,
             include_latent_load_noise=False,
@@ -202,7 +202,7 @@ def score_real_6d_v8(
     qry_idx: np.ndarray,
     y_qry_6d: np.ndarray,
 ) -> tuple[dict, dict]:
-    """Native PredictionV8 6D scorer computing exact 3D/6D Mahalanobis cov95, NLL, and stage residuals."""
+    """原生 PredictionV8 6D 评分器，计算精确的 3D/6D 马氏椭球 cov95、NLL 以及逐阶段残差。"""
     nom_qry = ds.nominal_tcp_m[qry_idx]
     p_true = ds.obs_pos_m[qry_idx]
     R_true = ds.obs_rot_mats[qry_idx]
@@ -294,7 +294,7 @@ def score_real_6d_v8(
 
 
 # ---------------------------------------------------------------------------
-# Pillar R1(a) + R4(a-6D): All 3 IPA UR10 6-DoF Series
+# 支柱 R1(a) + R4(a-6D)：全部 3 组 IPA UR10 6-DoF 序列评估
 # ---------------------------------------------------------------------------
 def eval_ipa_6d_series_v8(
     ds: RealRobotDatasetV6,
@@ -422,7 +422,7 @@ def _format_stiffness_audit(
 
 
 # ---------------------------------------------------------------------------
-# Pillar R1(b) + R2(c) + R4(a-3D): All 9 3D Real-Robot Series 5-Fold CV
+# 支柱 R1(b) + R2(c) + R4(a-3D)：全部 9 组 3D 真机序列 5 折交叉验证
 # ---------------------------------------------------------------------------
 def eval_all_3d_series_cv_v8(
     datasets_3d: list[RealRobotDatasetV6],
@@ -487,7 +487,7 @@ def eval_all_3d_series_cv_v8(
             vals = np.array([m[k] for m in s_metrics], dtype=float)
             seed_sum[k] = {"mean": float(vals.mean()), "std": float(vals.std(ddof=0))}
 
-        # Chainless 3D position-only ('native_3d')
+        # 无运动学链仅 3D 位置模式（'native_3d'）
         nat_fs = []
         for fi, (tr, te) in enumerate(folds):
             sup = subsample_balanced_v8(tr, b_max, seed=1000 + 17 * b_max + fi, strata=ds.payload_kg if has_load else None)
@@ -527,7 +527,7 @@ def eval_all_3d_series_cv_v8(
 
 
 # ---------------------------------------------------------------------------
-# Pillar R2(a, b) + R3(a): Multi-Load Real Robots (KR300 SW1/SW2 + UNIMORE KR210)
+# 支柱 R2(a, b) + R3(a)：多负载真机评估（KR300 SW1/SW2 + UNIMORE KR210）
 # ---------------------------------------------------------------------------
 def eval_multiload_pillar_v8(
     kr_sw1: RealRobotDatasetV6,
@@ -545,7 +545,7 @@ def eval_multiload_pillar_v8(
         "unimore_kr210_100lhs": {},
     }
 
-    # 1. KR300 exact ||dq||=0 paired delta-E (120kg - 4kg: 569 + 623 = 1,192 pairs)
+    # 1. KR300 精确同位形 ||dq||=0 配对差分挠度 delta-E（120kg - 4kg：569 + 623 = 1,192 对）
     for ds in (kr_sw1, kr_sw2):
         idx_lo = np.where(np.isclose(ds.payload_kg, 4.0))[0]
         idx_hi = np.where(np.isclose(ds.payload_kg, 120.0))[0]
@@ -588,7 +588,7 @@ def eval_multiload_pillar_v8(
             }
         res["kr300_paired_delta_E"][ds.name] = sw_entry
 
-        # KR300 Cross-Payload Extrapolation (4 + mid -> unseen 120 kg) & Interpolation
+        # KR300 跨负载外推（4 + 中等负载 -> 未见 120 kg）与负载内插
         loads = sorted(np.unique(ds.payload_kg).tolist())
         m_lo, m_mid, m_hi = loads[0], loads[1], loads[2]
         res["kr300_cross_payload"][ds.name] = {}
@@ -609,7 +609,7 @@ def eval_multiload_pillar_v8(
                 t_entry[mname] = avg_dicts_v8(fs)
             res["kr300_cross_payload"][ds.name][tname] = t_entry
 
-    # 2. KR300 Cross-Subworkspace Transfer (SW1 <-> SW2)
+    # 2. KR300 跨子工作空间迁移（SW1 <-> SW2）
     for src_ds, tgt_ds, tag in ((kr_sw1, kr_sw2, "SW1_to_SW2"), (kr_sw2, kr_sw1, "SW2_to_SW1")):
         sup_idx = subsample_balanced_v8(np.arange(len(src_ds.q_rad)), 256, seed=505, strata=src_ds.payload_kg)
         qry_idx = np.arange(len(tgt_ds.q_rad))
@@ -630,7 +630,7 @@ def eval_multiload_pillar_v8(
             for mname, fn in adapters_3d.items()
         }
 
-    # 3. UNIMORE KR210 Paired delta-E (768 pairs: 105-39kg & 79-39kg), 105kg Extrapolation & 100pt LHS
+    # 3. UNIMORE KR210 配对差分挠度 delta-E（768 对：105-39kg 与 79-39kg）、105kg 重载外推及 100 点 LHS 验证
     folds5_rom = group_kfold_v8(rom_3l.groups, k=5, seed=42)
     b_rom = min(256, min(len(tr) for tr, _ in folds5_rom))
     for tag, off_hi in [("105_minus_39kg", 768), ("79_minus_39kg", 384)]:
@@ -710,7 +710,7 @@ def eval_multiload_pillar_v8(
 
 
 # ---------------------------------------------------------------------------
-# Pillar R3(b): 20-deg Buffered Spatial Half-Workspace Extrapolation (3D + 6D)
+# 支柱 R3(b)：带 20 deg 缓冲带的跨半工作空间外推评估（3D + 6D）
 # ---------------------------------------------------------------------------
 def eval_buffered_spatial_extrap_v8(
     datasets_3d: list[RealRobotDatasetV6],
@@ -720,7 +720,7 @@ def eval_buffered_spatial_extrap_v8(
     model_keys: tuple[str, ...],
     target_gap_deg: float = 20.0,
 ) -> dict:
-    """Bidirectional spatial half-workspace extrapolation with an explicit J1 buffer dead-zone."""
+    """带显式 J1 关节缓冲死区的双向半工作空间跨区域外推评估。"""
     out = {"pos_3d": {}, "pose_6d": {}}
 
     def _split_buffered_zones(ds: RealRobotDatasetV6):
@@ -734,7 +734,7 @@ def eval_buffered_spatial_extrap_v8(
         za_g = set(ug[g_j1 <= med - half_gap_rad].tolist())
         zb_g = set(ug[g_j1 >= med + half_gap_rad].tolist())
         if len(za_g) < 4 or len(zb_g) < 4:
-            # Fallback to 35th / 65th percentile groups if J1 cluster distribution is discrete
+            # 若 J1 簇呈离散分布导致两侧簇数不足，则回退至第 35 / 第 65 百分位分组划分
             lo_q, hi_q = np.quantile(g_j1, [0.35, 0.65])
             za_g = set(ug[g_j1 <= lo_q].tolist())
             zb_g = set(ug[g_j1 >= hi_q].tolist())
@@ -825,7 +825,7 @@ def eval_buffered_spatial_extrap_v8(
 
 
 # ---------------------------------------------------------------------------
-# Pillar R4(b): Direct Real-World Repeatability Field Sigma_rep (Magnitude + Rank)
+# 支柱 R4(b)：真实世界直接重复定位场 Sigma_rep 评估（幅值比 + 空间秩相关）
 # ---------------------------------------------------------------------------
 def eval_repeatability_pillar_v8(
     ipa_c: RealRobotDatasetV6,
@@ -921,7 +921,7 @@ def eval_repeatability_pillar_v8(
             }
         out[tag] = entry
 
-    # UNIMORE Romano KUKA KR210 216pt x 6-dir repeats
+    # UNIMORE Romano KUKA KR210 216 点 x 6 方向重复定位测试集
     comps_rom = _extract_clusters(rom_216.q_rad, tol_rad=1e-4, min_size=6)
     rep_rom = np.array([c[0] for c in comps_rom], dtype=int)
     emp_rom = np.array([float(np.sqrt(np.sum(np.var(rom_216.obs_pos_m[c] * 1000.0, axis=0, ddof=1)))) for c in comps_rom])
@@ -952,7 +952,7 @@ def eval_repeatability_pillar_v8(
         }
     out["Romano_KUKA_216pt_6Dir_Repeats"] = rom_entry
 
-    # KUKA KR210 R3100 exact repeats (tol_rad=1e-3)
+    # KUKA KR210 R3100 精确重复位姿测试集（容差 tol_rad=1e-3）
     comps_31 = _extract_clusters(r3100.q_rad, tol_rad=1e-3, min_size=2)
     rep_31 = np.array([c[0] for c in comps_31], dtype=int)
     emp_31 = np.array([float(np.sqrt(np.sum(np.var(r3100.obs_pos_m[c] * 1000.0, axis=0, ddof=1)))) for c in comps_31])
@@ -979,7 +979,7 @@ def eval_repeatability_pillar_v8(
 
 
 # ---------------------------------------------------------------------------
-# Master 9-Robot (12-Series) Evaluation Runner
+# 9 台真机（12 个测试序列）主评估调度器
 # ---------------------------------------------------------------------------
 def run_real_robots_suite_v8(
     *,
@@ -988,7 +988,7 @@ def run_real_robots_suite_v8(
     molgp_checkpoints: list[Path],
     ablation_checkpoints: dict[str, Path] | None = None,
 ) -> dict:
-    """Execute all 4 real-world pillars across all 9 real robots (12 series) with 0 gradient steps."""
+    """以 0 步真机梯度更新在全部 9 台真机（12 个序列）上执行四大真实世界验证支柱。"""
     t0 = time.perf_counter()
     ext_open_root = Path(v8_real_root) / "real/registered/external_open"
     xacro_2700 = Path(v8_real_root) / "real/registered/v001/kuka_nominal/kr210_r2700_2_macro.xacro"
@@ -996,7 +996,7 @@ def run_real_robots_suite_v8(
     models_main = [MOLGPv8.load_checkpoint(p, device="cpu") for p in molgp_checkpoints]
     ab_models = {k: MOLGPv8.load_checkpoint(p, device="cpu") for k, p in (ablation_checkpoints or {}).items()}
 
-    # Ensure V0 stub exists in anchor_path wrapper if analytical rulers need chainless fallback
+    # 若解析标尺需要无运动学链回退支持，确保锚点包装文件中已准备 V0 占位张量
     ruler_ls_6d = AnalyticalRulerAdapterV8("PhysLS", anchor_path)
     ruler_gp_6d = AnalyticalRulerAdapterV8("PhysGP", anchor_path)
     stub_anchor = anchor_path.parent / "phys_anchor_v8_with_v0stub.npz"
@@ -1087,7 +1087,7 @@ def run_real_robots_suite_v8(
             flush=True,
         )
 
-    # Consolidated 12-series Prior vs Posterior Stiffness table & 12-series Whitening table
+    # 汇总全部 12 个序列的先验-后验刚度审计表与逐阶段残差白化表
     stiffness_table_12 = {}
     whitening_table_12 = {}
     for tag, ri in ipa_res.items():

@@ -1,17 +1,15 @@
-"""Unified Single-Pass Operator-Orthogonal & Cone-Consistent SE(3) GP Solver (MO-LGP v8).
+"""统一单遍算子正交且柔度锥一致的 SE(3) 高斯过程求解器（MO-LGP v8）。
 
-Key mathematical advances & bug fixes over legacy v6/v7 solvers:
-1. Exact Universal-Kriging Epistemic Sensitivity Operator:
+相较于旧版 v6/v7 求解器的核心数学改进与缺陷修复：
+1. 精确泛克里金（Universal-Kriging）参数认知灵敏度算子：
        D_net(q*, w*) = B_qry(q*, w*) L_z - K_{perp, *S} V^{-1} B_S L_z
-   (Legacy solvers omitted the primary `B_qry L_z` term, causing severe under-coverage in
-   `no_orientation` [cov95=0.483], `no_load`, small budgets, and extrapolations, while forcing
-   the aleatoric repeatability head to inflate by ~3.8x during NLL training.)
-2. Differentiable Cone-Consistent Mean & Square-Root Covariance Update:
-   Smoothly couples the positive compliance cone projection theta_E^+ = softplus_tau(theta_E^{unc})
-   with both the Mahalanobis Schur mean update on theta_G AND the conditional Schur covariance
-   contraction J_cone J_cone^T -> Sigma_{GG} - Sigma_{GE} Sigma_{EE}^{-1} Sigma_{EG} at cone boundaries.
-3. Clean Removal of Redundant 2-Stage Heuristic Online-EB Re-Solve Patch (retaining an optional
-   single-factor flag `legacy_eb_patch=False` solely for controlled ablation verification).
+   （旧版求解器遗漏了主项 `B_qry L_z`，导致在 `no_orientation` [cov95=0.483]、`no_load`、小样本预算
+   及外推场景下出现严重覆盖率不足，同时迫使偶然重复定位预测头在 NLL 训练中异常膨胀约 3.8 倍。）
+2. 可微柔度锥一致均值与平方根协方差更新：
+   将正柔度锥投影 theta_E^+ = softplus_tau(theta_E^{unc}) 与几何参数 theta_G 上的马氏舒尔（Schur）均值修正
+   以及锥边界处的条件舒尔协方差收缩 J_cone J_cone^T -> Sigma_{GG} - Sigma_{GE} Sigma_{EE}^{-1} Sigma_{EG} 平滑耦合。
+3. 彻底移除冗余的两阶段启发式 Online-EB 重求解补丁（仅保留可选的单因素开关 `legacy_eb_patch=False`
+   供受控减法消融实验验证）。
 """
 from __future__ import annotations
 
@@ -40,10 +38,10 @@ __all__ = [
 
 
 def _cone_consistent_mean_and_whitened_root(
-    z_raw: torch.Tensor,       # [d] unconstrained Gaussian MAP
-    mu_z: torch.Tensor,        # [d]
-    chol_z: torch.Tensor,      # [d, d] lower Cholesky of prior covariance
-    inv_root: torch.Tensor,    # [d, d] L_prec^{-1} so unconstrained Cov(u | D_S) = inv_root^T @ inv_root
+    z_raw: torch.Tensor,       # [d] 无约束高斯最大后验（MAP）估计
+    mu_z: torch.Tensor,        # [d] 先验均值
+    chol_z: torch.Tensor,      # [d, d] 先验协方差的下三角 Cholesky 因子
+    inv_root: torch.Tensor,    # [d, d] L_prec^{-1}，使得无约束后验协方差 Cov(u | D_S) = inv_root^T @ inv_root
     *,
     g_dim: int = GEOMETRY_DIM,
     enable_cone: bool = True,
@@ -51,7 +49,7 @@ def _cone_consistent_mean_and_whitened_root(
     e_floor_frac: float = 0.0,
     tau: float = 1e-3,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-    """Return (z_map [d], u_eff [d], cone_u_root [d, d]) where Cov_cone(u | D_S) = cone_u_root^T @ cone_u_root."""
+    """返回 (z_map [d], u_eff [d], cone_u_root [d, d])，满足锥约束后验协方差 Cov_cone(u | D_S) = cone_u_root^T @ cone_u_root。"""
     if not enable_cone or z_raw.shape[0] <= g_dim:
         u_eff = torch.linalg.solve_triangular(chol_z, (z_raw - mu_z).unsqueeze(-1), upper=False).squeeze(-1)
         return z_raw, u_eff, inv_root
@@ -65,10 +63,10 @@ def _cone_consistent_mean_and_whitened_root(
 
     scaled = (z_e_unc - floor_e) / tau
     z_e_pos = floor_e + F.softplus(scaled) * tau
-    gate = torch.sigmoid(scaled)  # [d_e] in (0, 1): local cone tangent activation
+    gate = torch.sigmoid(scaled)  # [d_e] 取值于 (0, 1)：局部柔度锥切向激活门控
     delta_e = z_e_pos - z_e_unc
 
-    # Unconstrained parameter covariance factor C = chol_z @ inv_root^T -> Sigma_{z|D} = C @ C^T
+    # 无约束参数空间后验协方差平方根因子 C = chol_z @ inv_root^T -> Sigma_{z|D} = C @ C^T
     C = torch.matmul(chol_z, inv_root.transpose(-1, -2))  # [d, d]
     C_g = C[:g_dim, :]                                    # [g_dim, d]
     C_e = C[g_dim:, :]                                    # [d_e, d]
@@ -83,11 +81,11 @@ def _cone_consistent_mean_and_whitened_root(
         alpha_e = torch.cholesky_solve(delta_e.unsqueeze(-1), L_ee, upper=False).squeeze(-1)
         z_g_star = z_g_unc + torch.matmul(Sigma_ge, alpha_e)
 
-        # Smooth cone-consistent covariance factor J_cone [d, d]:
-        # When gate -> 1 (interior): J_cone = C.
-        # When gate -> 0 (boundary): J_cone_e = 0, J_cone_g @ J_cone_g^T = Sigma_GG - Sigma_GE Sigma_EE^{-1} Sigma_EG.
+        # 平滑柔度锥一致协方差平方根因子 J_cone [d, d]：
+        # 当 gate -> 1（锥内部）时：J_cone = C。
+        # 当 gate -> 0（锥边界）时：J_cone_e = 0，J_cone_g @ J_cone_g^T = Sigma_GG - Sigma_GE Sigma_EE^{-1} Sigma_EG。
         damped_Ce = (1.0 - gate)[:, None] * C_e
-        gain_T = torch.cholesky_solve(damped_Ce, L_ee, upper=False)  # Sigma_EE^{-1} (1 - gate) C_e
+        gain_T = torch.cholesky_solve(damped_Ce, L_ee, upper=False)  # 计算 Sigma_EE^{-1} (1 - gate) C_e
         J_g = C_g - torch.matmul(Sigma_ge, gain_T)
         J_e = gate[:, None] * C_e
         J_cone = torch.cat((J_g, J_e), dim=0)
@@ -98,32 +96,32 @@ def _cone_consistent_mean_and_whitened_root(
 
     z_map = torch.cat((z_g_star, z_e_pos), dim=0)
     u_eff = torch.linalg.solve_triangular(chol_z, (z_map - mu_z).unsqueeze(-1), upper=False).squeeze(-1)
-    # Transform parameter-space factor J_cone back to whitened u-space: cone_u_root^T = chol_z^{-1} J_cone
+    # 将参数空间协方差因子 J_cone 逆变换回白化 u 空间：cone_u_root^T = chol_z^{-1} J_cone
     cone_u_root_T = torch.linalg.solve_triangular(chol_z, J_cone, upper=False)
     return z_map, u_eff, cone_u_root_T.transpose(-1, -2)
 
 
 @dataclass
 class MOLGPSolveResult:
-    z_map: torch.Tensor             # [d] posterior parameter estimate
-    g_hat: torch.Tensor             # [Q_rows, 6] predicted geometric error
-    e_hat: torch.Tensor             # [Q_rows, 6] predicted elastic error
-    r_mean_norm: torch.Tensor       # [M_cfg, 6] normalized by r_scale_eff
-    reduction: torch.Tensor         # [6, U, M_cfg] (full_axis_mode=True) or [R_eff, M_cfg, 6] (False)
-    gp_u_sens: torch.Tensor         # [d, M_cfg, 6] physical-unit d(r_hat)/d(u) sensitivity (= s_a * products[1:])
-    cone_u_root: torch.Tensor       # [d, d] cone-consistent whitened posterior covariance root
-    P_qry: torch.Tensor             # [Q_rows, 6, d] query physical sensitivity B_qry @ chol_z
-    r_scale_eff: torch.Tensor       # [6] effective GP amplitude
-    r_length: torch.Tensor          # [6] ARD lengthscales
+    z_map: torch.Tensor             # [d] 后验物理参数估计值
+    g_hat: torch.Tensor             # [Q_rows, 6] 预测几何误差
+    e_hat: torch.Tensor             # [Q_rows, 6] 预测弹性误差
+    r_mean_norm: torch.Tensor       # [M_cfg, 6] 经 r_scale_eff 归一化的系统残差均值
+    reduction: torch.Tensor         # [6, U, M_cfg]（full_axis_mode=True）或 [R_eff, M_cfg, 6]（False）方差缩减因子
+    gp_u_sens: torch.Tensor         # [d, M_cfg, 6] 物理量纲下的 d(r_hat)/d(u) 灵敏度（= s_a * products[1:]）
+    cone_u_root: torch.Tensor       # [d, d] 柔度锥一致的白化后验协方差平方根因子
+    P_qry: torch.Tensor             # [Q_rows, 6, d] 查询集白化物理灵敏度矩阵 B_qry @ chol_z
+    r_scale_eff: torch.Tensor       # [6] 有效 GP 幅值尺度
+    r_length: torch.Tensor          # [6] ARD 各向异性核长度尺度
     full_axis_mode: bool
-    psi_qry: torch.Tensor | None    # [6, M_cfg, d_p]
-    k_diag_qry: torch.Tensor        # [M_cfg, 6]
-    gamma_gp: torch.Tensor          # [6] single-pass Cochran structural (GP + epistemic) scale
-    gamma_cond: torch.Tensor        # [6] single-pass Cochran condition (within-pose noise) scale
+    psi_qry: torch.Tensor | None    # [6, M_cfg, d_p] 查询点处的低秩正交投影因子
+    k_diag_qry: torch.Tensor        # [M_cfg, 6] 查询点处的非平稳先验核对角元
+    gamma_gp: torch.Tensor          # [6] 单遍 Cochran 结构（GP + 认知）不确定性缩放因子
+    gamma_cond: torch.Tensor        # [6] 单遍 Cochran 工况（位姿内噪声）不确定性缩放因子
 
 
 class MOLGPSolverV8:
-    """Clean single-pass Operator-Orthogonal & Cone-Consistent SE(3) Laplace-GN GP Solver."""
+    """简洁单遍算子正交且柔度锥一致的 SE(3) 拉普拉斯-高斯-牛顿 GP 求解器。"""
 
     def __init__(
         self,
@@ -390,7 +388,7 @@ class MOLGPSolverV8:
         ).reshape(R_eff, M_t, 6)
         products = (white.T @ red.reshape(R_eff, M_t * 6)).reshape(d + 1, M_t, 6)
         r_mean_norm = products[0] - torch.einsum("d,dma->ma", u_eff, products[1:])
-        gp_u_sens = products[1:] * r_scale[None, None, :]  # [d, M_t, 6] in physical chart units
+        gp_u_sens = products[1:] * r_scale[None, None, :]  # [d, M_t, 6] 物理局部坐标量纲下的灵敏度
         return z_map, cone_u_root, resid_w, tr_gp, float(R_eff), r_mean_norm, red, gp_u_sens
 
     def _fast_diag_ortho_step(
@@ -529,7 +527,7 @@ class MOLGPSolverV8:
         k_diag_qry = self._k_prior_diag(psi_qry, M, device)
         P_qry = torch.matmul(B_qry, chol_z)  # [Q_rows, 6, d]
 
-        # Case A: Diagonal row noise fast path (chainless views or homoscedastic ablation)
+        # 情形 A：对角行噪声快速路径（无运动学链视图或同方差消融变体）
         if mode in ("full", "no_physical", "native") and rep_cov_sup_u is None:
             assert y_obs is not None
             z_map, cone_u_root, resid_w, tr_axes, r_mean_norm, root, gp_u_sens = self._fast_diag_ortho_step(
@@ -574,7 +572,7 @@ class MOLGPSolverV8:
         else:
             base_row_cov6 = torch.diag(row_var)[None, :, :].expand(n, -1, -1)
 
-        # Case B: Unified 6x6 Heteroscedastic Solve for 'full' and 'no_load'
+        # 情形 B：面向 'full' 与 'no_load' 视图的统一 6x6 异方差求解路径
         if mode in ("full", "no_load"):
             assert y_obs is not None
             if mode == "no_load" and e_unit_sup is not None and prior.get("noload_row_sd") is not None:
@@ -625,7 +623,7 @@ class MOLGPSolverV8:
                 gamma_cond=g_cd,
             )
 
-        # Case C: Nonlinear SE(3) Manifold Projection ('no_orientation') via Unrolled Laplace-GN
+        # 情形 C：面向 'no_orientation' 视图的展开式拉普拉斯-高斯-牛顿非线性 SE(3) 流形投影求解路径
         if mode == "no_orientation":
             assert y_pos_mm is not None and p00_m is not None
             damping = prior["gn_damping"]

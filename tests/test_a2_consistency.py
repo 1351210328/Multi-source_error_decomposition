@@ -1,4 +1,4 @@
-"""Public geometry and projective consistency of both conditional random-field tasks."""
+"""检验两类条件随机场任务的公开几何变换与投影边缘一致性。"""
 from dataclasses import replace
 import unittest
 

@@ -1,14 +1,13 @@
-"""Complete Real-World Sim-to-Real Multi-Source Error Decomposition Suite (E-Real-1 .. E-Real-6).
+"""完整的真机仿真到现实（Sim-to-Real）多源误差分解评估套件（E-Real-1 至 E-Real-6）。
 
-Zero-retraining evaluation using frozen GER-v6 (8-epoch) simulation weights on all 5 real robots
-(8,943 unique real measurements):
-  - E-Real-1: KUKA KR300 multi-payload laser tracker (1,192 exact ||dq||=0 delta-E pairs,
-              cross-payload 4+72->120 kg extrapolation, cross-subworkspace SW1<->SW2 transfer)
-  - E-Real-2: All 5 real robots 5-fold group CV, small-sample curves (b=16..256), 3D NLL & cov95
-  - E-Real-3: Self-weight high-torque extrapolation (Low 50% -> High 50% torque) on 4 no-load robots
-  - E-Real-4: Real-background counterfactual delta-G / delta-E injection recovery & leakage matrix
-  - E-Real-5: Cross-session physical invariance on KR210 R3100 (4 batches) & KR240 R3330
-  - E-Real-6: Identified joint stiffness vs literature ranges + progressive residual whitening
+使用冻结的 GER-v6（8 轮训练）纯仿真权重，在全部 5 台真机（共 8,943 条独立实测样本）上执行零重训练评估：
+  - E-Real-1：KUKA KR300 多负载激光跟踪仪实验（1,192 对精确 ||dq||=0 的 delta-E 配对验证、
+              4+72->120 kg 跨负载外推、SW1<->SW2 跨子工作空间迁移）
+  - E-Real-2：全部 5 台真机 5 折分组交叉验证、小样本预算曲线（b=16..256）、3D NLL 与 95% 覆盖率（cov95）
+  - E-Real-3：4 台空载真机上的自重高力矩外推（低 50% 力矩 -> 高 50% 力矩）
+  - E-Real-4：真机实测背景下的反事实 delta-G / delta-E 扰动注入恢复与串扰泄漏矩阵
+  - E-Real-5：KR210 R3100（4 采集批次）与 KR240 R3330 的跨批次物理参数不变性
+  - E-Real-6：辨识关节刚度与文献区间对比 + 渐进式残差白化验证
 """
 from __future__ import annotations
 
@@ -60,7 +59,7 @@ from src.models.ger_phyj_v6.real_adapter_v6 import (  # noqa: E402
 
 
 def make_group_folds(groups: np.ndarray, n_folds: int = 5, seed: int = 2026) -> list[tuple[np.ndarray, np.ndarray]]:
-    """Leakage-free k-fold split over spatial configuration clusters."""
+    """基于空间构型簇的无数据泄漏 k 折分组划分。"""
     rng = np.random.default_rng(seed)
     ug = np.unique(groups)
     rng.shuffle(ug)
@@ -75,13 +74,13 @@ def make_group_folds(groups: np.ndarray, n_folds: int = 5, seed: int = 2026) -> 
 
 
 def subsample_balanced(indices: np.ndarray, budget: int, seed: int, strata: np.ndarray | None = None) -> np.ndarray:
-    """Deterministic stratified subsampling of support indices up to `budget`."""
+    """在支撑集索引上按分层确定性子采样至不超过指定样本预算 `budget`。"""
     if len(indices) <= budget:
         return indices.copy()
     rng = np.random.default_rng(seed)
     if strata is None:
         return np.sort(rng.choice(indices, size=budget, replace=False))
-    # Stratified sampling across payload/batch levels
+    # 按负载或采集批次层级执行分层抽样
     vals = np.unique(strata[indices])
     per = max(1, budget // len(vals))
     chosen = []
@@ -103,12 +102,12 @@ def subsample_balanced(indices: np.ndarray, budget: int, seed: int, strata: np.n
 
 
 def knn_spatial_autocorr(q_rad: np.ndarray, res_mm: np.ndarray, k: int = 5) -> float:
-    """Mean cosine/Pearson spatial autocorrelation of 3D residuals across k nearest joint neighbors."""
+    """计算三维残差在关节空间 k 近邻上的平均余弦相似度与皮尔逊空间自相关系数。"""
     if len(q_rad) <= k + 2:
         return 0.0
     tree = cKDTree(q_rad)
     _, nbrs = tree.query(q_rad, k=k + 1)
-    nbrs = nbrs[:, 1:]  # exclude self
+    nbrs = nbrs[:, 1:]  # 排除样本自身
     nbr_mean = res_mm[nbrs].mean(axis=1)  # (N, 3)
     a = res_mm.reshape(-1)
     b = nbr_mean.reshape(-1)
@@ -118,7 +117,7 @@ def knn_spatial_autocorr(q_rad: np.ndarray, res_mm: np.ndarray, k: int = 5) -> f
 
 
 def mean_dicts(dicts: list[dict]) -> dict:
-    """Recursively average numeric leaves across fold dictionaries."""
+    """跨各折结果字典递归求取数值叶节点的均值。"""
     out = {}
     for k, v in dicts[0].items():
         if isinstance(v, dict):
@@ -131,7 +130,7 @@ def mean_dicts(dicts: list[dict]) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# E-Real-1: KUKA KR300 Multi-Payload Laser Tracker Suite
+# E-Real-1：KUKA KR300 多负载激光跟踪仪评估套件
 # ---------------------------------------------------------------------------
 def run_e_real_1_kr300(
     sw1: RealRobotDatasetV6,
@@ -141,7 +140,7 @@ def run_e_real_1_kr300(
     print("\n================ E-Real-1: KUKA KR300 Multi-Payload Laser Tracker ================", flush=True)
     results = {"paired_delta_E": {}, "cross_payload": {}, "cross_subworkspace": {}}
 
-    # E-Real-1a: 1,192 exact ||dq||=0 paired (120kg - 4kg) direct delta-E validation
+    # E-Real-1a：1,192 对精确同构型 ||dq||=0（120kg - 4kg）直接弹性变形差分 delta-E 验证
     for ds in (sw1, sw2):
         idx_low = np.where(np.isclose(ds.payload_kg, 4.0))[0]
         idx_high = np.where(np.isclose(ds.payload_kg, 120.0))[0]
@@ -202,7 +201,7 @@ def run_e_real_1_kr300(
             )
         results["paired_delta_E"][ds.name] = sw_res
 
-    # E-Real-1b: Cross-Payload Extrapolation (4 + mid -> unseen 120 kg) & Interpolation (4 + 120 -> unseen mid kg)
+    # E-Real-1b：跨负载外推（4 + 中载 -> 未见 120 kg）与跨负载内插（4 + 120 -> 未见中载 kg）
     for ds in (sw1, sw2):
         loads = sorted(np.unique(ds.payload_kg).tolist())
         m_lo, m_mid, m_hi = loads[0], loads[1], loads[2]
@@ -212,8 +211,8 @@ def run_e_real_1_kr300(
             (f"interp_to_{int(m_mid)}kg", (m_lo, m_hi), m_mid),
         ):
             qry_idx = np.where(np.isclose(ds.payload_kg, qry_load))[0]
-            # Strict spatial group separation: also test with disjoint groups so pose overlap never leaks!
-            # Use 3 random 50/50 group splits where support comes ONLY from sup_loads in group_A and query from qry_load in group_B
+            # 严格空间簇隔离：额外在不相交空间簇上测试，彻底杜绝位姿重叠造成的信息泄漏
+            # 采用 3 次随机 50/50 空间簇划分：支撑集仅取自 A 簇的支撑负载，查询集仅取自 B 簇的目标查询负载
             folds = make_group_folds(ds.groups, n_folds=3, seed=303)
             task_res = {}
             print(f"  [E-Real-1b {ds.name} {task_name}]", flush=True)
@@ -235,12 +234,12 @@ def run_e_real_1_kr300(
                 )
             results["cross_payload"][ds.name][task_name] = task_res
 
-    # E-Real-1c: Cross-Subworkspace Transfer (SW1 -> SW2 and SW2 -> SW1)
+    # E-Real-1c：跨子工作空间迁移（SW1 -> SW2 与 SW2 -> SW1）
     for src_ds, tgt_ds, tag in ((sw1, sw2, "SW1_to_SW2"), (sw2, sw1, "SW2_to_SW1")):
         print(f"  [E-Real-1c Cross-Subworkspace {tag}]", flush=True)
         sup_idx = subsample_balanced(np.arange(len(src_ds.q_rad)), budget=256, seed=505, strata=src_ds.payload_kg)
         qry_idx = np.arange(len(tgt_ds.q_rad))
-        # Build combined request: support from src_ds, query from tgt_ds (same physical KR300 robot!)
+        # 构造联合标定请求：支撑集来自源子空间 src_ds，查询集来自目标子空间 tgt_ds（同一台物理 KR300 真机）
         req_src, _ = build_real_request(src_ds, sup_idx, sup_idx[:1], include_load=True, include_chain=True)
         req_tgt, y_tgt = build_real_request(tgt_ds, qry_idx[:1], qry_idx, include_load=True, include_chain=True)
         from src.ger_v6.data_v6 import UnifiedRequestV6
@@ -270,7 +269,7 @@ def run_e_real_1_kr300(
 
 
 # ---------------------------------------------------------------------------
-# E-Real-2 & E-Real-6: All 5 Real Robots 5-Fold CV + Small-Sample + Stiffness + Whitening
+# E-Real-2 与 E-Real-6：全部 5 台真机 5 折交叉验证 + 小样本曲线 + 刚度辨识 + 残差白化
 # ---------------------------------------------------------------------------
 def run_e_real_2_and_6_all_robots(
     datasets: list[RealRobotDatasetV6],
@@ -304,7 +303,7 @@ def run_e_real_2_and_6_all_robots(
             "native_pos_only_bmax": {},
         }
 
-        # 1. Main comparison at b_max across all adapters
+        # 1. 最大样本预算 b_max 下各模型适配器的主对比评测
         for mname, fn in adapters.items():
             fold_sc = []
             for f_idx, (sup_all, qry_idx) in enumerate(folds):
@@ -320,7 +319,7 @@ def run_e_real_2_and_6_all_robots(
                 flush=True,
             )
 
-        # 2. 3-Seed mean ± std for Model H_v6 at b_max + E-Real-6 stiffness & whitening (from seed_17)
+        # 2. 最大预算 b_max 下 Model H_v6 的 3 随机种子均值±标准差，以及基于 seed_17 的 E-Real-6 刚度与白化诊断
         seed_metrics = []
         stiff_list = []
         whiten_folds = []
@@ -334,7 +333,7 @@ def run_e_real_2_and_6_all_robots(
                 if s_name == "seed_17":
                     if pred.stiffness_nm_rad is not None:
                         stiff_list.append(pred.stiffness_nm_rad)
-                    # Progressive residual whitening on query set
+                    # 查询集上的渐进式残差白化分析
                     r0 = y_q
                     r1 = y_q - pred.g_pos_mm
                     r2 = y_q - pred.g_pos_mm - pred.e_pos_mm
@@ -368,7 +367,7 @@ def run_e_real_2_and_6_all_robots(
                 vals = np.array([m[k] for m in seed_metrics], dtype=float)
                 robot_e2["model_h_v6_3seed_bmax"][k] = {"mean": float(vals.mean()), "std": float(vals.std(ddof=0))}
 
-        # 3. Native chainless comparison (Model H_v6 without URDF/DH chain)
+        # 3. 无运动学链（native）模式对比（不提供 URDF/DH 运动学链的 Model H_v6）
         if "Model_H_v6_seed_17" in adapters:
             fn_h = adapters["Model_H_v6_seed_17"]
             f_nat = []
@@ -379,7 +378,7 @@ def run_e_real_2_and_6_all_robots(
                 f_nat.append(score_real_3d(pred, y_q))
             robot_e2["native_pos_only_bmax"] = mean_dicts(f_nat)
 
-        # 4. Small-sample budget curve for key models
+        # 4. 核心模型的小样本标定预算曲线
         for mname in ("Phys-LS_v6", "Phys+MLP_v6", "Phys_v6", "DeepMLP_v6", "Model_H_v6_seed_17"):
             if mname not in adapters:
                 continue
@@ -394,7 +393,7 @@ def run_e_real_2_and_6_all_robots(
                     fold_sc.append(score_real_3d(pred, y_q))
                 robot_e2["budget_curve"][mname][str(b)] = mean_dicts(fold_sc)
 
-        # 5. Historical R3330 train(273) -> test(68) split
+        # 5. R3330 历史固定划分评测：训练集（273）-> 测试集（68）
         if ds.name == "R3330":
             tr_idx = np.where(ds.batch_id == "train")[0]
             te_idx = np.where(ds.batch_id == "test")[0]
@@ -406,7 +405,7 @@ def run_e_real_2_and_6_all_robots(
 
         res_e2[ds.name] = robot_e2
 
-        # E-Real-6 summary for this robot
+        # 当前真机的 E-Real-6 诊断结果汇总
         stiff_arr = np.asarray(stiff_list, dtype=np.float64) if stiff_list else None
         res_e6[ds.name] = {
             "iso_repeatability_mm": ds.iso_repeatability_mm,
@@ -429,7 +428,7 @@ def run_e_real_2_and_6_all_robots(
 
 
 # ---------------------------------------------------------------------------
-# E-Real-3: Self-Weight High-Torque Extrapolation on 4 No-Load Real Robots
+# E-Real-3：4 台空载真机上的自重高力矩外推实验
 # ---------------------------------------------------------------------------
 def run_e_real_3_torque_extrap(
     no_load_datasets: list[RealRobotDatasetV6],
@@ -450,7 +449,7 @@ def run_e_real_3_torque_extrap(
     out = {}
     for ds in no_load_datasets:
         _, norm_j23 = compute_self_gravity_torque_norm(ds)
-        # Split strictly by spatial group mean torque so no near-neighbor leaks across Low/High
+        # 严格按空间构型簇的平均重力力矩划分，确保高低力矩区间之间不存在近邻构型泄漏
         ug = np.unique(ds.groups)
         g_tau = np.array([norm_j23[ds.groups == g].mean() for g in ug])
         med_tau = float(np.median(g_tau))
@@ -487,7 +486,7 @@ def run_e_real_3_torque_extrap(
 
 
 # ---------------------------------------------------------------------------
-# E-Real-4: Real-Background Counterfactual Perturbation Injection (UR5 & R2700)
+# E-Real-4：真机实测背景下的反事实物理扰动注入（UR5 与 R2700）
 # ---------------------------------------------------------------------------
 def run_e_real_4_counterfactual(
     target_datasets: list[RealRobotDatasetV6],
@@ -510,8 +509,8 @@ def run_e_real_4_counterfactual(
                 for s_i in range(n_seeds):
                     obs_inj, delta_mm, m_kg, com_m = inject_physical_counterfactual(ds, kind, seed=1000 + s_i)
                     use_load = (kind == "E")
-                    # Base run on unaltered real data with IDENTICAL payload design matrix m_kg
-                    # (so B_sup/B_qry conditioning is strictly identical between base & injected runs!)
+                    # 在未注入扰动的原始实测数据上使用完全一致的负载设计矩阵 m_kg 运行基准预测
+                    # （保证基准组与扰动注入组之间的 B_sup/B_qry 条件化矩阵严格一致）
                     req_base, _ = build_real_request(
                         ds, sup_idx, qry_idx, include_load=use_load, include_chain=True,
                         payload_override_kg=m_kg, payload_com_override_m=com_m,
@@ -561,7 +560,7 @@ def run_e_real_4_counterfactual(
 
 
 # ---------------------------------------------------------------------------
-# E-Real-5: Cross-Session Physical Invariance (R3100 Batch 1..4)
+# E-Real-5：跨采集批次物理参数不变性验证（R3100 第 1..4 批次）
 # ---------------------------------------------------------------------------
 def run_e_real_5_cross_session(r3100: RealRobotDatasetV6, adapters: dict) -> dict:
     print("\n================ E-Real-5: Cross-Session Physical Invariance (KR210 R3100 Batch 1..4) ================", flush=True)
@@ -581,13 +580,13 @@ def run_e_real_5_cross_session(r3100: RealRobotDatasetV6, adapters: dict) -> dic
             g_fields.append(pred.g_pos_mm)
             e_fields.append(pred.e_pos_mm)
 
-        # Cross-batch transfer: calibrate ONLY on batch1 -> predict batch2, batch3, batch4
+        # 跨批次迁移：仅在第 1 批次上标定 -> 预测第 2、3、4 批次
         for tgt_b in ("batch2", "batch3", "batch4"):
             qry_b = np.where(r3100.batch_id == tgt_b)[0]
             req, y_q = build_real_request(r3100, b1_idx, qry_b, include_load=False, include_chain=True)
             transfer_scores.append(score_real_3d(fn(req, denom_nm=r3100.denom_nm), y_q))
 
-        # Pairwise cosine similarity and RMS difference across the 4 independent sessions
+        # 计算 4 个独立采集批次辨识物理参数之间的两两余弦相似度与均方根差异
         g_cos, g_diff, e_cos, e_diff = [], [], [], []
         for i in range(len(batches)):
             for j in range(i + 1, len(batches)):
@@ -627,7 +626,7 @@ def main() -> None:
     artifacts = args.exp_root / "artifacts"
     anchor = artifacts / "phys_anchor_v6.npz"
 
-    # Load all 5 real robots (6 datasets)
+    # 加载全部 5 台真机（共 6 个实测数据集）
     print("Loading all 5 real robots (6 datasets)...", flush=True)
     kr300_sw1 = load_kr300_real(args.v8_root / "real", subworkspace=1)
     kr300_sw2 = load_kr300_real(args.v8_root / "real", subworkspace=2)
@@ -637,7 +636,7 @@ def main() -> None:
     r3330 = load_internal_real(args.v8_root, "R3330")
     all_datasets = [kr300_sw1, kr300_sw2, ur5, r2700, r3100, r3330]
 
-    # Load frozen 8-epoch checkpoints (strictly simulation-trained, zero real-robot fine-tuning!)
+    # 加载冻结的 8 轮训练权重检查点（纯仿真训练，零真机微调）
     seed_models = {
         f"seed_{s}": PhyJDGPv6.load_checkpoint(args.exp_root / f"phyj_v6_formal/seed_{s}/best.pt", device="cpu")
         for s in (17, 29, 43)

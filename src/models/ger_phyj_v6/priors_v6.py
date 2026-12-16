@@ -1,7 +1,7 @@
-"""Train-only reference scales, global physics prior, V0_v6 baseline, and Phys_v6 baseline.
+"""仅基于训练集的参考归一化尺度、全局物理先验、V0_v6 基线与 Phys_v6 基线。
 
-All fitting strictly uses GER-v6 Train (7,420 installations, 53 ID models) and never touches
-Validation or Test splits.
+所有统计与先验拟合均严格仅使用 GER-v6 训练集（7,420 台安装实例、53 种分布内机型），
+绝不触碰验证集或测试集划分。
 """
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ def matern32_ard_np(a: np.ndarray, b: np.ndarray, length: np.ndarray) -> np.ndar
 
 
 def _safe_scale(std: np.ndarray, floor: float = 1e-3) -> np.ndarray:
-    """Prevent OOD feature division explosion on near-constant rotation/binary entries."""
+    """防止近常数旋转分量或二值特征在分布外（OOD）归一化除法时发生数值爆炸。"""
     return np.maximum(np.asarray(std, dtype=np.float64), floor)
 
 
@@ -50,7 +50,7 @@ def _extract_public_span(robot: Robot, q_sup: np.ndarray) -> np.ndarray:
 
 
 # ---------------------------------------------------------------------------
-# Parallel Train-only Statistics, Global Physics Anchor & V0 Linear Fit
+# 仅基于训练集的并行统计、全局物理先验锚点与 V0 线性拟合
 # ---------------------------------------------------------------------------
 _FIT_DS: ProductionV6 | None = None
 
@@ -70,24 +70,24 @@ def _process_train_record(rec: RecordV6) -> dict:
     truth = _FIT_DS.train_labels(rec)
     robot = Robot.from_public(grid.robot)
 
-    g = truth["G"]            # (400, 8, 6)
-    e = truth["E"]            # (400, 8, 6)
-    r = truth["R"]            # (400, 8, 3, 6)
-    r_mean = truth["R_mean"]  # (400, 6)
-    r_chol = truth["R_chol"]  # (400, 6, 6)
+    g = truth["G"]            # (400, 8, 6) 真实几何误差分量
+    e = truth["E"]            # (400, 8, 6) 真实弹性误差分量
+    r = truth["R"]            # (400, 8, 3, 6) 真实残差实现采样
+    r_mean = truth["R_mean"]  # (400, 6) 真实残差场均值
+    r_chol = truth["R_chol"]  # (400, 6, 6) 真实残差协方差 Cholesky 因子
 
-    # 1. Pooled squared moments for reference normalization scales
-    ge_sq = np.r_[(g ** 2).mean(axis=(0, 1)), (e ** 2).mean(axis=(0, 1))]  # (12,)
-    r_sq = (r ** 2).mean(axis=(0, 1, 2))                                   # (6,)
-    rm_sq = (r_mean ** 2).mean(axis=0)                                     # (6,)
-    r_cov_diag = np.einsum("nij,nij->ni", r_chol, r_chol).mean(axis=0)     # (6,)
+    # 1. 用于参考归一化尺度的池化二阶矩统计
+    ge_sq = np.r_[(g ** 2).mean(axis=(0, 1)), (e ** 2).mean(axis=(0, 1))]  # (12,) 几何与弹性二阶矩
+    r_sq = (r ** 2).mean(axis=(0, 1, 2))                                   # (6,) 总残差二阶矩
+    rm_sq = (r_mean ** 2).mean(axis=0)                                     # (6,) 残差均值二阶矩
+    r_cov_diag = np.einsum("nij,nij->ni", r_chol, r_chol).mean(axis=0)     # (6,) 局部到达协方差对角均值
 
-    # 2. Normalized pairwise joint distances (subsampled 120 configs for fast exact quantiles)
+    # 2. 归一化关节构型成对距离（子采样 120 个构型以快速计算精确分位数）
     span = np.ptp(grid.robot["joint_limits_rad"]["value"], axis=1)
     q_u = grid.q / span
     dists = pdist(q_u[:120])
 
-    # 3. Fit exact 48-DoF physical parameters z_I on this Train installation's true (G, E)
+    # 3. 在当前训练集安装实例的真实 (G, E) 上拟合精确的 48 自由度物理参数 z_I
     nq, nl = g.shape[:2]
     q_rep = np.repeat(grid.q, nl, axis=0)
     m_rep = np.tile(grid.loads, nq)
@@ -95,7 +95,7 @@ def _process_train_record(rec: RecordV6) -> dict:
     design, mode, _ = build_basis(robot, q_rep, m_rep, c_rep)
     assert design is not None and mode == "full"
 
-    # Weighted ridge fit separately for G (42) and E (6) in chart units
+    # 在局部坐标图（chart）单位下分别对 G（42 维）和 E（6 维）执行加权岭回归拟合
     w_ax = np.array([1.0, 1.0, 1.0, 1000.0, 1000.0, 1000.0], dtype=np.float64)
     Bg = (design[:, :, :GEOMETRY_DIM] * w_ax[None, :, None]).reshape(-1, GEOMETRY_DIM)
     yg = (g.reshape(-1, 6) * w_ax[None, :]).reshape(-1)
@@ -106,13 +106,13 @@ def _process_train_record(rec: RecordV6) -> dict:
     ze = np.linalg.solve(Be.T @ Be + 1e-4 * np.eye(6), Be.T @ ye)
     z_inst = np.r_[zg, ze]
 
-    # Basis discrepancy (includes lost-motion nonlinearity on E & second-order SE(3) curvature)
+    # 物理基模型失配残差（包含 E 上的空程非线性与二阶 SE(3) 曲率效应）
     g_fit = np.einsum("nab,b->na", design[:, :, :GEOMETRY_DIM], zg)
     e_fit = np.einsum("nab,b->na", design[:, :, GEOMETRY_DIM:], ze)
     g_res_sq = ((g.reshape(-1, 6) - g_fit) ** 2).mean(axis=0)
     e_res_sq = ((e.reshape(-1, 6) - e_fit) ** 2).mean(axis=0)
 
-    # 4. Compact chainless feature moments for V0 linear regression (subsample 40 configs x 8 loads)
+    # 4. 用于 V0 线性回归的紧凑无链特征矩统计（子采样 40 个构型 x 8 种负载）
     q_sub = np.repeat(grid.q[:40], nl, axis=0)
     nom_sub = grid.nominal[:40].reshape(-1, 4, 4)
     m_sub = np.tile(grid.loads, 40)
@@ -153,7 +153,7 @@ def fit_train_artifacts_v6(
     report_dir: Path = ROOT / "reports/ger_v6_formal",
     workers: int = 32,
 ) -> dict:
-    """Compute all Train-only normalization scales, physics prior anchors, graph stats & V0 weights."""
+    """计算所有仅基于训练集的归一化尺度、物理先验锚点、机器人图统计量及 V0 线性权重。"""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     ds = ProductionV6(ds_root, manifest_path=manifest_path, report_dir=report_dir)
@@ -161,7 +161,7 @@ def fit_train_artifacts_v6(
     if len(train_recs) != 7420:
         raise ValueError(f"Expected 7420 Train records, got {len(train_recs)}")
 
-    # Fit robot graph standardization stats over the 53 Train robots (unique signatures)
+    # 在 53 种训练集机器人机型（按唯一运动学签名去重）上拟合机器人图标准化统计量
     seen_sigs = set()
     node_list, edge_list = [], []
     for rec in train_recs:
@@ -187,7 +187,7 @@ def fit_train_artifacts_v6(
     ) as pool:
         results = list(pool.map(_process_train_record, train_recs))
 
-    # Model-stratified pooling across the 53 Train models
+    # 跨 53 种训练集机型进行按机型分层的池化聚合
     by_model: dict[str, list[dict]] = {}
     for item in results:
         by_model.setdefault(item["model"], []).append(item)
@@ -215,8 +215,8 @@ def fit_train_artifacts_v6(
         "cuts": cuts.tolist(),
     }
 
-    # Global empirical physics prior (mean [48], chol [48, 48]) over all 7,420 Train installations
-    z_all = np.stack([x["z_inst"] for x in results], axis=0)  # (7420, 48)
+    # 基于全部 7,420 台训练集安装实例拟合全局经验物理先验（均值 [48]，Cholesky 因子 [48, 48]）
+    z_all = np.stack([x["z_inst"] for x in results], axis=0)  # (7420, 48) 全部训练实例物理参数
     phys_mean = np.zeros(48, dtype=np.float64)
     phys_mean[GEOMETRY_DIM:] = np.maximum(z_all[:, GEOMETRY_DIM:].mean(axis=0), 1e-4)
     z_centered = z_all - phys_mean[None, :]
@@ -232,13 +232,13 @@ def fit_train_artifacts_v6(
     g_res_var = np.mean([x["g_res_sq"] for x in results], axis=0)
     e_res_var = np.mean([x["e_res_sq"] for x in results], axis=0)
 
-    # Fit V0 linear prior on standardized 35-dim chainless features (safe floor >= 1e-3!)
+    # 在标准化 35 维无链特征上拟合 V0 线性先验（安全标准差下界 >= 1e-3）
     rx_n = sum(x["rx_n"] for x in results)
     rx_mean = sum(x["rx_sum"] for x in results) / rx_n
     rx_var = np.maximum(sum(x["rx_sq"] for x in results) / rx_n - rx_mean ** 2, 0.0)
     rx_sd = _safe_scale(np.sqrt(rx_var), floor=1e-3)
 
-    # Convert raw X^T X, X^T Y to standardized design normal equations
+    # 将原始 X^T X 与 X^T Y 转换为标准化设计矩阵的正规方程
     xtx_raw = sum(x["xtx"] for x in results)
     xtg_raw = sum(x["xtg"] for x in results)
     xte_raw = sum(x["xte"] for x in results)
@@ -252,7 +252,7 @@ def fit_train_artifacts_v6(
     w_g_v0 = np.linalg.solve(xc_txc + reg, xc_tg)
     w_e_v0 = np.linalg.solve(xc_txc + reg, xc_te)
 
-    # Save artifacts
+    # 保存拟合产物
     (out_dir / "reference_v6.json").write_text(
         json.dumps(reference, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
@@ -279,10 +279,10 @@ def fit_train_artifacts_v6(
 
 
 # ---------------------------------------------------------------------------
-# Baseline 1: V0_v6 (Linear Feature Prior + Static Isotropic Matern-3/2 GP)
+# 基线 1：V0_v6（线性特征先验 + 静态各向同性 Matern-3/2 高斯过程）
 # ---------------------------------------------------------------------------
 class V0BaselineV6:
-    """GER-v6 counterpart of Model A / ger_v0: linear prior + static isotropic GP."""
+    """Model A / ger_v0 的 GER-v6 对应基线：线性特征先验 + 静态各向同性 GP。"""
 
     def __init__(self, anchor_path: Path):
         with np.load(anchor_path, allow_pickle=False) as d:
@@ -293,7 +293,7 @@ class V0BaselineV6:
             self.w_e = d["v0_w_e"].astype(np.float64)
             self.b_e = d["v0_b_e"].astype(np.float64)
             self.r_length = d["r_length"].astype(np.float64)
-            # Total residual scale when no physics basis is solved: absorbs unmodeled G+E+R
+            # 未求解物理基时的总残差尺度：用于吸收未建模的 G+E+R 综合残差
             self.gp_sd = np.maximum(d["r_mean_sd"].astype(np.float64) * 2.8, 1e-4)
             self.nugget_var = np.maximum(d["r_arrival_sd"].astype(np.float64) ** 2 * 4.0, 1e-8)
 
@@ -314,7 +314,7 @@ class V0BaselineV6:
         g_all = x_all @ self.w_g + self.b_g[None, :]
         e_all = x_all @ self.w_e + self.b_e[None, :]
 
-        # Observed 6D residuals on support (if no_orientation, infer position residual only on dims 0..2)
+        # 支撑集上的 6 维观测残差（若为无姿态视图 no_orientation，则仅在维度 0..2 上推断位置残差）
         y_sup = np.zeros((n, 6), dtype=np.float64)
         has_rot = all(obs.orientation is not None for obs in req.observations)
         for i, (obs, row) in enumerate(zip(req.observations, req.support, strict=True)):
@@ -384,20 +384,20 @@ class V0BaselineV6:
 
 
 # ---------------------------------------------------------------------------
-# Baseline 2: Phys_v6 (Global Static-Prior 48-DoF Physics + Joint GP, D_v4)
+# 基线 2：Phys_v6（全局静态先验 48 自由度物理基 + 联合高斯过程，对应 D_v4）
 # ---------------------------------------------------------------------------
 class PhysBaselineV6:
-    """GER-v6 counterpart of Model D_v4: exact 48-DoF physical basis + global static prior + Joint GP."""
+    """Model D_v4 的 GER-v6 对应基线：精确 48 自由度物理基 + 全局静态先验 + 联合 GP。"""
 
     def __init__(self, anchor_path: Path):
         self.fallback = V0BaselineV6(anchor_path)
         with np.load(anchor_path, allow_pickle=False) as d:
-            self.mu_z = d["phys_mean"].astype(np.float64)         # (48,)
-            self.chol_z = d["phys_chol"].astype(np.float64)       # (48, 48)
-            self.r_sd = d["r_mean_sd"].astype(np.float64)         # (6,)
-            self.row_var = np.maximum(d["phys_row"].astype(np.float64), 1e-10)  # (6,)
+            self.mu_z = d["phys_mean"].astype(np.float64)         # (48,) 物理先验均值
+            self.chol_z = d["phys_chol"].astype(np.float64)       # (48, 48) 物理先验 Cholesky 因子
+            self.r_sd = d["r_mean_sd"].astype(np.float64)         # (6,) 残差场先验标准差
+            self.row_var = np.maximum(d["phys_row"].astype(np.float64), 1e-10)  # (6,) 单行观测方差
             self.shared_var = np.maximum(d["phys_shared"].astype(np.float64), 1e-10)
-            self.r_length = d["r_length"].astype(np.float64)      # (6,)
+            self.r_length = d["r_length"].astype(np.float64)      # (6,) 各轴相关性长度尺度
 
     def __call__(self, req: UnifiedRequestV6) -> UnifiedPredictionV6:
         rows_all = list(req.support) + list(req.query)
@@ -409,7 +409,7 @@ class PhysBaselineV6:
 
         design_all, mode, _ = build_basis(req.robot, q_all, mass_all, com_all)
         if design_all is None or mode != "full":
-            # Classical physics baseline cannot form load-dependent basis in no_load / no_physical / native
+            # 经典物理基线在 no_load / no_physical / native 视图下无法构建依赖负载的完整物理基，回退至 V0
             return self.fallback(req)
 
         has_rot = all(obs.orientation is not None for obs in req.observations)
@@ -438,7 +438,7 @@ class PhysBaselineV6:
 
             d0 = y_obs - np.einsum("nab,b->na", B_sup, self.mu_z)
             P_sup = np.matmul(B_sup, self.chol_z)
-            V = np.concatenate((d0[..., None], P_sup), axis=-1)  # (n, 6, d+1)
+            V = np.concatenate((d0[..., None], P_sup), axis=-1)  # (n, 6, d+1) 拼接残差与白化设计矩阵
 
             sums = np.zeros((U, 6, d + 1), dtype=np.float64)
             np.add.at(sums, inv_idx, V)
@@ -468,7 +468,7 @@ class PhysBaselineV6:
             r_mean = np.zeros((M, 6), dtype=np.float64)
             epi = np.zeros((d, M, 6), dtype=np.float64)
             for a in range(6):
-                prod = white_list[a].T @ root_list[a]  # (d+1, M)
+                prod = white_list[a].T @ root_list[a]  # (d+1, M) 交叉投影项
                 r_mean[:, a] = (prod[0] - u_map @ prod[1:]) * self.r_sd[a]
                 epi[:, :, a] = (inv_root @ prod[1:]) * self.r_sd[a]
 
@@ -505,20 +505,20 @@ class PhysBaselineV6:
                 block_covariance_fn=block_cov_full,
             )
 
-        # Position-only view (single-step linearized classical physics+GP baseline)
+        # 仅位置观测视图（单步线性化经典物理 + GP 基线）
         y_pos_mm = np.stack([1000.0 * (obs.position - row.tcp[:3, 3])
                              for obs, row in zip(req.observations, req.support, strict=True)])
         p00_m = np.stack([row.tcp[:3, 3] for row in req.support])
-        # First-order Jacobian at xi=0: H = [I_3, -1000 * skew(p00_m)]
+        # 在 xi=0 处的一阶投影雅可比矩阵：H = [I_3, -1000 * skew(p00_m)]
         from docs.geu_v5.geu_v5.physics import skew
         H = np.zeros((n, 3, 6), dtype=np.float64)
         H[:, :, :3] = np.eye(3)[None]
         H[:, :, 3:] = -1000.0 * skew(p00_m)
 
         d0 = y_pos_mm - np.einsum("nka,nab,b->nk", H, B_sup, self.mu_z)
-        HP = np.matmul(H, np.matmul(B_sup, self.chol_z))  # (n, 3, d)
-        # Joint observation covariance across n x 3 position measurements
-        H_r = H * self.r_sd[None, None, :]  # (n, 3, 6)
+        HP = np.matmul(H, np.matmul(B_sup, self.chol_z))  # (n, 3, d) 位置投影后的白化物理基
+        # 跨 n x 3 个位置观测量的联合观测协方差矩阵
+        H_r = H * self.r_sd[None, None, :]  # (n, 3, 6) 按残差尺度缩放的位置雅可比
         K_ss_row = K_uu[np.ix_(inv_idx, inv_idx)]
         cov_y = np.einsum("nik,mjk,nm->nimj", H_r, H_r, K_ss_row).reshape(3 * n, 3 * n)
         H_rw = H * np.sqrt(self.row_var)[None, None, :]
@@ -534,11 +534,11 @@ class PhysBaselineV6:
         u_map = inv_root.T @ (inv_root @ info[1:, 0])
         z_map = self.mu_z + self.chol_z @ u_map
 
-        # Cross covariance between (n x 3) pos obs and (M x 6) query R
-        K_sq_row = K_uq[inv_idx, :]  # (n, M)
+        # (n x 3) 位置观测与 (M x 6) 查询集残差 R 之间的互协方差
+        K_sq_row = K_uq[inv_idx, :]  # (n, M) 支撑行与查询构型间的核矩阵
         cross = (H_r[:, :, None, :] * self.r_sd[None, None, None, :] * K_sq_row[:, None, :, None]).reshape(3 * n, 6 * M)
-        red = np.linalg.solve(F_y, cross)  # (3n, 6M)
-        prod = W.T @ red  # (d+1, 6M)
+        red = np.linalg.solve(F_y, cross)  # (3n, 6M) 白化互协方差消减项
+        prod = W.T @ red  # (d+1, 6M) 投影乘积矩阵
         r_mean = (prod[0] - u_map @ prod[1:]).reshape(M, 6)
         epi = (inv_root @ prod[1:]).reshape(d, M, 6)
 

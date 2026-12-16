@@ -1,4 +1,4 @@
-"""Deploy a published Git commit into a new immutable release; never touch data."""
+"""将已发布的 Git 提交部署至全新的不可变服务器发布目录，绝不触碰任何实验数据。"""
 import argparse
 import io
 import json
@@ -40,7 +40,7 @@ def main():
         print("DRY RUN: no server writes")
         return
     ssh_ready(policy)
-    # Upload only to an unpredictable new directory. No rsync and no mutable checkout.
+    # 仅上传至不可预测的新建临时目录；不使用 rsync，也不维护可变工作区检出。
     token = uuid.uuid4().hex
     upload_dir = policy["server_root"] + "/code/incoming/" + token
     remote_python(policy, "from pathlib import Path\np=Path(" + repr(upload_dir) + ")\n"

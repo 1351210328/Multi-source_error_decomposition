@@ -1,4 +1,4 @@
-"""Step 2 & 3: GPU Training & Strict Validation Selection for Model H_v6 (PhyJ-DGP v6) & Ablations."""
+"""步骤二与步骤三：面向 Model H_v6（PhyJ-DGP v6）及其 6 项消融模型的 GPU 训练与严格验证集遴选脚本。"""
 from __future__ import annotations
 
 import os
@@ -176,7 +176,7 @@ def main() -> None:
     shutil.copy2(epoch_scores[best_ep]["ckpt"], best_ckpt)
     print(f"Selected best epoch={best_ep} (train={train_s/60.0:.2f}m) -> {best_ckpt}", flush=True)
 
-    # Full Validation (2,120) evaluation on selected best.pt across all 5 views
+    # 使用选定的 best.pt 在完整验证集（2,120 台装机）全部 5 个观测视图上执行评估
     val_full = {}
     for view in ALL_VIEWS_V6:
         ev = evaluate_split_v6(

@@ -1,4 +1,4 @@
-"""Frozen scoring units, paired decisions and ordered validation events."""
+"""测试冻结评分量纲、配对统计决策以及有序验证集监控事件逻辑。"""
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch

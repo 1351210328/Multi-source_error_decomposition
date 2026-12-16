@@ -1,4 +1,4 @@
-"""Step 1: Fit GER-v6 Train-only artifacts + train & validate V0_v6, Phys_v6, and DeepMLP_v6."""
+"""步骤一：拟合 GER-v6 仅训练集先验产物，并完成 V0_v6、Phys_v6 与 DeepMLP_v6 基线的训练及验证集评估。"""
 from __future__ import annotations
 
 import os
@@ -58,7 +58,7 @@ def _make_deep_mlp(ckpt: Path) -> DeepMLPPredictorV6:
 
 
 def composite_val_score_v6(val_by_view: dict) -> float:
-    """Strictly Validation-only composite selection objective across views at b=512."""
+    """b=512 下跨观测视图加权的纯验证集（Validation-only）综合模型遴选目标函数。"""
     total = 0.0
     n = 0
     for view, entry in val_by_view.items():
@@ -114,7 +114,7 @@ def main() -> None:
     val_all = ds.records("Validation")
     val_mon = validation_monitor_panel_v6(ds, per_model=8)
 
-    # Validate V0_v6 and Phys_v6 on Validation (2,120 installs) across all 5 views at b=512
+    # 在验证集（2,120 台装机）b=512 下评估 V0_v6 与 Phys_v6 在全部 5 个观测视图上的表现
     val_baselines = {}
     for b_name, factory in (
         ("V0_v6", partial(_make_v0, anchor_path)),

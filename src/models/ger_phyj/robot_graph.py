@@ -1,4 +1,4 @@
-"""Module 1: Morphology-Conditioned Kinematic Graph Hyper-Prior (KG-HyperPrior)."""
+"""模块 1：形态条件化运动学图超先验网络（KG-HyperPrior）。"""
 from __future__ import annotations
 
 import math
@@ -31,9 +31,9 @@ def _inverse_rigid(t: np.ndarray) -> np.ndarray:
 
 
 def extract_robot_graph(robot: Robot) -> tuple[np.ndarray, np.ndarray]:
-    """Extract static public-only 8-node, 14-edge kinematic graph from Robot.features.
+    """从 Robot.features 中提取仅依赖公开信息的静态 8 节点、14 有向边运动学图。
 
-    Uses strictly whitelisted public fields; never consults any asset cache or hidden ID.
+    严格使用白名单公开字段；绝不访问任何资产缓存或隐藏标识符。
     """
     f = np.asarray(robot.features, dtype=np.float64)
     if f.shape != (230,):
@@ -45,7 +45,7 @@ def extract_robot_graph(robot: Robot) -> tuple[np.ndarray, np.ndarray]:
     post = _transform_from_12(f[72:144])     # [6, 4, 4]
     axes = f[144:162].reshape(6, 3)          # [6, 3]
     flange = _transform_from_12(f[162:174])[0]  # [4, 4]
-    lengths = f[174:181]                     # [7]: base->j1 .. j6->flange
+    lengths = f[174:181]                     # [7]：基座->关节1 .. 关节6->法兰
     rel_lengths = f[181:188]                 # [7]
     total_len = max(float(lengths.sum()), 1e-6)
     log_len = math.log(total_len)
@@ -64,12 +64,12 @@ def extract_robot_graph(robot: Robot) -> tuple[np.ndarray, np.ndarray]:
     ws_rad = float(ws[0]) if has_ws else log_len
     ws_ext = float(ws[1]) if has_ws else log_len
 
-    # Cumulative downstream mass-moment proxy for each joint (intrinsic torque capacity scale)
+    # 各关节下游累积质量与力矩代理量（表征关节固有承载力矩尺度）
     downstream_mass = np.zeros(6)
     downstream_moment = np.zeros(6)
     if has_mass:
         for j in range(6):
-            reach_from_j = np.cumsum(lengths[j + 1:])  # j->j+1 .. j->flange
+            reach_from_j = np.cumsum(lengths[j + 1:])  # 关节 j->j+1 .. 关节 j->法兰
             dm = masses[j:].sum()
             mom = float(np.sum(masses[j:] * reach_from_j[:6 - j]))
             if has_rating:
@@ -79,25 +79,25 @@ def extract_robot_graph(robot: Robot) -> tuple[np.ndarray, np.ndarray]:
             downstream_moment[j] = math.log1p(max(mom, 0.0))
 
     nodes = np.zeros((8, NODE_DIM), dtype=np.float64)
-    # 0:3 node type one-hot: base, joint, flange
+    # 0:3 节点类型独热编码：基座、关节、法兰
     nodes[0, 0] = 1.0
     nodes[1:7, 1] = 1.0
     nodes[7, 2] = 1.0
 
-    # 3:15 pre[:3] (or flange[:3] on node 7)
+    # 3:15 关节前置变换 pre[:3]（节点 7 处为 flange[:3]）
     nodes[1:7, 3:15] = pre[:, :3, :].reshape(6, 12)
     nodes[7, 3:15] = flange[:3, :].reshape(12)
-    # 15:27 post[:3]
+    # 15:27 关节后置变换 post[:3]
     nodes[1:7, 15:27] = post[:, :3, :].reshape(6, 12)
-    # 27:30 joint axis
+    # 27:30 局部关节轴向
     nodes[1:7, 27:30] = axes
-    # 30:34 limits [lo, hi, span, mask]
+    # 30:34 关节限位 [下界, 上界, 跨度, 掩码]
     if has_limits:
         nodes[1:7, 30] = limits[:, 0]
         nodes[1:7, 31] = limits[:, 1]
         nodes[1:7, 32] = limits[:, 1] - limits[:, 0]
         nodes[1:7, 33] = 1.0
-    # 34:37 segment length, rel length, log total length
+    # 34:37 连杆段长度、相对长度、对数总臂展
     nodes[0, 34] = lengths[0]
     nodes[0, 35] = rel_lengths[0]
     nodes[1:7, 34] = lengths[1:7]
@@ -105,14 +105,14 @@ def extract_robot_graph(robot: Robot) -> tuple[np.ndarray, np.ndarray]:
     nodes[7, 34] = float(np.linalg.norm(flange[:3, 3]))
     nodes[7, 35] = nodes[7, 34] / total_len
     nodes[:, 36] = log_len
-    # 37:42 link mass/com + mask
+    # 37:42 连杆质量/质心 + 掩码
     if has_mass:
         nodes[1:7, 37] = np.log1p(np.maximum(masses, 0.0))
         nodes[0, 37] = math.log1p(max(float(masses.sum()), 0.0))
         nodes[:, 41] = 1.0
     if has_com:
         nodes[1:7, 38:41] = coms
-    # 42:48 workspace size, rating, downstream mass/moment
+    # 42:48 工作空间尺度、额定负载、下游累积质量/力矩
     nodes[:, 42] = ws_rad
     nodes[:, 43] = ws_ext
     nodes[:, 44] = 1.0 if has_ws else 0.0
@@ -122,7 +122,7 @@ def extract_robot_graph(robot: Robot) -> tuple[np.ndarray, np.ndarray]:
     nodes[7, 46] = 1.0 if has_rating else 0.0
     nodes[7, 47] = math.log1p(max(rating * total_len, 0.0)) if has_rating else 0.0
 
-    # 14 directed edges: 0..6 forward (k -> k+1), 7..13 backward (k+1 -> k)
+    # 14 条有向边：0..6 为前向边 (k -> k+1)，7..13 为反向边 (k+1 -> k)
     before = np.concatenate((pre, flange[None]), axis=0)            # [7, 4, 4]
     after = np.concatenate((post, np.eye(4)[None]), axis=0)         # [7, 4, 4]
     edges = np.zeros((14, EDGE_DIM), dtype=np.float64)
@@ -142,7 +142,7 @@ def extract_robot_graph(robot: Robot) -> tuple[np.ndarray, np.ndarray]:
 
 
 def fit_robot_graph_stats(robots: list[Robot]) -> dict:
-    """Fit standardization moments strictly over Train robots."""
+    """严格仅在训练集机器人上拟合图特征标准化统计矩。"""
     node_m, edge_m = FeatureMoments(), FeatureMoments()
     for robot in robots:
         if bool(robot.features[188]):
@@ -159,7 +159,7 @@ def fit_robot_graph_stats(robots: list[Robot]) -> dict:
 
 
 class KGHyperPrior(nn.Module):
-    """Predicts robot-conditioned physics priors (mu_z, Sigma_z) and GP kernel parameters."""
+    """预测机器人形态条件化的物理先验 (mu_z, Sigma_z) 与高斯过程（GP）核超参数。"""
 
     def __init__(
         self,
@@ -187,7 +187,7 @@ class KGHyperPrior(nn.Module):
         self.register_buffer("edge_center", torch.tensor(stats["edge_center"], dtype=torch.float32))
         self.register_buffer("edge_scale", torch.tensor(stats["edge_scale"], dtype=torch.float32))
 
-        # Anchor buffers from Train-only global physics prior (float64 for exact Cholesky)
+        # 源自纯训练集全局物理先验的锚定缓冲区（采用 float64 以保证精确 Cholesky 分解）
         pm = np.asarray(phys_mean, dtype=np.float64)
         pc = np.asarray(phys_chol, dtype=np.float64)
         cov = pc @ pc.T
@@ -202,7 +202,7 @@ class KGHyperPrior(nn.Module):
         self.register_buffer("shared_base", torch.tensor(np.maximum(phys_shared, 1e-10), dtype=torch.float64))
         self.register_buffer("row_base", torch.tensor(np.maximum(phys_row, 1e-10), dtype=torch.float64))
 
-        # Graph encoder in float32 for fast GPU execution (Ampere FP32 Tensor/CUDA cores)
+        # 采用 float32 的图编码器以实现高效 GPU 计算（适配 Ampere FP32 Tensor/CUDA 核心）
         self.drop = nn.Dropout(dropout)
         self.node_in = nn.Linear(NODE_DIM, hidden)
         self.edge_in = nn.Linear(EDGE_DIM, hidden // 2)
@@ -220,7 +220,7 @@ class KGHyperPrior(nn.Module):
         )
         self.norm = nn.LayerNorm(hidden)
 
-        # Geometric prior heads (per body node 0..6 -> 6 scale mods + g_rank low-rank factors)
+        # 几何先验预测头（对应刚体节点 0..6 -> 6 个尺度调制项 + g_rank 个低秩因子）
         self.g_scale_head = nn.Sequential(
             nn.Linear(hidden, hidden // 2),
             nn.SiLU(),
@@ -234,14 +234,14 @@ class KGHyperPrior(nn.Module):
             nn.Linear(hidden // 2, 6 * g_rank),
         )
 
-        # Elastic prior heads (per joint node 1..6 -> positive mean mod, std mod, e_rank shared coupling)
+        # 弹性先验预测头（对应关节节点 1..6 -> 正均值调制、标准差调制、e_rank 维共享耦合项）
         self.e_head = nn.Sequential(
             nn.Linear(hidden, hidden // 2),
             nn.SiLU(),
             nn.Dropout(dropout),
             nn.Linear(hidden // 2, 2 + e_rank),
         )
-        # No-load average flange-load elastic prior head (per joint node 1..6 -> mean mod, std mod, row load std)
+        # 无负载视图平均法兰负载弹性先验预测头（对应关节节点 1..6 -> 均值调制、标准差调制、逐行负载标准差）
         self.noload_e_head = nn.Sequential(
             nn.Linear(hidden, hidden // 2),
             nn.SiLU(),
@@ -249,7 +249,7 @@ class KGHyperPrior(nn.Module):
             nn.Linear(hidden // 2, 3),
         )
 
-        # Global morphology heads: R amplitude refinement (trans, rot), ARD length mod (6), nuisance floors (4)
+        # 全局形态预测头：残差场 R 幅度修正（平移、旋转）、6 轴 ARD 长度尺度调制与 4 项冗余噪声下界
         self.global_head = nn.Sequential(
             nn.Linear(4 * hidden, hidden),
             nn.SiLU(),
@@ -263,12 +263,12 @@ class KGHyperPrior(nn.Module):
             nn.Linear(hidden // 2, 1),
         )
 
-        # Online Empirical Bayes Inverse-Gamma prior strength (trans, rot) & GN damping
+        # 在线经验贝叶斯逆伽马先验强度（平移、旋转）与高斯-牛顿（GN）阻尼参数
         self.log_kappa = nn.Parameter(torch.tensor([math.log(30.0), math.log(30.0)], dtype=torch.float64))
         self.eb_gate = nn.Parameter(torch.tensor([0.0, 0.0], dtype=torch.float64))
         self.gn_logit = nn.Parameter(torch.tensor(1.5, dtype=torch.float64))
 
-        # Global scalar calibration for base prior scale (starts at 0 => identity)
+        # 基础先验尺度的全局标量校准参数（初始为 0，对应恒等缩放）
         self.g_global_logscale = nn.Parameter(torch.zeros(2, dtype=torch.float64))
         self.e_global_logscale = nn.Parameter(torch.zeros(1, dtype=torch.float64))
         self.noload_row_logscale = nn.Parameter(torch.zeros(2, dtype=torch.float64))
@@ -279,7 +279,7 @@ class KGHyperPrior(nn.Module):
             nn.init.zeros_(mod.bias)
 
     def encode_graph(self, nodes: torch.Tensor, edges: torch.Tensor) -> torch.Tensor:
-        """nodes: [..., 8, NODE_DIM], edges: [..., 14, EDGE_DIM] -> h: [..., 8, hidden] (float32)."""
+        """输入节点特征 nodes: [..., 8, NODE_DIM] 与边特征 edges: [..., 14, EDGE_DIM] -> 输出节点隐表示 h: [..., 8, hidden] (float32)。"""
         nodes = nodes.to(torch.float32)
         edges = edges.to(torch.float32)
         squeeze = nodes.ndim == 2
@@ -309,7 +309,7 @@ class KGHyperPrior(nn.Module):
         *,
         no_load: bool = False,
     ) -> dict[str, torch.Tensor]:
-        """Return robot-conditioned physics prior and GP kernel parameters (float64)."""
+        """返回机器人形态条件化的物理先验与 GP 核超参数字典（float64）。"""
         disable_graph = (self.ablation == "H_ab1_no_hyperprior")
         device = a2_sd.device
         if disable_graph:
@@ -329,14 +329,14 @@ class KGHyperPrior(nn.Module):
             glob = self.global_head(g_pool).to(torch.float64)
             ard_delta = self.ard_head(h[1:7]).squeeze(-1).to(torch.float64)
 
-        # 1. Geometric prior covariance Sigma_G [42, 42]
+        # 1. 几何先验协方差矩阵 Sigma_G [42, 42]
         g_glob = self.g_global_logscale.repeat_interleave(3)[None, :]
         g_mult = torch.exp(torch.clamp(g_body_delta + g_glob, -2.5, 2.5)).reshape(42)
         cov_g = (g_mult[:, None] * self.cov_g_base * g_mult[None, :]) + (g_fac @ g_fac.T)
         cov_g = 0.5 * (cov_g + cov_g.T) + 1e-8 * torch.eye(42, dtype=torch.float64, device=device)
         chol_g = torch.linalg.cholesky(cov_g)
 
-        # 2. Elastic prior mean & covariance [6], [6, 6]
+        # 2. 弹性先验均值与协方差矩阵 [6], [6, 6]
         mu_e = self.mu_e_base * torch.exp(torch.clamp(e_raw[:, 0], -3.5, 3.5))
         sd_e = self.sd_e_base * torch.exp(torch.clamp(e_raw[:, 1] + self.e_global_logscale, -3.5, 3.5))
         v_e = sd_e[:, None] * (0.6 * torch.tanh(e_raw[:, 2:]))
@@ -360,7 +360,7 @@ class KGHyperPrior(nn.Module):
             chol_z[48:54, 48:54] = chol_flange
             noload_row_sd = (0.35 * mu_e) * torch.exp(torch.clamp(nl_raw[:, 2], -3.0, 3.0))
 
-        # 3. GP kernel parameters (anchored on GP v4 A2 + K1!)
+        # 3. GP 核参数（锚定于 GP v4 的 A2 幅度与 K1 核长度尺度）
         r_mult = torch.exp(torch.clamp(glob[:2], -0.7, 0.7)).repeat_interleave(3)
         r_scale = a2_sd * r_mult
         r_length = k1_length * torch.exp(torch.clamp(ard_delta, -0.45, 0.45))

@@ -1,12 +1,12 @@
-"""Zero-Retraining Real-World Sim-to-Real Inference Adapter for AO-LGP (v7).
+"""面向 AO-LGP (v7) 的零重训练真实世界仿真到真机（Sim-to-Real）推理适配器。
 
-Adapts frozen simulation-trained AO-LGP checkpoints to real 3D position-only laser-tracker metrology
-across all regimes (explicit payload 'no_orientation', zero-load 'pos_only_no_load', and chainless
-'native_pos_only') while preserving:
-  1. Operator-Orthogonal Projected Kernel K_perp^{(M)} on 64-node Halton quadrature measure nu_M,
-  2. Coherent End-to-End 6x6 Adjoint-Heteroscedastic support + query measure Sigma_rep^{(M)}(q),
-  3. Analytic Latent-Wrench Anisotropic Marginalization in 'pos_only_no_load',
-  4. Mahalanobis Cone-Consistent Conditional Schur Update on (theta_G, theta_E).
+将冻结的纯仿真训练 AO-LGP 检查点直接适配至真实 3D 仅位置激光跟踪仪计量任务，
+涵盖全部观测工况（显式负载 'no_orientation'、零负载 'pos_only_no_load' 以及无运动学链 'native_pos_only'），
+并完整保留以下四项核心机制：
+  1. 基于 Halton 积分测度 nu_M 的算子正交投影核 K_perp^{(M)}；
+  2. 端到端一致的支撑集 + 查询集 6x6 伴随异方差重复定位测度 Sigma_rep^{(M)}(q)；
+  3. 'pos_only_no_load' 工况下的未知潜旋量各向异性解析边缘化；
+  4. (theta_G, theta_E) 上的马氏柔度锥一致条件舒尔（Schur）修正。
 """
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ from src.models.ger_phyj_v6.real_adapter_v6 import (  # noqa: E402
 
 
 class RealAOLGPAdapterV7:
-    """Zero-retraining 3D metrology adapter for frozen AOLGPv7."""
+    """面向冻结 AOLGPv7 的零重训练 3D 激光跟踪仪计量推理适配器。"""
 
     def __init__(self, model: AOLGPv7, *, g_only: bool = False, no_gp: bool = False):
         self.model = model
@@ -178,7 +178,7 @@ class RealAOLGPAdapterV7:
             else:
                 rep_cov_sup_u = None
 
-            # In pos_only_no_load, include latent-wrench anisotropic covariance on unique support configs!
+            # 在 pos_only_no_load 工况下，将未知潜旋量各向异性协方差叠加至唯一支撑位形协方差上！
             if no_load_flag and not self.g_only and e_unit_all is not None and prior.get("noload_row_sd") is not None:
                 first_occ = np.zeros(len(u_q), dtype=int)
                 for idx_row in range(n - 1, -1, -1):

@@ -1,4 +1,4 @@
-"""Machine-precision mathematical unit tests for AO-LGP (v7)."""
+"""面向 AO-LGP（v7）的机器精度数学性质单元测试。"""
 from __future__ import annotations
 
 import math
@@ -43,11 +43,11 @@ from src.models.ger_v0.public import Observation, Robot, Row  # noqa: E402
 
 class TestAOLGPMathV7(unittest.TestCase):
     def test_exact_gaussian_conditioning_equivalence_6x6_and_diag(self) -> None:
-        """Verify fast AOLGPSolver matches brute-force joint Gaussian conditioning to < 1e-8."""
+        """验证快速求解器 AOLGPSolver 与暴力联合高斯条件化在 6x6 耦合及对角路径下的误差小于 1e-8。"""
         torch.manual_seed(42)
         U, M, M_nu, d = 7, 5, 16, 12
         g_dim = 8
-        # Build repeated loads at U unique support configs (n = 15)
+        # 在 U 个唯一支撑构型上构造多载荷重复观测（总观测数 n = 15）
         inv_idx = torch.tensor([0, 0, 1, 1, 1, 2, 3, 3, 4, 5, 5, 6, 6, 6, 2], dtype=torch.long)
         n = len(inv_idx)
         counts = torch.bincount(inv_idx).to(torch.float64)
@@ -74,7 +74,7 @@ class TestAOLGPMathV7(unittest.TestCase):
 
         _, P_nu, _ = build_operator_orthogonal_factors(X_nu, F_nu, chol_z, r_length, ortho_lam)
 
-        # Full non-diagonal 6x6 heteroscedastic covariance on support configs
+        # 支撑构型上的完整非对角 6x6 异方差到达协方差矩阵
         G_rand = torch.randn((U, 6, 6), dtype=torch.float64) * 0.08
         rep_cov_sup_u = torch.matmul(G_rand, G_rand.transpose(-1, -2)) + 0.01 * torch.eye(6, dtype=torch.float64)[None]
 
@@ -86,7 +86,7 @@ class TestAOLGPMathV7(unittest.TestCase):
             "shared_var": shared_var,
             "row_var": row_var,
             "kappa": torch.tensor([30.0, 30.0], dtype=torch.float64),
-            "eb_strength": torch.zeros(2, dtype=torch.float64),  # gamma_eb = 1 for exact linear test
+            "eb_strength": torch.zeros(2, dtype=torch.float64),  # 设 gamma_eb = 1 以执行精确线性高斯等价检验
             "g_dim": g_dim,
         }
         solver = AOLGPSolver(eb_refine=False, positive_e=False, cone_schur=False, joint_marginalize=True)
@@ -105,7 +105,7 @@ class TestAOLGPMathV7(unittest.TestCase):
             P_nu=P_nu,
         )
 
-        # Brute-force exact Gaussian conditioning over (z [d], f_R(Q_S) [6U], f_R(Q_qry) [6M])
+        # 在联合隐变量 (z [d], f_R(Q_S) [6U], f_R(Q_qry) [6M]) 上执行暴力精确高斯条件化
         X_all_u = torch.cat((X_sup_u, X_qry_u), dim=0)
         K0_all = matern32_ard(X_all_u, X_all_u, r_length, same=True)
         psi_all = eval_psi_factors(X_all_u, X_nu, P_nu, r_length)  # [6, U+M, d]
@@ -115,9 +115,9 @@ class TestAOLGPMathV7(unittest.TestCase):
             K_perp_a = K0_all - (psi_all[a] @ psi_all[a].T)
             Sigma_f[a::6, a::6] = (r_scale[a] ** 2) * K_perp_a
 
-        # Shared config discrepancy on Q_S
+        # 支撑构型集 Q_S 上的共享构型偏差项
         Sigma_sh = torch.block_diag(*[torch.diag(shared_var) for _ in range(U)])
-        # Observation mapping: y = B_sup_flat @ z + S_sel @ (f_S + sh_S) + eps_row
+        # 观测方程：y = B_sup_flat @ z + S_sel @ (f_S + sh_S) + eps_row
         B_sup_flat = B_sup.reshape(6 * n, d)
         B_qry_flat = B_qry.reshape(6 * M, d)
         S_sel = torch.zeros((6 * n, 6 * U), dtype=torch.float64)
@@ -142,12 +142,12 @@ class TestAOLGPMathV7(unittest.TestCase):
         z_post_bf = mu_z + cov_z @ B_sup_flat.T @ alpha
         r_qry_bf = (Sigma_ff_SQ.T @ S_sel.T @ alpha).reshape(M, 6)
 
-        # Brute-force posterior covariance of f_R(Q_qry) given y (marginalizing over unknown z!):
+        # 给定观测 y（并对未知隐参数 z 边缘化积分）后，查询集残差场 f_R(Q_qry) 的暴力精确后验协方差：
         # Cov(f_Q | y) = Sigma_ff_QQ - Cov(f_Q, y) @ Sigma_yy^{-1} @ Cov(y, f_Q)
         Cross_fq_y = Sigma_ff_SQ.T @ S_sel.T
         Post_fq_bf = Sigma_ff_QQ - Cross_fq_y @ torch.linalg.solve(Sigma_yy, Cross_fq_y.T)
 
-        # Assemble solver's query R-field posterior covariance (Sigma_ff_QQ - red^T red + epi^T epi)
+        # 组装快速求解器输出的查询集残差场后验协方差（Sigma_ff_QQ - red^T red + epi^T epi）
         s = res.r_scale_eff
         red_flat = (res.reduction * s[None, None, :]).reshape(res.reduction.shape[0], 6 * M)
         epi_flat = (res.epistemic * s[None, None, :]).reshape(res.epistemic.shape[0], 6 * M)
@@ -157,7 +157,7 @@ class TestAOLGPMathV7(unittest.TestCase):
         self.assertLess(float(torch.max(torch.abs(res.r_mean_norm * s[None, :] - r_qry_bf))), 1e-8)
         self.assertLess(float(torch.max(torch.abs(Post_fq_solver - Post_fq_bf))), 1e-8)
 
-        # Also verify diagonal fast path matches coupled 6x6 site path to < 1e-8 when rep_cov is zero/diagonal!
+        # 同时验证当 rep_cov 为零或对角矩阵时，对角快速路径与 6x6 耦合站点路径的计算差异小于 1e-8
         res_diag_fast = solver.solve_unified(
             mode="full", B_sup=B_sup, B_qry=B_qry, X_sup_u=X_sup_u, X_qry_u=X_qry_u,
             inv_idx=inv_idx, counts=counts, prior=prior, rep_cov_sup_u=None,
@@ -175,7 +175,7 @@ class TestAOLGPMathV7(unittest.TestCase):
         self.assertLess(float(torch.max(torch.abs(res_diag_fast.r_mean_norm - res_site_same.r_mean_norm))), 1e-7)
 
     def test_theorem1_operator_orthogonal_zero_stealing(self) -> None:
-        """Verify K_perp projects GP draws & posterior onto orthogonal complement of F_phys as lambda -> 0+."""
+        """验证定理 1：当正则项 lambda -> 0+ 时，正交核 K_perp 将高斯过程抽样与后验严格投影至物理基 F_phys 的正交补空间。"""
         torch.manual_seed(7)
         M_nu, d = 48, 10
         X_nu = torch.tensor(halton_sequence_6d(M_nu), dtype=torch.float64)
@@ -190,19 +190,19 @@ class TestAOLGPMathV7(unittest.TestCase):
         psi_nu = eval_psi_factors(X_nu, X_nu, P_nu, r_length)
         K_perp_0 = K0 - (psi_nu[0] @ psi_nu[0].T)
 
-        # Variance of physical projection F_{nu,0}^T f(X_nu) under K_perp vs K_0:
+        # 对比物理投影算子 F_{nu,0}^T f(X_nu) 在正交核 K_perp 与原始核 K_0 下的先验方差：
         A0 = F_nu[:, 0, :]
         proj_var_unproj = float(torch.trace(A0.T @ K0 @ A0))
         proj_var_ortho = float(torch.trace(A0.T @ K_perp_0 @ A0))
         self.assertLess(proj_var_ortho / proj_var_unproj, 1e-5)
 
     def test_mahalanobis_cone_schur_beats_euclidean_clamp(self) -> None:
-        """Verify Mahalanobis Cone-Schur projection yields lower posterior energy than naive clamping."""
+        """验证马氏锥舒尔（Mahalanobis Cone-Schur）投影相比朴素欧氏截断具有更低的后验能量。"""
         torch.manual_seed(19)
         d, g_dim = 10, 7
         mu_z = torch.zeros(d, dtype=torch.float64)
         chol_z = torch.eye(d, dtype=torch.float64)
-        # Create strong negative collinear coupling between z_G and z_E in posterior covariance
+        # 在后验协方差中构造几何项 z_G 与弹性项 z_E 之间的强负共线耦合
         R_mat = torch.randn((d, d), dtype=torch.float64)
         R_mat[:g_dim, g_dim:] -= 2.5
         inv_root = R_mat  # C = chol_z @ inv_root.T -> Sigma_post = R_mat.T @ R_mat
@@ -223,7 +223,7 @@ class TestAOLGPMathV7(unittest.TestCase):
         self.assertLess(e_schur, e_naive * 0.5)
 
     def test_theorem2_boundary_orthogonality_and_all_views_end_to_end(self) -> None:
-        """Verify P_{partial M}^perp orthogonality, zero query leakage, and all 5 views + 7 ablations."""
+        """验证定理 2：边界正交投影算子 P_{partial M}^perp 的正交性、零查询集信息泄漏，以及全部 5 视图与 7 项消融端到端闭环。"""
         pre, post, axes, flange, limits = _build_kr300_chain()
         pub = _chain_to_public_robot(pre, post, axes, flange, limits, total_mass_kg=1120.0, payload_rating_kg=300.0)
         robot = Robot.from_public(pub)
@@ -236,7 +236,7 @@ class TestAOLGPMathV7(unittest.TestCase):
         design_full, _, _ = build_basis(robot, q_all, masses, coms)
         tcps = _chain_fk_all(q_all, pre, axes, post, flange)
 
-        # 1. Verify BoundaryOrthogonalLatentBasis support orthogonality & zero transductive query leakage
+        # 1. 验证 BoundaryOrthogonalLatentBasis 在支撑集上的正交性及零直推式查询集泄漏
         lb = BoundaryOrthogonalLatentBasis(width=64, dropout=0.0).eval()
         rx, ls = extract_chainless_features(q_all, tcps, masses, coms, 300.0)
         bt = base_tip_basis(tcps)
@@ -246,7 +246,7 @@ class TestAOLGPMathV7(unittest.TestCase):
             kappa=torch.full((2,), 30.0, dtype=torch.float64), eb_strength=torch.zeros(2, dtype=torch.float64),
             native=False, orthogonalize_boundary=True,
         )
-        # Perturb query row 19 and ensure query row 12 design is bitwise identical!
+        # 扰动第 19 行查询样本，确认第 12 行查询设计矩阵保持逐比特完全不变
         rx2, bt2 = rx.copy(), bt.copy()
         rx2[19] += 3.0
         bt2[19] *= 2.0
@@ -258,14 +258,14 @@ class TestAOLGPMathV7(unittest.TestCase):
         )
         self.assertLess(float(torch.max(torch.abs(d1[12] - d2[12])).detach().item()), 1e-12)
 
-        # Check support-set weighted inner product <B_partial, Phi_static> is near 0
+        # 核验支撑集加权内积 <B_partial, Phi_static> 逼近于 0
         w = lb.metric_weight[None, :, None]
         B_s = (d1[:12, :, :12] * w).reshape(-1, 12)
         P_s = (d1[:12, :, 12:36] * w).reshape(-1, 24)
         cos_max = float((torch.max(torch.abs(B_s.T @ P_s)) / (torch.norm(B_s) * torch.norm(P_s))).detach().item())
         self.assertLess(cos_max, 1e-3)
 
-        # 2. End-to-end forward + backward across all 5 views & all 7 ablations
+        # 2. 覆盖全部 5 个观测视图与全部 7 项消融配置的端到端前向与反向传播检验
         phys_mean = np.r_[np.zeros(42), np.full(6, 0.05)]
         phys_chol = np.diag(np.r_[np.full(42, 0.3), np.full(6, 0.04)])
         phys_shared = np.array([0.02, 0.02, 0.02, 1e-6, 1e-6, 1e-6])
@@ -287,7 +287,7 @@ class TestAOLGPMathV7(unittest.TestCase):
                 config={"hidden": 32, "neural_width": 64, "steps": 2, "ablation": ab},
             )
             model.train()
-            # Backward check on 'full' view
+            # 在 'full' 完整视图上验证反向传播梯度有限性
             y_obs = rng.normal(0.0, 0.2, size=(12, 6))
             out = model.predict_tensors(
                 robot=robot,
@@ -303,7 +303,7 @@ class TestAOLGPMathV7(unittest.TestCase):
             loss.backward()
             self.assertTrue(math.isfinite(float(loss.item())))
 
-            # Official Predictor check across all 5 views + RealAOLGPAdapterV7 check
+            # 验证正式 Predictor 在全部 5 个视图下的推理接口及真机适配器 RealAOLGPAdapterV7
             model.eval()
             pred_fn = AOLGPPredictorV7(model)
             real_adapter = RealAOLGPAdapterV7(model)

@@ -1,4 +1,4 @@
-"""OOF execution with disjoint model scopes and server-only replay receipts."""
+"""检验不相交机型作用域下的折外（OOF）交叉拟合执行逻辑与仅限服务器端重放的回执核验。"""
 from copy import deepcopy
 import json
 from pathlib import Path

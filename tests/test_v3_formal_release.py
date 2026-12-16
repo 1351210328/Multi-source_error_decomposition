@@ -1,4 +1,4 @@
-"""Read-only tests for the formal launch boundary. No training or preparation callbacks."""
+"""面向正式训练启动边界的只读安全门禁测试，不触发任何实际训练或预处理回调。"""
 import json
 from pathlib import Path
 import tempfile

@@ -1,80 +1,80 @@
-# MO-LGP v8.1 (`GER-v8-Canonical`): End-to-End Scientific & Engineering Overhaul Report
+# MO-LGP v8.1 (`GER-v8-Canonical`)：端到端科学与工程重构报告
 
-## 1. Executive Summary & Core Resolution
+## 1. 执行摘要与核心结论
 
-This document archives the end-to-end iterative overhaul of the **Multi-Source Robot Pose Error Decomposition (`G / E / R`)** project across four tightly coupled dimensions: **(1) Canonical Dataset Generation, (2) Objective Evaluation Metrics, (3) Distinct Simulation vs. Real-World Experimental Design, and (4) De-Stitched Unified Method Design (`MO-LGP v8.1`)**.
+本文档归档了**多源机器人位姿误差分解（`G / E / R`）**项目在四个紧密耦合维度上的端到端迭代重构成果：**（1）规范化数据集生成、（2）客观评估指标、（3）仿真与真实世界实验的职责解耦设计，以及（4）去缝合统一方法设计（`MO-LGP v8.1`）**。
 
-Following two closed-loop iterations of mathematical redesign, full 13,000-installation dataset generation, multi-seed training, single-factor subtraction/ablation testing, and 9-robot (12-series) real-world zero-shot validation, all principal contradictions identified in earlier versions (`v6` / `v7`) have been resolved:
+经过两轮闭环的数学重设计、完整的 13,000 组安装实例数据集生成、多随机种子训练、单因素减法/消融实验，以及 9 台真机（12 个测试序列）的真实世界零样本验证，早期版本（`v6` / `v7`）中暴露出的主要矛盾均已彻底解决：
 
-1. **Canonical Dataset–Theorem Identifiability Consistency**: By enforcing the $L^2(\mathcal{Q}_{\mathcal{M}})$-projected residual field $R_{\text{sys}} = (\mathcal{I} - \Pi_{\mathcal{H}_{G\oplus E}}^{\mathcal{M}})\tilde{R}_{\text{sys}}$ directly in the data-generating law (`GER-v8-Canonical`, `13,000 / 13,000` verified shards across 65 robot models), the ground-truth $(G, E, R)$ shares the exact functional inner-product definition as our identification theorem. Removing the orthogonalized residual kernel $K_\perp$ (`ab_no_ortho_kernel`) now degrades geometric decomposition `G_nrmse_t` by **`+46.3%` on Test-ID** (`0.054 -> 0.079`, 2,000x paired bootstrap $p = 1.0000$) and **`+46.8%` on Test-OOD** (`0.047 -> 0.069`, $p = 1.0000$).
-2. **Objective, Unit-Honest Metrics & Strict Uncertainty Separation**: All arbitrary NRMSE denominator clipping floors were removed; exact $SO(3)$ geodesic rotation errors and true $6\times 6$ / $3\times 3$ Gaussian NLL & $\chi^2_{0.95}$ coverages were enforced; and **total pose-level predictive covariance** ($\Sigma_{\text{pred}}$) was strictly separated from **pure aleatoric repeatability covariance** ($\Sigma_{\text{rep}}$), keeping `PredictionV8.rep_cov` 100% uncontaminated by empirical-Bayes scaling.
-3. **Distinct, Non-Overlapping Roles of Simulation vs. Real-World Experiments**:
-   - **Simulation (`GER-v8-Canonical`)** acts as the controlled latent-component oracle (`Validation 2,120`, `Test-ID 1,060`, `Test-OOD 2,400` unseen morphologies, 5 observability views, `light -> heavy` payload extrapolation, $20^\circ$-buffered spatial extrapolation, and 2,000x model-stratified paired bootstrap CIs).
-   - **Real-World (`9 Real Robots, 12 Series, >19,000 poses`)** directly tests observable physical consequences without circularly fabricated $(G, E)$ labels: **Pillar R1** zero-shot 6-DoF & 3-DoF accuracy and coverage; **Pillar R2** `1,960` paired multi-payload differential deflections $\Delta E_{\text{real}}(q) = y(q, w_2) - y(q, w_1)$ (where $G$ and $R_{\text{sys}}$ cancel algebraically) plus 12-series posterior stiffness bounds; **Pillar R3** heavy-payload (`-> 120 kg`, `-> 105 kg`) and $20^\circ$-buffered spatial extrapolation; and **Pillar R4** progressive residual whitening and empirical multi-cluster repeatability $\Sigma_{\text{rep}}$.
-4. **De-Stitched Unified Operator GP (`MO-LGP v8.1`)**: Two legacy heuristic patches—the chainless support boundary subtraction patch and the 2-pass Online-EB noise-inflation patch—were proven redundant/harmful via Iteration-1 subtraction ablations and permanently pruned. Every remaining mechanism in `MO-LGP v8.1` flows through a single unified Bayesian operator GP posterior and is justified by statistically significant single-factor ablations.
-5. **Simulation–Real Primary-Metric Parity (`Sim ≈ Real`)**:
+1. **规范化数据集与辨识定理的可辨识性一致性**：通过在数据生成律（`GER-v8-Canonical`，涵盖 65 种机器人型号、全部 `13,000 / 13,000` 个已校验分片）中直接施加 $L^2(\mathcal{Q}_{\mathcal{M}})$ 正交投影残差场 $R_{\text{sys}} = (\mathcal{I} - \Pi_{\mathcal{H}_{G\oplus E}}^{\mathcal{M}})\tilde{R}_{\text{sys}}$，真值 $(G, E, R)$ 与我们的理论可辨识性定理共享完全一致的泛函内积定义。移除正交化残差核 $K_\perp$（`ab_no_ortho_kernel`）现在会导致几何误差分解指标 `G_nrmse_t` 在 **`Test-ID` 上恶化 `+46.3%`**（`0.054 -> 0.079`，2,000 次配对自助法检验 $p = 1.0000$），并在 **`Test-OOD` 上恶化 `+46.8%`**（`0.047 -> 0.069`，$p = 1.0000$）。
+2. **客观、量纲诚实的评估指标与严格的不确定性分离**：移除了所有人为主观设定的 NRMSE 分母截断下界；严格执行精确的 $SO(3)$ 测地线旋转误差以及真实的 $6\times 6$ / $3\times 3$ 高斯负对数似然（NLL）与 $\chi^2_{0.95}$ 覆盖率评估；并将**位姿级总预测协方差**（$\Sigma_{\text{pred}}$）与**纯偶然重复定位协方差**（$\Sigma_{\text{rep}}$）严格分离，确保 `PredictionV8.rep_cov` 100% 不受经验贝叶斯缩放污染。
+3. **仿真实验与真实世界实验的清晰、非重叠职责定位**：
+   - **仿真实验（`GER-v8-Canonical`）** 作为受控潜变量分量基准真值检验台（包含 `Validation 2,120`、`Test-ID 1,060`、`Test-OOD 2,400` 组未见构型，涵盖 5 种可观测视图、`轻载 -> 重载` 跨负载外推、带 $20^\circ$ 缓冲带的跨空间外推，以及 2,000 次按机型分层的配对自助法置信区间）。
+   - **真实世界实验（9 台真机，12 个序列，>19,000 个位姿）** 在不依赖循环伪造 $(G, E)$ 真值标签的前提下，直接检验可观测的物理推论：**支柱 R1** 零样本 6-DoF 与 3-DoF 补偿精度及概率覆盖率；**支柱 R2** `1,960` 对配对多负载差分挠度 $\Delta E_{\text{real}}(q) = y(q, w_2) - y(q, w_1)$（其中 $G$ 与 $R_{\text{sys}}$ 在代数上精确抵消）以及全部 12 个序列的后验刚度物理边界核验；**支柱 R3** 重载外推（`-> 120 kg`、`-> 105 kg`）与带 $20^\circ$ 缓冲带的空间外推；以及 **支柱 R4** 逐阶段残差白化与多簇经验重复定位协方差 $\Sigma_{\text{rep}}$ 验证。
+4. **去缝合统一算子高斯过程（`MO-LGP v8.1`）**：两项历史启发式缝合补丁——无运动学链视角下的支撑集边界核减法补丁与两阶段在线经验贝叶斯（Online-EB）噪声膨胀补丁——在第 1 轮迭代的减法消融中被证实冗余甚至有害，已被永久剔除。`MO-LGP v8.1` 中保留的每一项机制均流经单一统一的贝叶斯算子高斯过程（GP）后验，并由统计显著的单因素消融实验提供支撑。
+5. **仿真与真机核心指标一致性（`Sim ≈ Real`）**：
 
-| Primary Capability | Metric | Simulation `Test-ID` (`1,060`) | Simulation `Test-OOD` (`2,400`) | Real-World (`9 Robots, 12 Series`) |
+| 核心能力 | 评估指标 | 仿真 `Test-ID` (`1,060`) | 仿真 `Test-OOD` (`2,400`) | 真实世界（9 台真机，12 个序列） |
 | :--- | :--- | :---: | :---: | :---: |
-| **3D Compensation Accuracy** | `pos_rmse_mm` | **`0.329 ± 0.001 mm`** (`3D: 0.313 mm`) | **`0.332 ± 0.001 mm`** (`3D: 0.314 mm`) | **`0.317 mm`** (`12-series mean`, `-88.3%`) |
-| **6D Orientation Accuracy** | `rot_rmse_deg` | **`0.0248 ± 0.0000 deg`** | **`0.0256 ± 0.0000 deg`** | **`0.0468 deg`** (`3 IPA 6D series`, `-91.4%`) |
-| **Source Identification ($G / E$)** | `G_nrmse` / Real $\Delta E_{\text{real}}$ | `G_nrmse = 0.054`, `E_nrmse = 0.146` | `G_nrmse = 0.047`, `E_nrmse = 0.129` | `1,960 pairs cos θ = 0.93–0.98`, $R^2_z = 0.86–0.87$, `12/12 K_post/K_prior ∈ [0.23, 2.03]` |
-| **3D Probabilistic Calibration** | `cov95_pos3d` (target `0.950`) | **`0.987`** (`no_orient: 0.978`) | **`0.981`** (`no_orient: 0.968`) | **`0.935`** (`12-series mean`, range `0.825–0.997`) |
-| **6D Probabilistic Calibration** | `cov95_pose6d` (target `0.950`) | **`0.902 ± 0.013`** | **`0.883 ± 0.012`** | **`0.907`** (`IPA C=0.925, B=0.937, D=0.859`) |
-| **Pure Aleatoric Repeatability** | `rep_std_ratio` & Spearman $\rho$ | `ratio = 1.186`, $\rho = +0.603$ | `ratio = 1.212`, $\rho = +0.697$ | `UNIMORE 216pt: ratio = 0.905`, $\rho = \mathbf{+0.776}$; `IPA ISO: ratio = 1.133` |
+| **3D 位置补偿精度** | `pos_rmse_mm` | **`0.329 ± 0.001 mm`** (`3D: 0.313 mm`) | **`0.332 ± 0.001 mm`** (`3D: 0.314 mm`) | **`0.317 mm`**（12 序列均值，`-88.3%`） |
+| **6D 姿态补偿精度** | `rot_rmse_deg` | **`0.0248 ± 0.0000 deg`** | **`0.0256 ± 0.0000 deg`** | **`0.0468 deg`**（3 组 IPA 6D 序列，`-91.4%`） |
+| **误差源辨识 ($G / E$)** | `G_nrmse` / 真机 $\Delta E_{\text{real}}$ | `G_nrmse = 0.054`, `E_nrmse = 0.146` | `G_nrmse = 0.047`, `E_nrmse = 0.129` | `1,960 对 cos θ = 0.93–0.98`, $R^2_z = 0.86–0.87$, `12/12 K_post/K_prior ∈ [0.23, 2.03]` |
+| **3D 概率校准覆盖率** | `cov95_pos3d`（目标 `0.950`） | **`0.987`** (`no_orient: 0.978`) | **`0.981`** (`no_orient: 0.968`) | **`0.935`**（12 序列均值，范围 `0.825–0.997`） |
+| **6D 概率校准覆盖率** | `cov95_pose6d`（目标 `0.950`） | **`0.902 ± 0.013`** | **`0.883 ± 0.012`** | **`0.907`** (`IPA C=0.925, B=0.937, D=0.859`) |
+| **纯偶然重复定位精度** | `rep_std_ratio` 与 Spearman $\rho$ | `ratio = 1.186`, $\rho = +0.603$ | `ratio = 1.212`, $\rho = +0.697$ | `UNIMORE 216pt: ratio = 0.905`, $\rho = \mathbf{+0.776}$；`IPA ISO: ratio = 1.133` |
 
 ---
 
-## 2. Canonical Dataset Audit (`GER-v8-Canonical`)
+## 2. 规范化数据集审计（`GER-v8-Canonical`）
 
-Generated via `src/ger_v8/protocol_and_generator.py` under `configs/generation_parameter_protocol.v8.json` and audited across all `13,000 / 13,000` shards (`ok = 13000, fail = 0`):
+该数据集通过 `src/ger_v8/protocol_and_generator.py` 在协议 `configs/generation_parameter_protocol.v8.json` 下生成，并对全部 `13,000 / 13,000` 个分片完成了完整性审计（`ok = 13000, fail = 0`）：
 
-- **Role Splits (65 Robot Models, Strictly Disjoint OOD Morphologies)**:
-  - `Train`: `7,420` installations (53 ID models; sole split used to fit `reference_v8.json`, `graph_stats_v8.json`, `phys_anchor_v8.npz`, and model weights).
-  - `Validation`: `2,120` installations (`1,060` Selection + `1,060` Calibration).
-  - `Test-ID`: `1,060` installations (unseen installations of 53 ID models).
-  - `Test-OOD`: `2,400` installations (12 completely unseen robot models across all 4 kinematic/reducer tiers).
-- **Physical Magnitude & Energy Distribution (`molgp_v8_dataset_audit_summary.json`)**:
-  - Overall mean variance shares: **$G = 60.31\%$, $E = 33.61\%$, $R = 6.08\%$**.
-  - Overall RMS magnitudes: **$G = 1.5452\text{ mm}$, $E = 1.2097\text{ mm}$, $R = 0.4412\text{ mm}$** ($R_{\text{sys}} = 0.4389\text{ mm}$, $R_{\text{stoch}} = 0.0452\text{ mm}$), **Total $= 2.0132\text{ mm}$**.
-  - By-tier breakdown:
-    - `tier1_harmonic_cobot` (`3,400`): shares `(55.8%, 39.8%, 4.4%)`, total RMS `2.003 mm`
-    - `tier2_compact_industrial` (`2,000`): shares `(66.7%, 25.7%, 7.6%)`, total RMS `1.373 mm`
-    - `tier3_medium_hybrid_rv` (`4,200`): shares `(58.8%, 35.2%, 6.0%)`, total RMS `2.140 mm`
-    - `tier4_heavy_all_rv` (`3,400`): shares `(62.9%, 30.1%, 7.0%)`, total RMS `2.172 mm`
+- **角色划分（65 种机器人型号，严格不相交的 OOD 构型）**：
+  - `Train`：`7,420` 组安装实例（53 种分布内 ID 机型；唯一用于拟合 `reference_v8.json`、`graph_stats_v8.json`、`phys_anchor_v8.npz` 及模型权重的划分集）。
+  - `Validation`：`2,120` 组安装实例（`1,060` 组模型选择集 + `1,060` 组校准集）。
+  - `Test-ID`：`1,060` 组安装实例（53 种 ID 机型的未见安装实例）。
+  - `Test-OOD`：`2,400` 组安装实例（横跨全部 4 个运动学/减速器层级的 12 种完全未见机器人型号）。
+- **物理量级与能量分布（`molgp_v8_dataset_audit_summary.json`）**：
+  - 全局平均方差占比：**$G = 60.31\%$, $E = 33.61\%$, $R = 6.08\%$**。
+  - 全局均方根（RMS）幅值：**$G = 1.5452\text{ mm}$, $E = 1.2097\text{ mm}$, $R = 0.4412\text{ mm}$**（其中系统残差均值 $R_{\text{sys}} = 0.4389\text{ mm}$，随机到达项 $R_{\text{stoch}} = 0.0452\text{ mm}$），**总误差 $= 2.0132\text{ mm}$**。
+  - 按机型层级分解：
+    - `tier1_harmonic_cobot`（`3,400` 组）：占比 `(55.8%, 39.8%, 4.4%)`，总 RMS `2.003 mm`
+    - `tier2_compact_industrial`（`2,000` 组）：占比 `(66.7%, 25.7%, 7.6%)`，总 RMS `1.373 mm`
+    - `tier3_medium_hybrid_rv`（`4,200` 组）：占比 `(58.8%, 35.2%, 6.0%)`，总 RMS `2.140 mm`
+    - `tier4_heavy_all_rv`（`3,400` 组）：占比 `(62.9%, 30.1%, 7.0%)`，总 RMS `2.172 mm`
 
 ---
 
-## 3. Unified Mathematical Architecture (`MO-LGP v8.1`) & Iterative Progression
+## 3. 统一数学架构（`MO-LGP v8.1`）与迭代演进
 
-### 3.1 Unified Bayesian Operator GP Formulation (Zero Stitched Post-Hoc Modules)
+### 3.1 统一贝叶斯算子高斯过程公式体系（零事后缝合模块）
 
-For any robot morphology graph $\mathcal{M}$ and observation regime $\mathcal{V} \in \{\text{full}, \text{no\_orientation}, \text{no\_load}, \text{no\_physical}, \text{native}\}$:
+对于任意机器人构型图 $\mathcal{M}$ 以及观测机制 $\mathcal{V} \in \{\text{full}, \text{no\_orientation}, \text{no\_load}, \text{no\_physical}, \text{native}\}$：
 
-1. **Morphology-Informed Structural Prior**: A lightweight Kinematic Graph Encoder maps morphology descriptors $\mathcal{M}$ to structural prior mean and precision $(\mu_z(\mathcal{M}), \Lambda_z(\mathcal{M}))$ over kinematic parameters $z_G$ and joint/link compliances $z_E$ (with multi-load compliance CV floor `min_e_cv = 0.38`), plus kernel lengthscales and kinematic-adjoint heteroscedastic noise parameters.
-2. **Latent Self-Weight Gravity Physics**: Whenever external payload metadata is absent (`no_load` or single-load real calibration), self-weight link gravitational wrench $\tau_{\text{self}}(q, \mathcal{M})$ automatically supplies the compliance Regressor $\Phi_E(q)$, enabling zero-load $G$ vs. $E$ separation.
-3. **3-Step $SE(3)$ Damped Gauss-Newton Laplace Linearization & Shifted Solid-Mechanics Compliance Cone**:
-   - Nonlinear $SE(3)$ kinematics are linearized around the MAP trajectory via 3 damped Gauss-Newton steps (`gn_steps = 3`).
-   - Rather than permitting unphysical zero compliance ($z_E \to 0 \implies K_{\text{joint}} \to \infty$), elastic compliance is constrained to the **Shifted Solid-Mechanics Cone** $\mathcal{C}_E(\mathcal{M}) = \{z_E : z_{E,j} \ge \alpha_{\min}\mu_{E,j}(\mathcal{M})\}$ ($\alpha_{\min} = 0.12$ multi-load, $0.30$ zero-load) with exact active-set Schur mean and covariance contraction.
-4. **$L^2(\mathcal{Q}_{\mathcal{M}})$-Orthogonalized Residual GP Kernel $K_\perp$**:
+1. **构型感知结构先验**：轻量级运动学图编码器（Kinematic Graph Encoder）将构型描述符 $\mathcal{M}$ 映射为运动学几何参数 $z_G$ 与关节/连杆柔度参数 $z_E$ 上的结构先验均值与精度 $(\mu_z(\mathcal{M}), \Lambda_z(\mathcal{M}))$（带多负载柔度变异系数下界 `min_e_cv = 0.38`），同时输出核长度尺度与运动学伴随异方差噪声参数。
+2. **潜自重重力物理机制**：每当外部负载元数据缺失时（`no_load` 视图或单负载真机标定场景），连杆自重引力旋量 $\tau_{\text{self}}(q, \mathcal{M})$ 自动提供柔度回归矩阵 $\Phi_E(q)$，从而实现零外部负载条件下的 $G$ 与 $E$ 分离。
+3. **3 步 $SE(3)$ 阻尼高斯-牛顿拉普拉斯线性化与平移固体力学柔度锥**：
+   - 非线性 $SE(3)$ 运动学围绕最大后验（MAP）轨迹通过 3 步阻尼高斯-牛顿迭代（`gn_steps = 3`）进行线性化。
+   - 为避免出现违背物理规律的零柔度（$z_E \to 0 \implies K_{\text{joint}} \to \infty$），弹性柔度被约束在**平移固体力学柔度锥（Shifted Solid-Mechanics Cone）** $\mathcal{C}_E(\mathcal{M}) = \{z_E : z_{E,j} \ge \alpha_{\min}\mu_{E,j}(\mathcal{M})\}$ 内（多负载下 $\alpha_{\min} = 0.12$，零负载下为 $0.30$），并执行精确的有效集舒尔（Schur）条件均值更新与协方差收缩。
+4. **$L^2(\mathcal{Q}_{\mathcal{M}})$ 正交化残差高斯过程核 $K_\perp$**：
    $$K_\perp(q, q') = K_R(q, q') - K_R(q, Q_{\text{ref}})\Psi(\Psi^\top W \Psi + \varepsilon I)^{-1}\Psi^\top W K_R(Q_{\text{ref}}, q')$$
-   projects the non-parametric GP prior onto the exact orthogonal complement of the linearized $(G \oplus E)$ column space over $\mathcal{Q}_{\mathcal{M}}$, eliminating $R \to (G, E)$ functional collinearity by construction.
-5. **Kinematic-Adjoint Heteroscedastic Repeatability & Single-Pass 2-Component Cochran Conjugate Calibration**:
-   - Pure aleatoric repeatability $\Sigma_{\text{rep}}(q, \mathcal{M}) = \text{Ad}_{T(q)}\Sigma_{\text{joint}}(q, \mathcal{M})\text{Ad}_{T(q)}^\top + \Sigma_{\text{floor}}$ is returned directly and unscaled in `PredictionV8.rep_cov`.
-   - Total predictive covariance $\Sigma_{\text{pred}}(q_*) = \gamma_{\text{gp}}\Sigma_{\text{gp+epist}}(q_*) + \gamma_{\text{cond}}\Sigma_{\text{aleat+disc}}(q_*)$ is calibrated in closed form from the single existing Cholesky solve (`0.000 ms` extra matrix inversions) by partitioning the whitened quadratic form into pose-averaged (`df_gp`) and within-pose multi-condition (`df_cond`) Cochran $\chi^2$ statistics under an Inverse-Gamma conjugate prior.
+   将非参数 GP 先验精确投影到 $\mathcal{Q}_{\mathcal{M}}$ 上线性化 $(G \oplus E)$ 列空间的正交补子空间，从数学构造上消除 $R \to (G, E)$ 的泛函共线性窃取。
+5. **运动学伴随异方差重复定位度量与单遍双分量 Cochran 共轭校准**：
+   - 纯偶然重复定位协方差 $\Sigma_{\text{rep}}(q, \mathcal{M}) = \text{Ad}_{T(q)}\Sigma_{\text{joint}}(q, \mathcal{M})\text{Ad}_{T(q)}^\top + \Sigma_{\text{floor}}$ 未经任何缩放地直接由 `PredictionV8.rep_cov` 输出。
+   - 总预测协方差 $\Sigma_{\text{pred}}(q_*) = \gamma_{\text{gp}}\Sigma_{\text{gp+epist}}(q_*) + \gamma_{\text{cond}}\Sigma_{\text{aleat+disc}}(q_*)$ 基于逆伽马（Inverse-Gamma）共轭先验，将白化二次型分解为位姿平均分量（`df_gp`）与位姿内多工况分量（`df_cond`）的 Cochran $\chi^2$ 统计量，直接复用已有的单次 Cholesky 分解实现闭式校准（额外矩阵求逆耗时 `0.000 ms`）。
 
-### 3.2 Closed-Loop Progression: Iteration 1 $\to$ Iteration 2 (`MO-LGP v8.1`)
+### 3.2 闭环迭代演进：第 1 轮迭代 $\to$ 第 2 轮迭代（`MO-LGP v8.1`）
 
-- **Iteration 1 Diagnosis**: Resolved the v6/v7 `no_orientation` 6D coverage deficit (`0.483 -> 0.920 ID / 0.860 OOD`), confirmed $K_\perp$ identifiability (`+42%` `G_nrmse_t` degradation when removed), and proved via subtraction ablations that both legacy stitched patches (`ab_add_legacy_boundary_orth`, `ab_add_legacy_eb_patch`) degraded performance and should be deleted. However, two real-world physical gaps remained: (a) Sim-to-Real unmodeled harmonic/thermal residuals caused under-coverage on real 6D `IPA UR10` (`cov95_6d = 0.006`) and several real 3D robots (`cov95_3d = 0.12–0.39`); and (b) zero-load robots could hit $z_{E,j} = 0$ on the non-negative cone boundary (`K_post -> 1e13 N·m/rad`).
-- **Iteration 2 (`MO-LGP v8.1`) Resolution**: Introducing the **Single-Pass 2-Component Cochran Conjugate Calibration** and **Shifted Solid-Mechanics Compliance Cone** improved Simulation `G_nrmse_t` (`0.057 -> 0.054` ID, `0.049 -> 0.047` OOD), `E_nrmse_t` (`0.154 -> 0.146` ID, `0.135 -> 0.129` OOD), and `payload_light_to_heavy` `cov95_pose6d` (`0.819 -> 0.894`), raised real 6D `IPA UR10` `cov95_6d` from `0.006` to **`0.907`** (`NLL6D: +34.9 -> -19.9`), raised real 12-series mean `cov95_pos3d` to **`0.935`**, and bounded `12 / 12` real-robot posterior stiffnesses strictly inside `K_post / K_prior ∈ [0.23, 2.03]`.
+- **第 1 轮迭代诊断**：解决了 v6/v7 在 `no_orientation` 视图下的 6D 概率覆盖率亏损问题（`0.483 -> 0.920 ID / 0.860 OOD`），证实了 $K_\perp$ 的可辨识性贡献（移除后 `G_nrmse_t` 恶化 `+42%`），并通过减法消融证明两项历史缝合补丁（`ab_add_legacy_boundary_orth`、`ab_add_legacy_eb_patch`）均会损害性能，应予删除。但仍存在两项真实世界物理差距：（a）仿真到真机（Sim-to-Real）未建模的谐波传动/热漂移残差导致真机 6D `IPA UR10`（`cov95_6d = 0.006`）及若干真机 3D 序列（`cov95_3d = 0.12–0.39`）出现覆盖率不足；（b）零负载真机在非负锥边界上可能触及 $z_{E,j} = 0$（导致后验刚度飙升至 `K_post -> 1e13 N·m/rad`）。
+- **第 2 轮迭代（`MO-LGP v8.1`）解决之道**：引入**单遍双分量 Cochran 共轭校准**与**平移固体力学柔度锥**后，仿真基准上 `G_nrmse_t`（ID `0.057 -> 0.054`，OOD `0.049 -> 0.047`）、`E_nrmse_t`（ID `0.154 -> 0.146`，OOD `0.135 -> 0.129`）以及 `payload_light_to_heavy` 的 `cov95_pose6d`（`0.819 -> 0.894`）全面改善；同时将真机 6D `IPA UR10` 的 `cov95_6d` 从 `0.006` 大幅提升至 **`0.907`**（`NLL6D: +34.9 -> -19.9`），将真机 12 序列平均 `cov95_pos3d` 提升至 **`0.935`**，并将全部 `12 / 12` 组真机序列的后验关节刚度严格约束在物理合理区间 `K_post / K_prior ∈ [0.23, 2.03]` 内。
 
 ---
 
-## 4. Simulation Benchmark Results (`GER-v8-Canonical`, Budget = 512)
+## 4. 仿真基准评估结果（`GER-v8-Canonical`，支撑预算 Budget = 512）
 
-### 4.1 Main 3-Seed Ensemble & Analytical Physical Rulers (`Test-ID 1,060` & `Test-OOD 2,400`)
+### 4.1 3 种子主模型集成与解析物理标尺对比（`Test-ID 1,060` 与 `Test-OOD 2,400`）
 
-| Split | View | Method | `pos_rmse` (mm) | `rot_rmse` (deg) | `G_nrmse_t` | `E_nrmse_t` | `R_nrmse_t` | `cov95_3d` | `cov95_6d` | `joint6d_nll` | `rep_ratio` |
+| 划分集 | 观测视图 | 方法 | `pos_rmse` (mm) | `rot_rmse` (deg) | `G_nrmse_t` | `E_nrmse_t` | `R_nrmse_t` | `cov95_3d` | `cov95_6d` | `joint6d_nll` | `rep_ratio` |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Test-ID** | `full` | **`MO-LGP v8.1` (3-seed)** | **`0.329 ± 0.001`** | **`0.0248`** | **`0.054`** | **`0.146`** | **`0.815`** | **`0.987`** | **`0.902`** | **`0.83`** | **`1.186`** |
 | **Test-ID** | `full` | `PhysGP_v8` | `0.384` | `0.0259` | `0.111` | `0.172` | `0.899` | `0.995` | `0.784` | `1.20` | `3.025` |
@@ -95,38 +95,38 @@ For any robot morphology graph $\mathcal{M}$ and observation regime $\mathcal{V}
 | **Test-OOD** | `no_physical` | **`MO-LGP v8.1` (3-seed)** | **`0.958 ± 0.004`** | **`0.0834`** | **`0.641`** | **`0.643`** | **`0.924`** | **`0.998`** | **`0.841`** | **`2.29`** | `2.829` |
 | **Test-OOD** | `native` | **`MO-LGP v8.1` (3-seed)** | **`0.988 ± 0.004`** | **`0.0869`** | **`0.641`** | **`0.722`** | **`0.928`** | **`0.998`** | **`0.804`** | **`2.39`** | `2.829` |
 
-### 4.2 Simulation Cross-Regime Extrapolations (`Test-OOD`, Budget = 128)
+### 4.2 仿真跨工况外推基准（`Test-OOD`，支撑预算 Budget = 128）
 
-- **Payload Extrapolation (`light -> heavy`)**: `MO-LGP v8.1` achieves `pos_rmse = 0.431 mm`, `G_nrmse_t = 0.090`, `E_pos_mm = 0.132 mm`, `cov95_pose6d = 0.894`, `joint6d_nll = 1.30` (outperforming `PhysLS_v8` `0.502 mm / NLL 1.63`, `PhysGP_v8` `0.471 mm / cov6d 0.769 / NLL 1.58`, and `ab_no_cochran_cal` `cov6d 0.841`).
-- **$20^\circ$-Buffered Disjoint Spatial Extrapolation**: `MO-LGP v8.1` achieves `pos_rmse = 0.490 mm`, `G_nrmse_t = 0.100`, `E_pos_mm = 0.108 mm`, `joint6d_nll = 1.38` (outperforming `PhysLS_v8` `0.542 mm / 1.56` and `PhysGP_v8` `0.548 mm / 1.64`).
+- **跨负载外推（`light -> heavy`）**：`MO-LGP v8.1` 取得 `pos_rmse = 0.431 mm`、`G_nrmse_t = 0.090`、`E_pos_mm = 0.132 mm`、`cov95_pose6d = 0.894`、`joint6d_nll = 1.30`（显著优于 `PhysLS_v8` 的 `0.502 mm / NLL 1.63`、`PhysGP_v8` 的 `0.471 mm / cov6d 0.769 / NLL 1.58`，以及 `ab_no_cochran_cal` 的 `cov6d 0.841`）。
+- **带 $20^\circ$ 缓冲带的不相交跨空间外推**：`MO-LGP v8.1` 取得 `pos_rmse = 0.490 mm`、`G_nrmse_t = 0.100`、`E_pos_mm = 0.108 mm`、`joint6d_nll = 1.38`（优于 `PhysLS_v8` 的 `0.542 mm / 1.56` 与 `PhysGP_v8` 的 `0.548 mm / 1.64`）。
 
-### 4.3 Single-Factor Ablation Audit (2,000x Paired Bootstrap + Real-Robot Verification)
+### 4.3 单因素消融审计（2,000 次配对自助法 + 真机验证）
 
-| Mechanism / Ablation Variant | Decision | Empirical Evidence (`2,000x` Paired Bootstrap on `Test-ID / Test-OOD` + `9 Real Robots`) |
+| 机制 / 消融变体 | 决策 | 实证依据（`Test-ID / Test-OOD` 上 `2,000x` 配对自助法 + `9 台真机`） |
 | :--- | :---: | :--- |
-| **`ab_add_legacy_boundary_orth`** *(Iter 1)* | **PRUNED** | Degraded `no_physical` `pos_rmse` by `+0.144 mm` (ID) / `+0.077 mm` (OOD) and `native` by `+0.168 mm` / `+0.089 mm` ($p=1.000$). |
-| **`ab_add_legacy_eb_patch`** *(Iter 1)* | **PRUNED** | Doubled inference latency, degraded `Test-OOD full` `pos_rmse` (`+0.005 mm`), and failed on real 6D `IPA UR10` (`cov6d = 0.003`). |
-| **`ab_no_ortho_kernel`** | **KEPT** | Removing $K_\perp$ degrades `G_nrmse_t` from `0.054 -> 0.079` (ID, $p=1.000$) and `0.047 -> 0.069` (OOD, $p=1.000$), `R_nrmse_t` by `+0.024/+0.022` ($p=1.000$), and worsens real 6D `IPA` stage leakage & $20^\circ$ spatial extrapolation. |
-| **`ab_no_morph_prior`** | **KEPT** | Removing morphology hypernetwork prior degrades `full` `pos_rmse` by `+0.044 mm` (ID) / `+0.049 mm` (OOD, $p=1.000$), `no_orientation` `E_nrmse_t` (`0.217 -> 0.312` ID, `0.207 -> 0.275` OOD), and real `KR300 SW2 -> 120 kg` (`0.358 -> 0.476 mm`). |
-| **`ab_no_adjoint_het`** | **KEPT** | Removing kinematic-adjoint heteroscedasticity degrades `full` `pos_rmse` by `+0.035/+0.038 mm` ($p=1.000$), blows up `rep_std_ratio` (`1.19 -> 2.98` Sim, `0.905 -> 2.208` Real `UNIMORE`), and collapses real 6D `IPA` spatial extrapolation (`1.171 -> 2.284 mm`). |
-| **`ab_no_latent_load_phys`** | **KEPT** | Removing self-weight latent load physics collapses `no_load` `pos_rmse` (`0.372 -> 0.964 mm` ID, `0.435 -> 1.068 mm` OOD, $p=1.000$) and degrades all zero-load real robots (`Tsinghua UR5: 0.110 -> 0.414 mm`, `R2700: 0.169 -> 0.669 mm`, `IPA B: 0.425 -> 0.831 mm`). |
-| **`ab_no_cochran_cal`** | **KEPT** | Removing single-pass 2-component Cochran calibration degrades `no_physical`/`native` `pos_rmse` by `+0.117/+0.124 mm` (ID, $p=1.000$), `full` `joint6d_nll` ($p=1.000$), and collapses real-robot coverage (`IPA 6D cov95: 0.907 -> 0.013`, `UR5 3D cov95: 0.920 -> 0.120`). |
-| **`ab_no_cone_schur`** | **KEPT** | Removing shifted compliance cone & Schur contraction degrades Validation score (`2.4585 -> 2.4733`), `G_nrmse_t`, `E_nrmse_t`, `rep_cov_w2` ($p=1.000$), real `Ext_UR10_TMAC` (`0.460 -> 0.511 mm`), and real `UNIMORE -> 105 kg` `after_GE` (`1.155 -> 1.486 mm`). |
-| **`ab_single_gn`** | **KEPT** | Reducing 3-step $SE(3)$ Gauss-Newton to 1 step degrades Validation score (`2.4585 -> 2.4808`), `cov95_pose6d` (`0.902 -> 0.877` ID, `0.883 -> 0.860` OOD), `no_load` `E_nrmse_t` ($p=1.000$), and real large-error `Ext_UR10_TMAC` (`0.460 -> 0.490 mm`). |
+| **`ab_add_legacy_boundary_orth`** *（第 1 轮迭代）* | **已裁剪** | 使 `no_physical` 的 `pos_rmse` 恶化 `+0.144 mm` (ID) / `+0.077 mm` (OOD)，`native` 恶化 `+0.168 mm` / `+0.089 mm` ($p=1.000$)。 |
+| **`ab_add_legacy_eb_patch`** *（第 1 轮迭代）* | **已裁剪** | 使推理延迟翻倍，恶化 `Test-OOD full` 的 `pos_rmse`（`+0.005 mm`），且在真机 6D `IPA UR10` 上失效（`cov6d = 0.003`）。 |
+| **`ab_no_ortho_kernel`** | **保留** | 移除 $K_\perp$ 会使 `G_nrmse_t` 从 `0.054 -> 0.079`（ID，$p=1.000$）及 `0.047 -> 0.069`（OOD，$p=1.000$），`R_nrmse_t` 恶化 `+0.024/+0.022` ($p=1.000$)，并加剧真机 6D `IPA` 阶段残差泄漏与 $20^\circ$ 空间外推误差。 |
+| **`ab_no_morph_prior`** | **保留** | 移除构型超网络先验会使 `full` 的 `pos_rmse` 恶化 `+0.044 mm` (ID) / `+0.049 mm`（OOD，$p=1.000$），恶化 `no_orientation` 的 `E_nrmse_t`（ID `0.217 -> 0.312`，OOD `0.207 -> 0.275`），并恶化真机 `KR300 SW2 -> 120 kg` 外推（`0.358 -> 0.476 mm`）。 |
+| **`ab_no_adjoint_het`** | **保留** | 移除运动学伴随异方差机制会使 `full` 的 `pos_rmse` 恶化 `+0.035/+0.038 mm` ($p=1.000$)，导致 `rep_std_ratio` 失真膨胀（仿真 `1.19 -> 2.98`，真机 `UNIMORE` `0.905 -> 2.208`），并使真机 6D `IPA` 空间外推崩溃（`1.171 -> 2.284 mm`）。 |
+| **`ab_no_latent_load_phys`** | **保留** | 移除自重潜负载物理机制会导致 `no_load` 的 `pos_rmse` 崩溃（ID `0.372 -> 0.964 mm`，OOD `0.435 -> 1.068 mm`，$p=1.000$），并使所有零负载真机性能退化（`Tsinghua UR5: 0.110 -> 0.414 mm`，`R2700: 0.169 -> 0.669 mm`，`IPA B: 0.425 -> 0.831 mm`）。 |
+| **`ab_no_cochran_cal`** | **保留** | 移除单遍双分量 Cochran 校准会使 `no_physical`/`native` 的 `pos_rmse` 恶化 `+0.117/+0.124 mm`（ID，$p=1.000$），恶化 `full` 的 `joint6d_nll` ($p=1.000$)，并导致真机覆盖率崩溃（`IPA 6D cov95: 0.907 -> 0.013`，`UR5 3D cov95: 0.920 -> 0.120`）。 |
+| **`ab_no_cone_schur`** | **保留** | 移除平移柔度锥与舒尔收缩会恶化验证集综合得分（`2.4585 -> 2.4733`）、`G_nrmse_t`、`E_nrmse_t`、`rep_cov_w2` ($p=1.000$)，以及真机 `Ext_UR10_TMAC`（`0.460 -> 0.511 mm`）和真机 `UNIMORE -> 105 kg` 的 `after_GE`（`1.155 -> 1.486 mm`）。 |
+| **`ab_single_gn`** | **保留** | 将 3 步 $SE(3)$ 高斯-牛顿退化为 1 步会恶化验证集综合得分（`2.4585 -> 2.4808`）、`cov95_pose6d`（ID `0.902 -> 0.877`，OOD `0.883 -> 0.860`）、`no_load` 的 `E_nrmse_t` ($p=1.000$)，以及大误差真机 `Ext_UR10_TMAC`（`0.460 -> 0.490 mm`）。 |
 
 ---
 
-## 5. Comprehensive Real-World Validation (`9 Real Robots, 12 Evaluation Series`)
+## 5. 全面真实世界验证（9 台真机，12 个评估序列）
 
-### 5.1 Pillar R1 & R2(b): Zero-Shot Accuracy, Probabilistic Calibration & Physical Stiffness Bounds (`3-Seed MO-LGP v8.1`)
+### 5.1 支柱 R1 与 R2(b)：零样本精度、概率校准与物理刚度边界（3 种子 `MO-LGP v8.1`）
 
-| Series (`Robot & Regime`) | Mode | Poses | Raw Error | `MO-LGP v8.1` Error | Reduction | `cov95_3d` | `cov95_6d` | `NLL` | `K_j23` (`Post / Prior`) |
+| 测试序列（真机与工况） | 测量模式 | 位姿数 | 原始误差 | `MO-LGP v8.1` 补偿后误差 | 误差降幅 | `cov95_3d` | `cov95_6d` | `NLL` | `K_j23` (`Post / Prior`) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **`IPA UR10 Series_C_Random`** | 6-DoF | 2,773 | `6.448 mm / 0.495°` | **`0.518 mm / 0.0552°`** | `-92.0% / -88.9%` | **`0.986`** | **`0.925`** | `-18.88` (6D) | `1.44x` (`9.23e4 / 6.40e4`) |
 | **`IPA UR10 Series_B_JointGrid`** | 6-DoF | 1,495 | `6.049 mm / 0.521°` | **`0.429 mm / 0.0443°`** | `-92.9% / -91.5%` | **`0.981`** | **`0.937`** | `-20.17` (6D) | `1.45x` (`9.26e4 / 6.40e4`) |
 | **`IPA UR10 Series_D_ISO9283`** | 6-DoF | 632 | `5.714 mm / 0.672°` | **`0.350 mm / 0.0408°`** | `-93.9% / -93.9%` | **`0.964`** | **`0.859`** | `-20.77` (6D) | `1.65x` (`1.06e5 / 6.40e4`) |
-| **`KUKA KR300_SW1` (Multi-Load)** | 3-DoF | 3,300 | `4.342 mm` | **`0.099 mm`** | `-97.7%` | **`0.992`** | — | `-3.44` (3D) | `0.93x` (`1.02e7 / 1.10e7`) |
-| **`KUKA KR300_SW2` (Multi-Load)** | 3-DoF | 3,300 | `3.021 mm` | **`0.141 mm`** | `-95.3%` | **`0.997`** | — | `-3.33` (3D) | `1.21x` (`1.33e7 / 1.10e7`) |
+| **`KUKA KR300_SW1`（多负载）** | 3-DoF | 3,300 | `4.342 mm` | **`0.099 mm`** | `-97.7%` | **`0.992`** | — | `-3.44` (3D) | `0.93x` (`1.02e7 / 1.10e7`) |
+| **`KUKA KR300_SW2`（多负载）** | 3-DoF | 3,300 | `3.021 mm` | **`0.141 mm`** | `-95.3%` | **`0.997`** | — | `-3.33` (3D) | `1.21x` (`1.33e7 / 1.10e7`) |
 | **`UNIMORE KR210_3Load`** | 3-DoF | 1,152 | `2.878 mm` | **`0.403 mm`** | `-85.9%` | **`0.923`** | — | `+0.55` (3D) | `0.23x` (`2.74e6 / 1.19e7`) |
 | **`Tsinghua UR5`** | 3-DoF | 1,020 | `2.660 mm` | **`0.113 mm`** | `-95.7%` | **`0.865`** | — | `-3.91` (3D) | `2.03x` (`5.42e4 / 2.67e4`) |
 | **`NIST UR10_TMAC`** | 3-DoF | 200 | `4.799 mm` | **`0.479 mm`** | `-90.0%` | **`0.825`** | — | `+0.18` (3D) | `1.34x` (`8.56e4 / 6.40e4`) |
@@ -134,43 +134,43 @@ For any robot morphology graph $\mathcal{M}$ and observation regime $\mathcal{V}
 | **`KUKA KR270 R2700`** | 3-DoF | 2,276 | `7.541 mm` | **`0.173 mm`** | `-97.7%` | **`0.989`** | — | `-2.41` (3D) | `1.75x` (`1.94e7 / 1.11e7`) |
 | **`KUKA KR300 R3100`** | 3-DoF | 799 | `0.849 mm` | **`0.296 mm`** | `-65.0%` | **`0.896`** | — | `-1.15` (3D) | `1.44x` (`1.30e7 / 9.07e6`) |
 | **`KUKA KR500 R3330`** | 3-DoF | 1,600 | `1.987 mm` | **`0.356 mm`** | `-82.1%` | **`0.892`** | — | `-0.39` (3D) | `1.55x` (`3.91e7 / 2.53e7`) |
-| **12-Series Macro Average** | **6D + 3D** | **19,381** | **`4.063 mm`** | **`0.317 mm`** | **`-88.3%`** | **`0.935`** | **`0.907`** | **Calibrated** | **`12/12 ∈ [0.23x, 2.03x]`** |
+| **12 序列宏平均** | **6D + 3D** | **19,381** | **`4.063 mm`** | **`0.317 mm`** | **`-88.3%`** | **`0.935`** | **`0.907`** | **已校准** | **`12/12 ∈ [0.23x, 2.03x]`** |
 
-### 5.2 Pillar R2(a): Direct Physical Elastic Verification via 1,960 Multi-Load Paired Deflections $\Delta E_{\text{real}}(q)$
+### 5.2 支柱 R2(a)：基于 1,960 对多负载配对差分挠度 $\Delta E_{\text{real}}(q)$ 的直接物理弹性验证
 
-- **Exact Geometric Load-Invariance**: `G_load_invariance_rms_mm = 0.0000 mm` identically across all 1,960 pairs.
-- **`KR300_SW1` (`569` pairs, true $\Delta E_{\text{rms}} = 0.401\text{ mm}$)**: $\Delta E_{\text{3D}}$ RMSE `= 0.0759 mm`, $\Delta E_z$ RMSE `= 0.0253 mm`, directional $\cos\theta = \mathbf{0.9819}$.
-- **`KR300_SW2` (`623` pairs, true $\Delta E_{\text{rms}} = 0.300\text{ mm}$)**: $\Delta E_{\text{3D}}$ RMSE `= 0.1104 mm` ($R^2_{\text{3D}} = +0.108$, whereas `PhysLS_v8` `= -0.350` and `PhysGP_v8` `= -0.369`), $\cos\theta = \mathbf{0.9312}$.
-- **`UNIMORE KR210` `105 kg - 39 kg` (`384` pairs, true $\Delta E_{\text{rms}} = 2.867\text{ mm}$)**: $\Delta E_z$ RMSE `= 0.1944 mm`, $R^2_z = \mathbf{0.8582}$, $\cos\theta = \mathbf{0.9834}$.
-- **`UNIMORE KR210` `79 kg - 39 kg` (`384` pairs, true $\Delta E_{\text{rms}} = 1.883\text{ mm}$)**: $\Delta E_z$ RMSE `= 0.1051 mm`, $R^2_z = \mathbf{0.8707}$, $\cos\theta = \mathbf{0.9300}$.
+- **严格的几何负载不变性**：在全部 1,960 个配对位姿上，`G_load_invariance_rms_mm = 0.0000 mm` 恒成立。
+- **`KR300_SW1`（`569` 对，真实 $\Delta E_{\text{rms}} = 0.401\text{ mm}$）**：$\Delta E_{\text{3D}}$ RMSE `= 0.0759 mm`，$\Delta E_z$ RMSE `= 0.0253 mm`，方向余弦相似度 $\cos\theta = \mathbf{0.9819}$。
+- **`KR300_SW2`（`623` 对，真实 $\Delta E_{\text{rms}} = 0.300\text{ mm}$）**：$\Delta E_{\text{3D}}$ RMSE `= 0.1104 mm`（$R^2_{\text{3D}} = +0.108$，而对比标尺 `PhysLS_v8` `= -0.350`、`PhysGP_v8` `= -0.369`），$\cos\theta = \mathbf{0.9312}$。
+- **`UNIMORE KR210` `105 kg - 39 kg`（`384` 对，真实 $\Delta E_{\text{rms}} = 2.867\text{ mm}$）**：$\Delta E_z$ RMSE `= 0.1944 mm`，$R^2_z = \mathbf{0.8582}$，$\cos\theta = \mathbf{0.9834}$。
+- **`UNIMORE KR210` `79 kg - 39 kg`（`384` 对，真实 $\Delta E_{\text{rms}} = 1.883\text{ mm}$）**：$\Delta E_z$ RMSE `= 0.1051 mm`，$R^2_z = \mathbf{0.8707}$，$\cos\theta = \mathbf{0.9300}$。
 
-### 5.3 Pillar R3: Real-World Out-of-Support Extrapolation
+### 5.3 支柱 R3：真实世界支撑域外外推验证
 
-- **Cross-Payload Extrapolation**:
-  - `KR300_SW1 -> 120 kg` unseen heavy load: `4.507 -> 0.177 mm` (`-96.1%`), `interp -> 72 kg`: `4.318 -> 0.131 mm` (`-97.0%`, `cov95 = 0.927`).
-  - `KR300_SW2 -> 120 kg` unseen heavy load: `3.097 -> 0.358 mm` (`-88.4%`, vs `ab_no_morph_prior` `0.476 mm`), `interp -> 68 kg`: `3.122 -> 0.261 mm` (`-91.6%`, `cov95 = 0.869`).
-  - `UNIMORE KR210 -> 105 kg` unseen heavy load: `3.877 -> 0.833 mm` (`-78.5%`, `after_GE = 1.155 mm` vs `PhysGP_v8` `1.750 mm` and `ab_no_cone_schur` `1.486 mm`).
-- **$20^\circ$-Buffered Half-Workspace Spatial Extrapolation**:
-  - Real 6-DoF `IPA UR10`: `Series_C: 6.543 -> 1.171 mm (-82.1%)` vs `PhysGP 3.295 mm (-49.6%)` and `ab_no_adjoint_het 2.284 mm`; `Series_B: 5.933 -> 1.083 mm (-81.7%)` vs `PhysGP 1.943 mm (-67.3%)`; `Series_D: 5.814 -> 0.572 mm (-90.2%, cov6d = 0.962)` vs `PhysGP 3.083 mm (-47.0%)`.
-  - Real 3-DoF robots: `KR300_SW1: 0.129 mm (-97.0%)`, `KR300_SW2: 0.152 mm (-95.0%)`, `Tsinghua UR5: 0.343 mm (-87.1%)` vs `PhysLS 0.732 mm` / `ab_no_latent_load_phys 0.790 mm`, `Internal UR5: 0.783 mm (-68.2%, cov95 = 0.893)` vs `PhysLS 1.586 mm`, `R2700: 2.385 mm (-66.9%)` vs `PhysLS 14.152 mm` / `PhysGP 4.555 mm`.
+- **跨负载外推**：
+  - `KR300_SW1 -> 120 kg` 未见重载外推：`4.507 -> 0.177 mm` (`-96.1%`)；`interp -> 72 kg` 内插：`4.318 -> 0.131 mm`（`-97.0%`，`cov95 = 0.927`）。
+  - `KR300_SW2 -> 120 kg` 未见重载外推：`3.097 -> 0.358 mm`（`-88.4%`，优于 `ab_no_morph_prior` 的 `0.476 mm`）；`interp -> 68 kg` 内插：`3.122 -> 0.261 mm`（`-91.6%`，`cov95 = 0.869`）。
+  - `UNIMORE KR210 -> 105 kg` 未见重载外推：`3.877 -> 0.833 mm`（`-78.5%`，`after_GE = 1.155 mm`，优于 `PhysGP_v8` 的 `1.750 mm` 与 `ab_no_cone_schur` 的 `1.486 mm`）。
+- **带 $20^\circ$ 缓冲带的半工作空间外推**：
+  - 真机 6-DoF `IPA UR10`：`Series_C: 6.543 -> 1.171 mm (-82.1%)`，对比 `PhysGP 3.295 mm (-49.6%)` 与 `ab_no_adjoint_het 2.284 mm`；`Series_B: 5.933 -> 1.083 mm (-81.7%)`，对比 `PhysGP 1.943 mm (-67.3%)`；`Series_D: 5.814 -> 0.572 mm (-90.2%, cov6d = 0.962)`，对比 `PhysGP 3.083 mm (-47.0%)`。
+  - 真机 3-DoF 机器人：`KR300_SW1: 0.129 mm (-97.0%)`；`KR300_SW2: 0.152 mm (-95.0%)`；`Tsinghua UR5: 0.343 mm (-87.1%)`，对比 `PhysLS 0.732 mm` / `ab_no_latent_load_phys 0.790 mm`；`Internal UR5: 0.783 mm (-68.2%, cov95 = 0.893)`，对比 `PhysLS 1.586 mm`；`R2700: 2.385 mm (-66.9%)`，对比 `PhysLS 14.152 mm` / `PhysGP 4.555 mm`。
 
-### 5.4 Pillar R4: Progressive Residual Whitening & Empirical Multi-Repeatability $\Sigma_{\text{rep}}$
+### 5.4 支柱 R4：逐阶段残差白化与多簇经验重复定位场 $\Sigma_{\text{rep}}$
 
-- **Progressive Whitening (`raw -> after_G -> after_GE -> after_GER`)**: Across all 12 series, gravity-correlation $|\text{corr}(\Delta z, \tau_g)|$ and 5-NN spatial autocorrelation collapse monotonically after subtracting $\hat{G}+\hat{E}+\hat{R}_{\text{sys}}$ (e.g., `Internal UR5`: gravity correlation `0.811 -> 0.602 -> 0.001`, spatial autocorrelation `0.951 -> 0.786 -> -0.017`; `KUKA R3330`: gravity correlation `0.824 -> 0.436 -> 0.244 -> 0.033`; `Tsinghua UR5`: spatial autocorrelation `0.984 -> 0.353`, gravity correlation `-> 0.002`).
-- **Direct Repeatability Prediction (`PredictionV8.rep_cov`)**:
-  - **`UNIMORE KUKA KR210` (`216` 6-directional repeat clusters, empirical median `0.0706 mm`)**: `MO-LGP v8.1` predicts median **`0.0639 mm`** (**`ratio = 0.905`**, RMSE **`0.0326 mm`**, Pearson $r = \mathbf{+0.769}$, Spearman $\rho = \mathbf{+0.776}$), outperforming `ab_no_adjoint_het` (`ratio = 2.208`, RMSE `0.0783 mm`) and `PhysGP_v8` (`ratio = 4.414`, RMSE `0.2309 mm`).
-  - **`IPA UR10 Series_D ISO-9283` (`24` repeat clusters, empirical median `0.0403 mm`)**: `MO-LGP v8.1` predicts median **`0.0457 mm`** (**`ratio = 1.133`**, RMSE **`0.0200 mm`**), outperforming `ab_no_adjoint_het` (`ratio = 2.690`, RMSE `0.0654 mm`) and `PhysGP_v8` (`ratio = 2.737`, RMSE `0.0672 mm`).
+- **逐阶段白化（`raw -> after_G -> after_GE -> after_GER`）**：在全部 12 个序列上，减去 $\hat{G}+\hat{E}+\hat{R}_{\text{sys}}$ 后，重力相关性 $|\text{corr}(\Delta z, \tau_g)|$ 与 5 近邻（5-NN）空间自相关性均呈单调坍缩（例如，`Internal UR5`：重力相关性 `0.811 -> 0.602 -> 0.001`，空间自相关性 `0.951 -> 0.786 -> -0.017`；`KUKA R3330`：重力相关性 `0.824 -> 0.436 -> 0.244 -> 0.033`；`Tsinghua UR5`：空间自相关性 `0.984 -> 0.353`，重力相关性 `-> 0.002`）。
+- **直接重复定位预测（`PredictionV8.rep_cov`）**：
+  - **`UNIMORE KUKA KR210`（`216` 个 6 方向重复簇，经验中位数 `0.0706 mm`）**：`MO-LGP v8.1` 预测中位数为 **`0.0639 mm`**（**`ratio = 0.905`**，RMSE **`0.0326 mm`**，Pearson $r = \mathbf{+0.769}$，Spearman $\rho = \mathbf{+0.776}$），显著优于 `ab_no_adjoint_het`（`ratio = 2.208`，RMSE `0.0783 mm`）与 `PhysGP_v8`（`ratio = 4.414`，RMSE `0.2309 mm`）。
+  - **`IPA UR10 Series_D ISO-9283`（`24` 个重复簇，经验中位数 `0.0403 mm`）**：`MO-LGP v8.1` 预测中位数为 **`0.0457 mm`**（**`ratio = 1.133`**，RMSE **`0.0200 mm`**），显著优于 `ab_no_adjoint_het`（`ratio = 2.690`，RMSE `0.0654 mm`）与 `PhysGP_v8`（`ratio = 2.737`，RMSE `0.0672 mm`）。
 
 ---
 
-## 6. Code & Artifact Inventory
+## 6. 代码与产物清单
 
-- **Protocol & Canonical Generator**: `configs/generation_parameter_protocol.v8.json`, `src/ger_v8/protocol_and_generator.py`
-- **Data Loader & Objective Metrics**: `src/ger_v8/data_v8.py`, `src/ger_v8/metrics_v8.py`
-- **Unified `MO-LGP v8.1` Solver, Model & Trainer**: `src/models/molgp_v8/solver_v8.py`, `src/models/molgp_v8/model_v8.py`, `src/models/molgp_v8/train_v8.py`
-- **Simulation & 9-Robot Real-World Evaluators**: `src/models/molgp_v8/eval_sim_v8.py`, `src/models/molgp_v8/eval_real_v8.py`, `scripts/run_v8_pipeline.py`
-- **Unit Test Suite**: `tests/test_molgp_v8.py`
-- **Archived Statistical Reports**:
+- **生成协议与规范化生成器**：`configs/generation_parameter_protocol.v8.json`、`src/ger_v8/protocol_and_generator.py`
+- **数据读取器与客观评估指标**：`src/ger_v8/data_v8.py`、`src/ger_v8/metrics_v8.py`
+- **统一 `MO-LGP v8.1` 求解器、模型与训练器**：`src/models/molgp_v8/solver_v8.py`、`src/models/molgp_v8/model_v8.py`、`src/models/molgp_v8/train_v8.py`
+- **仿真与 9 台真机评估器**：`src/models/molgp_v8/eval_sim_v8.py`、`src/models/molgp_v8/eval_real_v8.py`、`scripts/run_v8_pipeline.py`
+- **单元测试套件**：`tests/test_molgp_v8.py`
+- **归档统计报告**：
   - `reports/molgp_v8/molgp_v8_dataset_audit_summary.json`
   - `reports/molgp_v8/molgp_v8_simulation_metrics_summary.json`
   - `reports/molgp_v8/molgp_v8_real_robots_summary.json`

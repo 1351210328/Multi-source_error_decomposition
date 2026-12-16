@@ -1,4 +1,4 @@
-"""Read-only README relative-link check; does not download or execute anything."""
+"""只读检查 README 中的相对路径链接，不下载或执行任何内容。"""
 from __future__ import annotations
 
 import argparse
@@ -26,7 +26,7 @@ def check(root: Path, exclude_root: bool = False) -> dict:
             continue
         files.append(path.relative_to(root).as_posix())
         text = path.read_text(encoding="utf-8-sig")
-        # Fenced examples are prose examples rather than page navigation.
+        # 围栏代码块中的示例属于正文说明，而非页面导航链接。
         text = re.sub(r"(?ms)^\s*```.*?^\s*```[^\n]*", "", text)
         for pattern in (INLINE, REFERENCE, HTML):
             for match in pattern.finditer(text):
@@ -43,7 +43,7 @@ def check(root: Path, exclude_root: bool = False) -> dict:
                 target = (root / file_part.lstrip("/") if file_part.startswith("/") else path.parent / file_part).resolve()
                 status = "PASS" if target.exists() else "FAIL"
                 note = "relative file/directory exists" if status == "PASS" else "target missing"
-                # Explicit anchors introduced for the server navigation are also checked.
+                # 同时检查为服务器端导航专门引入的显式锚点。
                 if status == "PASS" and fragment.startswith("artifact-") and target.is_file():
                     body = target.read_text(encoding="utf-8-sig")
                     if f'id="{fragment}"' not in body and f"id='{fragment}'" not in body:

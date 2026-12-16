@@ -1,1 +1,1 @@
-"""Keep repository fixtures ahead of third-party packages named tests."""
+"""确保本仓库内的 tests 包优先于第三方同名 tests 包被导入。"""

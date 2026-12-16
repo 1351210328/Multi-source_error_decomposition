@@ -1,4 +1,4 @@
-"""AO-LGP (v7): Amortized Operator-Orthogonal Lie-Algebraic Gaussian Process."""
+"""AO-LGP (v7)：摊销算子正交李代数高斯过程（Amortized Operator-Orthogonal Lie-Algebraic GP）。"""
 from .aolgp_model import (
     AOLGPPredictorV7,
     AOLGPv7,

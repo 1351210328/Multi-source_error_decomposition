@@ -1,12 +1,12 @@
-"""Step 3.1b: Train-internal Leave-Cluster-Out (LCO) Pseudo-OOD Generalization Audit.
+"""步骤 3.1b：训练集内部留一结构簇交叉验证（LCO）伪分布外（Pseudo-OOD）泛化审计。
 
-Strictly uses ONLY Train installations (7,419 across 46 structural clusters):
-- Splits Train's 46 clusters into 37 LCO-Train clusters (~5,900 installations) and
-  9 unseen LCO-Val clusters (~1,500 installations).
-- Fits RobotGraph standardization stats strictly on the 37 LCO-Train clusters.
-- Trains candidate Model H regularization configs on GPU strictly on the 37 clusters.
-- Evaluates zero-shot on the 9 unseen clusters (both model-macro and cluster-macro)
-  alongside frozen D_v4 to pick OOD-safe hyperparameters WITHOUT touching Test-OOD.
+全程严格仅使用训练集装机实例（共 46 个结构簇、7,419 台装机）：
+- 将训练集的 46 个结构簇划分为 37 个 LCO-Train 训练簇（约 5,900 台装机）与
+  9 个未见 LCO-Val 验证簇（约 1,500 台装机）。
+- 严格仅在 37 个 LCO-Train 簇上拟合 RobotGraph 标准化统计量。
+- 严格仅在 37 个训练簇上于 GPU 训练各组 Model H 正则化候选配置。
+- 在完全不触碰 Test-OOD 的前提下，于 9 个未见结构簇上与冻结参考模型 D_v4 同步执行零样本评估
+  （同时统计机型宏平均与结构簇宏平均），以选定具备 OOD 安全性的正则化超参数。
 """
 from __future__ import annotations
 
@@ -155,7 +155,7 @@ def main():
 
     fit_indices = [i for i, r in enumerate(train_recs) if model_to_cluster[r.model] in fit_clusters]
     held_recs_all = [r for r in train_recs if model_to_cluster[r.model] in held_clusters]
-    # Balanced unseen-cluster evaluation panel (up to eval_cap_per_model per unseen model)
+    # 构造均衡的未见结构簇评估面板（每款未见机型最多抽取 eval_cap_per_model 台装机）
     by_m: dict[str, list] = {}
     for r in held_recs_all:
         by_m.setdefault(r.model, []).append(r)
@@ -171,7 +171,7 @@ def main():
 
     graph_stats = collect_train_graph_stats(ds, allowed_indices=fit_indices)
 
-    # Evaluate frozen D_v4 reference on the exact same held-out unseen clusters
+    # 在完全相同的留出未见结构簇上评估冻结的 D_v4 参考基线
     d_v4_pred = partial(baseline_pair, phys.joint())
     results = {
         "split": {
@@ -192,7 +192,7 @@ def main():
         print(f"  [LCO-OOD D_v4     {view:14s}] " + fmt(s["512"]), flush=True)
     results["D_v4"] = d_res
 
-    # Candidate regularization configs for OOD generalization selection (strictly Train-internal!)
+    # 用于 OOD 泛化超参数遴选的候选正则化配置列表（严格限制在训练集内部）
     candidates = [
         {"name": "h128_do00_wd1e3", "hidden": 128, "dropout": 0.00, "weight_decay": 1e-3},
         {"name": "h96_do05_wd1e3",  "hidden": 96,  "dropout": 0.05, "weight_decay": 1e-3},
@@ -210,7 +210,7 @@ def main():
             "g_rank": 8,
             "e_rank": 2,
             "dropout": cand["dropout"],
-            "use_neural_basis": False,  # focus LCO audit cleanly on KG-HyperPrior OOD capacity
+            "use_neural_basis": False,  # 使 LCO 审计干净地聚焦于 KG-HyperPrior 的 OOD 泛化容量
             "eta": 0.3,
             "gn_steps": 3,
             "eb_refine": True,

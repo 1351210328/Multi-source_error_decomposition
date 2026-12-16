@@ -1,9 +1,9 @@
-"""Controlled read-only evaluator for audited Test-ID (1,060) and Test-OOD (2,399) splits.
+"""面向经审计 Test-ID（1,060 个）与 Test-OOD（2,399 个）测试划分的受控只读评估器。
 
-Strictly separated from Train/Validation fitting readers:
-- Never exposes train_labels() or fitting hooks.
-- Only loads audited VERIFIED shards matching frozen SHA-256 manifests.
-- Uses the exact same public_request, Panel, score_pair, and macro-aggregation rules as Validation.
+与训练集/验证集拟合读取器严格物理隔离：
+- 绝不暴露 train_labels() 或任何拟合钩子。
+- 仅加载与冻结 SHA-256 清单核验一致的已审计 VERIFIED 分片。
+- 采用与验证集完全一致的 public_request、Panel、score_pair 及宏平均聚合规则。
 """
 from __future__ import annotations
 
@@ -38,13 +38,13 @@ class TestRecord:
     directory: str
     model: str
     cluster: str
-    role: str  # "Test-ID" or "Test-OOD"
+    role: str  # "Test-ID" 或 "Test-OOD"
     signature: str
     shards: dict
 
 
 class ReadOnlyTestDataset:
-    """Read-only audited reader strictly for finalized-model Test-ID / Test-OOD evaluation."""
+    """严格专用于定稿模型 Test-ID / Test-OOD 评估的只读已审计数据读取器。"""
 
     def __init__(self, root: Path):
         self.root = Path(root).resolve()
@@ -132,7 +132,7 @@ class ReadOnlyTestDataset:
             return tuple(Episode(grid, src, fold) for fold in (0, 1))
 
     def test_labels(self, record: TestRecord) -> dict[str, np.ndarray]:
-        """Strictly for offline scoring inside evaluate_test_split."""
+        """严格仅限在 evaluate_test_split 内部用于离线评分。"""
         with np.load(self._path(record, "truth.npz"), allow_pickle=False) as src:
             return {name: src[name] for name in ("G", "E", "R", "total")}
 
@@ -154,7 +154,7 @@ def _score_test_installation(
         raise ValueError("Incomplete test folds")
     truth = data.test_labels(record)
     fold_stats = []
-    # Distinct deterministic seed namespace for Test-ID vs Test-OOD (fixed across all models)
+    # 为 Test-ID 与 Test-OOD 划分相互隔离的确定性随机种子命名空间（跨所有模型保持固定）
     role_tag = 1001 if record.role == "Test-ID" else 2002
     for ep in folds:
         if view in ("native", "no_load"):
@@ -194,7 +194,7 @@ def evaluate_test_split(
     budgets: tuple[int, ...] = (512,),
     records: list[TestRecord] | None = None,
 ) -> dict:
-    """Evaluate a finalized predictor on Test-ID or Test-OOD with exact official scoring."""
+    """采用精确官方评分协议在 Test-ID 或 Test-OOD 上评估定稿预测器。"""
     all_recs = data.records(role)
     catalog = {rec.directory: i for i, rec in enumerate(all_recs)}
     target = list(all_recs) if records is None else list(records)
@@ -217,7 +217,7 @@ def evaluate_test_split(
 
 
 def summarize_eval(panel_out: dict, budgets: tuple[int, ...], *, include_cluster_macro: bool = False) -> dict:
-    """Compute exact model-macro (and optional cluster-macro for OOD) metrics."""
+    """计算精确的机型宏平均（以及面向 OOD 的可选结构簇宏平均）评估指标。"""
     models = panel_out["models"]
     clusters = panel_out.get("clusters")
     core = panel_out["core"]
@@ -257,7 +257,7 @@ def bootstrap_paired_diff(
     n_boot: int = 2000,
     seed: int = 731,
 ) -> dict[str, dict[str, float]]:
-    """Model-stratified installation-level paired Bootstrap for (ref - cand). Positive => cand better."""
+    """面向 (ref - cand) 的按机型分层安装实例级配对自助法（Bootstrap）检验；正值表示候选模型 cand 更优。"""
     if not np.array_equal(panel_ref["ids"], panel_cand["ids"]):
         raise ValueError("Paired bootstrap requires identical installation IDs")
     models = panel_ref["models"]
@@ -282,7 +282,7 @@ def bootstrap_paired_diff(
         vc = np.where(SQUARED, np.sqrt(np.maximum(mc, 0.0)), mc)
         diffs[b] = vr - vc
 
-    # Point estimate
+    # 点估计值
     pr = np.mean([c_ref[idx].mean(0) for idx in groups], axis=0)
     pc = np.mean([c_cand[idx].mean(0) for idx in groups], axis=0)
     pt = np.where(SQUARED, np.sqrt(np.maximum(pr, 0.0)), pr) - np.where(SQUARED, np.sqrt(np.maximum(pc, 0.0)), pc)

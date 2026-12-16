@@ -2,14 +2,14 @@
 
 | 检查 | 状态 | 说明 |
 |---|---|---|
-| explicit r_length propagation | PASS | [0.3, 0.36, 0.42, 0.48, 0.54, 0.6] |
-| 65 covariance entries | PASS | 65 |
-| actual candidate search | PASS | 80 actual UR5 candidates, all solver PASS |
-| parameter sensitivity | PASS | actual RMS changes across sG/sE candidates |
-| real target changes selection | PASS | real loss differs across candidates |
-| direct frozen manifest | PASS | split_manifest_v531 used directly |
-| expanded validation coverage | PASS | 65/65, 260/260 |
-| equal model R ratio | PASS | 0.1918479363635734 |
-| model R cap | PASS | LR Mate 200iD/7L=0.2607890342573109 |
-| UR5 real metrics | PASS | selected candidate within 20% |
-| production remains gated | PASS | formal generation not started |
+| 显式 `r_length` 传播 | 通过 | [0.3, 0.36, 0.42, 0.48, 0.54, 0.6] |
+| 65 组协方差条目 | 通过 | 65 |
+| 真实候选参数搜索 | 通过 | 80 组真实 UR5 候选参数，求解器全部通过 |
+| 参数灵敏度检验 | 通过 | 真实 RMS 随 `sG/sE` 候选参数正常变化 |
+| 真机目标驱动优选检验 | 通过 | 不同候选参数上的真机损失存在显著区分度 |
+| 直接调用冻结清单 | 通过 | 直接使用 `split_manifest_v531` |
+| 扩展验证集覆盖率 | 通过 | 65/65 机型，260/260 组安装实例 |
+| 等权机型 `R` 能量占比 | 通过 | 0.1918479363635734 |
+| 单机型 `R` 占比上限 | 通过 | LR Mate 200iD/7L=0.2607890342573109 |
+| UR5 真机对齐指标 | 通过 | 所选候选参数全部位于 20% 误差范围内 |
+| 正式生产门控保持关闭 | 通过 | 正式数据生成尚未启动 |

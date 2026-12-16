@@ -1,15 +1,14 @@
-"""AO-LGP Model Architecture (v7): Unified Generative Lie-Algebraic Measure & Amortized Operator Inference.
+"""AO-LGP 模型架构 (v7)：统一生成式李代数测度与摊销算子推断框架。
 
-Unifies into a single mathematical framework:
-1. Morphology-Equivariant PAC-Bayes Operator Hyper-Prior Q_psi(theta_G, theta_E, K_perp, Sigma_q | G_M)
-   with exact analytical KL(Q_psi || P_0) hyper-prior complexity regularization.
-2. Dual-Tier Operator-Orthogonal Projected RKHS Kernel K_perp^{(M)} over deterministic 6D Halton
-   workspace quadrature nodes Q_nu subset Q_M (eliminating Kennedy-O'Hagan trend-stealing).
-3. Coherent End-to-End 6x6 Adjoint-Pushforward Heteroscedastic Measure Sigma_rep^{(M)}(q) used
-   simultaneously as the generalized Fisher precision metric on support points AND predictive
-   aleatoric diffusion on query points.
-4. Censored-Measure & Boundary-Orthogonalized Latent Operator Marginalization (P_{partial M}^perp)
-   unifying all 5 observation regimes ('full', 'no_orientation', 'no_load', 'no_physical', 'native').
+将以下核心机制统一于单一数学框架中：
+1. 构型等变 PAC-Bayes 算子超先验 Q_psi(theta_G, theta_E, K_perp, Sigma_q | G_M)，
+   配备精确解析的超先验复杂度正则项 KL(Q_psi || P_0)。
+2. 构建于确定性 6D Halton 工作空间积分节点 Q_nu subset Q_M 上的双层算子正交投影再生核希尔伯特空间（RKHS）
+   核函数 K_perp^{(M)}（从根源上消除 Kennedy-O'Hagan 趋势窃取问题）。
+3. 端到端一致的 6x6 伴随前推异方差重复定位测度 Sigma_rep^{(M)}(q)，同时作为支撑集上的广义 Fisher
+   信息精度度量与查询集上的预测偶然扩散项。
+4. 删失测度与边界正交化潜算子边缘化（P_{partial M}^perp），统一涵盖全部 5 种观测机制
+   （'full'、'no_orientation'、'no_load'、'no_physical'、'native'）。
 """
 from __future__ import annotations
 
@@ -52,19 +51,19 @@ from src.models.ger_v0.public import Robot  # noqa: E402
 
 VALID_ABLATIONS_V7 = (
     None,
-    "AOLGP_ab1_no_ortho_kernel",     # Disable K_perp projection & Mahalanobis Cone-Schur coupling
-    "AOLGP_ab2_no_adjoint_het",      # Disable coherent 6x6 Adjoint-Heteroscedastic support+query measure
-    "AOLGP_ab3_no_pac_hyperprior",   # Disable morphology-equivariant PAC-Bayes hyper-prior
-    "AOLGP_ab4_single_laplace_gn",   # Single linearized tangent step instead of iterative SE(3) Laplace-GN
-    "AOLGP_ab5_no_eb_scale",         # Disable posterior Empirical-Bayes marginal scale calibration
-    "AOLGP_ab6_no_latent_orth",      # Disable latent-wrench marginalization & P_{partial M}^perp orthogonalization
+    "AOLGP_ab1_no_ortho_kernel",     # 禁用 K_perp 正交核投影与马氏柔度锥-舒尔耦合
+    "AOLGP_ab2_no_adjoint_het",      # 禁用支撑集+查询集一致的 6x6 伴随异方差重复定位测度
+    "AOLGP_ab3_no_pac_hyperprior",   # 禁用构型等变 PAC-Bayes 超先验
+    "AOLGP_ab4_single_laplace_gn",   # 采用单步切空间线性化替代迭代式 SE(3) 拉普拉斯-高斯-牛顿法
+    "AOLGP_ab5_no_eb_scale",         # 禁用后验经验贝叶斯（Empirical-Bayes）边缘尺度校准
+    "AOLGP_ab6_no_latent_orth",      # 禁用潜旋量边缘化与 P_{partial M}^perp 边界正交化
 )
 
 _HALTON_160 = halton_sequence_6d(160, skip=17)
 
 
 class BoundaryOrthogonalLatentBasis(nn.Module):
-    """Exact 12-DoF SE(3) Boundary Group Invariants + Support-Orthogonalized Latent Internal Operator."""
+    """精确 12 自由度 SE(3) 边界群不变量基 + 支撑集边界正交化的潜内部神经算子基。"""
 
     def __init__(self, width: int = 256, dropout: float = 0.05):
         super().__init__()
@@ -102,7 +101,7 @@ class BoundaryOrthogonalLatentBasis(nn.Module):
         self.native_shared_logsd = nn.Parameter(torch.tensor([math.log(0.65), math.log(3e-4)], dtype=torch.float64))
         self.native_row_logsd = nn.Parameter(torch.tensor([math.log(0.75), math.log(3.5e-4)], dtype=torch.float64))
 
-        # Spectral orthogonality threshold for boundary kernel projection in chainless views
+        # 无运动学链视图下边界核投影的谱正交化阈值参数
         self.log_chainless_ortho_lambda = nn.Parameter(torch.tensor([math.log(0.60), math.log(0.60)], dtype=torch.float64))
 
         self.register_buffer("chart_unit", torch.tensor([1.0, 1.0, 1.0, 1e-3, 1e-3, 1e-3], dtype=torch.float32))
@@ -121,10 +120,9 @@ class BoundaryOrthogonalLatentBasis(nn.Module):
         n_sup: int,
         tau: float = 1e-3,
     ) -> torch.Tensor:
-        """Project internal neural basis onto orthogonal complement of exact 12-DoF boundary basis on support set.
+        """在支撑集上将内部神经算子基投影至精确 12 自由度边界群不变量基的正交补子空间。
 
-        Strictly uses support indices [:n_sup] to estimate projection operator Pi_partial,
-        guaranteeing zero transductive query dependence.
+        严格仅利用支撑集索引 [:n_sup] 估计投影算子 Pi_partial，确保对查询集具备零直推式信息泄漏。
         """
         w = self.metric_weight[None, :, None]  # [1, 6, 1]
         B_s = (bt_basis[:n_sup] * w).reshape(-1, BASE_TIP_DIM)       # [6*n_sup, 12]
@@ -217,13 +215,13 @@ class BoundaryOrthogonalLatentBasis(nn.Module):
 @dataclass
 class AOLGPOutputV7:
     base: AOLGPSolveResult
-    rep_cov_qry: torch.Tensor    # [M, 6, 6] predicted intrinsic Adjoint-Heteroscedastic covariance Sigma_rep(q)
-    pred_cov_qry: torch.Tensor   # [M, 6, 6] full marginal predictive covariance
-    pac_kl: torch.Tensor         # scalar PAC-Bayes hyper-prior KL(Q_psi || P_0)
+    rep_cov_qry: torch.Tensor    # [M, 6, 6] 预测的内禀伴随异方差重复定位协方差 Sigma_rep(q)
+    pred_cov_qry: torch.Tensor   # [M, 6, 6] 完整边缘预测协方差
+    pac_kl: torch.Tensor         # 标量 PAC-Bayes 超先验散度 KL(Q_psi || P_0)
 
 
 class AOLGPv7(nn.Module):
-    """AO-LGP: Amortized Operator-Orthogonal Lie-Algebraic Gaussian Process."""
+    """AO-LGP：摊销算子正交李代数高斯过程。"""
 
     def __init__(
         self,
@@ -253,7 +251,7 @@ class AOLGPv7(nn.Module):
         hidden = int(self.config.get("hidden", 96))
         dropout = float(self.config.get("dropout", 0.05))
 
-        # Separate basis-inadequacy row variance from arrival repeatability variance to avoid double-counting
+        # 将基函数失配行方差与重复定位到达方差分离，避免噪声方差重复计入
         if self.ablation == "AOLGP_ab2_no_adjoint_het":
             eff_phys_row = np.asarray(phys_row, dtype=np.float64)
         else:
@@ -278,7 +276,7 @@ class AOLGPv7(nn.Module):
             dropout=float(self.config.get("neural_dropout", 0.05)),
         )
 
-        # Morphology-conditioned Adjoint-Heteroscedastic joint & sensor diffusion heads
+        # 构型条件化的伴随异方差关节与传感器扩散预测头
         self.het_joint_head = nn.Sequential(
             nn.Linear(hidden, hidden // 2),
             nn.SiLU(),
@@ -291,7 +289,7 @@ class AOLGPv7(nn.Module):
             nn.Dropout(dropout),
             nn.Linear(hidden // 2, 2),
         )
-        # Morphology-conditioned Operator-Orthogonal Spectral Threshold head (trans, rot)
+        # 构型条件化的算子正交谱阈值预测头（平动项、转动项）
         self.ortho_lambda_head = nn.Sequential(
             nn.Linear(4 * hidden, hidden // 2),
             nn.SiLU(),
@@ -338,7 +336,7 @@ class AOLGPv7(nn.Module):
             "r_arrival_sd": np.asarray(r_arrival_sd, dtype=np.float64),
             "r_length": np.asarray(r_length, dtype=np.float64),
         }
-        # In-memory per-robot static Halton quadrature basis cache: key -> (X_nu_np, F_nu_np)
+        # 内存级单机器人静态 Halton 积分物理基缓存：key -> (X_nu_np, F_nu_np)
         self._quad_cache: dict[bytes, tuple[np.ndarray, np.ndarray]] = {}
 
     @property
@@ -351,7 +349,7 @@ class AOLGPv7(nn.Module):
         return torch.as_tensor(arr, dtype=dtype, device=self.device)
 
     def _get_robot_quadrature_basis(self, robot: Robot, span_np: np.ndarray) -> tuple[np.ndarray, np.ndarray] | None:
-        """Compute deterministic 64-node Halton physical sensitivity basis [64, 6, 48] purely from public Robot."""
+        """完全基于公开 Robot 描述符计算确定性 Halton 积分节点处的物理灵敏度基。"""
         f = np.asarray(robot.features, dtype=np.float64)
         if not (bool(f[188]) and bool(f[208]) and bool(f[227])):
             return None
@@ -365,7 +363,7 @@ class AOLGPv7(nn.Module):
 
         q_lo = lim[:, 0]
         q_hi = lim[:, 1]
-        # Margin 5% inside joint box across 160 Halton nodes (M_nu=160 >> d_p=48)
+        # 在关节限位超立方体内缩 5% 裕度并布设 160 个 Halton 积分节点（M_nu=160 >> d_p=48）
         u_box = 0.05 + 0.90 * _HALTON_160
         q_nu = q_lo[None, :] + u_box * (q_hi - q_lo)[None, :]
         zeros_m = np.zeros(len(q_nu), dtype=np.float64)
@@ -380,7 +378,7 @@ class AOLGPv7(nn.Module):
         return out
 
     def _compute_pac_bayes_kl(self, mu_z: torch.Tensor, chol_z: torch.Tensor) -> torch.Tensor:
-        """Exact closed-form per-dim KL(N(mu_z[:48], Sigma_z[:48,:48]) || N(mu_0, Sigma_0))."""
+        """计算按维度归一化的精确闭式散度 KL(N(mu_z[:48], Sigma_z[:48,:48]) || N(mu_0, Sigma_0))。"""
         if self.ablation == "AOLGP_ab3_no_pac_hyperprior" or mu_z.shape[0] < 48:
             return torch.zeros((), dtype=torch.float64, device=self.device)
         d = 48
@@ -402,7 +400,7 @@ class AOLGPv7(nn.Module):
         nodes_t: torch.Tensor | None,
         edges_t: torch.Tensor | None,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        """Decode (sigma_q [6], sens_var [6], ortho_lambda [6]) from morphology graph G_M."""
+        """从构型运动学图 G_M 解码 (sigma_q [6], sens_var [6], ortho_lambda [6])。"""
         if self.ablation == "AOLGP_ab3_no_pac_hyperprior" or nodes_t is None or edges_t is None:
             dq_mod = torch.zeros(6, dtype=torch.float64, device=self.device)
             ds_mod = torch.zeros(2, dtype=torch.float64, device=self.device)
@@ -436,7 +434,7 @@ class AOLGPv7(nn.Module):
         *,
         chainless: bool = False,
     ) -> torch.Tensor:
-        """Evaluate 6x6 Adjoint-Pushforward Heteroscedastic Covariance Sigma_rep^{(M)}(q) [N, 6, 6]."""
+        """计算 6x6 伴随前推异方差重复定位协方差 Sigma_rep^{(M)}(q) [N, 6, 6]。"""
         use_het = (
             self.ablation != "AOLGP_ab2_no_adjoint_het"
             and not chainless
@@ -463,7 +461,7 @@ class AOLGPv7(nn.Module):
         res: AOLGPSolveResult,
         rep_cov_qry: torch.Tensor,  # [M, 6, 6]
     ) -> torch.Tensor:
-        """Exact non-stationary marginal predictive covariance = GP_perp_post + epistemic + Sigma_rep."""
+        """组装精确的非平稳边缘预测协方差 = GP_perp_post + 参数认知方差 + Sigma_rep。"""
         device = res.r_mean_norm.device
         s = res.r_scale_eff  # [6]
         k_diag = res.k_diag_qry  # [M, 6] = 1 - ||Psi_qry||^2
@@ -525,7 +523,7 @@ class AOLGPv7(nn.Module):
         use_ortho_kernel = (self.ablation != "AOLGP_ab1_no_ortho_kernel")
         use_latent_orth = (self.ablation != "AOLGP_ab6_no_latent_orth")
 
-        # 1. Chainless Views ('no_physical', 'native') — Boundary-Orthogonal Latent Operator
+        # 1. 无运动学链视图（'no_physical'、'native'）——边界正交潜算子模式
         if mode in ("no_physical", "native"):
             kappa = torch.exp(torch.clamp(self.hyperprior.log_kappa, math.log(2.0), math.log(500.0)))
             eb_s = (
@@ -548,7 +546,7 @@ class AOLGPv7(nn.Module):
                 orthogonalize_boundary=use_latent_orth,
             )
 
-            # Orthogonalize GP kernel against exact 12-DoF SE(3) boundary invariants on support set Q_S
+            # 在支撑位形集 Q_S 上将 GP 核函数对精确 12 自由度 SE(3) 边界不变量基做正交投影
             X_nu_t, P_nu_t = None, None
             if use_ortho_kernel and use_latent_orth and len(u_q) >= 24:
                 first_occ = np.zeros(len(u_q), dtype=int)
@@ -588,7 +586,7 @@ class AOLGPv7(nn.Module):
                 pac_kl=torch.zeros((), dtype=torch.float64, device=self.device),
             )
 
-        # 2. Known-Morphology Views ('full', 'no_orientation', 'no_load')
+        # 2. 已知构型视图（'full'、'no_orientation'、'no_load'）
         nodes_np, edges_np = extract_robot_graph(robot)
         nodes_t = self._to_t(nodes_np, dtype=torch.float32)
         edges_t = self._to_t(edges_np, dtype=torch.float32)
@@ -599,7 +597,7 @@ class AOLGPv7(nn.Module):
         pac_kl = self._compute_pac_bayes_kl(prior["mu_z"], prior["chol_z"])
         sigma_q, sens_var, ortho_lam = self._decode_morphology_diffusion_and_ortho(nodes_t, edges_t)
 
-        # Evaluate 6x6 Adjoint-Heteroscedastic covariance on BOTH support Q_S and query Q_qry!
+        # 在支撑集 Q_S 与查询集 Q_qry 上同步计算一致的 6x6 伴随异方差协方差！
         if j_tcp_sup_u is None or m_map_sup_u is None:
             jm_s = compute_tcp_jacobian_and_map(robot, u_q)
             if jm_s is not None:
@@ -628,7 +626,7 @@ class AOLGPv7(nn.Module):
             sigma_q, sens_var, j_q_t, m_q_t, len(q_qry_unique), prior["row_var"], chainless=False
         )
 
-        # Operator-Orthogonal Projected Kernel tilde_K_perp^{(M)} on 160-node Halton measure nu_M
+        # 构建基于 160 节点 Halton 积分测度 nu_M 的算子正交投影核 tilde_K_perp^{(M)}
         X_nu_t, P_nu_t = None, None
         if use_ortho_kernel:
             quad = self._get_robot_quadrature_basis(robot, span_np)
@@ -705,7 +703,7 @@ class AOLGPv7(nn.Module):
 
 
 class AOLGPPredictorV7:
-    """Official UnifiedRequestV6 -> UnifiedPredictionV6 inference adapter for AO-LGP across all 5 views."""
+    """横跨全部 5 种观测视图的 AO-LGP 官方 UnifiedRequestV6 -> UnifiedPredictionV6 推理适配器。"""
 
     def __init__(self, model: AOLGPv7):
         self.model = model

@@ -1,4 +1,4 @@
-"""Regression tests for training state, public predictions and pilot controls."""
+"""针对训练状态恢复、公开预测接口与试运行控制流的回归测试。"""
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace

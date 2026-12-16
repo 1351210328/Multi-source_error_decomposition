@@ -1,7 +1,7 @@
-"""GPU Trainer & Strict Validation Selector for DeepMLP_v6 (20 ep) and Phys+MLP_v6 (20 ep).
+"""面向 DeepMLP_v6（20 轮）与 Phys+MLP_v6（20 轮）的 GPU 训练器及严格验证集检查点遴选脚本。
 
-Both models train strictly on GER-v6 Train (7,420 installs) with CosineAnnealingLR and
-select best.pt strictly on Validation (Val424 monitor + full Validation 2,120 audit).
+两个基线模型均严格在 GER-v6 训练集（7,420 台装机）上配合 CosineAnnealingLR 训练，
+并严格依据验证集指标（Val424 逐轮监控 + 完整 2,120 台验证集终审）选定最优权重 best.pt。
 """
 from __future__ import annotations
 
@@ -377,7 +377,7 @@ def main() -> None:
     shutil.copy2(epoch_scores[best_ep]["ckpt"], best_ckpt)
     print(f"\n[{args.model}] Selected best epoch = {best_ep} (score={epoch_scores[best_ep]['score']:.5f}) -> {best_ckpt}", flush=True)
 
-    # Full Validation (2,120) audit on best.pt
+    # 在完整验证集（2,120 台装机）上对选定的 best.pt 执行全视图审计评估
     pred_fac_best = partial(_make_phys_mlp_pred, best_ckpt, anchor_path) if use_phys_ls else partial(_make_deep_pred, best_ckpt)
     val_2120 = {}
     for view in ALL_VIEWS_V6:

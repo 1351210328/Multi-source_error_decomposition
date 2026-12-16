@@ -1,9 +1,9 @@
-"""Unified Multiprocess Evaluator & Model-Stratified Paired Bootstrap for GER-v6.
+"""GER-v6 统一多进程评估器与按机型分层的配对自助法（Paired Bootstrap）模块。
 
-Handles:
-- Validation monitoring (424-install fast stratified panel) and full Validation (2,120 installs)
-- Strictly separated read-only Test-ID (1,060 installs) and Test-OOD (2,400 installs)
-- Per-tier (Tier 1..4) and per-model breakdown + 2,000x Model-Stratified Paired Bootstrap 95% CIs
+主要功能：
+- 验证集快速监控（424 台安装实例的分层快速面板）与完整验证集评估（2,120 台安装实例）
+- 严格隔离的只读分布内测试集 Test-ID（1,060 台安装实例）与分布外测试集 Test-OOD（2,400 台安装实例）
+- 按负载等级（Tier 1..4）与按机型的分项统计，以及 2,000 次按机型分层配对自助法 95% 置信区间（CI）
 """
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ from src.models.ger_v0.validation import panel as make_spatial_panel  # noqa: E4
 
 
 def validation_monitor_panel_v6(ds: ProductionV6, per_model: int = 8) -> list[RecordV6]:
-    """Deterministic model-stratified Validation monitor subset (53 models x 8 = 424 installs)."""
+    """确定性按机型分层验证集监控子集（53 种机型 x 8 = 424 台安装实例）。"""
     by_model: dict[str, list[RecordV6]] = defaultdict(list)
     for rec in ds.records("Validation"):
         by_model[rec.model].append(rec)
@@ -116,14 +116,14 @@ def _eval_one_record(job: tuple[int, RecordV6]) -> dict:
         "directory": rec.directory,
         "model": rec.model,
         "tier": rec.tier,
-        "core": 0.5 * (fold_cores[0] + fold_cores[1]),        # (B, 14)
-        "coverage": 0.5 * (fold_covs[0] + fold_covs[1]),      # (B, 3)
-        "joint_coverage": 0.5 * (fold_jcovs[0] + fold_jcovs[1]),  # (B, 3)
+        "core": 0.5 * (fold_cores[0] + fold_cores[1]),        # (B, 14) 核心指标均值
+        "coverage": 0.5 * (fold_covs[0] + fold_covs[1]),      # (B, 3) 边缘覆盖率均值
+        "joint_coverage": 0.5 * (fold_jcovs[0] + fold_jcovs[1]),  # (B, 3) 联合覆盖率均值
     }
 
 
 def _aggregate_records(rows: list[dict], budgets: tuple[int, ...]) -> dict:
-    """Model-stratified macro aggregation (mean over installs per model, then mean over models, then sqrt)."""
+    """按机型分层的宏平均聚合（先对单机型内安装实例求均值，再跨机型求均值，最后对平方项开方）。"""
     by_model: dict[str, list[dict]] = defaultdict(list)
     for r in rows:
         by_model[r["model"]].append(r)
@@ -132,9 +132,9 @@ def _aggregate_records(rows: list[dict], budgets: tuple[int, ...]) -> dict:
     m_covs = np.stack([np.mean([x["coverage"] for x in rs], axis=0) for rs in by_model.values()], axis=0)
     m_jcovs = np.stack([np.mean([x["joint_coverage"] for x in rs], axis=0) for rs in by_model.values()], axis=0)
 
-    macro_core = m_cores.mean(axis=0)    # (B, 14)
-    macro_cov = m_covs.mean(axis=0)      # (B, 3)
-    macro_jcov = m_jcovs.mean(axis=0)    # (B, 3)
+    macro_core = m_cores.mean(axis=0)    # (B, 14) 宏平均核心指标
+    macro_cov = m_covs.mean(axis=0)      # (B, 3) 宏平均边缘覆盖率
+    macro_jcov = m_jcovs.mean(axis=0)    # (B, 3) 宏平均联合覆盖率
 
     summary = {}
     for bi, b in enumerate(budgets):
@@ -160,7 +160,7 @@ def evaluate_split_v6(
     role_tag: int = 731,
     repeats: int = 1,
 ) -> dict:
-    """Evaluate a predictor over a list of Validation or Test records in parallel."""
+    """在验证集或测试集记录列表上并行评估预测器。"""
     if view not in VIEWS:
         raise ValueError(f"Unknown view: {view!r}")
     t0 = time.perf_counter()
@@ -178,13 +178,13 @@ def evaluate_split_v6(
 
     overall = _aggregate_records(rows, budgets)
 
-    # Per-tier breakdown
+    # 按负载等级（Tier）分项统计
     by_tier: dict[str, list[dict]] = defaultdict(list)
     for r in rows:
         by_tier[r["tier"]].append(r)
     tier_summary = {t: _aggregate_records(trows, budgets) for t, trows in sorted(by_tier.items())}
 
-    # Per-model compact table (at the largest budget) for audit & paired bootstrap
+    # 按机型汇总简表（取最大采样预算处），用于审计与配对自助法检验
     by_model_rows: dict[str, list[dict]] = defaultdict(list)
     for r in rows:
         by_model_rows[r["model"]].append(r)
@@ -208,7 +208,7 @@ def evaluate_split_v6(
         "metrics": overall,
         "by_tier": tier_summary,
         "per_model": per_model,
-        # Raw installation arrays for exact paired bootstrap (stripped before writing JSON)
+        # 用于精确配对自助法检验的原始安装实例数组（写入 JSON 前会剥离）
         "_raw_rows": rows,
     }
 
@@ -221,7 +221,7 @@ def paired_bootstrap_ci_v6(
     n_boot: int = 2000,
     seed: int = 20261210,
 ) -> dict:
-    """2,000x Model-Stratified Paired Bootstrap comparing Model A minus Model B (negative = A better)."""
+    """2,000 次按机型分层的配对自助法检验，比较模型 A 减去模型 B 的指标差值（负值表示模型 A 更优）。"""
     rows_a = {r["directory"]: r for r in eval_a["_raw_rows"]}
     rows_b = {r["directory"]: r for r in eval_b["_raw_rows"]}
     common = sorted(set(rows_a) & set(rows_b))

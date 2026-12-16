@@ -1,4 +1,4 @@
-"""Read-only, streaming SHA-256 inventory; never follows directory symlinks."""
+"""只读流式 SHA-256 文件清点工具，绝不跟随目录符号链接。"""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone

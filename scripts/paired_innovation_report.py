@@ -1,4 +1,4 @@
-"""Reduce closed Phase 3 endpoints to paired Train OOF and monitor diagnostics."""
+"""将已封闭的阶段三（Phase 3）终点结果归约为配对的训练集折外（Train OOF）与监控集新息诊断报告。"""
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 import json

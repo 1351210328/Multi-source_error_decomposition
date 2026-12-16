@@ -1,12 +1,10 @@
-"""GER-v6 Unified Episode & Observation Composition Contract (merging legacy Task A/B).
+"""GER-v6 统一情节与观测合成契约（合并旧版任务 A/B）。
 
-In GER-v6 (Option R-B):
-- R is an installation-unique configuration-conditioned distribution-parameter field
-  q -> (mu_R(q), Sigma_R(q)), and every physical arrival (q_i, load_l, repeat_k) is an
-  independent draw from N(mu_R(q_i), Sigma_R(q_i)).
-- Because there is no artificial sweep-shared field split, legacy Task A (same-sweep) and
-  Task B (cross-sweep) collapse cleanly into ONE unified multi-source decomposition and
-  probabilistic pose-error prediction task.
+在 GER-v6（方案 R-B）中：
+- R 是安装实例独有的构型条件分布参数场 q -> (mu_R(q), Sigma_R(q))，且每次物理到达
+  (q_i, load_l, repeat_k) 均是从 N(mu_R(q_i), Sigma_R(q_i)) 中进行的独立采样。
+- 由于不存在人为的同轮扫描共享场拆分，旧版任务 A（同轮扫描）与任务 B（跨轮扫描）自然统一为
+  单一的多源误差分解与概率位姿误差预测任务。
 """
 from __future__ import annotations
 
@@ -35,7 +33,7 @@ def compose_v6(
     e: np.ndarray,
     r_arrivals: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Compose SE(3) left-chart error coordinates g(q,l) + e(q,l) + r(q,l,k) into observed poses."""
+    """将 SE(3) 左图册误差坐标 g(q,l) + e(q,l) + r(q,l,k) 合成为观测位姿。"""
     t00, g, e, r_arrivals = map(np.asarray, (t00, g, e, r_arrivals))
     nq, nl = g.shape[:2]
     if (
@@ -61,7 +59,7 @@ def compose_v6(
 
 
 def recover_v6(t00: np.ndarray, pose: np.ndarray) -> np.ndarray:
-    """Invert SE(3) pose back into left-chart tangent error relative to nominal T00."""
+    """将 SE(3) 观测位姿反解回相对于名义位姿 T00 的左图册切空间误差。"""
     return chart_log(pose @ np.linalg.inv(t00[:, :, None, :, :]))
 
 
@@ -76,7 +74,7 @@ class UnifiedEpisodeFold:
 
 
 class InstallationEpisodeBuilderV6:
-    """Construct leakage-free 2-fold support/query indices over 400 x 8 x 3 observations."""
+    """在 400 x 8 x 3 观测网格上构建无数据泄漏的两折支撑/查询索引。"""
 
     def __init__(
         self,
@@ -99,7 +97,7 @@ class InstallationEpisodeBuilderV6:
         self.pairs = pairs
 
     def build_tables(self, selection_seed: int) -> dict[str, np.ndarray]:
-        """Encode compact int16 episode index tables for episodes.npz."""
+        """编码用于写入 episodes.npz 的紧凑 int16 情节索引表。"""
         rows = {
             i: [(i, l, k) for l in range(self.num_loads) for k in range(self.num_repeats)]
             for i in range(len(self.q))

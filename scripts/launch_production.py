@@ -1,7 +1,7 @@
-"""Launch the unchanged frozen generator from a verified, published release.
+"""从经校验且已发布的不可变版本启动未修改的冻结数据生成器。
 
-Linux production only. This wrapper never changes generation parameters and never
-deletes data. A failed attempt remains recorded and requires explicit resumption.
+仅限 Linux 生产环境运行。本封装脚本绝不修改任何生成参数，也绝不删除既有数据；
+任何失败尝试均会完整留痕，必须显式指定恢复参数方可续跑。
 """
 from __future__ import annotations
 
@@ -108,7 +108,7 @@ def verify_release(release, profile="legacy"):
 
 
 def check_output(output, expected, resume):
-    """Fail before any write when a directory is unrelated or has changed inputs."""
+    """若目标输出目录混有无关文件或输入指纹发生变更，则在执行任何写入前立即报错退出。"""
     if not output.exists():
         if resume:
             raise SyncError("Cannot resume a dataset directory that does not exist")
@@ -126,7 +126,7 @@ def check_output(output, expected, resume):
 
 @contextmanager
 def production_lock(path):
-    """Persistent advisory lock file; only the live owner can run this dataset."""
+    """持久化建议锁文件：确保同一数据集目录仅能由当前存活的持有进程独占运行。"""
     if sys.platform != "linux":
         raise SyncError("Production execution requires Linux flock")
     import fcntl

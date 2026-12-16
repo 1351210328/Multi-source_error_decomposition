@@ -1,13 +1,12 @@
-"""Train-Only Artifact Fitting & End-to-End Physics-Informed Neural Trainer for PhyNet-GER (v9).
+"""面向 PhyNet-GER (v9) 的仅训练集锚点拟合与端到端物理融合神经网络训练器。
 
-Key design focused strictly on real-world performance & main metrics:
-1. Train episodes focus 100% on realistic known-chain industrial views ('full', 'no_orientation', 'no_load')
-   with strong coverage of practical small-to-medium calibration budgets (16, 32, 64, 128, 256) PLUS
-   hybrid (fast light-load + few-shot heavy-load) calibration episodes so the Support-Context Encoder
-   masters few-shot & multi-load real-world adaptation.
-2. Clean, coherent 3-term differentiable loss:
-   L = L_decomp(G, E, R_mean) + L_NLL(y_arr | D_S; both 6D block & 3D TCP position) + L_aleat(Sigma_rep).
-3. Also includes a clean trainer for the `DeepMLPV9` pure neural network baseline on identical data.
+严格聚焦真机泛化表现与核心主指标的关键设计：
+1. 训练任务 100% 聚焦真实已知运动链工业观测视图（`full`、`no_orientation`、`no_load`），
+   全面覆盖工程实用的中小标定采样预算（16, 32, 64, 128, 256 等），并额外引入混合标定任务
+   （快速轻载扫描 + 少样本目标重载测量），使模型掌握少样本与多负载真实工业场景下的适应能力。
+2. 简洁一致的三项可微物理联合损失：
+   L = L_decomp(G, E, R_mean) + L_NLL(y_arr | D_S; 涵盖 6D 分块联合分布与 3D TCP 位置精度) + L_aleat(Sigma_rep)。
+3. 同时提供在完全一致的数据分布与采样预算下训练纯神经网络基线 `DeepMLPV9` 的训练器。
 """
 from __future__ import annotations
 
@@ -51,7 +50,7 @@ from src.models.phynet_v9.model_v9 import (  # noqa: E402
 from src.models.phynet_v9.physics_features_v9 import extract_mechanical_features_v9  # noqa: E402
 
 TRAIN_BUDGETS_V9 = (16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512)
-DEFAULT_VIEW_PROBS_V9 = (0.42, 0.36, 0.22)  # ('full', 'no_orientation', 'no_load')
+DEFAULT_VIEW_PROBS_V9 = (0.42, 0.36, 0.22)  # 对应 ('full', 'no_orientation', 'no_load') 三种真实视图的采样概率
 
 
 def fit_train_artifacts_v9(
@@ -62,7 +61,7 @@ def fit_train_artifacts_v9(
     report_dir: Path,
     workers: int = 32,
 ) -> dict:
-    """Fit Train-only reference & physical anchor artifacts and write v9-named copies."""
+    """仅基于 Train 划分拟合参考尺度与物理先验锚点产物，并写出 v9 命名的副本文件。"""
     out_dir = Path(out_dir)
     res = fit_train_artifacts_v8(
         ds_root, out_dir, manifest_path=manifest_path, report_dir=report_dir, workers=workers
@@ -95,7 +94,7 @@ def _prepare_phynet_episode(job: tuple[RecordV6, int, str, int, bool, int]) -> d
 
     has_load = (mode != "no_load")
     if use_hybrid_heavy and has_load:
-        # Realistic hybrid calibration: fast light-load points + few-shot target heavy-load points
+        # 贴合真实工业场景的混合标定采样：快速轻载扫描样本 + 少样本目标重载标定样本
         sup_q_u = list(dict.fromkeys(int(qi) for qi, _, _ in ep.support))
         l_pool = [(qi, li, 0) for qi in sup_q_u for li in LIGHT_LOAD_INDICES]
         h_pool = [(qi, li, 0) for qi in sup_q_u for li in HEAVY_LOAD_INDICES]
@@ -272,7 +271,7 @@ def phynet_v9_episode_loss(
     rmt_s, rmr_s = ref_tensors["r_mean"]
     r_axis = ref_tensors["axis"]
 
-    # 1. Multi-source physical decomposition loss (G, E, R_mean) + direct total compensation MSE
+    # 1. 多源物理误差分解损失（G, E, R_mean）+ 直接总补偿位置均方误差
     dg = res.g_hat - g_true
     de = res.e_hat - e_true
     drm = res.r_mean - rm_true
@@ -283,7 +282,7 @@ def phynet_v9_episode_loss(
     loss_rt = (drm[:, :3] ** 2).sum(-1).mean() / (rmt_s * rmt_s)
     loss_rr = (drm[:, 3:] ** 2).sum(-1).mean() / (rmr_s * rmr_s)
 
-    # Direct observable 3D TCP position MSE (mm^2) ensuring primary accuracy metric is razor-sharp!
+    # 直接可观测的三维 TCP 位置误差均方值（单位 mm^2），确保首要补偿精度指标精确收敛
     p00_c = torch.as_tensor(item["p00_qry_cond_m"], dtype=torch.float64, device=dev)
     H_c = _pos_obs_jacobian_torch(p00_c)
     q_inv_t = torch.as_tensor(item["q_inv"], dtype=torch.long, device=dev)
@@ -292,13 +291,13 @@ def phynet_v9_episode_loss(
     dp_mm = torch.matmul(H_c, (y_arr_cond - y_hat_cond).unsqueeze(-1)).squeeze(-1)
     pos_mse_mm2 = (dp_mm ** 2).sum(-1).mean()
 
-    # 2. Total Joint Block NLL
+    # 2. 查询集空间分块 6D 联合负对数似然（Joint Block NLL）
     M = len(item["q_qry_unique"])
     K = min(16, M)
     blk_t = torch.as_tensor(rng.choice(M, size=K, replace=False), dtype=torch.long, device=dev)
     nll = _differentiable_block_nll_v9(res, pred_cov_cond, y_arr_cfg, first_rows, blk_t, r_axis)
 
-    # 3. Pure intrinsic aleatoric repeatability KL
+    # 3. 纯内禀偶然重复性协方差场的 KL 散度损失
     zeros_k = torch.zeros((K, 6), dtype=torch.float64, device=dev)
     rep_kl = differentiable_field_kl(
         zeros_k, rchol_true[blk_t], zeros_k, rep_cov_qry_cfg[blk_t], ref_tensors["r_arrival_axis"]
@@ -466,7 +465,7 @@ def train_deep_mlp_v9(
     samples_per_epoch: int | None = None,
     epoch_callback=None,
 ) -> list[dict]:
-    """Train source-agnostic DeepMLPV9 baseline under identical episode budget & dataset."""
+    """在完全一致的数据集与任务采样预算下训练源无关纯神经网络基线 `DeepMLPV9`。"""
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     ds = ProductionV9(ds_root, manifest_path=manifest_path, report_dir=report_dir)

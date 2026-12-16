@@ -1,4 +1,4 @@
-"""Reproduce each held structure and check public inference against its cached Train descriptor."""
+"""复现各留存结构，并核验公开推理结果与其缓存训练集（Train）描述符的一致性。"""
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 import multiprocessing as mp

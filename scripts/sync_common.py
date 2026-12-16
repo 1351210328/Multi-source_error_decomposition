@@ -1,4 +1,4 @@
-"""Fail-closed file selection and non-destructive SSH primitives (stdlib only)."""
+"""仅依赖 Python 标准库的故障闭合（fail-closed）文件白名单筛选与非破坏性 SSH 同步原语。"""
 from __future__ import annotations
 
 import base64
@@ -17,7 +17,7 @@ class SyncError(RuntimeError):
 
 
 def contains_private_key(data):
-    # Match an actual PEM/OpenSSH header, not separate explanatory string tokens.
+    # 动态拼接以匹配真实的 PEM/OpenSSH 私钥头，避免源码自身的说明字符串被误判命中。
     return re.search(rb"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----", data) is not None
 
 
@@ -74,7 +74,7 @@ def policy_reason(path, size, policy, report=False):
     if name.startswith(".env") or name.startswith("id_rsa") or name.startswith("id_ed25519"):
         return "credential-like filename"
     if any(s.lower() in name for s in policy["denied_name_fragments"]):
-        # Observation generation source code is code, not observation data.
+        # 观测生成器的 Python 源码属于代码文件，而非观测数据产物。
         if p.suffix.lower() not in (".py", ".md"):
             return "raw result filename"
     if report:
@@ -111,7 +111,7 @@ def git(root, *args):
 
 
 def blob_contents(root, blob_ids):
-    """Read unique blobs in one Git process, preserving exact bytes and line endings."""
+    """在单个 Git 子进程中批量读取去重后的对象内容，严格保留原始字节流与换行符。"""
     ids = list(dict.fromkeys(blob_ids))
     if not ids:
         return {}
@@ -160,8 +160,8 @@ def ensure_published(root, sha, branch, policy):
     tip = lines[0].split()[0]
     if tip == sha:
         return
-    # Fetch only this branch's commit graph (not main, no checkout or data blobs).
-    # FETCH_HEAD is read immediately; a racing update is rejected rather than assumed.
+    # 仅拉取目标分支的提交图（不触碰 main 分支，不检出工作区，也不拉取大体积数据对象）。
+    # 立即读取 FETCH_HEAD；若检测到远端引用并发更新不一致则直接拒绝而非盲目假定通过。
     git(root, "fetch", "--no-tags", "--filter=blob:none", "origin", "refs/heads/" + branch)
     fetched = commit_sha(root, "FETCH_HEAD")
     if fetched != tip:
@@ -238,7 +238,7 @@ def write_exclusive(path, data):
 
 
 def reject_symlink_parents(path):
-    """Reject symlinks/junctions in the destination itself or any ancestor."""
+    """拒绝目标路径本身或其任一祖先目录中存在符号链接（symlink）或 Windows 目录联接（junction）。"""
     path = Path(path).absolute()
     for entry in (path, *path.parents):
         if entry.is_symlink() or (hasattr(entry, "is_junction") and entry.is_junction()):
@@ -250,7 +250,7 @@ def json_bytes(obj):
 
 
 def ssh_ready(policy):
-    # Read local OpenSSH config, then let OpenSSH resolve its IdentityFile.
+    # 读取本地 OpenSSH 配置文件以校验目标主机别名，随后交由 OpenSSH 原生解析 IdentityFile。
     config = Path.home() / ".ssh/config"
     if not config.is_file():
         raise SyncError("Local OpenSSH config is missing")
@@ -264,7 +264,7 @@ def ssh_ready(policy):
 
 
 def remote_python(policy, code, capture=True):
-    # Remote validation uses assertions; refuse environments that disable them.
+    # 远端校验逻辑依赖 assert 语句；显式拒绝启用了优化标志而禁用断言的 Python 运行环境。
     guard = "if not __debug__:\n raise RuntimeError('Python optimization disables required validation')\n"
     encoded = base64.b64encode((guard + code).encode()).decode("ascii")
     command = "python3 -c " + shlex.quote("import base64;exec(base64.b64decode(" + repr(encoded) + "))")

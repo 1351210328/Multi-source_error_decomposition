@@ -1,4 +1,4 @@
-"""One-time migration: expand a manifest-bound archive without overwrites/deletes."""
+"""一次性归档迁移脚本：按绑定清单解压恢复归档文件，禁止覆盖或删除任何既有文件。"""
 import argparse
 import gzip
 import hashlib

@@ -1,4 +1,4 @@
-"""Read-only Git tree inventory. Git times are snapshot commit times, not mtimes."""
+"""只读 Git 目录树清点脚本；其中 Git 时间均为快照提交时间而非文件系统修改时间（mtime）。"""
 from pathlib import Path
 import collections, hashlib, json, posixpath, re, subprocess, urllib.parse
 
@@ -21,7 +21,7 @@ def classify(path):
 
 def removal_reason(path,size):
     p=path.lower()
-    if path.startswith('docs/geu_v5'): return None  # Frozen strategy, physics evidence and metadata remain untouched.
+    if path.startswith('docs/geu_v5'): return None  # 冻结策略、物理证据与元数据保持原样不变。
     if p.endswith(('.py','.sh','.md','.rst','.xacro','.urdf')) or Path(path).name in ('LICENSE','NOTICE'): return None
     if p.endswith(('.npz','.npy','.pt','.pth','.ckpt','.tar.gz','.zip','.h5','.hdf5','.parquet')): return 'binary dataset/checkpoint/archive belongs on server'
     if (('/raw/' in p or '/数据集/' in path) and p.endswith(('.csv','.xlsx','.xls','.mat'))): return 'raw robot observations belong on server'

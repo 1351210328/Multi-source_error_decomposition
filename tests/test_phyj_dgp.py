@@ -1,4 +1,4 @@
-"""Unit, physics, exactness, 5-view, ablation, permutation invariance, gradient & bootstrap tests for PhyJ-DGP."""
+"""面向 PhyJ-DGP 的物理响应、求解器精确性、5 观测视图、模块消融、置换不变性、梯度反传与自助法综合单元测试。"""
 from __future__ import annotations
 
 from pathlib import Path
@@ -129,7 +129,7 @@ def test_chart_exp_position_and_jacobian_matches_public():
 
 
 def test_solver_full_matches_legacy_joint_posterior():
-    """Verify exact equivalence of JointGPSolver.solve_full (EB off) against ger_joint.Posterior."""
+    """验证关闭经验贝叶斯缩放（EB off）时 JointGPSolver.solve_full 与旧版 ger_joint.Posterior 严格数值等价。"""
     rng = np.random.default_rng(7)
     robot = Robot.from_public(_synthetic_robot_dict())
     U, M = 8, 5
@@ -242,7 +242,7 @@ def test_phyj_all_5_views_permutation_ablations_and_gradients():
     qry_nat = tuple(Row(q_qry[i], t_q[i], None, None, None) for i in range(4))
     req_nat = Request("A", rob_nat, sup_nat, obs_full, qry_nat, np.arange(4), q_qry)
 
-    # 1. All 5 views SPD & permutation invariance
+    # 1. 全部 5 个观测视图下的协方差对称正定性（SPD）与支撑集样本置换不变性
     model.eval()
     pred = PhyJPredictor(model)
     pa1, pb1 = pred(req_full)
@@ -265,7 +265,7 @@ def test_phyj_all_5_views_permutation_ablations_and_gradients():
     np.testing.assert_allclose(pnp1.g_hat, pnp2.g_hat, atol=1e-8)
     np.testing.assert_allclose(pnp1.e_hat, pnp2.e_hat, atol=1e-8)
 
-    # 2. All 6 ablations smoke test across views
+    # 2. 全部 6 项消融配置在各视图下的冒烟测试
     for ab in VALID_ABLATIONS:
         if ab is None:
             continue
@@ -277,7 +277,7 @@ def test_phyj_all_5_views_permutation_ablations_and_gradients():
             assert np.isfinite(pa.g_hat).all() and np.isfinite(pa.field.mean).all()
             np.linalg.cholesky(pa.field.covariance())
 
-    # 3. Checkpoint save/load roundtrip
+    # 3. 模型权重检查点保存与加载往返一致性测试
     with tempfile.TemporaryDirectory() as td:
         ck = Path(td) / "test.pt"
         model.save_checkpoint(ck)
@@ -285,7 +285,7 @@ def test_phyj_all_5_views_permutation_ablations_and_gradients():
         pa_r, _ = PhyJPredictor(reloaded)(req_full)
         np.testing.assert_allclose(pa1.g_hat, pa_r.g_hat, atol=1e-12)
 
-    # 4. End-to-end differentiability check on both chain (full) and chainless (no_physical, native)
+    # 4. 有运动学链（full）与无运动学链（no_physical, native）模式下的端到端可微性检验
     model.train()
     r_axis = torch.tensor([0.7, 0.7, 0.7, 1e-4, 1e-4, 1e-4], dtype=torch.float64)
     span = np.ptp(robot.limits, axis=1)
@@ -324,6 +324,6 @@ def test_bootstrap_paired_diff_exact():
         {"ids": ids, "models": models, "core": core_cand},
         budget_idx=0, n_boot=200, seed=7,
     )
-    # G_t is squared -> sqrt(1.0) - sqrt(0.25) = 0.5; A_joint_nll is linear -> 1.0 - 0.25 = 0.75
+    # G_t 为平方指标 -> sqrt(1.0) - sqrt(0.25) = 0.5；A_joint_nll 为线性指标 -> 1.0 - 0.25 = 0.75
     assert abs(out["G_t"]["diff"] - 0.5) < 1e-9
     assert abs(out["A_joint_nll"]["diff"] - 0.75) < 1e-9

@@ -1,4 +1,4 @@
-"""One authorized retirement, limited to the named historical formal dataset on Ubuntu_4k."""
+"""经专项授权的一次性退役清理脚本，严格限定于 Ubuntu_4k 服务器上指定的历史旧版正式数据集目录。"""
 import argparse
 import fcntl
 import json
@@ -33,7 +33,7 @@ def inventory(target):
             s = path.lstat()
             if not stat.S_ISREG(s.st_mode) or s.st_dev != device:
                 raise ValueError("Unexpected filesystem object: " + str(path))
-            # A Linux write lease is refused for open files, even for another UID.
+            # 若文件正被任一进程打开（即便属于其他 UID），Linux 写租约请求也会被内核拒绝。
             with path.open("rb") as f:
                 fcntl.fcntl(f, fcntl.F_SETLEASE, fcntl.F_WRLCK)
                 fcntl.fcntl(f, fcntl.F_SETLEASE, fcntl.F_UNLCK)

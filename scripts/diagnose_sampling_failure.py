@@ -1,8 +1,7 @@
-"""Observe one unchanged frozen sampling attempt; never write dataset shards.
+"""观测单次未改动冻结参数下的采样尝试，绝不写入任何数据集分片。
 
-This diagnostic uses the exact production seed and static validity callback. It
-only records sampling metrics and per-anchor rejection accounting. No random
-draws, numerical limits, parameters or generator control flow are changed.
+本诊断严格复用生产随机种子与静力学可行性回调，仅记录采样指标与各锚点拒绝计数；
+不改变任何随机抽样序列、数值界限、协议参数或生成器控制流。
 """
 from __future__ import annotations
 
@@ -155,7 +154,7 @@ def main():
     print(json.dumps(dict(status=report["status"], output=str(args.output),
                           counts=metrics.get("counts"), local_trace_totals=report["local_trace_totals"],
                           deficient_anchor_count=report["deficient_anchor_count"]), ensure_ascii=False))
-    # A successfully recorded expected sampling failure is a successful diagnostic.
+    # 成功捕获并记录预期的采样失败本身即构成一次成功的诊断。
     return 0 if metrics else 1
 
 

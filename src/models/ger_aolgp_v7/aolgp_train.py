@@ -1,9 +1,9 @@
-"""GPU-Accelerated End-to-End Meta-Bayesian Trainer for AO-LGP (v7).
+"""面向 AO-LGP (v7) 的 GPU 加速端到端元贝叶斯训练器。
 
-Minimizes the unified Meta-Bayesian Variational / Composite Risk over Train (7,420 installations):
+在训练集 Train（7,420 组安装实例）上最小化统一的元贝叶斯变分 / 复合经验风险：
   L_total = L_{decomp}(G, E, R_mean) + L_{Block-NLL}(K_perp, Sigma_rep)
-          + alpha_KL * KL(P_{R|q}^* || P_{R|q,D_S}) + beta_PAC * KL(Q_psi(theta | G_M) || P_0).
-Strictly uses Validation (2,120) for model selection and never accesses Test-ID or Test-OOD.
+          + alpha_KL * KL(P_{R|q}^* || P_{R|q,D_S}) + beta_PAC * KL(Q_psi(theta | G_M) || P_0)。
+严格仅使用 Validation（2,120 组）进行模型选择，绝不触碰 Test-ID 或 Test-OOD。
 """
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ def _init_loader_worker_v7(ds_root: str, manifest_path: str, report_dir: str) ->
 
 
 def _prepare_aolgp_episode(job: tuple[RecordV6, int, str, int, int]) -> dict:
-    """Prepare one Train installation episode including BOTH support & query Adjoint-Jacobians."""
+    """准备单个训练集安装实例采样任务（同时预计算支撑集与查询集的伴随雅可比算子）。"""
     assert _LOADER_DS_V7 is not None
     rec, fold, mode, budget, ep_seed = job
     rng = np.random.default_rng(ep_seed)
@@ -161,7 +161,7 @@ def differentiable_aolgp_block_nll(
     blk: torch.Tensor,          # [K]
     r_axis: torch.Tensor,       # [6]
 ) -> torch.Tensor:
-    """Exact differentiable block Joint NLL under non-stationary K_perp and heteroscedastic Sigma_rep."""
+    """在非平稳正交核 K_perp 与异方差重复定位测度 Sigma_rep 下计算精确可微的分块联合负对数似然（Block Joint NLL）。"""
     res = out.base
     K = len(blk)
     device = X_qry_u.device
