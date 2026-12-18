@@ -23,22 +23,37 @@ SIM_BUDGETS_V10: tuple[int, ...] = (8, 16, 32, 64, 128, 256, 512)
 VAL_SELECTION_BUDGET_V10: int = 512
 SIM_MISSING_TEST_BUDGET_V10: int = 512
 
-# V10 唯一合法的两档输入视图（负载与机器人名义物理信息一律不允许缺失）：
-#   1. "full"：全量输入（完整名义物理 + 完整负载 + 实测 3D 位置 + 实测 3D 末端姿态）
-#   2. "no_orientation"（语义别名 "missing_obs"）：允许实测信息缺失（缺失实测 3D 末端姿态与实测关节角）
+# V10 唯一合法的两大输入档位（共三项细分视图；负载与机器人名义物理信息一律不允许缺失）：
+#   1. "full"：全量输入（完整名义物理 + 完整负载 + 实测 3D 位置 + 实测 3D 末端姿态 + 实测关节角）
+#   2. "missing_obs_q"：实测信息缺失 A — 仅缺失实测关节角（保留实测 3D 末端姿态，对标 6D 真机）
+#   3. "missing_obs_q_rot"：实测信息缺失 B — 实测关节角与实测 3D 姿态双缺失（对标 3D 单靶球真机，兼容别名 "no_orientation" / "missing_obs"）
 FULL_VIEW_V10: str = "full"
-MISSING_OBS_VIEW_V10: str = "no_orientation"
-VALID_VIEWS_V10: tuple[str, ...] = (FULL_VIEW_V10, MISSING_OBS_VIEW_V10)
+MISSING_OBS_Q_VIEW_V10: str = "missing_obs_q"
+MISSING_OBS_Q_ROT_VIEW_V10: str = "missing_obs_q_rot"
+MISSING_OBS_VIEW_V10: str = MISSING_OBS_Q_ROT_VIEW_V10
+VALID_VIEWS_V10: tuple[str, ...] = (
+    FULL_VIEW_V10,
+    MISSING_OBS_Q_VIEW_V10,
+    MISSING_OBS_Q_ROT_VIEW_V10,
+)
 
 
 def normalize_view_v10(view: str) -> str:
-    """将 V10 视图名称规范化至底层合法标识（支持将 'missing_obs' 映射为 'no_orientation'）。"""
-    v = MISSING_OBS_VIEW_V10 if view == "missing_obs" else str(view)
+    """将 V10 视图名称规范化至三项合法标识（兼容 'no_orientation' / 'missing_obs' -> 'missing_obs_q_rot'）。"""
+    v = str(view)
+    if v in ("no_orientation", "missing_obs"):
+        v = MISSING_OBS_Q_ROT_VIEW_V10
     if v not in VALID_VIEWS_V10:
         raise ValueError(
-            f"非法 V10 观测视图 {view!r}，仅允许 'full'（全量输入）或 'missing_obs'/'no_orientation'（允许实测信息缺失）"
+            f"非法 V10 观测视图 {view!r}，仅允许 'full'、'missing_obs_q' 或 'missing_obs_q_rot'（兼容 'no_orientation'）"
         )
     return v
+
+
+def to_legacy_episode_view_v10(view: str) -> str:
+    """将 V10 规范视图映射为底层 EpisodeV6.public_requests 支持的视图键（full 或 no_orientation）。"""
+    nv = normalize_view_v10(view)
+    return "no_orientation" if nv == MISSING_OBS_Q_ROT_VIEW_V10 else "full"
 
 
 ProductionV10 = ProductionV8
@@ -48,6 +63,8 @@ __all__ = [
     "EpisodeV6",
     "FULL_VIEW_V10",
     "GridV6",
+    "MISSING_OBS_Q_ROT_VIEW_V10",
+    "MISSING_OBS_Q_VIEW_V10",
     "MISSING_OBS_VIEW_V10",
     "ProductionV10",
     "ReadOnlyTestDatasetV10",
@@ -58,4 +75,5 @@ __all__ = [
     "VALID_VIEWS_V10",
     "VAL_SELECTION_BUDGET_V10",
     "normalize_view_v10",
+    "to_legacy_episode_view_v10",
 ]

@@ -188,25 +188,29 @@ def test_2_shard_generation_and_metrics() -> None:
         )
         assert set(sim_suite["full_budget_curve"]["metrics"].keys()) == {str(b) for b in SIM_BUDGETS_V10}
         assert tuple(sim_suite["b512_completeness_comparison"]["full"].keys()) == SIM_METRIC_KEYS_V10
-        assert tuple(sim_suite["b512_completeness_comparison"]["missing_obs"].keys()) == SIM_METRIC_KEYS_V10
-        assert VALID_VIEWS_V10 == ("full", "no_orientation")
+        assert tuple(sim_suite["b512_completeness_comparison"]["missing_obs_q"].keys()) == SIM_METRIC_KEYS_V10
+        assert tuple(sim_suite["b512_completeness_comparison"]["missing_obs_q_rot"].keys()) == SIM_METRIC_KEYS_V10
+        assert VALID_VIEWS_V10 == ("full", "missing_obs_q", "missing_obs_q_rot")
         val_sel = evaluate_validation_selection_v10(
             _DummyZeroPredictorV10,
             lambda: ProductionV10(tmp_dir, manifest_path=PROJECT_ROOT / "configs" / "split_manifest_v6.json", report_dir=rep_dir),
             val_recs,
-            views=("full", "missing_obs"),
+            views=("full", "missing_obs_q", "missing_obs_q_rot"),
             workers=1,
         )
-        assert np.isfinite(val_sel["selection_score"]) and set(val_sel["by_view"].keys()) == {"full", "no_orientation"}
+        assert np.isfinite(val_sel["selection_score"]) and set(val_sel["by_view"].keys()) == {
+            "full", "missing_obs_q", "missing_obs_q_rot"
+        }
 
         # 验证先导门禁函数执行无误（含亚米级单调性逻辑）
         gate = evaluate_pilot_scale_parity_gate_v10(receipts)
         assert "checks" in gate and gate["checks"]["global_se3_closure_err"]["passed"]
 
-        # 验证 Validation b=512 两档视图选模评分函数与带 p00_m TCP 投影的 PyTorch 可微训练损失
+        # 验证 Validation b=512 三项合法视图选模评分函数与带 p00_m TCP 投影的 PyTorch 可微训练损失
         dummy_val = {
             "full": {"metrics": {"512": metrics}},
-            "missing_obs": {"metrics": {"512": metrics}},
+            "missing_obs_q": {"metrics": {"512": metrics}},
+            "missing_obs_q_rot": {"metrics": {"512": metrics}},
         }
         sel_score = compute_validation_selection_score_v10(dummy_val, budget="512")
         assert np.isfinite(sel_score)

@@ -224,9 +224,13 @@ def test_1_layer1_mandatory_and_missing_contracts() -> None:
     v_full = validate_request_v10(req_full, obs_q_rad=obs_q)
     assert v_full.canonical_view == "full" and v_full.has_obs_rot and v_full.has_obs_q
 
-    req_miss = _make_synthetic_request(b=32, m_qry=12, view="no_orientation", multiload=False)
+    req_miss_q = replace(req_full, view="missing_obs_q")
+    v_miss_q = validate_request_v10(req_miss_q, obs_q_rad=obs_q)
+    assert v_miss_q.canonical_view == "missing_obs_q" and v_miss_q.has_obs_rot and (not v_miss_q.has_obs_q)
+
+    req_miss = _make_synthetic_request(b=32, m_qry=12, view="missing_obs_q_rot", multiload=False)
     v_miss = validate_request_v10(req_miss)
-    assert v_miss.canonical_view == "missing_obs" and (not v_miss.has_obs_rot) and (not v_miss.has_obs_q)
+    assert v_miss.canonical_view == "missing_obs_q_rot" and (not v_miss.has_obs_rot) and (not v_miss.has_obs_q)
     assert np.all(v_miss.mass_sup == 0.0) and np.all(v_miss.com_sup == 0.0)
 
     # 校验缺失实测姿态却声明 full 视图必须被拦截

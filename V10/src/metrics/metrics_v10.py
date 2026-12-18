@@ -324,13 +324,15 @@ def compute_validation_selection_score_v10(
 ) -> float:
     """基于 V10 唯一 10 项核心指标计算 Validation 选模综合评分（越小越优，固定 b=512）。
 
-    严格仅评估两档合法输入视图：全量输入（`full`, 权重 0.55）与允许实测信息缺失
-    （`no_orientation` / `missing_obs`, 权重 0.45）；负载与名义物理信息不允许缺失。
+    严格评估两大类、共三项合法视图：
+      - `full`（全量输入，权重 0.40）；
+      - `missing_obs_q`（仅缺失实测关节角，保留实测 3D 姿态，权重 0.30）；
+      - `missing_obs_q_rot`（实测关节角与实测 3D 姿态双缺失，兼容 `no_orientation`/`missing_obs`，权重 0.30）。
     """
-    view_weights = {"full": 0.55, "no_orientation": 0.45}
+    view_weights = {"full": 0.40, "missing_obs_q": 0.30, "missing_obs_q_rot": 0.30}
     normalized_by_view: dict[str, dict] = {}
     for k, v in val_by_view.items():
-        nk = "no_orientation" if k == "missing_obs" else k
+        nk = "missing_obs_q_rot" if k in ("missing_obs", "no_orientation") else k
         normalized_by_view[nk] = v
     total_score = 0.0
     total_w = 0.0
@@ -338,17 +340,18 @@ def compute_validation_selection_score_v10(
         if view not in normalized_by_view:
             continue
         metrics = normalized_by_view[view]["metrics"][str(budget)]
-        rot_w = 1.0 if view == "no_orientation" else 4.0
+        is_no_rot = (view == "missing_obs_q_rot")
+        rot_w = 1.0 if is_no_rot else 4.0
         total_acc = 2.0 * metrics["pos_rmse_mm"] + rot_w * metrics["rot_rmse_deg"]
         decomp_pos = 0.6 * metrics["G_pos_rmse_mm"] + 0.6 * metrics["E_pos_rmse_mm"] + 0.5 * metrics["R_pos_rmse_mm"]
-        decomp_rot = (0.5 if view == "no_orientation" else 1.5) * (
+        decomp_rot = (0.5 if is_no_rot else 1.5) * (
             metrics["G_rot_rmse_deg"] + metrics["E_rot_rmse_deg"] + metrics["R_rot_rmse_deg"]
         )
         prob_cal = 0.35 * metrics["marg6d_nll"] + 2.5 * abs(metrics["cov95_pose6d"] - 0.95)
         total_score += w * (total_acc + decomp_pos + decomp_rot + prob_cal)
         total_w += w
     if total_w <= 0.0:
-        raise ValueError("Validation 结果中不包含任何合法 V10 视图（full / missing_obs / no_orientation）")
+        raise ValueError("Validation 结果中不包含任何合法 V10 视图（full / missing_obs_q / missing_obs_q_rot）")
     return float(total_score / total_w)
 
 

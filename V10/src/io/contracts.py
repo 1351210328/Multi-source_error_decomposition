@@ -26,6 +26,8 @@ from src.ger_v6.data_v6 import UnifiedRequestV6  # noqa: E402
 from src.models.ger_v0.public import Robot  # noqa: E402
 from V10.src.dataset.loader import (  # noqa: E402
     FULL_VIEW_V10,
+    MISSING_OBS_Q_ROT_VIEW_V10,
+    MISSING_OBS_Q_VIEW_V10,
     MISSING_OBS_VIEW_V10,
     normalize_view_v10,
 )
@@ -141,16 +143,16 @@ def validate_request_v10(
             obs_rot_mask[i] = True
 
     has_obs_rot = bool(obs_rot_mask.any())
-    if norm_view == FULL_VIEW_V10 and not bool(obs_rot_mask.all()):
-        raise ValueError("V10 'full'（全量输入）档位要求所有支持样本必须提供实测 3D 末端姿态")
-
-    canonical_view = "full" if (norm_view == FULL_VIEW_V10 and bool(obs_rot_mask.all())) else "missing_obs"
+    if norm_view in (FULL_VIEW_V10, MISSING_OBS_Q_VIEW_V10) and not bool(obs_rot_mask.all()):
+        raise ValueError(f"V10 {norm_view!r} 视图要求所有支持样本必须提供实测 3D 末端姿态")
 
     obs_q_arr: np.ndarray | None = None
-    if obs_q_rad is not None:
+    if obs_q_rad is not None and norm_view == FULL_VIEW_V10:
         obs_q_arr = np.asarray(obs_q_rad, dtype=np.float64)
         if obs_q_arr.shape != (b, 6) or not np.isfinite(obs_q_arr).all():
             raise ValueError(f"可选实测关节角 obs_q_rad 形状须为 {(b, 6)} 且全有限，实际为 {obs_q_arr.shape}")
+
+    canonical_view = norm_view
 
     query_q = np.asarray(req.query_q, dtype=np.float64)
     query_indices = np.asarray(req.indices, dtype=int)
@@ -238,6 +240,8 @@ def validate_prediction_v10(
 
 __all__ = [
     "FULL_VIEW_V10",
+    "MISSING_OBS_Q_ROT_VIEW_V10",
+    "MISSING_OBS_Q_VIEW_V10",
     "MISSING_OBS_VIEW_V10",
     "ValidatedRequestV10",
     "validate_prediction_v10",

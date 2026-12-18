@@ -14,6 +14,7 @@ for _k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXP
 
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import replace
 from pathlib import Path
 import sys
 import time
@@ -28,7 +29,8 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from V10.src.dataset.loader import (  # noqa: E402
     FULL_VIEW_V10,
-    MISSING_OBS_VIEW_V10,
+    MISSING_OBS_Q_ROT_VIEW_V10,
+    MISSING_OBS_Q_VIEW_V10,
     ProductionV10,
     RecordV6,
     SIM_BUDGETS_V10,
@@ -36,6 +38,7 @@ from V10.src.dataset.loader import (  # noqa: E402
     VALID_VIEWS_V10,
     VAL_SELECTION_BUDGET_V10,
     normalize_view_v10,
+    to_legacy_episode_view_v10,
 )
 from V10.src.metrics.metrics_v10 import (  # noqa: E402
     compute_validation_selection_score_v10,
@@ -72,11 +75,13 @@ def _eval_one_sim_record_v10(rec: RecordV6) -> dict:
         truth = ds.test_labels(rec)
 
     folds = ds.episodes(rec, grid, repeats=1)
+    legacy_view = to_legacy_episode_view_v10(view)
     fold_vecs = []
     for ep in folds:
         b_vecs = []
-        for req in ep.public_requests(view, rec.directory, budgets=budgets):
-            pred = predictor(req)
+        for req in ep.public_requests(legacy_view, rec.directory, budgets=budgets):
+            req_v10 = replace(req, view=view)
+            pred = predictor(req_v10)
             vec = score_sim_episode_v10(
                 pred,
                 ep.query,
@@ -203,11 +208,13 @@ def evaluate_sim_test_suite_v10(
     missing_budget: int = SIM_MISSING_TEST_BUDGET_V10,
     workers: int = 8,
 ) -> dict:
-    """运行 V10 虚拟测试集完整双项评测（遵循阶段一规划第 2.3 节）：
+    """运行 V10 虚拟测试集完整双板块评测（遵循阶段一规划第 2.3 节）：
 
     1. 多支持集预算样本效率测试：全量输入 (`full`) 下评估 `b ∈ {8, 16, 32, 64, 128, 256, 512}`；
-    2. 固定 `b = 512` 下的输入完整性对照测试：同口径对比 `full`（全量测试）与
-       `missing_obs` / `no_orientation`（实测信息缺失测试：缺失实测 3D 姿态与实测关节角）。
+    2. 固定 `b = 512` 下的输入完整性三组对照测试：
+       - `full`：全量输入测试（实测 3D 位置 + 实测 3D 姿态 + 实测关节角）；
+       - `missing_obs_q`：实测信息缺失测试 A — 仅缺失实测关节角（保留实测 3D 姿态，对标 6D 真机）；
+       - `missing_obs_q_rot`：实测信息缺失测试 B — 实测关节角与实测 3D 姿态双缺失（对标 3D 单靶球真机）。
     """
     full_res = evaluate_sim_split_v10(
         predictor_factory,
@@ -217,11 +224,19 @@ def evaluate_sim_test_suite_v10(
         budgets=budgets,
         workers=workers,
     )
-    missing_res = evaluate_sim_split_v10(
+    miss_q_res = evaluate_sim_split_v10(
         predictor_factory,
         ds_factory,
         records,
-        view=MISSING_OBS_VIEW_V10,
+        view=MISSING_OBS_Q_VIEW_V10,
+        budgets=(int(missing_budget),),
+        workers=workers,
+    )
+    miss_q_rot_res = evaluate_sim_split_v10(
+        predictor_factory,
+        ds_factory,
+        records,
+        view=MISSING_OBS_Q_ROT_VIEW_V10,
         budgets=(int(missing_budget),),
         workers=workers,
     )
@@ -241,7 +256,9 @@ def evaluate_sim_test_suite_v10(
         "b512_completeness_comparison": {
             "budget": int(missing_budget),
             "full": full_b512,
-            "missing_obs": missing_res["metrics"][b_key],
+            "missing_obs_q": miss_q_res["metrics"][b_key],
+            "missing_obs_q_rot": miss_q_rot_res["metrics"][b_key],
         },
-        "missing_obs_detail": missing_res,
+        "missing_obs_q_detail": miss_q_res,
+        "missing_obs_q_rot_detail": miss_q_rot_res,
     }

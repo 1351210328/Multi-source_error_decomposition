@@ -1,6 +1,8 @@
 """V10 模型输入输出契约、零学习参数解析物理引擎、无量纲关系诊断量与架构约束验收模块。"""
 from V10.src.io.contracts import (
     FULL_VIEW_V10,
+    MISSING_OBS_Q_ROT_VIEW_V10,
+    MISSING_OBS_Q_VIEW_V10,
     MISSING_OBS_VIEW_V10,
     ValidatedRequestV10,
     validate_prediction_v10,
@@ -43,6 +45,8 @@ __all__ = [
     "GRDiagnosticsV10",
     "INTRINSIC_G_INDICES",
     "METRIC_WEIGHTS_6D",
+    "MISSING_OBS_Q_ROT_VIEW_V10",
+    "MISSING_OBS_Q_VIEW_V10",
     "MISSING_OBS_VIEW_V10",
     "NeuralDiagnosticsV10",
     "PhysicsOperatorsV10",

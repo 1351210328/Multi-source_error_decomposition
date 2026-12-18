@@ -277,14 +277,19 @@ def verify_views_and_mandatory_rejection(
     predictor: Callable[[UnifiedRequestV6], PredictionV10],
     req_full: UnifiedRequestV6,
 ) -> dict[str, bool]:
-    """检验 5：验证 full 与 missing_obs 两档合法视图均正常通过，且缺失负载或名义物理时被正确拦截。"""
+    """检验 5：验证 full、missing_obs_q 与 missing_obs_q_rot 三项合法视图均正常通过，且缺失负载或名义物理时被正确拦截。"""
     # 1) 全量输入 full 视图校验
     p_full = PredictionV10.from_legacy(predictor(req_full))
     validate_prediction_v10(p_full, req_full)
 
-    # 2) 允许实测信息缺失 missing_obs（no_orientation）视图校验
+    # 2a) 仅缺失实测关节角 missing_obs_q 视图校验（保留实测 3D 姿态）
+    req_miss_q = replace(req_full, view="missing_obs_q")
+    p_miss_q = PredictionV10.from_legacy(predictor(req_miss_q))
+    validate_prediction_v10(p_miss_q, req_miss_q)
+
+    # 2b) 实测关节角与实测 3D 姿态双缺失 missing_obs_q_rot 视图校验
     obs_3d = tuple(Observation(position=o.position.copy(), orientation=None) for o in req_full.observations)
-    req_miss = replace(req_full, view="no_orientation", observations=obs_3d)
+    req_miss = replace(req_full, view="missing_obs_q_rot", observations=obs_3d)
     p_miss = PredictionV10.from_legacy(predictor(req_miss))
     validate_prediction_v10(p_miss, req_miss)
 
@@ -327,7 +332,8 @@ def verify_views_and_mandatory_rejection(
     return {
         "passed": True,
         "full_ok": True,
-        "missing_obs_ok": True,
+        "missing_obs_q_ok": True,
+        "missing_obs_q_rot_ok": True,
         "rejected_missing_load": rejected_missing_load,
         "rejected_missing_chain": rejected_missing_chain,
         "rejected_no_load_view": rejected_no_load_view,
