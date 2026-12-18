@@ -28,6 +28,7 @@ from src.ger_v6.real_robots_v6 import (  # noqa: E402
     _chain_to_public_robot,
 )
 from src.models.ger_v0.public import Observation, Robot, Row  # noqa: E402
+from V10.src.dataset.loader import UnifiedRequestV10, build_request_v10  # noqa: E402
 from V10.src.io import (  # noqa: E402
     EDiagnosticsV10,
     GRDiagnosticsV10,
@@ -249,7 +250,17 @@ def test_1_layer1_mandatory_and_missing_contracts() -> None:
         raise AssertionError("缺失 link_mass_kg 应当报错")
     except ValueError:
         pass
-    print("[PASS] Test 1: 层 1 强制输入契约与两档视图校验（full / missing_obs / 非法缺失拦截）")
+    # 校验通过 UnifiedRequestV10 自动透传 obs_q_rad（仅 full 保留，missing_obs_q 与 missing_obs_q_rot 强制置 None）
+    req_v10_full = build_request_v10(req_full, view="full", obs_q_sup=obs_q)
+    assert isinstance(req_v10_full, UnifiedRequestV10)
+    assert validate_request_v10(req_v10_full).has_obs_q is True
+    req_v10_mq = build_request_v10(req_full, view="missing_obs_q", obs_q_sup=obs_q)
+    assert req_v10_mq.obs_q_rad is None and validate_request_v10(req_v10_mq).has_obs_q is False
+    # 校验带 obs_q_rad 的请求在尺度等变缩放下保持严格同步缩放
+    req_v10_scaled = scale_request_error_v10(req_v10_full, 4.0)
+    q_cmd_s = np.stack([r.q for r in req_full.support], axis=0)
+    assert np.allclose(req_v10_scaled.obs_q_rad - q_cmd_s, 4.0 * (obs_q - q_cmd_s), atol=1e-14)
+    print("[PASS] Test 1: 层 1 强制输入契约与三项视图校验（full / missing_obs_q / missing_obs_q_rot / 非法缺失拦截）")
 
 
 def test_2_layer2_zero_param_physics_engine() -> None:

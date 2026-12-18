@@ -1,4 +1,19 @@
 """GER-v10 虚拟数据集协议、生成器与只读读取器子包。"""
+from .loader import (
+    FULL_VIEW_V10,
+    MISSING_OBS_Q_ROT_VIEW_V10,
+    MISSING_OBS_Q_VIEW_V10,
+    ProductionV10,
+    ReadOnlyTestDatasetV10,
+    SIM_BUDGETS_V10,
+    SIM_MISSING_TEST_BUDGET_V10,
+    UnifiedRequestV10,
+    VALID_VIEWS_V10,
+    VAL_SELECTION_BUDGET_V10,
+    build_request_v10,
+    load_obs_q_grid_v10,
+    normalize_view_v10,
+)
 from .protocol import (
     DEFAULT_V10_PROTOCOL_PATH,
     RobotProfileV10,
@@ -10,9 +25,22 @@ from .protocol import (
 
 __all__ = [
     "DEFAULT_V10_PROTOCOL_PATH",
+    "FULL_VIEW_V10",
+    "MISSING_OBS_Q_ROT_VIEW_V10",
+    "MISSING_OBS_Q_VIEW_V10",
+    "ProductionV10",
+    "ReadOnlyTestDatasetV10",
     "RobotProfileV10",
+    "SIM_BUDGETS_V10",
+    "SIM_MISSING_TEST_BUDGET_V10",
     "TierSpecV10",
+    "UnifiedRequestV10",
+    "VALID_VIEWS_V10",
+    "VAL_SELECTION_BUDGET_V10",
+    "build_request_v10",
+    "load_obs_q_grid_v10",
     "load_v10_protocol",
+    "normalize_view_v10",
     "payload_com_schedule_v10",
     "validate_v10_protocol",
 ]

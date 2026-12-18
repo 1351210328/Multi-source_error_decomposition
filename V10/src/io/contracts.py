@@ -146,9 +146,10 @@ def validate_request_v10(
     if norm_view in (FULL_VIEW_V10, MISSING_OBS_Q_VIEW_V10) and not bool(obs_rot_mask.all()):
         raise ValueError(f"V10 {norm_view!r} 视图要求所有支持样本必须提供实测 3D 末端姿态")
 
+    obs_q_src = obs_q_rad if obs_q_rad is not None else getattr(req, "obs_q_rad", None)
     obs_q_arr: np.ndarray | None = None
-    if obs_q_rad is not None and norm_view == FULL_VIEW_V10:
-        obs_q_arr = np.asarray(obs_q_rad, dtype=np.float64)
+    if obs_q_src is not None and norm_view == FULL_VIEW_V10:
+        obs_q_arr = np.asarray(obs_q_src, dtype=np.float64)
         if obs_q_arr.shape != (b, 6) or not np.isfinite(obs_q_arr).all():
             raise ValueError(f"可选实测关节角 obs_q_rad 形状须为 {(b, 6)} 且全有限，实际为 {obs_q_arr.shape}")
 

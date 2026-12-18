@@ -537,15 +537,19 @@ class CausalRFieldV10:
         sig_tmac = float(self.params["r_tracker_tmac_rot_rad"])
         cov_trk_pos = (sig_ifm ** 2) * vvT + (sig_ang ** 2)[:, None, None] * (eye3 - vvT)
 
-        # 4) 按真实负载协方差采样每次到达观测，同时累计跨负载均方协方差以落盘 (N_q, 6, 6) R_chol
+        # 4) 按真实负载协方差同源独立抽样关节到位随机抖动 dq_rep 与外部激光跟踪仪噪声 e_trk，
+        #    两者叠加后末端 R 的精确协方差与合并 Cholesky 抽样 100% 数学恒等，且供双编码器 obs_q_rad 共享同一物理抖动
         rng_d = np.random.default_rng(self.seed_draw)
         r_samples = np.empty((n_q, num_loads, num_repeats, 6), dtype=np.float64)
+        dq_rep_samples = np.empty((n_q, num_loads, num_repeats, 6), dtype=np.float64)
         cov_ch_mean = np.zeros((n_q, 6, 6), dtype=np.float64)
         rep_stds_3d = np.empty((num_loads, n_q), dtype=np.float64)
         jitter = 1e-14 * np.eye(6, dtype=np.float64)[None, :, :]
+        l_trk_pos = np.linalg.cholesky(0.5 * (cov_trk_pos + np.swapaxes(cov_trk_pos, -1, -2)) + 1e-16 * eye3)
 
         for l_i in range(num_loads):
-            j_sc = j_tcp * np.sqrt(sig_q_rep2[:, l_i, None, :])
+            sig_q_l = np.sqrt(sig_q_rep2[:, l_i, :])  # (N_q, 6)
+            j_sc = j_tcp * sig_q_l[:, None, :]
             cov_tcp_l = np.einsum("nik,njk->nij", j_sc, j_sc)
             cov_tcp_l[:, :3, :3] += cov_trk_pos
             cov_tcp_l[:, 3:, 3:] += (sig_tmac ** 2) * eye3
@@ -554,9 +558,15 @@ class CausalRFieldV10:
             cov_ch_l = np.einsum("nia,nab,njb->nij", m_map, cov_tcp_l, m_map)
             cov_ch_l = 0.5 * (cov_ch_l + np.swapaxes(cov_ch_l, -1, -2)) + jitter
             cov_ch_mean += cov_ch_l / float(num_loads)
-            l_ch = np.linalg.cholesky(cov_ch_l)
-            eps = rng_d.standard_normal((n_q, num_repeats, 6))
-            r_samples[:, l_i, :, :] = r_mean[:, None, :] + np.einsum("nij,nkj->nki", l_ch, eps)
+
+            # 同源关节到位抖动 (N_q, N_r, 6) 与独立激光跟踪仪计量噪声 (N_q, N_r, 6)
+            dq_rep_l = sig_q_l[:, None, :] * rng_d.standard_normal((n_q, num_repeats, 6))
+            dq_rep_samples[:, l_i, :, :] = dq_rep_l
+            e_tcp_j = np.einsum("nij,nkj->nki", j_tcp, dq_rep_l)
+            e_trk_p = np.einsum("nij,nkj->nki", l_trk_pos, rng_d.standard_normal((n_q, num_repeats, 3)))
+            e_trk_r = sig_tmac * rng_d.standard_normal((n_q, num_repeats, 3))
+            e_tcp_tot = e_tcp_j + np.concatenate((e_trk_p, e_trk_r), axis=-1)
+            r_samples[:, l_i, :, :] = r_mean[:, None, :] + np.einsum("nij,nkj->nki", m_map, e_tcp_tot)
 
         cov_ch_mean = 0.5 * (cov_ch_mean + np.swapaxes(cov_ch_mean, -1, -2)) + jitter
         r_chol_disk = np.linalg.cholesky(cov_ch_mean)  # (N_q, 6, 6)
@@ -565,6 +575,8 @@ class CausalRFieldV10:
             "R": r_samples,
             "R_mean": r_mean,
             "R_chol": r_chol_disk,
+            "dq_res": dq_res,
+            "dq_rep": dq_rep_samples,
             "rep_std_median_mm": float(np.median(rep_stds_3d)),
             "tracker_pos_m": [round(float(x), 4) for x in self.tracker_pos_m],
             "min_xy_clearance_m": min_xy_clear,
@@ -706,6 +718,28 @@ def generate_installation_v10(
     )
     r_out = r_field.sample_arrivals(q_grid, num_loads, num_repeats)
 
+    # 计算实际受扰状态 (1,1) 下的 18-DoF 主轴驱动扭转角，合成双编码器关节输出侧实测角 obs_q_rad (N_q, N_l, N_r, 6)
+    _, d_drive_11, _, _ = deform_v8(
+        q_grid + g_pert.delta_q0_rad[None, :],
+        anchor.chain,
+        g_pert.before_perturbed,
+        anchor.mass,
+        anchor.com,
+        espec,
+        base=g_pert.base_offset,
+    )
+    enc_seed = _substream_seed_v10(r_seed, signature, slot, "output_encoder")
+    sigma_enc = float(runtime.params["r_output_encoder_noise_rad"])
+    eps_enc = np.random.default_rng(enc_seed).normal(0.0, sigma_enc, size=(num_configs, num_loads, num_repeats, 6))
+    obs_q_rad = (
+        q_grid[:, None, None, :]
+        + g_pert.delta_q0_rad[None, None, None, :]
+        + d_drive_11[:, :, None, :]
+        + r_out["dq_res"][:, None, None, :]
+        + r_out["dq_rep"]
+        + eps_enc
+    ).astype(np.float64)
+
     total_chart, pose = compose_v6(nominal, g_chart, e_chart, r_out["R"])
     recovered = recover_v6(nominal, pose)
     se3_closure_err = float(np.max(np.abs(recovered - total_chart)))
@@ -765,6 +799,7 @@ def generate_installation_v10(
         write_npz_exclusive(
             temporary / "observations.npz",
             q_rad=q_grid,
+            obs_q_rad=obs_q_rad,
             nominal_m=nominal,
             pose_m=pose,
             payload_kg=espec.payload_masses_kg,

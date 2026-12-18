@@ -80,6 +80,11 @@ def scale_request_error_v10(req: UnifiedRequestV6, alpha: float) -> UnifiedReque
         else:
             dp_m = obs.position - row.tcp[:3, 3]
             new_obs.append(Observation(position=(row.tcp[:3, 3] + alpha * dp_m).copy(), orientation=None))
+    obs_q = getattr(req, "obs_q_rad", None)
+    if obs_q is not None:
+        q_cmd = np.stack([r.q for r in req.support], axis=0)
+        obs_q_scaled = q_cmd + alpha * (np.asarray(obs_q, dtype=np.float64) - q_cmd)
+        return replace(req, observations=tuple(new_obs), obs_q_rad=obs_q_scaled)
     return replace(req, observations=tuple(new_obs))
 
 

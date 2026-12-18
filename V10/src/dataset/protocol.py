@@ -105,6 +105,7 @@ def validate_v10_protocol(protocol: dict) -> None:
         "r_tracker_ang_base_mm",
         "r_tracker_ang_ppm_mm_per_m",
         "r_tracker_tmac_rot_rad",
+        "r_output_encoder_noise_rad",
     )
     missing = [k for k in required_params if k not in params]
     if missing:
@@ -112,6 +113,8 @@ def validate_v10_protocol(protocol: dict) -> None:
 
     if list(params["r_harmonic_orders"]) != [1, 2]:
         raise ValueError(f"GER-v10 仅允许输出轴 1x/2x 谐波，实际为 {params['r_harmonic_orders']}")
+    if float(params["r_output_encoder_noise_rad"]) <= 0.0:
+        raise ValueError(f"r_output_encoder_noise_rad 必须严格为正，实际为 {params['r_output_encoder_noise_rad']}")
 
     profiles = protocol.get("robot_profiles", {})
     if len(profiles) != int(protocol.get("representatives", 65)):

@@ -111,6 +111,12 @@ def test_2_shard_generation_and_metrics() -> None:
             shard_dir = tmp_dir / f"{rt.signatures[model_name]}.0"
             with np.load(shard_dir / "observations.npz") as obs, np.load(shard_dir / "truth.npz") as tr:
                 assert obs["q_rad"].shape == (400, 6)
+                assert obs["obs_q_rad"].shape == (400, 8, 3, 6)
+                assert np.isfinite(obs["obs_q_rad"]).all()
+                # 验证双编码器输出侧实测角相对指令角存在物理非零偏差（含零偏+柔顺+残差+抖动），且同构型跨负载随弹性变化
+                dq_obs = obs["obs_q_rad"] - obs["q_rad"][:, None, None, :]
+                assert float(np.sqrt(np.mean(dq_obs ** 2))) > 1e-4
+                assert float(np.max(np.abs(obs["obs_q_rad"][:, 5, 0, :] - obs["obs_q_rad"][:, 0, 0, :]))) > 1e-4
                 assert obs["nominal_m"].shape == (400, 8, 4, 4)
                 assert obs["pose_m"].shape == (400, 8, 3, 4, 4)
                 assert obs["payload_com_m"].shape == (8, 3)
@@ -179,13 +185,27 @@ def test_2_shard_generation_and_metrics() -> None:
         ds_prod = ProductionV10(tmp_dir, manifest_path=PROJECT_ROOT / "configs" / "split_manifest_v6.json", report_dir=rep_dir)
         val_recs = ds_prod.records("Validation")
         assert len(val_recs) >= 1
+        # 验证 evaluate_sim_test_suite_v10 三项视图下实测姿态与双编码器 obs_q_rad 的精确透传与屏蔽
+        seen_sim_masks: dict[str, tuple[bool, bool]] = {}
+
+        class _SimSpyPredictor(_DummyZeroPredictorV10):
+            def __call__(self, req):
+                has_rot = all(o.orientation is not None for o in req.observations)
+                obs_q = getattr(req, "obs_q_rad", None)
+                has_obs_q = obs_q is not None and obs_q.shape == (req.support_budget, 6)
+                seen_sim_masks[req.view] = (has_rot, has_obs_q)
+                return super().__call__(req)
+
         sim_suite = evaluate_sim_test_suite_v10(
-            _DummyZeroPredictorV10,
+            _SimSpyPredictor,
             lambda: ProductionV10(tmp_dir, manifest_path=PROJECT_ROOT / "configs" / "split_manifest_v6.json", report_dir=rep_dir),
             val_recs,
             budgets=SIM_BUDGETS_V10,
             workers=1,
         )
+        assert seen_sim_masks["full"] == (True, True), f"full 视图应同时含姿态与 obs_q_rad: {seen_sim_masks}"
+        assert seen_sim_masks["missing_obs_q"] == (True, False), f"missing_obs_q 应仅缺 obs_q_rad: {seen_sim_masks}"
+        assert seen_sim_masks["missing_obs_q_rot"] == (False, False), f"missing_obs_q_rot 应双缺失: {seen_sim_masks}"
         assert set(sim_suite["full_budget_curve"]["metrics"].keys()) == {str(b) for b in SIM_BUDGETS_V10}
         assert tuple(sim_suite["b512_completeness_comparison"]["full"].keys()) == SIM_METRIC_KEYS_V10
         assert tuple(sim_suite["b512_completeness_comparison"]["missing_obs_q"].keys()) == SIM_METRIC_KEYS_V10

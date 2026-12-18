@@ -14,7 +14,6 @@ for _k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXP
 
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import replace
 from pathlib import Path
 import sys
 import time
@@ -37,6 +36,8 @@ from V10.src.dataset.loader import (  # noqa: E402
     SIM_MISSING_TEST_BUDGET_V10,
     VALID_VIEWS_V10,
     VAL_SELECTION_BUDGET_V10,
+    build_request_v10,
+    load_obs_q_grid_v10,
     normalize_view_v10,
     to_legacy_episode_view_v10,
 )
@@ -74,13 +75,18 @@ def _eval_one_sim_record_v10(rec: RecordV6) -> dict:
         grid = ds.grid(rec)
         truth = ds.test_labels(rec)
 
+    obs_q_grid = load_obs_q_grid_v10(ds.root, rec) if view == FULL_VIEW_V10 else None
     folds = ds.episodes(rec, grid, repeats=1)
     legacy_view = to_legacy_episode_view_v10(view)
     fold_vecs = []
     for ep in folds:
         b_vecs = []
         for req in ep.public_requests(legacy_view, rec.directory, budgets=budgets):
-            req_v10 = replace(req, view=view)
+            obs_q_sup = None
+            if obs_q_grid is not None:
+                triples = ep.support[: req.support_budget]
+                obs_q_sup = obs_q_grid[triples[:, 0], triples[:, 1], triples[:, 2]].copy()
+            req_v10 = build_request_v10(req, view=view, obs_q_sup=obs_q_sup)
             pred = predictor(req_v10)
             vec = score_sim_episode_v10(
                 pred,

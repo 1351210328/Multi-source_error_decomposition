@@ -5,8 +5,12 @@
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
+from hashlib import file_digest
 from pathlib import Path
 import sys
+
+import numpy as np
 
 V10_ROOT = Path(__file__).resolve().parents[2]
 PROJECT_ROOT = V10_ROOT.parent
@@ -56,6 +60,51 @@ def to_legacy_episode_view_v10(view: str) -> str:
     return "no_orientation" if nv == MISSING_OBS_Q_ROT_VIEW_V10 else "full"
 
 
+@dataclass(frozen=True)
+class UnifiedRequestV10(UnifiedRequestV6):
+    """V10 扩展请求容器：向后完全兼容 UnifiedRequestV6，并可选携带双编码器关节输出侧实测角 obs_q_rad (b, 6)。"""
+
+    obs_q_rad: np.ndarray | None = None
+
+
+def load_obs_q_grid_v10(dataset_root: Path, rec: RecordV6) -> np.ndarray | None:
+    """经 SHA-256 哈希核验读取分片 observations.npz 中的双编码器关节输出侧实测角 (N_q, N_l, N_r, 6)。"""
+    obs_path = Path(dataset_root) / rec.directory / "observations.npz"
+    if not obs_path.exists():
+        return None
+    if "observations.npz" in rec.shards:
+        with obs_path.open("rb") as fh:
+            digest = file_digest(fh, "sha256").hexdigest()
+        if digest != rec.shards["observations.npz"]:
+            raise ValueError(f"Checksum mismatch: {obs_path}")
+    with np.load(obs_path, allow_pickle=False) as pub:
+        if "obs_q_rad" not in pub.files:
+            return None
+        return pub["obs_q_rad"].astype(np.float64)
+
+
+def build_request_v10(
+    req: UnifiedRequestV6,
+    *,
+    view: str,
+    obs_q_sup: np.ndarray | None = None,
+) -> UnifiedRequestV10:
+    """将底层 UnifiedRequestV6 包装为 V10 规范视图请求（仅 full 视图透传 obs_q_rad，其余两档强制置 None）。"""
+    nv = normalize_view_v10(view)
+    attached_q = obs_q_sup if (nv == FULL_VIEW_V10 and obs_q_sup is not None) else None
+    return UnifiedRequestV10(
+        support_budget=req.support_budget,
+        view=nv,
+        robot=req.robot,
+        support=req.support,
+        observations=req.observations,
+        query=req.query,
+        indices=req.indices,
+        query_q=req.query_q,
+        obs_q_rad=attached_q,
+    )
+
+
 ProductionV10 = ProductionV8
 ReadOnlyTestDatasetV10 = ReadOnlyTestDatasetV8
 
@@ -71,9 +120,12 @@ __all__ = [
     "RecordV6",
     "SIM_BUDGETS_V10",
     "SIM_MISSING_TEST_BUDGET_V10",
+    "UnifiedRequestV10",
     "UnifiedRequestV6",
     "VALID_VIEWS_V10",
     "VAL_SELECTION_BUDGET_V10",
+    "build_request_v10",
+    "load_obs_q_grid_v10",
     "normalize_view_v10",
     "to_legacy_episode_view_v10",
 ]
