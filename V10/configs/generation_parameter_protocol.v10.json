@@ -1,0 +1,1258 @@
+{
+  "version": "10.0.0-realistic-causal-pruned",
+  "architecture": "GER-v10",
+  "task_contract": "unified_mechanism_with_per_model_physical_profiles_and_sim_to_real_parity",
+  "representatives": 65,
+  "structures": 57,
+  "aliases_audit_only": 17,
+  "full_generation_authorized": false,
+  "pilot_scale_parity_gate_required": true,
+  "recipe": {
+    "installations_per_representative": 200,
+    "configurations_per_installation": 400,
+    "loads_per_configuration": 8,
+    "repeats_per_condition": 3,
+    "load_fractions_of_rated": [
+      0.0,
+      0.15,
+      0.3,
+      0.5,
+      0.65,
+      0.8,
+      0.4,
+      0.7
+    ],
+    "observations_per_installation": 9600,
+    "planned_installations": 13000,
+    "planned_observations": 124800000
+  },
+  "tiers": {
+    "tier1_harmonic_cobot": {
+      "mastering_zero_mrad": 1.35,
+      "theta_ref_base_rad": 0.0026,
+      "theta_ref_wrist_rad": 0.0036,
+      "lost_motion_base_rad": 3.5e-05,
+      "lost_motion_wrist_rad": 4.5e-05,
+      "joint_residual_mrad": 0.65
+    },
+    "tier2_compact_industrial": {
+      "mastering_zero_mrad": 0.75,
+      "theta_ref_base_rad": 0.0016,
+      "theta_ref_wrist_rad": 0.0024,
+      "lost_motion_base_rad": 5e-05,
+      "lost_motion_wrist_rad": 6.5e-05,
+      "joint_residual_mrad": 0.56
+    },
+    "tier3_medium_hybrid_rv": {
+      "mastering_zero_mrad": 0.55,
+      "theta_ref_base_rad": 0.00125,
+      "theta_ref_wrist_rad": 0.00185,
+      "lost_motion_base_rad": 7.5e-05,
+      "lost_motion_wrist_rad": 9.5e-05,
+      "joint_residual_mrad": 0.36
+    },
+    "tier4_heavy_all_rv": {
+      "mastering_zero_mrad": 0.42,
+      "theta_ref_base_rad": 0.00105,
+      "theta_ref_wrist_rad": 0.00155,
+      "lost_motion_base_rad": 9e-05,
+      "lost_motion_wrist_rad": 0.00011,
+      "joint_residual_mrad": 0.28
+    }
+  },
+  "parameters": {
+    "g_truncation": 2.5,
+    "g_joint_mastering_taper": [
+      1.0,
+      1.0,
+      1.0,
+      1.15,
+      1.25,
+      1.35
+    ],
+    "g_link_tol_mm_per_sqrt_m": 0.32,
+    "g_link_tilt_rad": 0.00035,
+    "g_tool_pos_base_mm": 0.5,
+    "g_tool_rot_rad": 0.00045,
+    "g_base_pos_base_mm": 0.45,
+    "g_base_lever_pos_mm": 0.85,
+    "g_extrinsic_mult_range": [
+      0.45,
+      4.2
+    ],
+    "g_factory_home_mastering_prob": 0.5,
+    "e_payload_com_scale_ref_reach_m": 1.2,
+    "e_payload_com_scale_clip": [
+      0.5,
+      3.2
+    ],
+    "e_payload_com_base_m": {
+      "coaxial": [
+        0.0,
+        0.0,
+        0.075
+      ],
+      "eccentric_x": [
+        0.055,
+        0.0,
+        0.085
+      ],
+      "eccentric_yz": [
+        0.025,
+        0.055,
+        0.095
+      ]
+    },
+    "e_torque_reference_percentile": 95.0,
+    "e_reducer_sizing_min_ratios": {
+      "j1_to_j2": 0.65,
+      "j4_to_j5": 1.15,
+      "j6_to_j5": 0.55
+    },
+    "e_offaxis_moment_anchor": "p95_3d_structural_moment_max_drive_ref",
+    "e_installation_common_log_half_width": 0.75,
+    "e_joint_log_half_width": 0.18,
+    "e_offaxis_bearing_compliance_ratio": 0.12,
+    "e_preload_torque_fraction": 0.03,
+    "r_option": "R-v10_unified_causal_joint_1x2x_unitvar_matern52_and_per_model_external_tracker",
+    "r_num_inducing_knots": 256,
+    "r_harmonic_orders": [
+      1,
+      2
+    ],
+    "r_harmonic_amplitude_std": 1.0,
+    "r_harmonic_energy_share": 0.45,
+    "r_mean_base_lengths": [
+      0.35,
+      0.38,
+      0.42,
+      0.46,
+      0.5,
+      0.54
+    ],
+    "r_torque_play_modulation": 0.18,
+    "r_joint_repeatability_taper": [
+      0.95,
+      1.0,
+      1.05,
+      1.2,
+      1.3,
+      1.4
+    ],
+    "r_tracker_stand_clearance_rule_m": [
+      1.0,
+      3.2
+    ],
+    "r_tracker_ifm_radial_mm": 0.008,
+    "r_tracker_ang_base_mm": 0.015,
+    "r_tracker_ang_ppm_mm_per_m": 0.005,
+    "r_tracker_tmac_rot_rad": 5e-05
+  },
+  "robot_profiles": {
+    "CR/50F-16B": {
+      "tier": "tier3_medium_hybrid_rv",
+      "iso9283_repeatability_mm": 0.05,
+      "characteristic_reach_m": 2.0835,
+      "workspace_max_xy_m": 1.9191,
+      "workspace_median_z_m": 1.2218,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.36,
+      "tracker_radius_m": [
+        2.92,
+        5.12
+      ],
+      "tracker_height_m": [
+        0.62,
+        2.02
+      ]
+    },
+    "CRX-10iA": {
+      "tier": "tier1_harmonic_cobot",
+      "iso9283_repeatability_mm": 0.04,
+      "characteristic_reach_m": 1.2263,
+      "workspace_max_xy_m": 1.2473,
+      "workspace_median_z_m": 0.2475,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.65,
+      "tracker_radius_m": [
+        2.25,
+        4.45
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.2
+      ]
+    },
+    "CRX-10iA/L": {
+      "tier": "tier1_harmonic_cobot",
+      "iso9283_repeatability_mm": 0.04,
+      "characteristic_reach_m": 1.3538,
+      "workspace_max_xy_m": 1.4204,
+      "workspace_median_z_m": 0.2456,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.65,
+      "tracker_radius_m": [
+        2.42,
+        4.62
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.2
+      ]
+    },
+    "CRX-10iA/L Paint": {
+      "tier": "tier1_harmonic_cobot",
+      "iso9283_repeatability_mm": 0.05,
+      "characteristic_reach_m": 1.5188,
+      "workspace_max_xy_m": 1.4204,
+      "workspace_median_z_m": 0.4647,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.65,
+      "tracker_radius_m": [
+        2.42,
+        4.62
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.26
+      ]
+    },
+    "CRX-30iA": {
+      "tier": "tier1_harmonic_cobot",
+      "iso9283_repeatability_mm": 0.05,
+      "characteristic_reach_m": 1.8263,
+      "workspace_max_xy_m": 1.8912,
+      "workspace_median_z_m": 0.372,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.65,
+      "tracker_radius_m": [
+        2.89,
+        5.09
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.2
+      ]
+    },
+    "CRX-5iA": {
+      "tier": "tier1_harmonic_cobot",
+      "iso9283_repeatability_mm": 0.03,
+      "characteristic_reach_m": 0.975,
+      "workspace_max_xy_m": 0.9931,
+      "workspace_median_z_m": 0.1861,
+      "extrinsic_scale": 0.975,
+      "joint_residual_mrad": 0.65,
+      "tracker_radius_m": [
+        1.99,
+        4.19
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.2
+      ]
+    },
+    "ER-4iA": {
+      "tier": "tier2_compact_industrial",
+      "iso9283_repeatability_mm": 0.015,
+      "characteristic_reach_m": 0.7275,
+      "workspace_max_xy_m": 0.6205,
+      "workspace_median_z_m": 0.5327,
+      "extrinsic_scale": 0.7275,
+      "joint_residual_mrad": 0.56,
+      "tracker_radius_m": [
+        1.62,
+        3.82
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.33
+      ]
+    },
+    "LR Mate 200iD": {
+      "tier": "tier2_compact_industrial",
+      "iso9283_repeatability_mm": 0.02,
+      "characteristic_reach_m": 0.87,
+      "workspace_max_xy_m": 0.7944,
+      "workspace_median_z_m": 0.5364,
+      "extrinsic_scale": 0.87,
+      "joint_residual_mrad": 0.56,
+      "tracker_radius_m": [
+        1.79,
+        3.99
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.34
+      ]
+    },
+    "LR Mate 200iD/7C": {
+      "tier": "tier2_compact_industrial",
+      "iso9283_repeatability_mm": 0.02,
+      "characteristic_reach_m": 0.8775,
+      "workspace_max_xy_m": 0.8044,
+      "workspace_median_z_m": 0.5382,
+      "extrinsic_scale": 0.8775,
+      "joint_residual_mrad": 0.56,
+      "tracker_radius_m": [
+        1.8,
+        4.0
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.34
+      ]
+    },
+    "LR Mate 200iD/7L": {
+      "tier": "tier2_compact_industrial",
+      "iso9283_repeatability_mm": 0.025,
+      "characteristic_reach_m": 1.0162,
+      "workspace_max_xy_m": 0.9884,
+      "workspace_median_z_m": 0.5943,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.56,
+      "tracker_radius_m": [
+        1.99,
+        4.19
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.39
+      ]
+    },
+    "LR Mate 200iD/7LC": {
+      "tier": "tier2_compact_industrial",
+      "iso9283_repeatability_mm": 0.025,
+      "characteristic_reach_m": 1.0238,
+      "workspace_max_xy_m": 0.9981,
+      "workspace_median_z_m": 0.5957,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.56,
+      "tracker_radius_m": [
+        2.0,
+        4.2
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.4
+      ]
+    },
+    "LR Mate/10-11A": {
+      "tier": "tier2_compact_industrial",
+      "iso9283_repeatability_mm": 0.025,
+      "characteristic_reach_m": 1.2112,
+      "workspace_max_xy_m": 1.1762,
+      "workspace_median_z_m": 0.7651,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.56,
+      "tracker_radius_m": [
+        2.18,
+        4.38
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.57
+      ]
+    },
+    "LR Mate/10-11A Food/Clean": {
+      "tier": "tier2_compact_industrial",
+      "iso9283_repeatability_mm": 0.025,
+      "characteristic_reach_m": 1.2202,
+      "workspace_max_xy_m": 1.1876,
+      "workspace_median_z_m": 0.7653,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.56,
+      "tracker_radius_m": [
+        2.19,
+        4.39
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.57
+      ]
+    },
+    "LR Mate/25-19A": {
+      "tier": "tier3_medium_hybrid_rv",
+      "iso9283_repeatability_mm": 0.04,
+      "characteristic_reach_m": 2.0362,
+      "workspace_max_xy_m": 1.9436,
+      "workspace_median_z_m": 1.1573,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.36,
+      "tracker_radius_m": [
+        2.94,
+        5.14
+      ],
+      "tracker_height_m": [
+        0.56,
+        1.96
+      ]
+    },
+    "LR Mate/25-19A Food/Clean": {
+      "tier": "tier3_medium_hybrid_rv",
+      "iso9283_repeatability_mm": 0.04,
+      "characteristic_reach_m": 2.046,
+      "workspace_max_xy_m": 1.9561,
+      "workspace_median_z_m": 1.157,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.36,
+      "tracker_radius_m": [
+        2.96,
+        5.16
+      ],
+      "tracker_height_m": [
+        0.56,
+        1.96
+      ]
+    },
+    "LR Mate/35-14A": {
+      "tier": "tier3_medium_hybrid_rv",
+      "iso9283_repeatability_mm": 0.04,
+      "characteristic_reach_m": 1.7287,
+      "workspace_max_xy_m": 1.5364,
+      "workspace_median_z_m": 1.0343,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.36,
+      "tracker_radius_m": [
+        2.54,
+        4.74
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.83
+      ]
+    },
+    "Lite 6": {
+      "tier": "tier1_harmonic_cobot",
+      "iso9283_repeatability_mm": 0.05,
+      "characteristic_reach_m": 0.5624,
+      "workspace_max_xy_m": 0.5044,
+      "workspace_median_z_m": 0.311,
+      "extrinsic_scale": 0.5624,
+      "joint_residual_mrad": 0.82,
+      "tracker_radius_m": [
+        1.5,
+        3.7
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.2
+      ]
+    },
+    "M-10/10-16D": {
+      "tier": "tier3_medium_hybrid_rv",
+      "iso9283_repeatability_mm": 0.035,
+      "characteristic_reach_m": 1.7512,
+      "workspace_max_xy_m": 1.7058,
+      "workspace_median_z_m": 0.8297,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.36,
+      "tracker_radius_m": [
+        2.71,
+        4.91
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.63
+      ]
+    },
+    "M-10/12-14D": {
+      "tier": "tier3_medium_hybrid_rv",
+      "iso9283_repeatability_mm": 0.035,
+      "characteristic_reach_m": 1.6012,
+      "workspace_max_xy_m": 1.5123,
+      "workspace_median_z_m": 0.8032,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.36,
+      "tracker_radius_m": [
+        2.51,
+        4.71
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.6
+      ]
+    },
+    "M-10/16-11D": {
+      "tier": "tier3_medium_hybrid_rv",
+      "iso9283_repeatability_mm": 0.03,
+      "characteristic_reach_m": 1.3537,
+      "workspace_max_xy_m": 1.1884,
+      "workspace_median_z_m": 0.7337,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.36,
+      "tracker_radius_m": [
+        2.19,
+        4.39
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.53
+      ]
+    },
+    "M-10/8-20D": {
+      "tier": "tier3_medium_hybrid_rv",
+      "iso9283_repeatability_mm": 0.04,
+      "characteristic_reach_m": 2.0512,
+      "workspace_max_xy_m": 2.102,
+      "workspace_median_z_m": 0.9204,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.36,
+      "tracker_radius_m": [
+        3.1,
+        5.3
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.72
+      ]
+    },
+    "M-1000/1000F-33A": {
+      "tier": "tier4_heavy_all_rv",
+      "iso9283_repeatability_mm": 0.12,
+      "characteristic_reach_m": 3.717,
+      "workspace_max_xy_m": 3.6304,
+      "workspace_median_z_m": 2.4364,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.28,
+      "tracker_radius_m": [
+        4.63,
+        6.83
+      ],
+      "tracker_height_m": [
+        1.84,
+        3.24
+      ]
+    },
+    "M-1000/550F-46A": {
+      "tier": "tier4_heavy_all_rv",
+      "iso9283_repeatability_mm": 0.14,
+      "characteristic_reach_m": 4.7363,
+      "workspace_max_xy_m": 4.9733,
+      "workspace_median_z_m": 3.0357,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.21,
+      "tracker_radius_m": [
+        5.97,
+        8.17
+      ],
+      "tracker_height_m": [
+        2.44,
+        3.84
+      ]
+    },
+    "M-20/12-23D": {
+      "tier": "tier3_medium_hybrid_rv",
+      "iso9283_repeatability_mm": 0.045,
+      "characteristic_reach_m": 2.2275,
+      "workspace_max_xy_m": 2.343,
+      "workspace_median_z_m": 0.7944,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.36,
+      "tracker_radius_m": [
+        3.34,
+        5.54
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.59
+      ]
+    },
+    "M-20/25-18D": {
+      "tier": "tier3_medium_hybrid_rv",
+      "iso9283_repeatability_mm": 0.04,
+      "characteristic_reach_m": 1.9012,
+      "workspace_max_xy_m": 1.9188,
+      "workspace_median_z_m": 0.7913,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.36,
+      "tracker_radius_m": [
+        2.92,
+        5.12
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.59
+      ]
+    },
+    "M-710iC/12L": {
+      "tier": "tier3_medium_hybrid_rv",
+      "iso9283_repeatability_mm": 0.07,
+      "characteristic_reach_m": 3.0187,
+      "workspace_max_xy_m": 3.2156,
+      "workspace_median_z_m": 1.4223,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.36,
+      "tracker_radius_m": [
+        4.22,
+        6.42
+      ],
+      "tracker_height_m": [
+        0.82,
+        2.22
+      ]
+    },
+    "M-710iC/20L": {
+      "tier": "tier3_medium_hybrid_rv",
+      "iso9283_repeatability_mm": 0.065,
+      "characteristic_reach_m": 2.9662,
+      "workspace_max_xy_m": 3.206,
+      "workspace_median_z_m": 1.4354,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.36,
+      "tracker_radius_m": [
+        4.21,
+        6.41
+      ],
+      "tracker_height_m": [
+        0.84,
+        2.24
+      ]
+    },
+    "M-710iC/20M": {
+      "tier": "tier3_medium_hybrid_rv",
+      "iso9283_repeatability_mm": 0.06,
+      "characteristic_reach_m": 2.5687,
+      "workspace_max_xy_m": 2.6777,
+      "workspace_median_z_m": 1.2603,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.36,
+      "tracker_radius_m": [
+        3.68,
+        5.88
+      ],
+      "tracker_height_m": [
+        0.66,
+        2.06
+      ]
+    },
+    "M-710iC/45M": {
+      "tier": "tier3_medium_hybrid_rv",
+      "iso9283_repeatability_mm": 0.06,
+      "characteristic_reach_m": 2.6287,
+      "workspace_max_xy_m": 2.765,
+      "workspace_median_z_m": 1.3447,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.36,
+      "tracker_radius_m": [
+        3.76,
+        5.96
+      ],
+      "tracker_height_m": [
+        0.74,
+        2.14
+      ]
+    },
+    "M-710iC/50": {
+      "tier": "tier3_medium_hybrid_rv",
+      "iso9283_repeatability_mm": 0.06,
+      "characteristic_reach_m": 2.2095,
+      "workspace_max_xy_m": 2.2134,
+      "workspace_median_z_m": 1.1707,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.36,
+      "tracker_radius_m": [
+        3.21,
+        5.41
+      ],
+      "tracker_height_m": [
+        0.57,
+        1.97
+      ]
+    },
+    "M-710iC/50E": {
+      "tier": "tier3_medium_hybrid_rv",
+      "iso9283_repeatability_mm": 0.06,
+      "characteristic_reach_m": 2.3258,
+      "workspace_max_xy_m": 2.2243,
+      "workspace_median_z_m": 1.1597,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.36,
+      "tracker_radius_m": [
+        3.22,
+        5.42
+      ],
+      "tracker_height_m": [
+        0.56,
+        1.96
+      ]
+    },
+    "M-710iC/50S": {
+      "tier": "tier3_medium_hybrid_rv",
+      "iso9283_repeatability_mm": 0.05,
+      "characteristic_reach_m": 1.6838,
+      "workspace_max_xy_m": 1.5282,
+      "workspace_median_z_m": 1.1117,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.36,
+      "tracker_radius_m": [
+        2.53,
+        4.73
+      ],
+      "tracker_height_m": [
+        0.51,
+        1.91
+      ]
+    },
+    "M-710iD/70": {
+      "tier": "tier3_medium_hybrid_rv",
+      "iso9283_repeatability_mm": 0.06,
+      "characteristic_reach_m": 2.25,
+      "workspace_max_xy_m": 2.2728,
+      "workspace_median_z_m": 1.091,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.36,
+      "tracker_radius_m": [
+        3.27,
+        5.47
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.89
+      ]
+    },
+    "M-800/60-20B": {
+      "tier": "tier4_heavy_all_rv",
+      "iso9283_repeatability_mm": 0.05,
+      "characteristic_reach_m": 2.2703,
+      "workspace_max_xy_m": 2.2223,
+      "workspace_median_z_m": 1.1671,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.28,
+      "tracker_radius_m": [
+        3.22,
+        5.42
+      ],
+      "tracker_height_m": [
+        0.57,
+        1.97
+      ]
+    },
+    "M-950/500F-28A": {
+      "tier": "tier4_heavy_all_rv",
+      "iso9283_repeatability_mm": 0.1,
+      "characteristic_reach_m": 3.1875,
+      "workspace_max_xy_m": 3.1178,
+      "workspace_median_z_m": 2.1773,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.28,
+      "tracker_radius_m": [
+        4.12,
+        6.32
+      ],
+      "tracker_height_m": [
+        1.58,
+        2.98
+      ]
+    },
+    "N-220-2.7": {
+      "tier": "tier4_heavy_all_rv",
+      "iso9283_repeatability_mm": 0.08,
+      "characteristic_reach_m": 3.2767,
+      "workspace_max_xy_m": 2.8735,
+      "workspace_median_z_m": 2.0927,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.28,
+      "tracker_radius_m": [
+        3.87,
+        6.07
+      ],
+      "tracker_height_m": [
+        1.49,
+        2.89
+      ]
+    },
+    "NEX10": {
+      "tier": "tier2_compact_industrial",
+      "iso9283_repeatability_mm": 0.03,
+      "characteristic_reach_m": 1.1411,
+      "workspace_max_xy_m": 1.1787,
+      "workspace_median_z_m": 0.6637,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.56,
+      "tracker_radius_m": [
+        2.18,
+        4.38
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.46
+      ]
+    },
+    "NEX20": {
+      "tier": "tier3_medium_hybrid_rv",
+      "iso9283_repeatability_mm": 0.04,
+      "characteristic_reach_m": 1.6579,
+      "workspace_max_xy_m": 1.6406,
+      "workspace_median_z_m": 1.0281,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.36,
+      "tracker_radius_m": [
+        2.64,
+        4.84
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.83
+      ]
+    },
+    "NEX35": {
+      "tier": "tier3_medium_hybrid_rv",
+      "iso9283_repeatability_mm": 0.05,
+      "characteristic_reach_m": 2.0649,
+      "workspace_max_xy_m": 2.1885,
+      "workspace_median_z_m": 1.154,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.36,
+      "tracker_radius_m": [
+        3.19,
+        5.39
+      ],
+      "tracker_height_m": [
+        0.55,
+        1.95
+      ]
+    },
+    "NEX4": {
+      "tier": "tier2_compact_industrial",
+      "iso9283_repeatability_mm": 0.02,
+      "characteristic_reach_m": 0.7023,
+      "workspace_max_xy_m": 0.6196,
+      "workspace_median_z_m": 0.5257,
+      "extrinsic_scale": 0.7023,
+      "joint_residual_mrad": 0.56,
+      "tracker_radius_m": [
+        1.62,
+        3.82
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.33
+      ]
+    },
+    "NEX7": {
+      "tier": "tier2_compact_industrial",
+      "iso9283_repeatability_mm": 0.025,
+      "characteristic_reach_m": 1.0026,
+      "workspace_max_xy_m": 1.0043,
+      "workspace_median_z_m": 0.6034,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.56,
+      "tracker_radius_m": [
+        2.0,
+        4.2
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.4
+      ]
+    },
+    "NHC12": {
+      "tier": "tier3_medium_hybrid_rv",
+      "iso9283_repeatability_mm": 0.04,
+      "characteristic_reach_m": 1.2413,
+      "workspace_max_xy_m": 1.4083,
+      "workspace_median_z_m": 0.24,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.36,
+      "tracker_radius_m": [
+        2.41,
+        4.61
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.2
+      ]
+    },
+    "R-1000iA/130F": {
+      "tier": "tier4_heavy_all_rv",
+      "iso9283_repeatability_mm": 0.06,
+      "characteristic_reach_m": 2.3025,
+      "workspace_max_xy_m": 2.4038,
+      "workspace_median_z_m": 0.8562,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.28,
+      "tracker_radius_m": [
+        3.4,
+        5.6
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.66
+      ]
+    },
+    "R-1000iA/80F": {
+      "tier": "tier4_heavy_all_rv",
+      "iso9283_repeatability_mm": 0.06,
+      "characteristic_reach_m": 2.2912,
+      "workspace_max_xy_m": 2.3893,
+      "workspace_median_z_m": 0.8576,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.28,
+      "tracker_radius_m": [
+        3.39,
+        5.59
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.66
+      ]
+    },
+    "R-2000iC/100P": {
+      "tier": "tier4_heavy_all_rv",
+      "iso9283_repeatability_mm": 0.09,
+      "characteristic_reach_m": 3.4425,
+      "workspace_max_xy_m": 3.7715,
+      "workspace_median_z_m": 0.5332,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.28,
+      "tracker_radius_m": [
+        4.77,
+        6.97
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.33
+      ]
+    },
+    "R-2000iC/125L": {
+      "tier": "tier4_heavy_all_rv",
+      "iso9283_repeatability_mm": 0.08,
+      "characteristic_reach_m": 3.1703,
+      "workspace_max_xy_m": 3.2862,
+      "workspace_median_z_m": 2.1855,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.28,
+      "tracker_radius_m": [
+        4.29,
+        6.49
+      ],
+      "tracker_height_m": [
+        1.59,
+        2.99
+      ]
+    },
+    "R-2000iC/165F": {
+      "tier": "tier4_heavy_all_rv",
+      "iso9283_repeatability_mm": 0.08,
+      "characteristic_reach_m": 2.8328,
+      "workspace_max_xy_m": 2.8418,
+      "workspace_median_z_m": 2.0348,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.28,
+      "tracker_radius_m": [
+        3.84,
+        6.04
+      ],
+      "tracker_height_m": [
+        1.43,
+        2.83
+      ]
+    },
+    "R-2000iC/165R": {
+      "tier": "tier4_heavy_all_rv",
+      "iso9283_repeatability_mm": 0.085,
+      "characteristic_reach_m": 3.0863,
+      "workspace_max_xy_m": 3.2978,
+      "workspace_median_z_m": 0.6424,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.28,
+      "tracker_radius_m": [
+        4.3,
+        6.5
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.44
+      ]
+    },
+    "R-2000iC/190S": {
+      "tier": "tier4_heavy_all_rv",
+      "iso9283_repeatability_mm": 0.07,
+      "characteristic_reach_m": 2.3602,
+      "workspace_max_xy_m": 2.2651,
+      "workspace_median_z_m": 1.3178,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.28,
+      "tracker_radius_m": [
+        3.27,
+        5.47
+      ],
+      "tracker_height_m": [
+        0.72,
+        2.12
+      ]
+    },
+    "R-2000iC/210L": {
+      "tier": "tier4_heavy_all_rv",
+      "iso9283_repeatability_mm": 0.085,
+      "characteristic_reach_m": 3.189,
+      "workspace_max_xy_m": 3.31,
+      "workspace_median_z_m": 2.1919,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.28,
+      "tracker_radius_m": [
+        4.31,
+        6.51
+      ],
+      "tracker_height_m": [
+        1.59,
+        2.99
+      ]
+    },
+    "R-2000iC/210WE": {
+      "tier": "tier4_heavy_all_rv",
+      "iso9283_repeatability_mm": 0.08,
+      "characteristic_reach_m": 2.9303,
+      "workspace_max_xy_m": 2.9811,
+      "workspace_median_z_m": 2.0291,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.28,
+      "tracker_radius_m": [
+        3.98,
+        6.18
+      ],
+      "tracker_height_m": [
+        1.43,
+        2.83
+      ]
+    },
+    "R-2000iC/270F": {
+      "tier": "tier4_heavy_all_rv",
+      "iso9283_repeatability_mm": 0.08,
+      "characteristic_reach_m": 2.8515,
+      "workspace_max_xy_m": 2.8656,
+      "workspace_median_z_m": 2.0367,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.28,
+      "tracker_radius_m": [
+        3.87,
+        6.07
+      ],
+      "tracker_height_m": [
+        1.44,
+        2.84
+      ]
+    },
+    "R-2000iC/270R": {
+      "tier": "tier4_heavy_all_rv",
+      "iso9283_repeatability_mm": 0.09,
+      "characteristic_reach_m": 3.105,
+      "workspace_max_xy_m": 3.3224,
+      "workspace_median_z_m": 0.6344,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.28,
+      "tracker_radius_m": [
+        4.32,
+        6.52
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.43
+      ]
+    },
+    "R-2000iD/100FH": {
+      "tier": "tier4_heavy_all_rv",
+      "iso9283_repeatability_mm": 0.08,
+      "characteristic_reach_m": 2.8028,
+      "workspace_max_xy_m": 2.8118,
+      "workspace_median_z_m": 1.7948,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.28,
+      "tracker_radius_m": [
+        3.81,
+        6.01
+      ],
+      "tracker_height_m": [
+        1.19,
+        2.59
+      ]
+    },
+    "Syncro 10": {
+      "tier": "tier1_harmonic_cobot",
+      "iso9283_repeatability_mm": 0.05,
+      "characteristic_reach_m": 1.3533,
+      "workspace_max_xy_m": 1.4039,
+      "workspace_median_z_m": 0.281,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.65,
+      "tracker_radius_m": [
+        2.4,
+        4.6
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.2
+      ]
+    },
+    "Syncro 5": {
+      "tier": "tier1_harmonic_cobot",
+      "iso9283_repeatability_mm": 0.03,
+      "characteristic_reach_m": 0.8274,
+      "workspace_max_xy_m": 0.7213,
+      "workspace_median_z_m": 0.3337,
+      "extrinsic_scale": 0.8274,
+      "joint_residual_mrad": 0.65,
+      "tracker_radius_m": [
+        1.72,
+        3.92
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.2
+      ]
+    },
+    "UFACTORY 850": {
+      "tier": "tier1_harmonic_cobot",
+      "iso9283_repeatability_mm": 0.05,
+      "characteristic_reach_m": 0.9717,
+      "workspace_max_xy_m": 0.9291,
+      "workspace_median_z_m": 0.5787,
+      "extrinsic_scale": 0.9717,
+      "joint_residual_mrad": 0.65,
+      "tracker_radius_m": [
+        1.93,
+        4.13
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.38
+      ]
+    },
+    "UR10e": {
+      "tier": "tier1_harmonic_cobot",
+      "iso9283_repeatability_mm": 0.05,
+      "characteristic_reach_m": 1.2209,
+      "workspace_max_xy_m": 1.354,
+      "workspace_median_z_m": 0.1841,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.65,
+      "tracker_radius_m": [
+        2.35,
+        4.55
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.2
+      ]
+    },
+    "UR16e": {
+      "tier": "tier1_harmonic_cobot",
+      "iso9283_repeatability_mm": 0.05,
+      "characteristic_reach_m": 0.9716,
+      "workspace_max_xy_m": 1.0129,
+      "workspace_median_z_m": 0.1836,
+      "extrinsic_scale": 0.9716,
+      "joint_residual_mrad": 0.65,
+      "tracker_radius_m": [
+        2.01,
+        4.21
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.2
+      ]
+    },
+    "UR20": {
+      "tier": "tier1_harmonic_cobot",
+      "iso9283_repeatability_mm": 0.08,
+      "characteristic_reach_m": 1.6317,
+      "workspace_max_xy_m": 1.8127,
+      "workspace_median_z_m": 0.2403,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.65,
+      "tracker_radius_m": [
+        2.81,
+        5.01
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.2
+      ]
+    },
+    "UR3": {
+      "tier": "tier1_harmonic_cobot",
+      "iso9283_repeatability_mm": 0.03,
+      "characteristic_reach_m": 0.6029,
+      "workspace_max_xy_m": 0.583,
+      "workspace_median_z_m": 0.1503,
+      "extrinsic_scale": 0.6029,
+      "joint_residual_mrad": 0.82,
+      "tracker_radius_m": [
+        1.58,
+        3.78
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.2
+      ]
+    },
+    "UR30": {
+      "tier": "tier1_harmonic_cobot",
+      "iso9283_repeatability_mm": 0.08,
+      "characteristic_reach_m": 1.2969,
+      "workspace_max_xy_m": 1.3665,
+      "workspace_median_z_m": 0.2401,
+      "extrinsic_scale": 1.0,
+      "joint_residual_mrad": 0.65,
+      "tracker_radius_m": [
+        2.37,
+        4.57
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.2
+      ]
+    },
+    "UR3e": {
+      "tier": "tier1_harmonic_cobot",
+      "iso9283_repeatability_mm": 0.03,
+      "characteristic_reach_m": 0.6173,
+      "workspace_max_xy_m": 0.5939,
+      "workspace_median_z_m": 0.1506,
+      "extrinsic_scale": 0.6173,
+      "joint_residual_mrad": 0.82,
+      "tracker_radius_m": [
+        1.59,
+        3.79
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.2
+      ]
+    },
+    "UR5": {
+      "tier": "tier1_harmonic_cobot",
+      "iso9283_repeatability_mm": 0.03,
+      "characteristic_reach_m": 0.8394,
+      "workspace_max_xy_m": 0.9442,
+      "workspace_median_z_m": 0.094,
+      "extrinsic_scale": 0.8394,
+      "joint_residual_mrad": 0.65,
+      "tracker_radius_m": [
+        1.94,
+        4.14
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.2
+      ]
+    },
+    "UR5e": {
+      "tier": "tier1_harmonic_cobot",
+      "iso9283_repeatability_mm": 0.03,
+      "characteristic_reach_m": 0.9008,
+      "workspace_max_xy_m": 0.9599,
+      "workspace_median_z_m": 0.1662,
+      "extrinsic_scale": 0.9008,
+      "joint_residual_mrad": 0.65,
+      "tracker_radius_m": [
+        1.96,
+        4.16
+      ],
+      "tracker_height_m": [
+        0.5,
+        1.2
+      ]
+    }
+  }
+}

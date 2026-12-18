@@ -1,0 +1,49 @@
+# V10 研发主目录（面向真机优先、物理信息隔离与零冗余设计的多源误差分解）
+
+本目录承载多源机械臂位姿误差分解项目 **`V10`** 版本的完整设计规范、数据集协议、输入输出与物理隔离底座、黑盒评测流水线与自动化自检测试。`V10` 严格遵循以下核心原则：
+
+1. **聚焦核心指标，杜绝冗余与伪指标**：在训练损失、验证选模与虚拟集测试中严格锁定 **10 个核心指标**（总位姿精度 2 项 + `G / E / R` 分量位姿精度 6 项 + 单点 6D 概率校准 2 项），不引入无量纲伪 $R^2$、分块联合 `joint6d_nll` 或重复性分离支线指标。
+2. **两档合法输入视图与物理信息隔离墙**：严格收束为 **全量输入（`full`）** 与 **允许实测信息缺失（`missing_obs` / 底层兼容标识 `no_orientation`）** 两档合法输入；**机器人名义物理信息与负载信息一律不允许缺失**（空载显式输入 `0.0 kg, [0, 0, 0] m`）；**实测 3D 末端姿态遵循“有则必输、无则允缺”**，实测关节角允许缺失。机械臂静态物理信息只允许进入零学习参数解析物理引擎，可学习神经网络仅读取与物理标尺碰撞后的无量纲关系诊断量。
+3. **全链路围绕三大科学问题，严格同分布评测**：虚拟测试与真机测试统一围绕 **① 总误差预测能力、② 多源物理误差分解能力、③ 不同支持集预算（`8 ~ 512`）下的样本效率** 展开；虚拟测试同步包含全量 7 档预算曲线与固定 **`b = 512` 下的全量 vs. 实测信息缺失对照测试**；真机评测采用与模型内部架构解耦的黑盒接口与受控单源物理差分 6 指标（`delta_{G/E/R}_{pos/rot}`）闭环验证。
+4. **坚守物理融合底色，坚持零冗余与可溯源设计**：虚拟数据集中的每一项误差机理与参数均具备机器人学权威文献、国际标准或核心部件样本依据；模型架构底座与评测链路坚持零死参数、零冗余模块。
+
+---
+
+## 目录结构与研发阶段进度
+
+### 模型设计前的基础底座（阶段一至阶段三：已全部定稿、落代码并通过自动化验收）
+
+1. **阶段一：全阶段实验设计与测评指标体系规划** ✅
+   - 设计文档：[docs/01_实验设计与测评指标体系规划.md](./docs/01_实验设计与测评指标体系规划.md)
+   - 核心指标与训练损失边界：[src/metrics/metrics_v10.py](./src/metrics/metrics_v10.py)
+   - 虚拟集双实验（7 档预算 + `b=512` 全量/缺失对照）与真机双实验黑盒评测：[src/eval/eval_sim_v10.py](./src/eval/eval_sim_v10.py)、[src/eval/eval_real_v10.py](./src/eval/eval_real_v10.py)
+   - 评测命令行入口：[scripts/run_eval_v10.py](./scripts/run_eval_v10.py)
+
+2. **阶段二：虚拟数据集 `GER-v10` 物理机理、全参数溯源与生成器实现** ✅
+   - 设计文档：[docs/02_虚拟数据集生成方案与参数理论依据.md](./docs/02_虚拟数据集生成方案与参数理论依据.md)
+   - 机器可读参数协议：[configs/generation_parameter_protocol.v10.json](./configs/generation_parameter_protocol.v10.json)
+   - 协议校验、生成器（含先导尺度门禁）与只读读取器：[src/dataset/protocol.py](./src/dataset/protocol.py)、[src/dataset/generator.py](./src/dataset/generator.py)、[src/dataset/loader.py](./src/dataset/loader.py)
+   - 生成命令行入口：[scripts/run_generate_v10.py](./scripts/run_generate_v10.py)
+
+3. **阶段三：模型输入输出契约、零参数解析物理引擎与物理信息隔离底座** ✅
+   - 设计文档：[docs/03_模型输入输出与物理信息隔离设计规范.md](./docs/03_模型输入输出与物理信息隔离设计规范.md)
+   - 层 1 / 层 5 强制输入输出校验：[src/io/contracts.py](./src/io/contracts.py)
+   - 层 2 零学习参数解析物理引擎：[src/io/physics_engine.py](./src/io/physics_engine.py)
+   - 层 3 四大类无量纲关系诊断量与因果隔离容器：[src/io/diagnostics.py](./src/io/diagnostics.py)
+   - 输入输出级 5 项架构约束验收检验套件：[src/io/verification.py](./src/io/verification.py)
+   - 全链路自动化自检测试：[tests/test_v10_pipeline.py](./tests/test_v10_pipeline.py)、[tests/test_v10_io_isolation.py](./tests/test_v10_io_isolation.py)
+
+### 后续模型设计与实验验证阶段（待审定启动）
+
+4. **阶段四：具体机理-数据耦合神经网络模型实现与公平基线对比** *(方法预研规划已起草，待审定后落代码)*
+   - 方法预研规划：[docs/04_方法总体设计与多路线平行候选模型方案.md](./docs/04_方法总体设计与多路线平行候选模型方案.md)
+5. **阶段五：服务器端先导分片门禁与全量生成、多路线训练选模与虚拟/真机实验验证** *(待推进)*
+
+---
+
+## 本地自检命令
+
+```bash
+python V10/tests/test_v10_pipeline.py
+python V10/tests/test_v10_io_isolation.py
+```

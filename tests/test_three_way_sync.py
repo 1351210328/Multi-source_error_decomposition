@@ -20,7 +20,7 @@ class PolicyTests(unittest.TestCase):
         self.policy = load_policy(ROOT)
 
     def test_source_and_frozen_protocol_allowed(self):
-        for path in ("src/geometry/fk.py", "V8/train.py", "V9/model.py",
+        for path in ("src/geometry/fk.py", "V8/train.py", "V9/model.py", "V10/src/io/contracts.py",
                      "configs/generation_parameter_protocol.json", "docs/geu_v5_3_2/observations.py"):
             self.assertIsNone(policy_reason(path, 100, self.policy))
 
