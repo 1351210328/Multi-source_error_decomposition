@@ -33,6 +33,7 @@ from V10.src.io import (  # noqa: E402
     EDiagnosticsV10,
     GRDiagnosticsV10,
     build_physics_operators_v10,
+    compute_hybrid_joint_distance_matrix_v10,
     extract_neural_diagnostics_v10,
     left_chart_to_tcp_centered_np,
     run_io_contract_verification_suite_v10,
@@ -211,8 +212,8 @@ class _ReferenceIsolatedPredictorV10:
         r_cond = r_mean_cfg[ops.query_indices]
         y_hat = g_hat + e_hat + r_cond
 
-        # 4) 在线尺度 s0^2 定标的对称正定 6D 协方差（随查询局部稀疏度自适应放宽）
-        knn_d = np.mean(diag.gr_branch.qry_knn_torus_dist, axis=-1)  # (M_cfg,)
+        # 4) 在线尺度 s0^2 定标的对称正定 6D 协方差（随查询局部混合拓扑稀疏度自适应放宽）
+        knn_d = np.mean(diag.gr_branch.qry_knn_hybrid_dist, axis=-1)  # (M_cfg,)
         base_diag = np.array([1.0, 1.0, 1.0, 1e-6, 1e-6, 1e-6], dtype=np.float64)
         cov_cfg = (s0 ** 2) * (1.0 + knn_d)[:, None, None] * np.diag(base_diag)[None, :, :]
         cov_cond = cov_cfg[ops.query_indices]
@@ -378,7 +379,25 @@ def test_3_layer3_diagnostics_invariance_and_budgets() -> None:
     assert d_heavy.scale_anchor.s0 < 0.25 * d_heavy.scale_anchor.s0_g_only, (
         f"重载下弹性预剥离未生效: s0={d_heavy.scale_anchor.s0:.4f}, s0_g_only={d_heavy.scale_anchor.s0_g_only:.4f}"
     )
-    print("[PASS] Test 3: 层 3 无量纲诊断量（重载弹性预剥离、TCP 中心化、双编码器尺度不变与物理一致刚体平移不变）")
+
+    # 5) 验证混合拓扑关节距离：有限位关节两端 (-2.8 vs +2.8) 绝不跨限位回绕成近邻，整周关节正确采用圆周距离
+    lim_mix = np.array([
+        [-3.0, 3.0],                 # J1 有限位 (< 2*pi)
+        [-2.0, 2.0],                 # J2 有限位
+        [-2.0, 2.0],                 # J3 有限位
+        [-2.0 * np.pi, 2.0 * np.pi], # J4 整周旋转 (>= 2*pi)
+        [-2.0, 2.0],                 # J5 有限位
+        [-2.0 * np.pi, 2.0 * np.pi], # J6 整周旋转 (>= 2*pi)
+    ], dtype=np.float64)
+    q_lim_pair = np.array([[-2.8, 0.0, 0.0, 0.0, 0.0, 0.0], [2.8, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]])
+    u_lim_pair = (q_lim_pair - lim_mix[:, 0][None, :]) / (lim_mix[:, 1] - lim_mix[:, 0])[None, :]
+    d_mix = compute_hybrid_joint_distance_matrix_v10(q_lim_pair, q_lim_pair, u_lim_pair, u_lim_pair, lim_mix)
+    assert d_mix[0, 1] > d_mix[0, 2], f"有限位关节 (-2.8 vs +2.8) 错误回绕: d(-2.8,2.8)={d_mix[0,1]:.4f}, d(-2.8,0)={d_mix[0,2]:.4f}"
+    q_circ = np.array([[0.0, 0.0, 0.0, -np.pi + 0.05, 0.0, 0.0], [0.0, 0.0, 0.0, np.pi - 0.05, 0.0, 0.0]])
+    u_circ = (q_circ - lim_mix[:, 0][None, :]) / (lim_mix[:, 1] - lim_mix[:, 0])[None, :]
+    d_circ = compute_hybrid_joint_distance_matrix_v10(q_circ, q_circ, u_circ, u_circ, lim_mix)
+    assert d_circ[0, 1] < 0.05, f"整周旋转关节未按圆周距离计算: d={d_circ[0,1]:.4f}"
+    print("[PASS] Test 3: 层 3 无量纲诊断量（重载弹性预剥离、混合拓扑关节距离、TCP 中心化、尺度与物理一致刚体平移不变）")
 
 
 def test_4_full_five_item_verification_suite() -> None:

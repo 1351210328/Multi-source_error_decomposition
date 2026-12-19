@@ -110,7 +110,11 @@ def pos_obs_jacobian_np(p_nom_m: np.ndarray) -> np.ndarray:
 
 
 def left_chart_to_tcp_centered_np(xi_left: np.ndarray, p_nom_m: np.ndarray) -> np.ndarray:
-    """将左坐标卡 6D 误差 [rho_mm, phi_rad] 经精确可逆双射转换至 TCP 中心坐标系 [dp_tcp_mm, phi_rad]。"""
+    """在局部切空间一阶近似下，将左坐标卡 6D 旋量 [rho_mm, phi_rad] 线性双射至 TCP 中心坐标 [dp_tcp_mm, phi_rad]。
+
+    注：该变换作为切空间内六维向量双射严格可逆，但对有限旋转 phi 仅是真实位移
+    Delta p = J_l(phi) rho + 1000 * (Exp(phi) - I) p_nom 的一阶线性化（最终评测端使用精确非线性 chart_exp）。
+    """
     xi = np.asarray(xi_left, dtype=np.float64)
     p = np.asarray(p_nom_m, dtype=np.float64)
     dp_tcp = xi[..., :3] - 1000.0 * np.cross(p, xi[..., 3:])
@@ -118,7 +122,7 @@ def left_chart_to_tcp_centered_np(xi_left: np.ndarray, p_nom_m: np.ndarray) -> n
 
 
 def tcp_centered_to_left_chart_np(xi_tcp: np.ndarray, p_nom_m: np.ndarray) -> np.ndarray:
-    """将 TCP 中心坐标系 6D 误差 [dp_tcp_mm, phi_rad] 经精确逆双射还原回左坐标卡 [rho_mm, phi_rad]。"""
+    """在局部切空间一阶近似下，将 TCP 中心坐标 [dp_tcp_mm, phi_rad] 经精确线性逆双射还原回左坐标卡 [rho_mm, phi_rad]。"""
     xi = np.asarray(xi_tcp, dtype=np.float64)
     p = np.asarray(p_nom_m, dtype=np.float64)
     rho = xi[..., :3] + 1000.0 * np.cross(p, xi[..., 3:])

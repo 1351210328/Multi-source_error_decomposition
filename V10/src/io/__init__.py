@@ -13,6 +13,7 @@ from V10.src.io.diagnostics import (
     GRDiagnosticsV10,
     NeuralDiagnosticsV10,
     ScaleAnchorV10,
+    compute_hybrid_joint_distance_matrix_v10,
     extract_neural_diagnostics_v10,
 )
 from V10.src.io.physics_engine import (
@@ -61,6 +62,7 @@ __all__ = [
     "ScaleAnchorV10",
     "ValidatedRequestV10",
     "build_physics_operators_v10",
+    "compute_hybrid_joint_distance_matrix_v10",
     "extract_neural_diagnostics_v10",
     "left_chart_to_tcp_centered_np",
     "pos_obs_jacobian_np",

@@ -51,8 +51,9 @@ class GRDiagnosticsV10:
     u_sup_unique: np.ndarray             # (U, 6) 支持集唯一构型相对行程
     u_qry_unique: np.ndarray             # (M_cfg, 6) 查询集唯一构型相对行程
     pair_du: np.ndarray                  # (U, U, 6) 唯一构型对绝对相对行程差
-    pair_cos_h: np.ndarray               # (U, U, 6, 4) cos(h * (q_i - q_j)), h=1..4
-    pair_sin_h: np.ndarray               # (U, U, 6, 4) sin(h * (q_i - q_j)), h=1..4
+    pair_hybrid_dist: np.ndarray         # (U, U) 支持集唯一构型对混合拓扑关节距离 in [0, 1]（限位区间用 |du|，整周用圆周弦距）
+    pair_cos_h: np.ndarray               # (U, U, 6, 4) cos(h * (q_i - q_j)), h=1..4（仅用于减速器机械圆周谐波分析）
+    pair_sin_h: np.ndarray               # (U, U, 6, 4) sin(h * (q_i - q_j)), h=1..4（仅用于减速器机械圆周谐波分析）
     pair_semivariogram: np.ndarray       # (U, U) 剥离残差经验半变异 gamma_ij
     pair_autocorr: np.ndarray            # (U, U) 剥离残差经验内积自相关 rho_ij
     band_power_ratio: np.ndarray         # (6, 5) 各关节 [Legendre正交多项式平滑带, 1x, 2x, 3x, 4x 圆周谐波] 相对能量占比
@@ -62,7 +63,7 @@ class GRDiagnosticsV10:
     svd_G_norm: np.ndarray               # (42,) 刚体标尺归一化奇异值衰减谱
     leverage_G_sup: np.ndarray           # (b,) 基于刚体标尺的单点统计杠杆值 in [0, 1]
     budget_visibility_vec: np.ndarray    # (5,) [log(b/64), U/b, nu_eff/N_obs, I_has_rot, I_has_obs_q]
-    qry_knn_torus_dist: np.ndarray       # (M_cfg, K_nn) 查询构型到支持唯一构型的 k-NN 环面弦距离
+    qry_knn_hybrid_dist: np.ndarray      # (M_cfg, K_nn) 查询构型到支持唯一构型的 k-NN 混合拓扑关节距离 in [0, 1]
     dq_enc_norm: np.ndarray | None       # (b, 6) 可选无量纲实测关节角残差（已去均值消零偏并预剥离支持集主轴弹性）
 
 
@@ -252,11 +253,52 @@ def _compute_torus_band_periodogram(
     return band_power, band_cond
 
 
-def _knn_torus_distances(q_qry_unique: np.ndarray, q_sup_unique: np.ndarray, k: int) -> np.ndarray:
-    """在 6D 关节环面上计算每个查询唯一构型到支持唯一构型的最近 k 个归一化弦距离。"""
-    # 环面弦距离 d_T(q1, q2) = sqrt(mean_j(2 - 2*cos(q1_j - q2_j))) / 2 in [0, 1]
-    diff = q_qry_unique[:, None, :] - q_sup_unique[None, :, :]
-    d_mat = np.sqrt(np.maximum(np.mean(0.5 * (1.0 - np.cos(diff)), axis=-1), 0.0))  # (M_cfg, U)
+def compute_hybrid_joint_distance_matrix_v10(
+    q_a: np.ndarray,
+    q_b: np.ndarray,
+    u_a: np.ndarray,
+    u_b: np.ndarray,
+    joint_limits_rad: np.ndarray | None,
+) -> np.ndarray:
+    """在混合拓扑关节空间上计算两组构型之间的无量纲距离矩阵 in [0, 1]。
+
+    严格区分机械谐波周期性与关节构型空间拓扑周期性：
+    - 有限位关节（行程 span < 2*pi - 1e-3）：使用归一化行程上的区间距离 |u_a - u_b| in [0, 1]，
+      彻底避免将机械硬限位两端（如 -2.8 rad 与 +2.8 rad）误判为近邻；
+    - 整周连续旋转关节（行程 span >= 2*pi - 1e-3，或限位缺失回退）：使用圆周弦距离
+      sqrt(0.5 * (1 - cos(q_a - q_b))) in [0, 1]；
+    - 最终对 6 根轴的归一化距离平方求均值后开方，统一供 k-NN 构图、注意力几何与查询稀疏度复用。
+    """
+    q_a = np.asarray(q_a, dtype=np.float64)
+    q_b = np.asarray(q_b, dtype=np.float64)
+    u_a = np.asarray(u_a, dtype=np.float64)
+    u_b = np.asarray(u_b, dtype=np.float64)
+
+    if joint_limits_rad is not None and joint_limits_rad.shape == (6, 2) and np.isfinite(joint_limits_rad).all():
+        spans = joint_limits_rad[:, 1] - joint_limits_rad[:, 0]
+        is_periodic = spans >= (2.0 * np.pi - 1e-3)
+    else:
+        is_periodic = np.ones((6,), dtype=bool)
+
+    du2 = (u_a[:, None, :] - u_b[None, :, :]) ** 2
+    dq = q_a[:, None, :] - q_b[None, :, :]
+    circ2 = np.maximum(0.5 * (1.0 - np.cos(dq)), 0.0)
+    per_joint_d2 = np.where(is_periodic[None, None, :], circ2, du2)
+    return np.sqrt(np.maximum(np.mean(per_joint_d2, axis=-1), 0.0))
+
+
+def _knn_hybrid_joint_distances(
+    q_qry_unique: np.ndarray,
+    q_sup_unique: np.ndarray,
+    u_qry_unique: np.ndarray,
+    u_sup_unique: np.ndarray,
+    joint_limits_rad: np.ndarray | None,
+    k: int,
+) -> np.ndarray:
+    """在混合拓扑关节空间上计算每个查询唯一构型到支持唯一构型的最近 k 个无量纲距离。"""
+    d_mat = compute_hybrid_joint_distance_matrix_v10(
+        q_qry_unique, q_sup_unique, u_qry_unique, u_sup_unique, joint_limits_rad
+    )  # (M_cfg, U)
     d_sorted = np.sort(d_mat, axis=-1)
     u_cnt = d_sorted.shape[1]
     if u_cnt >= k:
@@ -380,6 +422,9 @@ def extract_neural_diagnostics_v10(
     u_sup_unique = u_sup[first_idx]
 
     pair_du = np.abs(u_sup_unique[:, None, :] - u_sup_unique[None, :, :])  # (U, U, 6)
+    pair_hybrid_dist = compute_hybrid_joint_distance_matrix_v10(
+        q_sup_unique, q_sup_unique, u_sup_unique, u_sup_unique, ops.joint_limits_rad
+    )  # (U, U)
     dq_pair = q_sup_unique[:, None, :] - q_sup_unique[None, :, :]          # (U, U, 6)
     h_arr = np.asarray(HARMONIC_ORDERS_DIAG, dtype=np.float64)[None, None, None, :]
     pair_cos_h = np.cos(dq_pair[..., None] * h_arr)
@@ -408,7 +453,9 @@ def extract_neural_diagnostics_v10(
         ],
         dtype=np.float64,
     )
-    qry_knn_torus_dist = _knn_torus_distances(ops.query_q, q_sup_unique, k=knn_k)
+    qry_knn_hybrid_dist = _knn_hybrid_joint_distances(
+        ops.query_q, q_sup_unique, u_qry_u, u_sup_unique, ops.joint_limits_rad, k=knn_k
+    )
 
     dq_enc_norm: np.ndarray | None = None
     if ops.dq_enc_sup is not None:
@@ -435,6 +482,7 @@ def extract_neural_diagnostics_v10(
         u_sup_unique=u_sup_unique,
         u_qry_unique=u_qry_u,
         pair_du=pair_du,
+        pair_hybrid_dist=pair_hybrid_dist,
         pair_cos_h=pair_cos_h,
         pair_sin_h=pair_sin_h,
         pair_semivariogram=pair_semivariogram,
@@ -444,7 +492,7 @@ def extract_neural_diagnostics_v10(
         svd_G_norm=svd_G_norm,
         leverage_G_sup=leverage_G_sup,
         budget_visibility_vec=budget_visibility_vec,
-        qry_knn_torus_dist=qry_knn_torus_dist,
+        qry_knn_hybrid_dist=qry_knn_hybrid_dist,
         dq_enc_norm=dq_enc_norm,
     )
 
@@ -525,5 +573,6 @@ __all__ = [
     "NeuralDiagnosticsV10",
     "ScaleAnchorV10",
     "ZERO_TORQUE_BETA",
+    "compute_hybrid_joint_distance_matrix_v10",
     "extract_neural_diagnostics_v10",
 ]
