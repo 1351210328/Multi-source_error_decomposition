@@ -45,6 +45,8 @@ METRIC_WEIGHTS_6D: np.ndarray = np.array([1.0, 1.0, 1.0, 1000.0, 1000.0, 1000.0]
 # 刚体标尺双段切分阈值：良态主刚体子空间（条件数 <= 50，严格零阻尼以保约束二）与数值非零秩阈值
 RIGID_WELL_COND_REL_TOL: float = 2e-2
 RIGID_VALID_REL_TOL: float = 1e-8
+# 奇对称空程物理基 tanh(tau_tilde / beta) 的无量纲过零过渡宽度
+ODD_BACKLASH_BETA_V10: float = 0.05
 
 
 @dataclass(frozen=True)
@@ -75,6 +77,8 @@ class PhysicsOperatorsV10:
     Phi_G_qry: np.ndarray          # (M_cond, 6, 42)
     Phi_E_sup: np.ndarray          # (b, 6, d_E)
     Phi_E_qry: np.ndarray          # (M_cond, 6, d_E)
+    Phi_E_odd_sup: np.ndarray      # (b, 6, 6) 共享奇对称空程物理基（严格归属 E，被动非负锥）
+    Phi_E_odd_qry: np.ndarray      # (M_cond, 6, 6) 查询集奇对称空程物理基
     A_adj_sup: np.ndarray          # (b, 6, 6) = M_chart(q) @ J_tcp(q)
     A_adj_qry: np.ndarray          # (M_cond, 6, 6)
     tau_3d_sup_scaled: np.ndarray  # (b, 6, 3) 经链特征力矩缩放后的三维静重力矩
@@ -88,6 +92,7 @@ class PhysicsOperatorsV10:
     D_metric_stacked: np.ndarray   # (N_obs,) 与 y_obs_stacked 对齐的均衡度量权重
     X_G_stacked: np.ndarray        # (N_obs, 42) = H_S @ Phi_G_sup
     X_E_stacked: np.ndarray        # (N_obs, d_E) = H_S @ Phi_E_sup
+    X_E_odd_stacked: np.ndarray    # (N_obs, 6) = H_S @ Phi_E_odd_sup
     X_adj_stacked: np.ndarray      # (N_obs, 6) = H_S @ A_adj_sup
     H_obs_blocks: tuple[np.ndarray, ...]     # 每条记录对应的 H_i [k_i, 6]
 
@@ -218,6 +223,14 @@ def build_physics_operators_v10(
     A_adj_sup, A_adj_qry = a_adj_all[:b], a_adj_all[b:]
     tau_3d_sup, tau_3d_qry = tau_3d_all[:b], tau_3d_all[b:]
 
+    # 共享 6 维奇对称空程物理基 Phi_E_odd(q, w) = A_adj(q) @ diag(tanh(tau_tilde_drive / beta))
+    # 仅以支持集峰值归一化力矩，保证 0-齐次尺度不变且查询负载变化不影响支持集算子
+    tau_peak_sup = max(float(np.max(np.linalg.norm(tau_3d_sup, axis=-1))), 1e-12)
+    tanh_drv_sup = np.tanh(np.clip(tau_3d_sup[:, :, 0] / tau_peak_sup, -1.0, 1.0) / ODD_BACKLASH_BETA_V10)
+    tanh_drv_qry = np.tanh((tau_3d_qry[:, :, 0] / tau_peak_sup) / ODD_BACKLASH_BETA_V10)
+    Phi_E_odd_sup = A_adj_sup * tanh_drv_sup[:, None, :]  # (b, 6, 6)
+    Phi_E_odd_qry = A_adj_qry * tanh_drv_qry[:, None, :]  # (M_cond, 6, 6)
+
     # 构造支持集实测误差向量 y_i 与观测投影矩阵 H_i
     p_nom_sup_m = vreq.tcp_sup[:, :3, 3]
     p_nom_qry_m = vreq.tcp_qry[:, :3, 3]
@@ -230,6 +243,7 @@ def build_physics_operators_v10(
     H_blocks: list[np.ndarray] = []
     xg_list: list[np.ndarray] = []
     xe_list: list[np.ndarray] = []
+    xe_odd_list: list[np.ndarray] = []
     xa_list: list[np.ndarray] = []
     row_slices: list[tuple[int, int]] = []
     obs_dims = np.empty((b,), dtype=int)
@@ -253,6 +267,7 @@ def build_physics_operators_v10(
         H_blocks.append(H_i)
         xg_list.append(H_i @ Phi_G_sup[i])
         xe_list.append(H_i @ Phi_E_sup[i])
+        xe_odd_list.append(H_i @ Phi_E_odd_sup[i])
         xa_list.append(H_i @ A_adj_sup[i])
         row_slices.append((cursor, cursor + k_i))
         obs_dims[i] = k_i
@@ -287,6 +302,8 @@ def build_physics_operators_v10(
         Phi_G_qry=Phi_G_qry,
         Phi_E_sup=Phi_E_sup,
         Phi_E_qry=Phi_E_qry,
+        Phi_E_odd_sup=Phi_E_odd_sup,
+        Phi_E_odd_qry=Phi_E_odd_qry,
         A_adj_sup=A_adj_sup,
         A_adj_qry=A_adj_qry,
         tau_3d_sup_scaled=tau_3d_sup,
@@ -298,6 +315,7 @@ def build_physics_operators_v10(
         D_metric_stacked=np.concatenate(d_list, axis=0),
         X_G_stacked=np.vstack(xg_list),
         X_E_stacked=np.vstack(xe_list),
+        X_E_odd_stacked=np.vstack(xe_odd_list),
         X_adj_stacked=np.vstack(xa_list),
         H_obs_blocks=tuple(H_blocks),
         y_obs_dense=y_obs_dense,

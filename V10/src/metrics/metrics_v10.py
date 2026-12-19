@@ -422,6 +422,7 @@ def compute_v10_training_loss(
     r_true,
     *,
     p00_m=None,
+    obs_is_3d: bool = False,
     rot_scale: float = 180.0 / math.pi,
     w_total: float = 1.0,
     w_g: float = 0.5,
@@ -432,10 +433,11 @@ def compute_v10_training_loss(
 ):
     """V10 严格限定的可微训练损失函数边界（PyTorch 实现）。
 
-    严格仅包含：总位姿位置/姿态 MSE + G/E/R 分量位置/姿态 MSE + 单点边缘 marg6d_nll。
-    当传入名义末端位置 `p00_m`（单位 m，形状 (..., 3)）时，位置项自动将左坐标卡旋量
-    前推为精确一阶 TCP 三维位置位移 `dp_tcp_mm = rho_mm - 1000 * (p00_m x phi_rad)`，
-    确保训练位置损失与 `pos_rmse_mm` / `G/E/R_pos_rmse_mm` 物理口径完全一致。
+    严格仅包含：总位姿 MSE + G/E/R 分量 MSE + 单点边缘高斯 NLL。
+    - `obs_is_3d=False`（`full` 与 `missing_obs_q` 6D 视图）：监督完整 6D 位置/姿态 MSE + 6D `marg6d_nll`；
+    - `obs_is_3d=True`（`missing_obs_q_rot` 3D 单靶球视图）：仅监督 3D 可观测空间（TCP 3D 位置 MSE + 经
+      `H_pos = [I_3, -1000 * skew(p00_m)]` 边缘投影后的 3D `marg3d_nll`），与 8 台 3D 真机评测严格同口径，
+      避免在无姿态观测的视图下强迫网络靠虚拟集先验拟合不可观姿态零空间。
     禁止包含任何分块 joint6d_nll、rep_kl 或无量纲辅助损失项。
     """
     import torch
@@ -447,6 +449,8 @@ def compute_v10_training_loss(
 
     def _pose_mse(pred_6, target_6):
         pos_mse = torch.mean(torch.sum((_to_tcp_pos_mm(pred_6) - _to_tcp_pos_mm(target_6)) ** 2, dim=-1))
+        if obs_is_3d:
+            return pos_mse
         rot_mse = torch.mean(torch.sum(((pred_6[..., 3:] - target_6[..., 3:]) * rot_scale) ** 2, dim=-1))
         return pos_mse + rot_mse
 
@@ -455,22 +459,48 @@ def compute_v10_training_loss(
     loss_e = _pose_mse(e_hat, e_true)
     loss_r = _pose_mse(r_hat, r_true)
 
-    err = (y_true - y_hat).unsqueeze(-1)  # (..., 6, 1)
-    eye6 = torch.eye(6, dtype=pred_cov.dtype, device=pred_cov.device)
-    cov_sym = 0.5 * (pred_cov + pred_cov.transpose(-1, -2)) + jitter * eye6
-    L = torch.linalg.cholesky(cov_sym)
-    sol = torch.linalg.solve_triangular(L, err, upper=False)
-    d2 = torch.sum(sol.squeeze(-1) ** 2, dim=-1)
-    logdet = 2.0 * torch.sum(torch.log(torch.diagonal(L, dim1=-2, dim2=-1).clamp_min(1e-12)), dim=-1)
-    loss_marg6d_nll = torch.mean(0.5 * (d2 + logdet + 6.0 * LOG_2PI) / 6.0)
+    cov_sym6 = 0.5 * (pred_cov + pred_cov.transpose(-1, -2))
+    if obs_is_3d:
+        err3 = (_to_tcp_pos_mm(y_true) - _to_tcp_pos_mm(y_hat)).unsqueeze(-1)  # (..., 3, 1)
+        if p00_m is None:
+            cov3 = cov_sym6[..., :3, :3]
+        else:
+            px, py, pz = p00_m[..., 0], p00_m[..., 1], p00_m[..., 2]
+            z0 = torch.zeros_like(px)
+            skew_p = torch.stack((
+                torch.stack((z0, -pz, py), dim=-1),
+                torch.stack((pz, z0, -px), dim=-1),
+                torch.stack((-py, px, z0), dim=-1),
+            ), dim=-2)
+            eye3 = torch.eye(3, dtype=pred_cov.dtype, device=pred_cov.device).expand_as(skew_p)
+            H_pos = torch.cat((eye3, -1000.0 * skew_p), dim=-1)  # (..., 3, 6)
+            cov3 = H_pos @ cov_sym6 @ H_pos.transpose(-1, -2)
+        eye3_j = torch.eye(3, dtype=pred_cov.dtype, device=pred_cov.device)
+        cov3 = 0.5 * (cov3 + cov3.transpose(-1, -2)) + jitter * eye3_j
+        L3 = torch.linalg.cholesky(cov3)
+        sol3 = torch.linalg.solve_triangular(L3, err3, upper=False)
+        d2 = torch.sum(sol3.squeeze(-1) ** 2, dim=-1)
+        logdet = 2.0 * torch.sum(torch.log(torch.diagonal(L3, dim1=-2, dim2=-1).clamp_min(1e-12)), dim=-1)
+        loss_nll = torch.mean(0.5 * (d2 + logdet + 3.0 * LOG_2PI) / 3.0)
+        nll_key = "loss_marg3d_nll"
+    else:
+        err = (y_true - y_hat).unsqueeze(-1)  # (..., 6, 1)
+        eye6 = torch.eye(6, dtype=pred_cov.dtype, device=pred_cov.device)
+        cov_sym = cov_sym6 + jitter * eye6
+        L = torch.linalg.cholesky(cov_sym)
+        sol = torch.linalg.solve_triangular(L, err, upper=False)
+        d2 = torch.sum(sol.squeeze(-1) ** 2, dim=-1)
+        logdet = 2.0 * torch.sum(torch.log(torch.diagonal(L, dim1=-2, dim2=-1).clamp_min(1e-12)), dim=-1)
+        loss_nll = torch.mean(0.5 * (d2 + logdet + 6.0 * LOG_2PI) / 6.0)
+        nll_key = "loss_marg6d_nll"
 
-    total = w_total * loss_total + w_g * loss_g + w_e * loss_e + w_r * loss_r + w_nll * loss_marg6d_nll
+    total = w_total * loss_total + w_g * loss_g + w_e * loss_e + w_r * loss_r + w_nll * loss_nll
     terms = {
         "loss_total": float(loss_total.detach().item()),
         "loss_g": float(loss_g.detach().item()),
         "loss_e": float(loss_e.detach().item()),
         "loss_r": float(loss_r.detach().item()),
-        "loss_marg6d_nll": float(loss_marg6d_nll.detach().item()),
+        nll_key: float(loss_nll.detach().item()),
         "loss_all": float(total.detach().item()),
     }
     return total, terms

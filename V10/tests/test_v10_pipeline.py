@@ -248,7 +248,21 @@ def test_2_shard_generation_and_metrics() -> None:
         loss_tcp.backward()
         assert torch.isfinite(loss_tcp) and y_hat.grad is not None and torch.isfinite(y_hat.grad).all()
         assert set(terms.keys()) == {"loss_total", "loss_g", "loss_e", "loss_r", "loss_marg6d_nll", "loss_all"}
-        print("[PASS] Test 2: GER-v10 落盘分片、审计回读、eval_sim_v10 7 档预算与 TCP 口径 PyTorch 损失")
+
+        # 验证 missing_obs_q_rot (obs_is_3d=True) 仅监督 3D 可观测空间，对 H_pos 不可观零空间零梯度
+        y_hat_3d = torch.zeros((16, 6), dtype=torch.float64, requires_grad=True)
+        loss_3d, terms_3d = compute_v10_training_loss(
+            y_hat_3d, g_hat.detach(), e_hat.detach(), r_hat.detach(), cov, y_t, y_t, y_t, y_t,
+            p00_m=p00_m, obs_is_3d=True,
+        )
+        loss_3d.backward()
+        assert torch.isfinite(loss_3d) and "loss_marg3d_nll" in terms_3d
+        # 构造 H_pos 零空间向量 delta = [1000*(p x w), w]，其对 loss_3d 的方向导数必须严格为 0
+        w_null = torch.randn((16, 3), dtype=torch.float64)
+        null_vec = torch.cat((1000.0 * torch.cross(p00_m, w_null, dim=-1), w_null), dim=-1)
+        null_dir_deriv = float(torch.max(torch.abs(torch.sum(y_hat_3d.grad * null_vec, dim=-1))).item())
+        assert null_dir_deriv < 1e-10, f"3D 损失对不可观零空间存在非零梯度: {null_dir_deriv:.3e}"
+        print("[PASS] Test 2: GER-v10 落盘分片、审计回读、eval_sim_v10 7 档预算与 6D/3D 可微训练损失")
     finally:
         shutil.rmtree(tmp_dir, ignore_errors=True)
 

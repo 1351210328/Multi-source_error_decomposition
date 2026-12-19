@@ -280,6 +280,7 @@ def test_2_layer2_zero_param_physics_engine() -> None:
     ops6 = build_physics_operators_v10(vreq, include_offaxis_18=False)
     ops18 = build_physics_operators_v10(vreq, include_offaxis_18=True)
     assert ops6.Phi_G_sup.shape == (32, 6, 42) and ops6.Phi_E_sup.shape == (32, 6, 6)
+    assert ops6.Phi_E_odd_sup.shape == (32, 6, 6) and ops6.X_E_odd_stacked.shape == (192, 6)
     assert ops18.Phi_E_sup.shape == (32, 6, 18) and ops18.A_adj_sup.shape == (32, 6, 6)
     assert ops6.y_obs_dense is not None and ops6.y_obs_dense.shape == (32, 6)
     assert not hasattr(ops6, "robot"), "PhysicsOperatorsV10 严禁挂载 Robot 静态档案对象"

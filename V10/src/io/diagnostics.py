@@ -525,15 +525,8 @@ def extract_neural_diagnostics_v10(
     xe_norm = float(np.linalg.norm(xe_sum))
     eg_norm = float(np.linalg.norm(e_g_perp))
     corr_lin = float(np.dot(e_g_perp, xe_sum) / (eg_norm * xe_norm)) if (eg_norm > 1e-12 and xe_norm > 1e-12) else 0.0
-    # 奇对称空程代理：将无量纲驱动力矩经 tanh(tau_tilde / beta) 映射并与观测通道对齐
-    xe_odd_list = []
-    for i in range(b):
-        tanh_t = np.tanh(tau_tilde_sup[i, :, 0] / ZERO_TORQUE_BETA)
-        col_odd = (ops.H_obs_blocks[i] @ ops.A_adj_sup[i]) @ tanh_t
-        k_i = int(ops.obs_dims[i])
-        dw_i = np.ones(3) if k_i == 3 else np.array([1.0, 1.0, 1.0, 1000.0, 1000.0, 1000.0])
-        xe_odd_list.append(col_odd * dw_i)
-    xe_odd = np.concatenate(xe_odd_list, axis=0)
+    # 奇对称空程代理：直接复用层 2 共享奇对称空程物理基 X_E_odd_stacked
+    xe_odd = np.sum(ops.X_E_odd_stacked * w_d[:, None], axis=1)
     xo_norm = float(np.linalg.norm(xe_odd))
     ege_norm = float(np.linalg.norm(e_ge_perp))
     corr_odd = float(np.dot(e_ge_perp, xe_odd) / (ege_norm * xo_norm)) if (ege_norm > 1e-12 and xo_norm > 1e-12) else 0.0
