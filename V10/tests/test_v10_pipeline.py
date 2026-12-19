@@ -234,6 +234,12 @@ def test_2_shard_generation_and_metrics() -> None:
         }
         sel_score = compute_validation_selection_score_v10(dummy_val, budget="512")
         assert np.isfinite(sel_score)
+        # 验证 missing_obs_q_rot 验证选模不受不可观 6D 姿态与 marg6d_nll 扰动影响
+        metrics_alt_rot = dict(metrics)
+        metrics_alt_rot["rot_rmse_deg"] = metrics["rot_rmse_deg"] + 9.9
+        metrics_alt_rot["marg6d_nll"] = metrics["marg6d_nll"] + 9.9
+        dummy_val_alt = dict(dummy_val, missing_obs_q_rot={"metrics": {"512": metrics_alt_rot}})
+        assert abs(compute_validation_selection_score_v10(dummy_val_alt, budget="512") - sel_score) < 1e-12
 
         y_hat = torch.zeros((16, 6), dtype=torch.float64, requires_grad=True)
         g_hat = torch.zeros((16, 6), dtype=torch.float64, requires_grad=True)

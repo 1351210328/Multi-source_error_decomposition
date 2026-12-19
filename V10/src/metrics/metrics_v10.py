@@ -340,15 +340,24 @@ def compute_validation_selection_score_v10(
         if view not in normalized_by_view:
             continue
         metrics = normalized_by_view[view]["metrics"][str(budget)]
-        is_no_rot = (view == "missing_obs_q_rot")
-        rot_w = 1.0 if is_no_rot else 4.0
-        total_acc = 2.0 * metrics["pos_rmse_mm"] + rot_w * metrics["rot_rmse_deg"]
         decomp_pos = 0.6 * metrics["G_pos_rmse_mm"] + 0.6 * metrics["E_pos_rmse_mm"] + 0.5 * metrics["R_pos_rmse_mm"]
-        decomp_rot = (0.5 if is_no_rot else 1.5) * (
-            metrics["G_rot_rmse_deg"] + metrics["E_rot_rmse_deg"] + metrics["R_rot_rmse_deg"]
-        )
-        prob_cal = 0.35 * metrics["marg6d_nll"] + 2.5 * abs(metrics["cov95_pose6d"] - 0.95)
-        total_score += w * (total_acc + decomp_pos + decomp_rot + prob_cal)
+        if view == "missing_obs_q_rot":
+            # 3D 缺失姿态视图仅基于可观测的 3D 位置精度与（若提供）3D 边缘概率指标选模，
+            # 与 obs_is_3d=True 训练损失及 8 台 3D 真机评测严格对齐，避免不可观 6D 零空间主导选模。
+            total_acc = 2.0 * metrics["pos_rmse_mm"]
+            prob_cal = 0.0
+            if "marg3d_nll" in metrics:
+                prob_cal += 0.35 * metrics["marg3d_nll"]
+            if "cov95_pos3d" in metrics:
+                prob_cal += 2.5 * abs(metrics["cov95_pos3d"] - 0.95)
+            total_score += w * (total_acc + decomp_pos + prob_cal)
+        else:
+            total_acc = 2.0 * metrics["pos_rmse_mm"] + 4.0 * metrics["rot_rmse_deg"]
+            decomp_rot = 1.5 * (
+                metrics["G_rot_rmse_deg"] + metrics["E_rot_rmse_deg"] + metrics["R_rot_rmse_deg"]
+            )
+            prob_cal = 0.35 * metrics["marg6d_nll"] + 2.5 * abs(metrics["cov95_pose6d"] - 0.95)
+            total_score += w * (total_acc + decomp_pos + decomp_rot + prob_cal)
         total_w += w
     if total_w <= 0.0:
         raise ValueError("Validation 结果中不包含任何合法 V10 视图（full / missing_obs_q / missing_obs_q_rot）")
