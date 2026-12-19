@@ -42,6 +42,9 @@ from V10.src.io.contracts import ValidatedRequestV10  # noqa: E402
 
 # 左坐标卡 [mm(3), rad(3)] 的同量级 [mm, mrad] 均衡度量权重
 METRIC_WEIGHTS_6D: np.ndarray = np.array([1.0, 1.0, 1.0, 1000.0, 1000.0, 1000.0], dtype=np.float64)
+# 刚体标尺双段切分阈值：良态主刚体子空间（条件数 <= 50，严格零阻尼以保约束二）与数值非零秩阈值
+RIGID_WELL_COND_REL_TOL: float = 2e-2
+RIGID_VALID_REL_TOL: float = 1e-8
 
 
 @dataclass(frozen=True)
@@ -104,6 +107,50 @@ def pos_obs_jacobian_np(p_nom_m: np.ndarray) -> np.ndarray:
     H[:, :, :3] = np.eye(3, dtype=np.float64)[None, :, :]
     H[:, :, 3:] = -1000.0 * skew(p_nom_m)
     return H
+
+
+def left_chart_to_tcp_centered_np(xi_left: np.ndarray, p_nom_m: np.ndarray) -> np.ndarray:
+    """将左坐标卡 6D 误差 [rho_mm, phi_rad] 经精确可逆双射转换至 TCP 中心坐标系 [dp_tcp_mm, phi_rad]。"""
+    xi = np.asarray(xi_left, dtype=np.float64)
+    p = np.asarray(p_nom_m, dtype=np.float64)
+    dp_tcp = xi[..., :3] - 1000.0 * np.cross(p, xi[..., 3:])
+    return np.concatenate((dp_tcp, xi[..., 3:]), axis=-1)
+
+
+def tcp_centered_to_left_chart_np(xi_tcp: np.ndarray, p_nom_m: np.ndarray) -> np.ndarray:
+    """将 TCP 中心坐标系 6D 误差 [dp_tcp_mm, phi_rad] 经精确逆双射还原回左坐标卡 [rho_mm, phi_rad]。"""
+    xi = np.asarray(xi_tcp, dtype=np.float64)
+    p = np.asarray(p_nom_m, dtype=np.float64)
+    rho = xi[..., :3] + 1000.0 * np.cross(p, xi[..., 3:])
+    return np.concatenate((rho, xi[..., 3:]), axis=-1)
+
+
+def split_rigid_subspace_v10(
+    xg_w: np.ndarray,
+    *,
+    well_cond_rel_tol: float = RIGID_WELL_COND_REL_TOL,
+    valid_rel_tol: float = RIGID_VALID_REL_TOL,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, int, int]:
+    """将度量加权刚体标尺 xg_w 按条件数与最小残差自由度切分为良态主刚体与病态尾部。
+
+    返回 (u_g, s_g, vt_g, well_rank, valid_rank)：
+    - Zone 1 [0 : well_rank]：良态主刚体子空间（s_k >= well_cond_rel_tol * s_0，且至少保留 50% 标量自由度
+      给 E/R/噪声），所有模型在此子空间严格保持零阻尼 / 平坦先验，确保约束二精确刚体平移等变；
+    - Zone 2 [well_rank : valid_rank]：病态或低预算欠定刚体尾部（如 b=8/16 或奇异构型），
+      允许模型施加尺度不变的相对谱阻尼 lambda_G 抑制小样本噪声放大。
+    """
+    xg_w = np.asarray(xg_w, dtype=np.float64)
+    n_obs = xg_w.shape[0]
+    u_g, s_g, vt_g = np.linalg.svd(xg_w, full_matrices=False)
+    if len(s_g) == 0 or float(s_g[0]) <= 1e-12:
+        return u_g, s_g, vt_g, 0, 0
+    s_g0 = float(s_g[0])
+    valid_rank = int(np.sum(s_g > (valid_rel_tol * s_g0)))
+    cond_rank = int(np.sum(s_g >= (well_cond_rel_tol * s_g0)))
+    # 在低预算（如 b=8/16 的 3D 场景）至少为弹性 E、残差 R 与噪声保留 50%（且 >= 12）的观测自由度
+    max_well_rank = max(0, n_obs - max(12, n_obs // 2)) if n_obs <= 2 * valid_rank else valid_rank
+    well_rank = min(valid_rank, cond_rank, max_well_rank)
+    return u_g, s_g, vt_g, well_rank, valid_rank
 
 
 def _assemble_phi_e(s_3d: np.ndarray, tau_3d: np.ndarray, include_offaxis_18: bool) -> np.ndarray:
@@ -261,6 +308,11 @@ __all__ = [
     "INTRINSIC_G_INDICES",
     "METRIC_WEIGHTS_6D",
     "PhysicsOperatorsV10",
+    "RIGID_VALID_REL_TOL",
+    "RIGID_WELL_COND_REL_TOL",
     "build_physics_operators_v10",
+    "left_chart_to_tcp_centered_np",
     "pos_obs_jacobian_np",
+    "split_rigid_subspace_v10",
+    "tcp_centered_to_left_chart_np",
 ]

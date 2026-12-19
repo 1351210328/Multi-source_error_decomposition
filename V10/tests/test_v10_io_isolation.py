@@ -34,9 +34,13 @@ from V10.src.io import (  # noqa: E402
     GRDiagnosticsV10,
     build_physics_operators_v10,
     extract_neural_diagnostics_v10,
+    left_chart_to_tcp_centered_np,
     run_io_contract_verification_suite_v10,
     scale_request_error_v10,
     shift_request_geometry_v10,
+    shift_request_joint_zero_v10,
+    split_rigid_subspace_v10,
+    tcp_centered_to_left_chart_np,
     validate_prediction_v10,
     validate_request_v10,
 )
@@ -113,13 +117,19 @@ class _ToyIsolatedAnalyzerNet(nn.Module):
 
     def __init__(self) -> None:
         super().__init__()
-        self.gr_head = nn.Linear(5, 2, bias=False)
+        self.gr_head = nn.Linear(6, 2, bias=False)
         self.e_head = nn.Linear(4, 1, bias=False)
 
     def forward(self, gr_diag: GRDiagnosticsV10, e_diag: EDiagnosticsV10) -> tuple[float, float, float]:
         bv = torch.as_tensor(gr_diag.budget_visibility_vec, dtype=torch.float64)
+        enc_stat = (
+            float(np.mean(np.abs(gr_diag.dq_enc_norm)))
+            if gr_diag.dq_enc_norm is not None
+            else 0.0
+        )
+        gr_in = torch.cat((bv, torch.tensor([enc_stat], dtype=torch.float64)), dim=0)
         le = torch.as_tensor(e_diag.load_excitation_vec, dtype=torch.float64)
-        out_gr = torch.sigmoid(self.gr_head(bv.float())).double()
+        out_gr = torch.sigmoid(self.gr_head(gr_in.float())).double()
         out_e = torch.sigmoid(self.e_head(le.float())).double()
         # 仅返回无量纲相对参数：(核平滑尺度, R 相对信噪比, E 相对阻尼系数)
         ell = float(0.2 + 0.6 * out_gr[0].item())
@@ -128,8 +138,8 @@ class _ToyIsolatedAnalyzerNet(nn.Module):
         return ell, eta_r, lam_e
 
 
-class _ReferenceZeroPriorPredictorV10:
-    """严格遵循 V10 五段式隔离数据流的参考零先验预测器（仅用于验证 I/O 验收套件闭环）。"""
+class _ReferenceIsolatedPredictorV10:
+    """严格遵循 V10 五段式隔离数据流的参考位置-尺度无信息隔离预测器（仅用于验证 I/O 验收套件闭环）。"""
 
     def __init__(self) -> None:
         self.analyzer = _ToyIsolatedAnalyzerNet()
@@ -277,7 +287,17 @@ def test_2_layer2_zero_param_physics_engine() -> None:
     ops_3d = build_physics_operators_v10(validate_request_v10(req_3d))
     assert ops_3d.all_obs_3d and ops_3d.y_obs_dense is not None and ops_3d.y_obs_dense.shape == (24, 3)
     assert ops_3d.H_obs_dense is not None and ops_3d.H_obs_dense.shape == (24, 3, 6)
-    print("[PASS] Test 2: 层 2 零参数解析物理引擎（6D/18D 柔顺、3D/6D 投影与静态信息隔离）")
+
+    # 验证左坐标卡 <-> TCP 中心坐标系精确线性双射，及双段刚体切分在 b=8 低预算下的自由度保底
+    xi_rt = tcp_centered_to_left_chart_np(
+        left_chart_to_tcp_centered_np(ops6.y_obs_dense, ops6.p_nom_sup_m), ops6.p_nom_sup_m
+    )
+    assert np.allclose(xi_rt, ops6.y_obs_dense, atol=1e-12)
+    req_b8 = _make_synthetic_request(b=8, m_qry=8, view="no_orientation", multiload=True, seed=888)
+    ops_b8 = build_physics_operators_v10(validate_request_v10(req_b8))
+    _, _, _, well_b8, valid_b8 = split_rigid_subspace_v10(ops_b8.X_G_stacked * ops_b8.D_metric_stacked[:, None])
+    assert well_b8 <= len(ops_b8.y_obs_stacked) // 2 and well_b8 < valid_b8
+    print("[PASS] Test 2: 层 2 零参数解析物理引擎（6D/18D 柔顺、TCP 双射、双段刚体切分与静态信息隔离）")
 
 
 def test_3_layer3_diagnostics_invariance_and_budgets() -> None:
@@ -291,9 +311,15 @@ def test_3_layer3_diagnostics_invariance_and_budgets() -> None:
             assert np.all((diag.gr_branch.leverage_G_sup >= 0.0) & (diag.gr_branch.leverage_G_sup <= 1.0))
             assert np.all(np.isfinite(diag.e_branch.tau_tilde_sup))
 
-    # 2) 严格尺度不变性（alpha 缩放下 GR/E 诊断包不变，s0/theta_G_init 精确缩放 alpha 倍）
-    req0 = _make_synthetic_request(b=64, m_qry=12, view="full", multiload=True, seed=2026)
+    # 2) 严格尺度不变性（含双编码器 obs_q_rad：alpha 缩放下 GR/E 诊断包不变，s0/theta_G_init 精确缩放 alpha 倍）
+    req0_base = _make_synthetic_request(b=64, m_qry=12, view="full", multiload=True, seed=2026)
+    rng_q = np.random.default_rng(20260)
+    q0_sup = np.stack([r.q for r in req0_base.support], axis=0)
+    obs_q0 = q0_sup + rng_q.normal(0.0, 2e-3, size=(1, 6)) + rng_q.normal(0.0, 4e-4, size=q0_sup.shape)
+    req0 = build_request_v10(req0_base, view="full", obs_q_sup=obs_q0)
     d0 = extract_neural_diagnostics_v10(build_physics_operators_v10(validate_request_v10(req0)))
+    assert d0.gr_branch.dq_enc_norm is not None
+    assert np.allclose(np.mean(d0.gr_branch.dq_enc_norm, axis=0), 0.0, atol=1e-12)
     for alpha in (0.1, 3.7, 15.0):
         req_a = scale_request_error_v10(req0, alpha)
         da = extract_neural_diagnostics_v10(build_physics_operators_v10(validate_request_v10(req_a)))
@@ -312,31 +338,61 @@ def test_3_layer3_diagnostics_invariance_and_budgets() -> None:
         )
         assert rel_s0 < 1e-8 and rel_tg < 1e-8, f"尺度锚点缩放偏差: rel_s0={rel_s0:.3e}, rel_tg={rel_tg:.3e}"
 
-    # 3) 严格刚体平移不变性（满秩刚体偏移下 GR/E 诊断包与 s0 保持不变）
+    # 3) 严格刚体平移不变性（含 full 视图下与 X_adj 正交的纯连杆/外参偏移 + 耦合关节零偏 Delta q_0 偏移）
     rng = np.random.default_rng(77)
-    req_sh, _ = shift_request_geometry_v10(req0, rng.normal(0.0, 0.25, size=42))
-    d_sh = extract_neural_diagnostics_v10(build_physics_operators_v10(validate_request_v10(req_sh)))
-    for branch_name in ("gr_branch", "e_branch"):
-        b0 = getattr(d0, branch_name)
-        b1 = getattr(d_sh, branch_name)
-        for f in fields(type(b0)):
-            v0, v1 = getattr(b0, f.name), getattr(b1, f.name)
-            if v0 is None:
-                continue
-            diff = float(np.max(np.abs(np.asarray(v1) - np.asarray(v0))))
-            assert diff < 1e-7, f"刚体平移不变性受损: {branch_name}.{f.name} diff={diff:.3e}"
-    rel_s0_sh = abs(d_sh.scale_anchor.s0 - d0.scale_anchor.s0) / d0.scale_anchor.s0
-    assert rel_s0_sh < 1e-7, f"刚体平移导致 s0 漂移: {rel_s0_sh:.3e}"
-    print("[PASS] Test 3: 层 3 无量纲诊断量（全预算稳健性、严格尺度不变与刚体平移不变）")
+    req_sh_link, _ = shift_request_geometry_v10(req0, rng.normal(0.0, 0.25, size=42))
+    ops0_full = build_physics_operators_v10(validate_request_v10(req0))
+    ops_sh_link = build_physics_operators_v10(validate_request_v10(req_sh_link))
+    dy_link_w = (ops_sh_link.y_obs_stacked - ops0_full.y_obs_stacked) * ops0_full.D_metric_stacked
+    xa_w0 = ops0_full.X_adj_stacked * ops0_full.D_metric_stacked[:, None]
+    adj_orth_err = float(np.max(np.abs(xa_w0.T @ dy_link_w))) / max(float(np.linalg.norm(xa_w0) * np.linalg.norm(dy_link_w)), 1e-12)
+    assert adj_orth_err < 1e-10, f"full 视图纯连杆/外参偏移未与关节零偏子空间正交: {adj_orth_err:.3e}"
+    for req_sh, tag in (
+        (req_sh_link, "42D 纯连杆外参刚体偏移"),
+        (shift_request_joint_zero_v10(req0, rng.normal(0.0, 3e-3, size=6))[0], "双编码器耦合关节零偏"),
+    ):
+        d_sh = extract_neural_diagnostics_v10(build_physics_operators_v10(validate_request_v10(req_sh)))
+        for branch_name in ("gr_branch", "e_branch"):
+            b0 = getattr(d0, branch_name)
+            b1 = getattr(d_sh, branch_name)
+            for f in fields(type(b0)):
+                v0, v1 = getattr(b0, f.name), getattr(b1, f.name)
+                if v0 is None:
+                    continue
+                diff = float(np.max(np.abs(np.asarray(v1) - np.asarray(v0))))
+                assert diff < 1e-7, f"{tag}不变性受损: {branch_name}.{f.name} diff={diff:.3e}"
+        rel_s0_sh = abs(d_sh.scale_anchor.s0 - d0.scale_anchor.s0) / d0.scale_anchor.s0
+        assert rel_s0_sh < 1e-7, f"{tag}导致 s0 漂移: {rel_s0_sh:.3e}"
+
+    # 4) 验证重载主导弹性信号下，支持集非负弹性预剥离有效降低 E 对 GRDiagnosticsV10 的淹没
+    theta_e_heavy = np.array([25.0, 40.0, 35.0, 15.0, 15.0, 10.0], dtype=np.float64)
+    y_heavy_e = np.einsum("nab,b->na", ops0_full.Phi_E_sup, theta_e_heavy)
+    obs_heavy = []
+    for i, (row, obs) in enumerate(zip(req0.support, req0.observations, strict=True)):
+        from geu_v5.physics import chart_log, pose as mk_pose
+        xi_old = chart_log(mk_pose(obs.position, obs.orientation) @ np.linalg.inv(row.tcp))
+        t_h = chart_exp(xi_old * 0.05 + y_heavy_e[i]) @ row.tcp
+        obs_heavy.append(Observation(position=t_h[:3, 3].copy(), orientation=t_h[:3, :3].copy()))
+    req_heavy = replace(req0, observations=tuple(obs_heavy))
+    d_heavy = extract_neural_diagnostics_v10(build_physics_operators_v10(validate_request_v10(req_heavy)))
+    assert d_heavy.scale_anchor.s0 < 0.25 * d_heavy.scale_anchor.s0_g_only, (
+        f"重载下弹性预剥离未生效: s0={d_heavy.scale_anchor.s0:.4f}, s0_g_only={d_heavy.scale_anchor.s0_g_only:.4f}"
+    )
+    print("[PASS] Test 3: 层 3 无量纲诊断量（重载弹性预剥离、TCP 中心化、双编码器尺度不变与物理一致刚体平移不变）")
 
 
 def test_4_full_five_item_verification_suite() -> None:
-    pred = _ReferenceZeroPriorPredictorV10()
-    req_6d = _make_synthetic_request(b=64, m_qry=16, view="full", multiload=True, seed=9001)
+    pred = _ReferenceIsolatedPredictorV10()
+    req_6d_base = _make_synthetic_request(b=64, m_qry=16, view="full", multiload=True, seed=9001)
+    rng_q4 = np.random.default_rng(90010)
+    q_sup4 = np.stack([r.q for r in req_6d_base.support], axis=0)
+    obs_q4 = q_sup4 + rng_q4.normal(0.0, 2e-3, size=(1, 6)) + rng_q4.normal(0.0, 4e-4, size=q_sup4.shape)
+    req_6d = build_request_v10(req_6d_base, view="full", obs_q_sup=obs_q4)
     rep_6d = run_io_contract_verification_suite_v10(
         pred, req_6d, neural_modules=(pred.analyzer,), scale_rtol=1e-5, shift_rtol=1e-4
     )
     assert all(item["passed"] for item in rep_6d.values())
+    assert rep_6d["3_geometric_shift_equivariance"]["joint_zero_shift_checked"] is True
 
     # 同样验证 3D 单靶球（missing_obs）下 5 项架构约束闭环通过
     req_3d = _make_synthetic_request(b=64, m_qry=16, view="no_orientation", multiload=True, seed=9002)
@@ -354,6 +410,7 @@ def test_4_full_five_item_verification_suite() -> None:
     print(
         f"[PASS] Test 4: 第七章 5 项输入输出验收套件闭环（6D scale_err={rep_6d['2_scale_equivariance']['max_rel_err']:.2e}, "
         f"6D shift_err={rep_6d['3_geometric_shift_equivariance']['dg_rel_err']:.2e}, "
+        f"6D q0_shift_err={rep_6d['3_geometric_shift_equivariance']['q0_dg_rel_err']:.2e}, "
         f"3D scale_err={r2['max_rel_err']:.2e}, 3D shift_err={r3['dg_rel_err']:.2e}）"
     )
 

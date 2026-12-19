@@ -1,7 +1,7 @@
 """V10 层 3 可学习神经网络无量纲关系诊断量提取器（物理信息隔离墙核心实现）。
 
 严格落实 `V10/docs/03_模型输入输出与物理信息隔离设计规范.md` 第四章：
-1. 将层 2 解析物理算子与支持集实测观测执行无先验误差对照碰撞，生成四大类严格无量纲的关系诊断量：
+1. 将层 2 解析物理算子与支持集实测观测执行位置-尺度无信息（零虚拟锚点）误差对照碰撞，生成四大类严格无量纲的关系诊断量：
    - 类别一：剥离刚体平移并经在线尺度 s_0 归一化的残差形态特征（去绝对尺度、去外参平移）；
    - 类别二：构型相对几何、经验半变异/自相关与关节环面经验频带功率谱（严格与外部负载隔离）；
    - 类别三：物理标尺几何可辨识度诊断量（奇异值衰减谱、G-E 主夹角、单点杠杆、预算/实测可见性与查询稀疏度）；
@@ -18,13 +18,17 @@ from pathlib import Path
 import sys
 
 import numpy as np
+from scipy.optimize import nnls
 
 V10_ROOT = Path(__file__).resolve().parents[2]
 PROJECT_ROOT = V10_ROOT.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from V10.src.io.physics_engine import PhysicsOperatorsV10  # noqa: E402
+from V10.src.io.physics_engine import (  # noqa: E402
+    PhysicsOperatorsV10,
+    split_rigid_subspace_v10,
+)
 
 # 关节环面经验频谱谐波阶数与过零齿隙接近度无量纲宽度
 HARMONIC_ORDERS_DIAG: tuple[int, ...] = (1, 2, 3, 4)
@@ -35,13 +39,13 @@ ZERO_TORQUE_BETA: float = 0.05
 class GRDiagnosticsV10:
     """仅允许流入 G / R 神经分析支路的无量纲诊断包（严格与外部负载、绝对尺度与静态机型信息隔离）。"""
 
-    # 类别一：剥离刚体平移后的无量纲残差形态
-    e_tilde: np.ndarray                  # (b, 6) 归一化剥离残差（3D 样本后 3 维填 0）
+    # 类别一：剥离良态刚体与支持集弹性 E 后的 TCP 中心无量纲残差形态（6D 与 3D 前 3 维语义完全统一）
+    e_tilde: np.ndarray                  # (b, 6) TCP 中心归一化剥离残差 [dp_tcp_mm, phi_mrad]/s0（3D 后 3 维填 0）
     obs_dim_mask: np.ndarray             # (b, 6) 观测通道有效掩码（6D 全 1，3D 前 3 为 1 后 3 为 0）
-    repeat_dispersion_norm: np.ndarray   # (U,) 支持集唯一构型上的归一化跨行散度
+    repeat_dispersion_norm: np.ndarray   # (U,) 剥离支持集弹性后唯一构型上的归一化重复性散度
     radial_tangential_energy: np.ndarray # (b, 2) 位置残差在径向/切向正交子空间上的无量纲能量占比
 
-    # 类别二：构型相对几何与残差空间相关性 / 关节环面经验频带功率谱
+    # 类别二：构型相对几何与残差空间相关性 / 混合关节空间经验频带功率谱
     sup_unique_inv: np.ndarray           # (b,) int，支持集每行到唯一构型 [0..U-1] 的索引
     u_sup: np.ndarray                    # (b, 6) 归一化相对关节行程 in [0, 1]^6
     u_sup_unique: np.ndarray             # (U, 6) 支持集唯一构型相对行程
@@ -51,7 +55,7 @@ class GRDiagnosticsV10:
     pair_sin_h: np.ndarray               # (U, U, 6, 4) sin(h * (q_i - q_j)), h=1..4
     pair_semivariogram: np.ndarray       # (U, U) 剥离残差经验半变异 gamma_ij
     pair_autocorr: np.ndarray            # (U, U) 剥离残差经验内积自相关 rho_ij
-    band_power_ratio: np.ndarray         # (6, 5) 各关节 [平滑低频, 1x, 2x, 3x, 4x] 频带相对能量占比
+    band_power_ratio: np.ndarray         # (6, 5) 各关节 [Legendre正交多项式平滑带, 1x, 2x, 3x, 4x 圆周谐波] 相对能量占比
     band_aliasing_cond: np.ndarray       # (6, 5) 各频带支持集采样条件良态度 in (0, 1]
 
     # 类别三：支持集刚体可辨识度、杠杆、预算/实测可见性与查询稀疏度（零负载依赖）
@@ -59,7 +63,7 @@ class GRDiagnosticsV10:
     leverage_G_sup: np.ndarray           # (b,) 基于刚体标尺的单点统计杠杆值 in [0, 1]
     budget_visibility_vec: np.ndarray    # (5,) [log(b/64), U/b, nu_eff/N_obs, I_has_rot, I_has_obs_q]
     qry_knn_torus_dist: np.ndarray       # (M_cfg, K_nn) 查询构型到支持唯一构型的 k-NN 环面弦距离
-    dq_enc_norm: np.ndarray | None       # (b, 6) 可选无量纲实测关节角跟踪偏差（缺失时为 None）
+    dq_enc_norm: np.ndarray | None       # (b, 6) 可选无量纲实测关节角残差（已去均值消零偏并预剥离支持集主轴弹性）
 
 
 @dataclass(frozen=True)
@@ -80,11 +84,13 @@ class EDiagnosticsV10:
 class ScaleAnchorV10:
     """在线经验尺度锚定包（严禁喂入任何可学习神经网络，仅用于层 5 物理合成与量纲恢复）。"""
 
-    s0: float                            # 当前支持集在线经验剥离残差 RMS 标尺
-    theta_G_init: np.ndarray             # (42,) 无先验刚体基准投影参数
+    s0: float                            # 剥离良态刚体与支持集弹性后的 TCP 中心残差 RMS 标尺（反映 R + 噪声尺度）
+    s0_g_only: float                     # 仅剥离良态刚体后的残差 RMS 标尺（包含支持集弹性 E + R + 噪声）
+    theta_G_init: np.ndarray             # (42,) 良态刚体子空间无信息基准投影参数
+    theta_E_init: np.ndarray             # (d_E,) 支持集非负阻尼弹性预剥离参数（严禁喂入神经网络）
     nu_eff: float                        # 有效剥离残差自由度
     n_obs: int                           # 支持集总观测标量维数
-    active_g_rank: int                   # 本次误差对照投影使用的有效刚体秩
+    active_g_rank: int                   # 良态主刚体子空间有效秩（Zone 1）
 
 
 @dataclass(frozen=True)
@@ -154,6 +160,27 @@ def _compute_leverage(
     return lev
 
 
+def _solve_damped_nnls_scale_equiv(
+    a_mat: np.ndarray,
+    b_vec: np.ndarray,
+    *,
+    ridge_rel: float = 0.05,
+) -> np.ndarray:
+    """在支持集上求解严格 1-齐次尺度等变的非负阻尼最小二乘（d_E 维，精确 KKT 解）。"""
+    d_cols = a_mat.shape[1]
+    b_scale = float(np.linalg.norm(b_vec))
+    gram = a_mat.T @ a_mat
+    tr_scale = float(np.trace(gram)) / max(d_cols, 1)
+    if b_scale <= 1e-15 or tr_scale <= 1e-15:
+        return np.zeros((d_cols,), dtype=np.float64)
+    # 先将右端向量归一化至单位范数再调用精确 NNLS，确保对任意 alpha > 0 执行完全相同的有效集枢轴（1e-15 级等变）
+    sqrt_lam = float(np.sqrt(ridge_rel * tr_scale))
+    a_aug = np.vstack((a_mat, sqrt_lam * np.eye(d_cols, dtype=np.float64)))
+    b_aug_unit = np.concatenate((b_vec / b_scale, np.zeros((d_cols,), dtype=np.float64)))
+    theta_unit, _ = nnls(a_aug, b_aug_unit)
+    return (theta_unit * b_scale).astype(np.float64)
+
+
 def _compute_torus_band_periodogram(
     q_unique: np.ndarray,
     u_unique: np.ndarray,
@@ -161,31 +188,40 @@ def _compute_torus_band_periodogram(
     ops: PhysicsOperatorsV10,
     unique_first_idx: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """将无量纲唯一构型残差经伴随伪逆映射至 6 维关节环面，计算 5 频带相对功率与采样良态度。"""
+    """将 TCP 中心无量纲唯一构型残差经伴随伪逆映射至混合拓扑关节空间，计算 5 频带相对功率与采样良态度。"""
     u_cnt = len(q_unique)
-    # 通过各唯一构型的伴随算子 H_u @ A_adj(q_u) 执行无量纲阻尼最小二乘投影得到关节空间残差代理
+    # 通过各唯一构型在 TCP 中心坐标系下的伴随算子执行无量纲阻尼最小二乘投影得到关节空间残差代理
     dq_proxy = np.zeros((u_cnt, 6), dtype=np.float64)
     for ui, src_i in enumerate(unique_first_idx):
         k_i = int(ops.obs_dims[src_i])
-        H_i = ops.H_obs_blocks[src_i]
-        d_w = np.ones(3, dtype=np.float64) if k_i == 3 else np.array([1.0, 1.0, 1.0, 1000.0, 1000.0, 1000.0])
-        M_i = (H_i @ ops.A_adj_sup[src_i]) * d_w[:, None]  # (k_i, 6)
+        a_i = ops.A_adj_sup[src_i]  # (6, 6) 左坐标卡 [mm/rad, rad/rad]
+        if k_i == 3:
+            M_i = ops.H_obs_blocks[src_i] @ a_i  # (3, 6) [mm/rad]
+        else:
+            # 将左坐标卡伴随前 3 行转换为 TCP 中心 3D 位置雅可比（mm/rad），后 3 行乘 1000 转为 mrad/rad
+            p_i = ops.p_nom_sup_m[src_i]
+            j_pos = a_i[:3, :] - 1000.0 * np.cross(p_i[:, None], a_i[3:, :], axis=0)
+            j_rot_mrad = 1000.0 * a_i[3:, :]
+            M_i = np.vstack((j_pos, j_rot_mrad))  # (6, 6) [mm/rad, mrad/rad]
         m_scale = max(float(np.linalg.norm(M_i, ord="fro")), 1e-12)
         M_n = M_i / m_scale
         gram = M_n.T @ M_n + 1e-2 * np.eye(6, dtype=np.float64)
         dq_proxy[ui] = np.linalg.solve(gram, M_n.T @ e_tilde_unique[ui, :k_i])
 
-    # 为每个关节构造 5 个频带：[平滑低频(1, u, u^2), 1x, 2x, 3x, 4x 谐波]
+    # 为每个关节构造混合拓扑 5 频带：[非周期行程 Legendre 正交多项式(P1, P2, P3), 1x~4x 机械圆周 2*pi 谐波]
     band_power = np.zeros((6, 5), dtype=np.float64)
     band_cond = np.zeros((6, 5), dtype=np.float64)
     for j in range(6):
         sig = dq_proxy[:, j]
         sig_center = sig - float(np.mean(sig))
         tot_energy = float(np.dot(sig_center, sig_center))
-        u_j = u_unique[:, j] - 0.5
+        z_j = 2.0 * u_unique[:, j] - 1.0  # 映射至 [-1, 1] 构造正交 Legendre 多项式，避免有限位端点周期伪影
+        p1 = z_j
+        p2 = 0.5 * (3.0 * (z_j ** 2) - 1.0)
+        p3 = 0.5 * (5.0 * (z_j ** 3) - 3.0 * z_j)
         q_j = q_unique[:, j]
         bases = [
-            np.column_stack((np.ones(u_cnt), u_j, u_j ** 2)),
+            np.column_stack((p1, p2, p3)),
             np.column_stack((np.sin(1.0 * q_j), np.cos(1.0 * q_j))),
             np.column_stack((np.sin(2.0 * q_j), np.cos(2.0 * q_j))),
             np.column_stack((np.sin(3.0 * q_j), np.cos(3.0 * q_j))),
@@ -239,27 +275,24 @@ def extract_neural_diagnostics_v10(
 
     严格数学保证：
     1. 尺度不变性：y_obs -> alpha * y_obs (alpha > 0) 时，GRDiagnosticsV10 与 EDiagnosticsV10 严格不变，
-       ScaleAnchorV10.s0 与 theta_G_init 精确缩放 alpha 倍；
-    2. 刚体平移不变性：对有效刚体子空间内的偏移 y_obs -> y_obs + H_S Phi_G delta_theta_G，
-       GRDiagnosticsV10、EDiagnosticsV10 与 ScaleAnchorV10.s0 严格不变，theta_G_init 精确平移 delta_theta_G；
-    3. 因果负载隔离性：GRDiagnosticsV10 不读取任何外部负载/力矩信息，负载变化对其影响恒为 0。
+       ScaleAnchorV10.s0 / s0_g_only / theta_G_init / theta_E_init 精确缩放 alpha 倍；
+    2. 刚体平移不变性：对良态主刚体子空间（Zone 1）内的偏移 y_obs -> y_obs + H_S Phi_G delta_theta_G，
+       GRDiagnosticsV10、EDiagnosticsV10 与 ScaleAnchorV10.s0 / theta_E_init 严格不变，theta_G_init 精确平移 delta_theta_G；
+    3. 查询端因果负载隔离性：仅在支持集内部使用 (q_S, w_S) 预剥离支持集弹性 E 防止重载机上 E 淹没 R/噪声诊断，
+       GRDiagnosticsV10 严禁读取任何查询集负载 w*，且不含任何原始质量/力矩字段。
     """
     b = ops.support_budget
     n_obs = len(ops.y_obs_stacked)
     w_d = ops.D_metric_stacked
 
     # ------------------------------------------------------------------
-    # 步骤 1：在均衡度量 [mm, mrad] 下执行无先验正交误差对照投影（仅用刚体标尺 X_G）
+    # 步骤 1：在均衡度量 [mm, mrad] 下切分良态主刚体子空间（Zone 1）并执行正交投影 + 支持集非负弹性预剥离
     # ------------------------------------------------------------------
     xg_w = ops.X_G_stacked * w_d[:, None]     # (N_obs, 42)
+    xe_w = ops.X_E_stacked * w_d[:, None]     # (N_obs, d_E)
     y_w = ops.y_obs_stacked * w_d             # (N_obs,)
 
-    u_g, s_g, vt_g = np.linalg.svd(xg_w, full_matrices=False)
-    s_g0 = max(float(s_g[0]), 1e-12) if len(s_g) else 1.0
-    valid_rank = int(np.sum(s_g > (1e-8 * s_g0)))
-    # 极少样本（如 b=8 且 3D）时保留至少 1/4 自由度用于残差分析；常规预算（b >= 16 6D 或 b >= 32 3D）保留完整有效刚体秩
-    max_proj_rank = max(0, n_obs - max(6, n_obs // 4)) if n_obs <= valid_rank + 6 else valid_rank
-    act_rank = min(valid_rank, max_proj_rank)
+    u_g, s_g, vt_g, act_rank, _ = split_rigid_subspace_v10(xg_w)
 
     if act_rank > 0:
         u_act = u_g[:, :act_rank]
@@ -267,31 +300,46 @@ def extract_neural_diagnostics_v10(
         vt_act = vt_g[:act_rank, :]
         coeff_u = u_act.T @ y_w
         theta_G_init = vt_act.T @ (coeff_u / s_act)
-        # 两步重正交误差对照投影，消除浮点舍入误差，确保可辨识刚体偏移剥离精度 < 1e-13
-        e_perp = y_w - u_act @ coeff_u
-        e_perp = e_perp - u_act @ (u_act.T @ e_perp)
+        # 两步重正交误差对照投影，消除浮点舍入误差，确保良态刚体偏移剥离精度 < 1e-13
+        e_g_perp = y_w - u_act @ coeff_u
+        e_g_perp = e_g_perp - u_act @ (u_act.T @ e_g_perp)
+        xe_perp = xe_w - u_act @ (u_act.T @ xe_w)
+        xe_perp = xe_perp - u_act @ (u_act.T @ xe_perp)
     else:
         theta_G_init = np.zeros((ops.d_g,), dtype=np.float64)
-        e_perp = y_w.copy()
+        e_g_perp = y_w.copy()
+        xe_perp = xe_w.copy()
 
     nu_eff = float(max(n_obs - act_rank, 1))
-    s0 = float(np.sqrt(float(np.dot(e_perp, e_perp)) / float(n_obs) + eps_safe))
-    e_tilde_flat = e_perp / s0
+    s0_g_only = float(np.sqrt(float(np.dot(e_g_perp, e_g_perp)) / float(n_obs) + eps_safe))
 
-    # 解包为逐样本 (b, 6) 无量纲残差与通道掩码，并计算径向/切向位置残差能量占比
-    e_tilde = np.zeros((b, 6), dtype=np.float64)
+    # 在支持集刚体误差对照空间内执行严格尺度等变的非负阻尼弹性预剥离（避免重载机上 E 淹没 R 与噪声诊断）
+    theta_E_init = _solve_damped_nnls_scale_equiv(xe_perp, e_g_perp, ridge_rel=0.05)
+    e_ge_perp = e_g_perp - xe_perp @ theta_E_init
+    if act_rank > 0:
+        e_ge_perp = e_ge_perp - u_act @ (u_act.T @ e_ge_perp)
+
+    # 将 6D 左坐标卡剥离残差统一转换至 TCP 中心坐标系 [dp_tcp_mm, phi_mrad]，与 3D 观测前 3 维语义完全一致
+    e_tcp_raw = np.zeros((b, 6), dtype=np.float64)
     obs_dim_mask = np.zeros((b, 6), dtype=np.float64)
-    rad_tan = np.zeros((b, 2), dtype=np.float64)
     for i, (st, ed) in enumerate(ops.row_slices):
         k_i = ed - st
-        e_tilde[i, :k_i] = e_tilde_flat[st:ed]
         obs_dim_mask[i, :k_i] = 1.0
-        # 提取位置三维无量纲残差（3D 时为全部 3 维，6D 时前推至 TCP 3D 位置以保持无量纲几何一致）
         if k_i == 3:
-            ep3 = e_tilde_flat[st:ed]
+            e_tcp_raw[i, :3] = e_ge_perp[st:ed]
         else:
-            # e_tilde[3:] 已乘 1000 (mrad)，p_nom 为 m，故 p_nom x e_tilde[3:] 恰好同为无量纲 mm 尺度
-            ep3 = e_tilde_flat[st : st + 3] - np.cross(ops.p_nom_sup_m[i], e_tilde_flat[st + 3 : ed])
+            # e_ge_perp[st+3:ed] 已乘 1000 (mrad)，p_nom 为 m，故 p_nom x phi_mrad 恰好同为 mm 尺度
+            phi_mrad = e_ge_perp[st + 3 : ed]
+            e_tcp_raw[i, :3] = e_ge_perp[st : st + 3] - np.cross(ops.p_nom_sup_m[i], phi_mrad)
+            e_tcp_raw[i, 3:] = phi_mrad
+
+    s0 = float(np.sqrt(float(np.sum(e_tcp_raw ** 2)) / float(n_obs) + eps_safe))
+    e_tilde = e_tcp_raw / s0
+
+    # 计算 TCP 3D 位置无量纲残差在基座径向/切向正交子空间上的能量占比
+    rad_tan = np.zeros((b, 2), dtype=np.float64)
+    for i in range(b):
+        ep3 = e_tilde[i, :3]
         e_norm2 = float(np.dot(ep3, ep3))
         p_norm = float(np.linalg.norm(ops.p_nom_sup_m[i]))
         if e_norm2 > 1e-18 and p_norm > 1e-9:
@@ -364,8 +412,18 @@ def extract_neural_diagnostics_v10(
 
     dq_enc_norm: np.ndarray | None = None
     if ops.dq_enc_sup is not None:
-        enc_rms = float(np.sqrt(np.mean(ops.dq_enc_sup ** 2) + eps_safe))
-        dq_enc_norm = ops.dq_enc_sup / enc_rms
+        # 先沿支持集样本维去均值以消除常数关节零偏 Delta q_0，再逐轴预剥离非负主轴弹性扭转，
+        # 避免重载机上弹性扭转淹没关节非刚体残差与重复性抖动，同时严格保持约束 1 与约束 2 不变性。
+        dq_centered = ops.dq_enc_sup - np.mean(ops.dq_enc_sup, axis=0, keepdims=True)
+        tau_drv_c = ops.tau_3d_sup_scaled[:, :, 0] - np.mean(ops.tau_3d_sup_scaled[:, :, 0], axis=0, keepdims=True)
+        dq_peeled = dq_centered.copy()
+        for j in range(6):
+            denom_j = float(np.dot(tau_drv_c[:, j], tau_drv_c[:, j]))
+            if denom_j > 1e-15:
+                c_j = max(0.0, float(np.dot(tau_drv_c[:, j], dq_centered[:, j])) / (1.05 * denom_j))
+                dq_peeled[:, j] = dq_centered[:, j] - c_j * tau_drv_c[:, j]
+        enc_rms = float(np.sqrt(np.mean(dq_peeled ** 2) + eps_safe))
+        dq_enc_norm = dq_peeled / enc_rms
 
     gr_branch = GRDiagnosticsV10(
         e_tilde=e_tilde,
@@ -397,7 +455,6 @@ def extract_neural_diagnostics_v10(
     tau_tilde_sup = np.clip(ops.tau_3d_sup_scaled / tau_peak, -1.0, 1.0)
     tau_tilde_qry = ops.tau_3d_qry_scaled / tau_peak
 
-    xe_w = ops.X_E_stacked * w_d[:, None]
     svd_E_norm, q_orth_E = _column_equilibrated_svd(xe_w)
     pa_dim = min(ops.d_e, 6)
     principal_angle_cos = np.zeros((pa_dim,), dtype=np.float64)
@@ -413,11 +470,13 @@ def extract_neural_diagnostics_v10(
     cv_load = m_std / (m_mean + 1e-6) if m_std > 1e-6 else 0.0
     is_multiload = 1.0 if (float(np.max(m_sup) - np.min(m_sup)) > 1e-4) else 0.0
 
-    # 残差与静力柔顺基的一阶及奇对称归一化相关性（严格尺度不变 & 刚体平移不变）
-    xe_sum = np.sum(xe_w, axis=1)
+    # 残差与静力柔顺基的一阶及奇对称归一化相关性（严格尺度不变 & 良态刚体平移不变）：
+    # - corr_lin 在剥离线性弹性之前的 e_g_perp 上计算，反映线性弹性信号强度；
+    # - corr_odd 在剥离线性弹性之后的 e_ge_perp 上计算，精准捕捉未解释的非线性奇对称空程信号。
+    xe_sum = np.sum(xe_perp, axis=1)
     xe_norm = float(np.linalg.norm(xe_sum))
-    et_norm = float(np.linalg.norm(e_tilde_flat))
-    corr_lin = float(np.dot(e_tilde_flat, xe_sum) / (et_norm * xe_norm)) if (et_norm > 1e-12 and xe_norm > 1e-12) else 0.0
+    eg_norm = float(np.linalg.norm(e_g_perp))
+    corr_lin = float(np.dot(e_g_perp, xe_sum) / (eg_norm * xe_norm)) if (eg_norm > 1e-12 and xe_norm > 1e-12) else 0.0
     # 奇对称空程代理：将无量纲驱动力矩经 tanh(tau_tilde / beta) 映射并与观测通道对齐
     xe_odd_list = []
     for i in range(b):
@@ -428,7 +487,8 @@ def extract_neural_diagnostics_v10(
         xe_odd_list.append(col_odd * dw_i)
     xe_odd = np.concatenate(xe_odd_list, axis=0)
     xo_norm = float(np.linalg.norm(xe_odd))
-    corr_odd = float(np.dot(e_tilde_flat, xe_odd) / (et_norm * xo_norm)) if (et_norm > 1e-12 and xo_norm > 1e-12) else 0.0
+    ege_norm = float(np.linalg.norm(e_ge_perp))
+    corr_odd = float(np.dot(e_ge_perp, xe_odd) / (ege_norm * xo_norm)) if (ege_norm > 1e-12 and xo_norm > 1e-12) else 0.0
 
     load_excitation_vec = np.array([cv_load, is_multiload, corr_lin, corr_odd], dtype=np.float64)
     zero_prox_sup = np.exp(-((tau_tilde_sup[:, :, 0] / ZERO_TORQUE_BETA) ** 2))
@@ -448,7 +508,9 @@ def extract_neural_diagnostics_v10(
 
     scale_anchor = ScaleAnchorV10(
         s0=s0,
+        s0_g_only=s0_g_only,
         theta_G_init=theta_G_init,
+        theta_E_init=theta_E_init,
         nu_eff=nu_eff,
         n_obs=n_obs,
         active_g_rank=act_rank,
