@@ -645,7 +645,13 @@ class _SpectralKroneckerREMLBlock:
 
 
 class ECNREMLModelV10(V10ModelBase):
-    """路线 1：算子值伴随推前多粗糙度深度核误差对照神经 REML 混合效应反演网络（`EC-NREML v3`）。"""
+    """路线 1：算子值伴随推前多粗糙度深度核误差对照神经 REML 混合效应反演网络（`EC-NREML v3-Homo`）。
+
+    经全量 2,120 台 Validation（b=512，三视图）验证选模与受控消融确认：
+    - `max_nyst_landmarks=80` + `use_adjoint_operator_kernel=True` + `use_full_spectral_boost=True`
+      + `use_dkl_branch=True` + `use_heteroscedastic_noise=False`（同方差精确 REML）为最优配置；
+    - 保留 `self.noise_net` 构造以保证与历史 `use_heteroscedastic_noise=True` 消融检查点 `strict=True` 兼容。
+    """
 
     route_name: str = "ec_nreml"
 
@@ -657,7 +663,7 @@ class ECNREMLModelV10(V10ModelBase):
         use_adjoint_operator_kernel: bool = True,
         use_full_spectral_boost: bool = True,
         use_dkl_branch: bool = True,
-        use_heteroscedastic_noise: bool = True,
+        use_heteroscedastic_noise: bool = False,
     ) -> None:
         super().__init__()
         self.max_nyst_landmarks = int(max_nyst_landmarks)

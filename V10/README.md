@@ -33,11 +33,18 @@
    - 输入输出级 5 项架构约束验收检验套件：[src/io/verification.py](./src/io/verification.py)
    - 全链路自动化自检测试：[tests/test_v10_pipeline.py](./tests/test_v10_pipeline.py)、[tests/test_v10_io_isolation.py](./tests/test_v10_io_isolation.py)
 
-### 后续模型设计与实验验证阶段（待审定启动）
+### 模型研发与 Validation 严格选模阶段（阶段四及阶段五验证选模已完成；Test 与真机集严格封存待解封）
 
-4. **阶段四：具体机理-数据耦合神经网络模型实现与公平基线对比** *(方法预研规划已起草，待审定后落代码)*
-   - 方法预研规划：[docs/04_方法总体设计与多路线平行候选模型方案.md](./docs/04_方法总体设计与多路线平行候选模型方案.md)
-5. **阶段五：服务器端先导分片门禁与全量生成、多路线训练选模与虚拟/真机实验验证** *(待推进)*
+4. **阶段四：五条平行机理-数据耦合深度神经网络设计与实现（全部通过随机权重 5 项架构门禁）** ✅
+   - 方法总设计与迭代定型文档：[docs/04_方法总体设计与多路线平行候选模型方案.md](./docs/04_方法总体设计与多路线平行候选模型方案.md)
+   - 统一零参数 Pitman 商空间底座、3D 安全弹性列均衡与可微 KKT QP：[src/models/quotient_base.py](./src/models/quotient_base.py)
+   - 五条平行独立路线实现：[ec_nreml.py](./src/models/ec_nreml.py)（路线 1：`EC-NREML`）、[se_pddeq.py](./src/models/se_pddeq.py)（路线 2：`SE-PDDEQ`）、[po_icnp.py](./src/models/po_icnp.py)（路线 3：`PO-ICNP`）、[pfg_vnp.py](./src/models/pfg_vnp.py)（路线 4：`PFG-VNP`）、[js_pno.py](./src/models/js_pno.py)（路线 5：`JS-PNO`）
+   - 统一注册表、元训练器与全路线契约门禁：[src/models/registry.py](./src/models/registry.py)、[src/models/trainer_v10.py](./src/models/trainer_v10.py)、[scripts/run_train_v10.py](./scripts/run_train_v10.py)、[tests/test_v10_models_contracts.py](./tests/test_v10_models_contracts.py)
+5. **阶段五（前半段）：服务器端 `GER-v10` 13,000 分片全量生成、三轮迭代训练与 Validation 选模消融** ✅
+   - 验证选模与消融总报告：[reports/V10_五路线验证选模与迭代消融报告.md](./reports/V10_五路线验证选模与迭代消融报告.md)
+   - 机器可读汇总统计：[reports/v10_validation_model_selection_summary.json](./reports/v10_validation_model_selection_summary.json)
+   - **最终验证胜出模型**：**路线 1 `EC-NREML v3-Homo`（算子值伴随推前多粗糙度深度核同方差 REML）**，在全量 2,120 台 `Validation (b=512)` 三视图官方综合评分达到 **`0.1293`**（相对 Round 1 基线 `0.7583` 下降 **`82.9%`**），训练后权重在真实 Validation 分片三视图全数通过 5 项物理契约复核（尺度误差 $3\text{–}4\times 10^{-12}$，刚体平移误差 $1\text{–}2\times 10^{-13}$，查询负载泄漏严格 `0.0`）。
+6. **阶段五（后半段）：封存测试集解封评测（`Test-ID`、`Test-OOD` 与 9 台真机双实验）** *(严格封存未触碰，待正式测试阶段统一执行)*
 
 ---
 
@@ -46,4 +53,5 @@
 ```bash
 python V10/tests/test_v10_pipeline.py
 python V10/tests/test_v10_io_isolation.py
+python V10/tests/test_v10_models_contracts.py
 ```
