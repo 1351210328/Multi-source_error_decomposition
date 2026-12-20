@@ -260,18 +260,40 @@ class JSPNOModelV10(V10ModelBase):
         n_cart_modes: int = 3,
         use_local_frame: bool = True,
         use_cross_joint_trunk: bool = True,
+        max_loc_landmarks: int = 40,
+        smooth_local_frame: bool = False,
+        use_heteroscedastic_weights: bool = True,
     ) -> None:
         super().__init__()
         self.n_no_per_joint = n_no_per_joint
         self.n_cart_modes = n_cart_modes
         self.use_local_frame = bool(use_local_frame)
         self.use_cross_joint_trunk = bool(use_cross_joint_trunk)
+        self.max_loc_landmarks = int(max_loc_landmarks)
+        self.smooth_local_frame = bool(smooth_local_frame)
+        self.use_heteroscedastic_weights = bool(use_heteroscedastic_weights)
         self.branch_net = _SpectralContextBranchNet(
             d_model=d_model, n_no_per_joint=n_no_per_joint, n_cart_modes=n_cart_modes
         )
         self.trunk_net = _CrossJointNeuralTrunk(
             d_ctx=d_model, d_hid=d_trunk, n_no_per_joint=n_no_per_joint, n_cart_modes=n_cart_modes
         )
+
+    @staticmethod
+    def _select_fps_indices_torch(pair_dist: torch.Tensor, max_m: int) -> torch.Tensor:
+        """基于公共混合拓扑距离矩阵执行确定性最远点采样（零参数、0-齐次、可复现）。"""
+        u = pair_dist.shape[0]
+        if u <= max_m:
+            return torch.arange(u, dtype=torch.long, device=pair_dist.device)
+        with torch.no_grad():
+            start = int(torch.argmin(torch.mean(pair_dist, dim=-1)).item())
+            chosen = [start]
+            min_d = pair_dist[start].clone()
+            for _ in range(1, max_m):
+                nxt = int(torch.argmax(min_d).item())
+                chosen.append(nxt)
+                min_d = torch.minimum(min_d, pair_dist[nxt])
+            return torch.tensor(chosen, dtype=torch.long, device=pair_dist.device)
 
     def neural_modules(self) -> tuple[nn.Module, ...]:
         return (self.branch_net, self.trunk_net)
@@ -404,6 +426,10 @@ class JSPNOModelV10(V10ModelBase):
 
         # 层 4：分支网 + 跨关节神经算子主干（零查询负载）
         bp = self.branch_net(gr, eb)
+        if not self.use_heteroscedastic_weights:
+            bp["w_end"] = torch.ones((b,), dtype=torch.float64, device=dev)
+            bp["w_jnt"] = torch.ones((b,), dtype=torch.float64, device=dev)
+            bp["zt_mult"] = torch.ones((m_cond,), dtype=torch.float64, device=dev)
         j_no_sup_u, j_no_qry_u, c_cart_sup_u, c_cart_qry_u = self.trunk_net(gr, bp["c_spec"])
         if not self.use_cross_joint_trunk:
             j_no_sup_u = torch.zeros_like(j_no_sup_u)
@@ -411,10 +437,21 @@ class JSPNOModelV10(V10ModelBase):
 
         spec_1d_sup_u = gr.spec_1d_sup_u.to(dtype=torch.float64)
         spec_1d_qry_u = gr.spec_1d_qry_u.to(dtype=torch.float64)
-        # 局部多尺度关节小波帧（基于混合拓扑 FPS 地标插值基，在支持集上居中以保持与零偏正交）
+        # 局部多尺度关节小波帧（默认兼容 40 地标插值；开启 smooth_local_frame/高地标数时动态构造平滑 Matérn-3/2 高分辨率关节帧）
         if self.use_local_frame:
-            w_lm_sup = gr.lm_interp_sup_u.to(dtype=torch.float64)
-            w_lm_qry = gr.lm_interp_qry_u.to(dtype=torch.float64)
+            if self.smooth_local_frame or self.max_loc_landmarks > gr.lm_indices.shape[0]:
+                lm_idx = self._select_fps_indices_torch(gr.pair_hybrid_dist, self.max_loc_landmarks)
+                d_sup_lm = gr.pair_hybrid_dist.index_select(1, lm_idx).to(dtype=torch.float64)
+                d_qry_lm = gr.qry_sup_hybrid_dist.index_select(1, lm_idx).to(dtype=torch.float64)
+                lm_dist_mat = gr.pair_hybrid_dist.index_select(0, lm_idx).index_select(1, lm_idx).to(dtype=torch.float64)
+                r_sup = math.sqrt(3.0) * d_sup_lm / bp["loc_bw"]
+                r_qry = math.sqrt(3.0) * d_qry_lm / bp["loc_bw"]
+                w_lm_sup = (1.0 + r_sup) * torch.exp(-r_sup)
+                w_lm_qry = (1.0 + r_qry) * torch.exp(-r_qry)
+            else:
+                w_lm_sup = gr.lm_interp_sup_u.to(dtype=torch.float64)
+                w_lm_qry = gr.lm_interp_qry_u.to(dtype=torch.float64)
+                lm_dist_mat = gr.lm_dist_mat.to(dtype=torch.float64)
             w_lm_mean = torch.mean(w_lm_sup, dim=0, keepdim=True)
             w_loc_sup_u = w_lm_sup - w_lm_mean
             w_loc_qry_u = w_lm_qry - w_lm_mean
@@ -424,7 +461,7 @@ class JSPNOModelV10(V10ModelBase):
             m_ind = w_loc_sup_u.shape[-1]
             d_loc = 6 * m_ind
             P_loc_base = self._build_local_frame_penalty(
-                gr.lm_dist_mat.to(dtype=torch.float64), bp["g_loc"], bp["loc_bw"], bp["loc_lap_w"]
+                lm_dist_mat, bp["g_loc"], bp["loc_bw"], bp["loc_lap_w"]
             )
         else:
             w_loc_sup_u = None

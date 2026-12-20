@@ -29,10 +29,13 @@ def main() -> None:
     parser.add_argument("--lr", type=float, default=1.2e-3)
     parser.add_argument("--weight-decay", type=float, default=1e-4)
     parser.add_argument("--grad-clip", type=float, default=2.0)
+    parser.add_argument("--warmup-ratio", type=float, default=0.06, help="学习率预热比例（按路线可定制）")
+    parser.add_argument("--min-lr-ratio", type=float, default=0.05, help="余弦退火终值学习率比例")
     parser.add_argument("--jac-reg-weight", type=float, default=1e-3)
     parser.add_argument("--m-cfg-sub", type=int, default=48)
     parser.add_argument("--val-per-model-epoch", type=int, default=8, help="每轮快速监控时每款 ID 机型抽取的 Validation 台数（0=全量 2120）")
     parser.add_argument("--no-full-val-final", action="store_true", help="跳过终轮全量 2,120 台 Validation 评估")
+    parser.add_argument("--top-k-full-val", type=int, default=3, help="终盘在全量 2,120 台 Validation 上无偏复核的 Top-K 候选轮次（另自动含末轮）")
     parser.add_argument("--workers", type=int, default=12)
     parser.add_argument("--seed", type=int, default=20261220)
     parser.add_argument("--device", type=str, default="cuda:0")
@@ -53,10 +56,13 @@ def main() -> None:
         lr=args.lr,
         weight_decay=args.weight_decay,
         grad_clip=args.grad_clip,
+        warmup_ratio=args.warmup_ratio,
+        min_lr_ratio=args.min_lr_ratio,
         jac_reg_weight=args.jac_reg_weight,
         m_cfg_sub=args.m_cfg_sub,
         val_per_model_epoch=args.val_per_model_epoch,
         full_val_final=(not args.no_full_val_final),
+        top_k_full_val=args.top_k_full_val,
         workers=args.workers,
         seed=args.seed,
         device_str=args.device,

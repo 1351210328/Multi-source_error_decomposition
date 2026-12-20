@@ -39,10 +39,11 @@ from V10.src.models.quotient_base import (
 class _SparseVariogramGAT(nn.Module):
     """基于公共混合拓扑距离 O(U) 稀疏变差图的 2 层多头图注意力任务编码器（0-齐次）。"""
 
-    def __init__(self, d_model: int = 64, n_heads: int = 4) -> None:
+    def __init__(self, d_model: int = 64, n_heads: int = 4, n_layers: int = 2) -> None:
         super().__init__()
         self.d_model = d_model
         self.n_heads = n_heads
+        self.n_layers = int(n_layers)
         self.d_head = d_model // n_heads
 
         # 节点特征：e_tilde_u(6) + repeat_disp(1) + rad_tan_u(2) + lev_g_u(1) + dq_enc_u(6) + budget_vis(5) = 21
@@ -58,21 +59,21 @@ class _SparseVariogramGAT(nn.Module):
             nn.GELU(),
             nn.Linear(d_model, d_model),
         )
-        # 2 层稀疏图注意力
-        self.q_projs = nn.ModuleList([nn.Linear(d_model, d_model) for _ in range(2)])
-        self.k_projs = nn.ModuleList([nn.Linear(d_model, d_model) for _ in range(2)])
-        self.v_projs = nn.ModuleList([nn.Linear(d_model, d_model) for _ in range(2)])
-        self.e_projs = nn.ModuleList([nn.Linear(d_model, d_model) for _ in range(2)])
-        self.out_projs = nn.ModuleList([nn.Linear(d_model, d_model) for _ in range(2)])
-        self.norms1 = nn.ModuleList([nn.LayerNorm(d_model) for _ in range(2)])
-        self.norms2 = nn.ModuleList([nn.LayerNorm(d_model) for _ in range(2)])
+        # 多层稀疏图注意力（默认 2 层，支持按调参扩展）
+        self.q_projs = nn.ModuleList([nn.Linear(d_model, d_model) for _ in range(self.n_layers)])
+        self.k_projs = nn.ModuleList([nn.Linear(d_model, d_model) for _ in range(self.n_layers)])
+        self.v_projs = nn.ModuleList([nn.Linear(d_model, d_model) for _ in range(self.n_layers)])
+        self.e_projs = nn.ModuleList([nn.Linear(d_model, d_model) for _ in range(self.n_layers)])
+        self.out_projs = nn.ModuleList([nn.Linear(d_model, d_model) for _ in range(self.n_layers)])
+        self.norms1 = nn.ModuleList([nn.LayerNorm(d_model) for _ in range(self.n_layers)])
+        self.norms2 = nn.ModuleList([nn.LayerNorm(d_model) for _ in range(self.n_layers)])
         self.ffns = nn.ModuleList([
             nn.Sequential(
                 nn.Linear(d_model, d_model * 2),
                 nn.GELU(),
                 nn.Linear(d_model * 2, d_model),
             )
-            for _ in range(2)
+            for _ in range(self.n_layers)
         ])
         self.pool_attn = nn.Linear(d_model, 1)
 
@@ -116,7 +117,7 @@ class _SparseVariogramGAT(nn.Module):
 
         scale = 1.0 / math.sqrt(self.d_head)
         k_sp = nbr.shape[1]
-        for layer in range(2):
+        for layer in range(self.n_layers):
             h_n = self.norms1[layer](h)
             q = self.q_projs[layer](h_n).view(u_cnt, 1, self.n_heads, self.d_head)
             h_nbr = h_n[nbr]  # (U, K, D)
@@ -153,12 +154,20 @@ class _SparseVariogramGAT(nn.Module):
 class _FiLMDeepKernelNet(nn.Module):
     """上下文调制非平稳深度核映射与统计超参数头（严禁接收 EDiagTensors，天然零查询负载泄漏）。"""
 
-    def __init__(self, d_ctx: int = 64, d_hid: int = 64, d_emb: int = 16) -> None:
+    def __init__(
+        self,
+        d_ctx: int = 64,
+        d_hid: int = 64,
+        d_emb: int = 16,
+        n_film_layers: int = 3,
+        min_ell: float = 0.12,
+    ) -> None:
         super().__init__()
         self.d_emb = d_emb
-        # 3 层 FiLM 条件残差块：cfg_feat(30) -> d_hid -> d_emb
+        self.min_ell = float(min_ell)
+        # 多层 FiLM 条件残差块（默认 3 层）：cfg_feat(30) -> d_hid -> d_emb
         self.in_proj = nn.Linear(30, d_hid)
-        self.film_layers = nn.ModuleList([nn.Linear(d_ctx, d_hid * 2) for _ in range(3)])
+        self.film_layers = nn.ModuleList([nn.Linear(d_ctx, d_hid * 2) for _ in range(int(n_film_layers))])
         self.res_blocks = nn.ModuleList([
             nn.Sequential(
                 nn.LayerNorm(d_hid),
@@ -167,7 +176,7 @@ class _FiLMDeepKernelNet(nn.Module):
                 nn.GELU(),
                 nn.Linear(d_hid, d_hid),
             )
-            for _ in range(3)
+            for _ in range(int(n_film_layers))
         ])
         self.out_proj = nn.Sequential(nn.LayerNorm(d_hid), nn.Linear(d_hid, d_emb))
 
@@ -237,7 +246,7 @@ class _FiLMDeepKernelNet(nn.Module):
         h_jnt = raw[58:100].to(dtype=torch.float64)
         h_op = raw[100:131].to(dtype=torch.float64)
 
-        ell_end = F.softplus(h_end[0:6] - 0.5) + 0.12
+        ell_end = F.softplus(h_end[0:6] - 0.5) + self.min_ell
         ell_dkl_end = F.softplus(h_end[6] - 0.2) + 0.20
         w_ker_end = torch.softmax(h_end[7:13], dim=0)  # [Mat52, Mat32, DKL, H1, H2, H34]
         eta_r_end = torch.exp(torch.clamp(h_end[13], -5.0, 5.0))
@@ -249,7 +258,7 @@ class _FiLMDeepKernelNet(nn.Module):
         eig_ch_end = torch.exp(torch.clamp(ch_sig_raw[15:21].to(dtype=torch.float64), -3.0, 3.0))
         eig_ch_end = eig_ch_end * (6.0 / eig_ch_end.sum().clamp_min(1e-6))
 
-        ell_jnt = F.softplus(h_jnt[0:6] - 0.5) + 0.12
+        ell_jnt = F.softplus(h_jnt[0:6] - 0.5) + self.min_ell
         ell_dkl_jnt = F.softplus(h_jnt[6] - 0.2) + 0.20
         w_ker_jnt = torch.softmax(h_jnt[7:13], dim=0)  # [Mat52, Mat32, DKL, H1, H2, H34]
         eta_r_jnt = torch.exp(torch.clamp(h_jnt[13] + 1.0, -4.0, 6.0))
@@ -659,9 +668,13 @@ class ECNREMLModelV10(V10ModelBase):
         self,
         d_model: int = 64,
         d_emb: int = 16,
+        n_gat_layers: int = 2,
+        n_film_layers: int = 3,
+        min_ell: float = 0.12,
         max_nyst_landmarks: int = 80,
         use_adjoint_operator_kernel: bool = True,
         use_full_spectral_boost: bool = True,
+        use_multi_roughness_h34: bool = True,
         use_dkl_branch: bool = True,
         use_heteroscedastic_noise: bool = False,
     ) -> None:
@@ -669,10 +682,13 @@ class ECNREMLModelV10(V10ModelBase):
         self.max_nyst_landmarks = int(max_nyst_landmarks)
         self.use_adjoint_operator_kernel = bool(use_adjoint_operator_kernel)
         self.use_full_spectral_boost = bool(use_full_spectral_boost)
+        self.use_multi_roughness_h34 = bool(use_multi_roughness_h34)
         self.use_dkl_branch = bool(use_dkl_branch)
         self.use_heteroscedastic_noise = bool(use_heteroscedastic_noise)
-        self.variogram_gat = _SparseVariogramGAT(d_model=d_model, n_heads=4)
-        self.deep_kernel_net = _FiLMDeepKernelNet(d_ctx=d_model, d_hid=d_model, d_emb=d_emb)
+        self.variogram_gat = _SparseVariogramGAT(d_model=d_model, n_heads=4, n_layers=n_gat_layers)
+        self.deep_kernel_net = _FiLMDeepKernelNet(
+            d_ctx=d_model, d_hid=d_model, d_emb=d_emb, n_film_layers=n_film_layers, min_ell=min_ell
+        )
         self.noise_net = _HeteroscedasticNoiseNet(d_ctx=d_model, d_hid=d_model)
 
     def neural_modules(self) -> tuple[nn.Module, ...]:
@@ -762,12 +778,23 @@ class ECNREMLModelV10(V10ModelBase):
         # 层 4：深度神经网络仅从无量纲诊断包推断非平稳核、通道相关与异方差权重
         task_ctx, _ = self.variogram_gat(gr, eb)
         hp = self.deep_kernel_net(gr, task_ctx)
-        if not self.use_dkl_branch:
-            # 消融模式：屏蔽非平稳 FiLM DKL 分量（索引 2），仅留静态 Matérn-5/2 + Matérn-3/2 + 全谐波核
-            mask_no_dkl = torch.tensor([1.0, 1.0, 0.0, 1.0, 1.0, 1.0], dtype=torch.float64, device=dev)
-            w_e = hp["w_ker_end"] * mask_no_dkl
+        # 严格单因素核分量消融掩码：[Mat52, Mat32, DKL, H1, H2, H34]
+        if (not self.use_dkl_branch) or (not self.use_multi_roughness_h34):
+            ker_mask = torch.tensor(
+                [
+                    1.0,
+                    1.0 if self.use_multi_roughness_h34 else 0.0,
+                    1.0 if self.use_dkl_branch else 0.0,
+                    1.0,
+                    1.0,
+                    1.0 if self.use_multi_roughness_h34 else 0.0,
+                ],
+                dtype=torch.float64,
+                device=dev,
+            )
+            w_e = hp["w_ker_end"] * ker_mask
             hp["w_ker_end"] = w_e / w_e.sum().clamp_min(1e-6)
-            w_j = hp["w_ker_jnt"] * mask_no_dkl
+            w_j = hp["w_ker_jnt"] * ker_mask
             hp["w_ker_jnt"] = w_j / w_j.sum().clamp_min(1e-6)
         if self.use_heteroscedastic_noise:
             w_end, w_jnt, zt_mult = self.noise_net(gr, eb, task_ctx)

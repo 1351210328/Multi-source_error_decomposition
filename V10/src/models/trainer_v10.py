@@ -627,10 +627,13 @@ def train_v10_route(
     lr: float = 1.2e-3,
     weight_decay: float = 1e-4,
     grad_clip: float = 2.0,
+    warmup_ratio: float = 0.06,
+    min_lr_ratio: float = 0.05,
     jac_reg_weight: float = 1e-3,
     m_cfg_sub: int = 48,
     val_per_model_epoch: int = 8,
     full_val_final: bool = True,
+    top_k_full_val: int = 3,
     workers: int = 12,
     seed: int = 20261220,
     device_str: str = "cuda:0",
@@ -661,19 +664,21 @@ def train_v10_route(
     print(
         f"[V10-Train] route={route} params={n_params} mode={'cpu-mp' if use_cpu_mp else str(device)} "
         f"workers={workers} train={len(train_recs)} val_fast={len(val_recs_fast)} val_all={len(val_recs_all)} "
-        f"epochs={epochs} ep_per_epoch={episodes_per_epoch} accum={accum_steps} lr={lr}",
+        f"epochs={epochs} ep_per_epoch={episodes_per_epoch} accum={accum_steps} lr={lr} "
+        f"wd={weight_decay} clip={grad_clip} warmup={warmup_ratio} min_lr_r={min_lr_ratio} top_k_full={top_k_full_val}",
         flush=True,
     )
 
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
     total_opt_steps = max(1, (epochs * episodes_per_epoch) // accum_steps)
-    warmup_steps = max(1, int(0.06 * total_opt_steps))
+    warmup_steps = max(1, int(float(warmup_ratio) * total_opt_steps))
+    min_lr_r = float(min_lr_ratio)
 
     def _lr_lambda(step: int) -> float:
         if step < warmup_steps:
             return float(step + 1) / float(warmup_steps)
         prog = float(step - warmup_steps) / float(max(total_opt_steps - warmup_steps, 1))
-        return 0.05 + 0.95 * 0.5 * (1.0 + math.cos(math.pi * min(prog, 1.0)))
+        return min_lr_r + (1.0 - min_lr_r) * 0.5 * (1.0 + math.cos(math.pi * min(prog, 1.0)))
 
     scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda=_lr_lambda)
 
@@ -682,6 +687,11 @@ def train_v10_route(
     best_epoch = 0
     history: list[dict[str, Any]] = []
     hist_path = out_dir / "train_history.jsonl"
+    # 维护 val_fast 排名前 top_k_full_val 的候选检查点，终盘在全量 2,120 Validation 上统一复核以消除子集选点偏差
+    top_k_keep = max(1, int(top_k_full_val))
+    topk_candidates: list[tuple[float, int, Path]] = []
+    cand_dir = out_dir / "topk_candidates"
+    cand_dir.mkdir(parents=True, exist_ok=True)
 
     dp_pool: ProcessPoolExecutor | None = None
     if use_cpu_mp:
@@ -928,8 +938,23 @@ def train_v10_route(
                 out_dir / "last.pt",
                 model,
                 model_kwargs=model_kwargs,
-                meta={"epoch": ep_idx, "val_fast_score": cur_score, "seed": seed},
+                meta={"epoch": ep_idx, "val_fast_score": cur_score, "val_fast_n": len(val_recs_fast), "seed": seed},
             )
+            # 维护 Top-K 候选检查点池（用于终盘全量 2,120 Validation 无偏复核）
+            if len(topk_candidates) < top_k_keep or cur_score < topk_candidates[-1][0]:
+                c_path = cand_dir / f"ep_{ep_idx:03d}.pt"
+                save_v10_checkpoint(
+                    c_path,
+                    model,
+                    model_kwargs=model_kwargs,
+                    meta={"epoch": ep_idx, "val_fast_score": cur_score, "val_fast_n": len(val_recs_fast), "seed": seed},
+                )
+                topk_candidates.append((cur_score, ep_idx, c_path))
+                topk_candidates.sort(key=lambda x: x[0])
+                while len(topk_candidates) > top_k_keep:
+                    _, _, old_p = topk_candidates.pop()
+                    if old_p.exists():
+                        old_p.unlink()
 
             rec_row = {
                 "epoch": ep_idx,
@@ -963,29 +988,90 @@ def train_v10_route(
                 flush=True,
             )
 
-        # 加载 best_val.pt 在全部 2,120 台 Validation 安装上执行正式终审选模评分（严禁触碰 Test 集！）
+        # 对 Top-K 候选 epoch（含 last.pt）在全部 2,120 台 Validation 安装上执行无偏正式选模复核（严禁触碰 Test 集！）
         final_val = None
+        full_val_candidates_report: list[dict[str, Any]] = []
         if full_val_final:
-            ck_best = torch.load(out_dir / "best_val.pt", map_location="cpu", weights_only=False)
-            model.load_state_dict(ck_best["state_dict"], strict=True)
-            model.to(device)
-            param_ver += 1
-            print(f"[{route}] 开始在全量 {len(val_recs_all)} 台 Validation 安装（b=512, 三视图）上执行正式选模评估...", flush=True)
-            if use_cpu_mp and dp_pool is not None:
-                final_val = evaluate_validation_mp_v10(
-                    model, dp_pool, param_ver, val_recs_all, views=VALID_VIEWS_V10, budget=VAL_SELECTION_BUDGET_V10
-                )
-            else:
-                final_val = evaluate_validation_gpu_v10(
-                    model, dataset_dir, manifest_path, report_dir, val_recs_all,
-                    device=device, views=VALID_VIEWS_V10, budget=VAL_SELECTION_BUDGET_V10, workers=workers,
-                )
-            write_json_atomic(out_dir / "validation_full_2120.json", final_val)
+            eval_queue: list[tuple[int, Path, float]] = []
+            seen_ep: set[int] = set()
+            for vf_s, ep_k, cp in topk_candidates:
+                if cp.exists() and ep_k not in seen_ep:
+                    eval_queue.append((ep_k, cp, vf_s))
+                    seen_ep.add(ep_k)
+            if not eval_queue and (out_dir / "best_val.pt").exists():
+                eval_queue.append((best_epoch, out_dir / "best_val.pt", best_score))
+                seen_ep.add(best_epoch)
+            last_p = out_dir / "last.pt"
+            if last_p.exists() and epochs not in seen_ep:
+                last_vf = float(history[-1]["val_fast_selection_score"]) if history else float("inf")
+                eval_queue.append((epochs, last_p, last_vf))
+                seen_ep.add(epochs)
+
+            best_full_score = float("inf")
+            best_full_ckpt: Path | None = None
+            best_full_ep = best_epoch
             print(
-                f"[VAL-FULL-2120 {route}] official_selection_score={final_val['selection_score']:.4f} "
-                f"(elapsed={final_val['elapsed_s']:.1f}s)",
+                f"[{route}] 开始对 {len(eval_queue)} 个候选检查点（epochs={[x[0] for x in eval_queue]}）"
+                f"在全量 {len(val_recs_all)} 台 Validation 安装（b=512, 三视图）上执行无偏正式复核...",
                 flush=True,
             )
+            for ep_k, cp, vf_s in eval_queue:
+                ck_k = torch.load(cp, map_location="cpu", weights_only=False)
+                model.load_state_dict(ck_k["state_dict"], strict=True)
+                model.to(device)
+                param_ver += 1
+                if use_cpu_mp and dp_pool is not None:
+                    res_k = evaluate_validation_mp_v10(
+                        model, dp_pool, param_ver, val_recs_all, views=VALID_VIEWS_V10, budget=VAL_SELECTION_BUDGET_V10
+                    )
+                else:
+                    res_k = evaluate_validation_gpu_v10(
+                        model, dataset_dir, manifest_path, report_dir, val_recs_all,
+                        device=device, views=VALID_VIEWS_V10, budget=VAL_SELECTION_BUDGET_V10, workers=workers,
+                    )
+                sc_k = float(res_k["selection_score"])
+                full_val_candidates_report.append({
+                    "epoch": int(ep_k),
+                    "val_fast_score": float(vf_s),
+                    "full_val_2120_score": sc_k,
+                    "full_pos_mm": float(res_k["by_view"]["full"]["metrics"][str(VAL_SELECTION_BUDGET_V10)]["pos_rmse_mm"]),
+                    "mq_pos_mm": float(res_k["by_view"]["missing_obs_q"]["metrics"][str(VAL_SELECTION_BUDGET_V10)]["pos_rmse_mm"]),
+                    "3d_pos_mm": float(res_k["by_view"]["missing_obs_q_rot"]["metrics"][str(VAL_SELECTION_BUDGET_V10)]["pos_rmse_mm"]),
+                })
+                print(
+                    f"[VAL-FULL-2120 {route} ep={ep_k:2d}] official_score={sc_k:.4f} (val_fast={vf_s:.4f}) "
+                    f"| full={full_val_candidates_report[-1]['full_pos_mm']:.4f}mm "
+                    f"mq={full_val_candidates_report[-1]['mq_pos_mm']:.4f}mm "
+                    f"3d={full_val_candidates_report[-1]['3d_pos_mm']:.4f}mm ({res_k['elapsed_s']:.1f}s)",
+                    flush=True,
+                )
+                if sc_k < best_full_score:
+                    best_full_score = sc_k
+                    best_full_ckpt = cp
+                    best_full_ep = ep_k
+                    final_val = res_k
+
+            if best_full_ckpt is not None and final_val is not None:
+                best_epoch = best_full_ep
+                ck_win = torch.load(best_full_ckpt, map_location="cpu", weights_only=False)
+                model.load_state_dict(ck_win["state_dict"], strict=True)
+                save_v10_checkpoint(
+                    out_dir / "best_val.pt",
+                    model,
+                    model_kwargs=model_kwargs,
+                    meta={
+                        "epoch": best_full_ep,
+                        "val_fast_score": float(ck_win.get("meta", {}).get("val_fast_score", best_score)),
+                        "val_fast_n": len(val_recs_fast),
+                        "full_val_2120_score": best_full_score,
+                        "seed": seed,
+                    },
+                )
+                write_json_atomic(out_dir / "validation_full_2120.json", final_val)
+                print(
+                    f"[VAL-FULL-2120 {route} WINNER] ep={best_full_ep} official_selection_score={best_full_score:.4f}",
+                    flush=True,
+                )
     finally:
         if dp_pool is not None:
             dp_pool.shutdown(wait=True)
@@ -997,8 +1083,16 @@ def train_v10_route(
         "seed": seed,
         "epochs": epochs,
         "episodes_per_epoch": episodes_per_epoch,
+        "accum_steps": accum_steps,
+        "lr": lr,
+        "weight_decay": weight_decay,
+        "grad_clip": grad_clip,
+        "warmup_ratio": warmup_ratio,
+        "min_lr_ratio": min_lr_ratio,
+        "val_fast_n": len(val_recs_fast),
         "best_epoch": best_epoch,
         "best_val_fast_score": best_score,
+        "full_val_candidates": full_val_candidates_report,
         "full_val_2120_selection_score": None if final_val is None else float(final_val["selection_score"]),
         "full_val_2120_metrics": None if final_val is None else {
             v: final_val["by_view"][v]["metrics"][str(VAL_SELECTION_BUDGET_V10)] for v in VALID_VIEWS_V10

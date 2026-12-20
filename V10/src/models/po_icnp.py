@@ -46,21 +46,37 @@ from V10.src.models.quotient_base import (
 class _RelGeoBiasMLP(nn.Module):
     """基于混合拓扑距离与机械圆周谐波相位差的多尺度可学习温度 0-齐次相对几何注意偏置编码器。"""
 
-    def __init__(self, n_heads: int = 4) -> None:
+    def __init__(self, n_heads: int = 4, use_high_harmonics_aniso: bool = False) -> None:
         super().__init__()
-        # 输入：hybrid_dist(1) + du(6) + cos1(6) + sin1(6) + cos2(6) + sin2(6) = 31
+        self.use_high_harmonics_aniso = bool(use_high_harmonics_aniso)
+        # 基础输入：hybrid_dist(1) + du(6) + cos1(6) + sin1(6) + cos2(6) + sin2(6) = 31
+        # 高阶扩展：+ cos3(6) + sin3(6) + cos4(6) + sin4(6) = 55
+        in_dim = 55 if self.use_high_harmonics_aniso else 31
+        hid_dim = 48 if self.use_high_harmonics_aniso else 32
         self.net = nn.Sequential(
-            nn.Linear(31, 32),
+            nn.Linear(in_dim, hid_dim),
             nn.GELU(),
-            nn.Linear(32, n_heads),
+            nn.Linear(hid_dim, n_heads),
         )
-        # 多尺度初始温度 [~4.5, ~9.0, ~18.0, ~36.0]，兼顾密集 b=512 局部锐利插值与稀疏 b=8 全局平滑
+        # 多尺度初始温度，兼顾密集 b=512 局部锐利插值与稀疏 b=8 全局平滑
         init_log = torch.linspace(1.5, 3.6, steps=n_heads)
         self.log_dist_temp = nn.Parameter(init_log)
+        if self.use_high_harmonics_aniso:
+            # 逐轴各向异性距离衰减温度（H, 6），精准适配 6 轴关节刚度与残差空间频宽差异
+            self.log_axis_temp = nn.Parameter(torch.linspace(0.5, 2.5, steps=n_heads).unsqueeze(-1).expand(n_heads, 6).clone())
 
-    def forward(self, rel_feat: torch.Tensor, hybrid_dist: torch.Tensor) -> torch.Tensor:
+    def forward(
+        self,
+        rel_feat: torch.Tensor,
+        hybrid_dist: torch.Tensor,
+        pair_du: torch.Tensor | None = None,
+    ) -> torch.Tensor:
         temp = torch.exp(torch.clamp(self.log_dist_temp, -1.0, 4.5))  # (H,)
         bias = self.net(rel_feat) - temp[None, None, :] * hybrid_dist.unsqueeze(-1)
+        if self.use_high_harmonics_aniso and pair_du is not None:
+            t_ax = torch.exp(torch.clamp(self.log_axis_temp, -1.5, 4.0))  # (H, 6)
+            aniso = torch.einsum("ijc,hc->ijh", torch.abs(pair_du), t_ax) / 6.0
+            bias = bias - aniso
         return bias.permute(2, 0, 1)
 
 
@@ -270,10 +286,22 @@ class POICNPModelV10(V10ModelBase):
 
     route_name: str = "po_icnp"
 
-    def __init__(self, n_layers: int = 4, d_ctrl: int = 64, n_heads: int = 4, c_val: int = 16) -> None:
+    def __init__(
+        self,
+        n_layers: int = 4,
+        d_ctrl: int = 64,
+        n_heads: int = 4,
+        c_val: int = 16,
+        decouple_domain_layers: bool = False,
+        use_high_harmonics_aniso: bool = False,
+        use_heteroscedastic_weights: bool = True,
+    ) -> None:
         super().__init__()
         self.n_layers = n_layers
         self.c_val = c_val
+        self.decouple_domain_layers = bool(decouple_domain_layers)
+        self.use_high_harmonics_aniso = bool(use_high_harmonics_aniso)
+        self.use_heteroscedastic_weights = bool(use_heteroscedastic_weights)
         # 支持/查询控制流入口编码器（严格零查询负载）
         self.sup_enc = nn.Sequential(
             nn.Linear(16 + 30 + 5, d_ctrl),
@@ -290,15 +318,26 @@ class POICNPModelV10(V10ModelBase):
             nn.LayerNorm(d_ctrl),
             nn.GELU(),
         )
-        self.rel_bias = _RelGeoBiasMLP(n_heads=n_heads)
+        self.rel_bias = _RelGeoBiasMLP(n_heads=n_heads, use_high_harmonics_aniso=use_high_harmonics_aniso)
         self.layers = nn.ModuleList([
             _DualStreamEquivariantLayer(d_ctrl=d_ctrl, n_heads=n_heads, c_val=c_val)
             for _ in range(n_layers)
         ])
+        self.jnt_layers = (
+            nn.ModuleList([
+                _DualStreamEquivariantLayer(d_ctrl=d_ctrl, n_heads=n_heads, c_val=c_val)
+                for _ in range(n_layers)
+            ])
+            if self.decouple_domain_layers
+            else None
+        )
         self.cov_head = _GNPCovarianceHead(d_ctrl=d_ctrl)
 
     def neural_modules(self) -> tuple[nn.Module, ...]:
-        return (self.sup_enc, self.qry_enc, self.phys_ctx_enc, self.rel_bias, *self.layers, self.cov_head)
+        mods: list[nn.Module] = [self.sup_enc, self.qry_enc, self.phys_ctx_enc, self.rel_bias, *self.layers, self.cov_head]
+        if self.jnt_layers is not None:
+            mods.extend(self.jnt_layers)
+        return tuple(mods)
 
     @staticmethod
     def _gauss_newton_mesa_step(
@@ -408,30 +447,44 @@ class POICNPModelV10(V10ModelBase):
             )
         )
 
-        rel_ss = torch.cat(
-            (
-                gr.pair_hybrid_dist.unsqueeze(-1),
-                gr.pair_du,
-                gr.pair_cos_h[:, :, :, 0],
-                gr.pair_sin_h[:, :, :, 0],
-                gr.pair_cos_h[:, :, :, 1],
-                gr.pair_sin_h[:, :, :, 1],
-            ),
-            dim=-1,
-        )
-        rel_qs = torch.cat(
-            (
-                gr.qry_sup_hybrid_dist.unsqueeze(-1),
-                gr.qry_sup_du,
-                gr.qry_sup_cos1,
-                gr.qry_sup_sin1,
-                gr.qry_sup_cos2,
-                gr.qry_sup_sin2,
-            ),
-            dim=-1,
-        )
-        bias_ss = self.rel_bias(rel_ss, gr.pair_hybrid_dist)
-        bias_qs = self.rel_bias(rel_qs, gr.qry_sup_hybrid_dist)
+        rel_ss_parts = [
+            gr.pair_hybrid_dist.unsqueeze(-1),
+            gr.pair_du,
+            gr.pair_cos_h[:, :, :, 0],
+            gr.pair_sin_h[:, :, :, 0],
+            gr.pair_cos_h[:, :, :, 1],
+            gr.pair_sin_h[:, :, :, 1],
+        ]
+        rel_qs_parts = [
+            gr.qry_sup_hybrid_dist.unsqueeze(-1),
+            gr.qry_sup_du,
+            gr.qry_sup_cos1,
+            gr.qry_sup_sin1,
+            gr.qry_sup_cos2,
+            gr.qry_sup_sin2,
+        ]
+        if self.use_high_harmonics_aniso:
+            # 精确三角恒等式构造 3x/4x 机械圆周谐波相位差（零查询负载、严格 0-齐次）
+            s3_s, c3_s = gr.spec_1d_sup_u[:, :, 7], gr.spec_1d_sup_u[:, :, 8]
+            s4_s, c4_s = gr.spec_1d_sup_u[:, :, 9], gr.spec_1d_sup_u[:, :, 10]
+            s3_q, c3_q = gr.spec_1d_qry_u[:, :, 7], gr.spec_1d_qry_u[:, :, 8]
+            s4_q, c4_q = gr.spec_1d_qry_u[:, :, 9], gr.spec_1d_qry_u[:, :, 10]
+            rel_ss_parts.extend([
+                c3_s[:, None, :] * c3_s[None, :, :] + s3_s[:, None, :] * s3_s[None, :, :],
+                s3_s[:, None, :] * c3_s[None, :, :] - c3_s[:, None, :] * s3_s[None, :, :],
+                c4_s[:, None, :] * c4_s[None, :, :] + s4_s[:, None, :] * s4_s[None, :, :],
+                s4_s[:, None, :] * c4_s[None, :, :] - c4_s[:, None, :] * s4_s[None, :, :],
+            ])
+            rel_qs_parts.extend([
+                c3_q[:, None, :] * c3_s[None, :, :] + s3_q[:, None, :] * s3_s[None, :, :],
+                s3_q[:, None, :] * c3_s[None, :, :] - c3_q[:, None, :] * s3_s[None, :, :],
+                c4_q[:, None, :] * c4_s[None, :, :] + s4_q[:, None, :] * s4_s[None, :, :],
+                s4_q[:, None, :] * c4_s[None, :, :] - c4_q[:, None, :] * s4_s[None, :, :],
+            ])
+        rel_ss = torch.cat(rel_ss_parts, dim=-1)
+        rel_qs = torch.cat(rel_qs_parts, dim=-1)
+        bias_ss = self.rel_bias(rel_ss, gr.pair_hybrid_dist, gr.pair_du)
+        bias_qs = self.rel_bias(rel_qs, gr.qry_sup_hybrid_dist, gr.qry_sup_du)
 
         # 物理算子系统（TCP 中心均衡坐标）与单通道伴随提升算子（将笛卡尔残差严格 1-齐次映射至关节流形）
         d_obs, y_tcp, xg_tcp, xe_tcp, q_g1_tcp = build_tcp_obs_system(phys)
@@ -485,11 +538,15 @@ class POICNPModelV10(V10ModelBase):
         w_jnt_last = torch.ones((b,), dtype=torch.float64, device=dev)
         attn_qs_j_last = attn_qs_last
 
-        # 4 层 Block Gauss-Seidel 交替残差剥离
-        for layer in self.layers:
+        # 多层 Block Gauss-Seidel 交替残差剥离（支持末端域与关节域解耦独立权重）
+        for l_idx, layer in enumerate(self.layers):
+            jnt_layer = self.jnt_layers[l_idx] if self.jnt_layers is not None else layer
             w_end, w_jnt, lam_g2, lam_e_end, lam_e_jnt = layer.predict_mesa_controls(
                 h_sup, u_inv, eb.zero_torque_proximity_sup, c_phys
             )
+            if not self.use_heteroscedastic_weights:
+                w_end = torch.ones((b,), dtype=torch.float64, device=dev)
+                w_jnt = torch.ones((b,), dtype=torch.float64, device=dev)
             w_end_last = w_end
             w_jnt_last = w_jnt
 
@@ -525,7 +582,7 @@ class POICNPModelV10(V10ModelBase):
             if not phys.has_dual_encoder:
                 # 单通道：先沿伴随伪逆提升至 6D 关节流形做等变注意，再把剩余笛卡尔成分送入末端等变流
                 dq_lift_u = torch.einsum("ujd,ud->uj", a_pinv_u, res_u_6[:, :d_obs])
-                h_sup_j, h_qry_j, v_sup_jnt, v_qry_jnt, r_sup_jnt, r_qry_jnt, attn_qs_j_last = layer(
+                h_sup_j, h_qry_j, v_sup_jnt, v_qry_jnt, r_sup_jnt, r_qry_jnt, attn_qs_j_last = jnt_layer(
                     h_sup_j, h_qry_j, v_sup_jnt, v_qry_jnt, dq_lift_u, bias_ss, bias_qs, active_3d_only=False
                 )
                 r_j_pred_u = torch.einsum("udj,uj->ud", a_tcp_sup_u, r_sup_jnt)
@@ -559,7 +616,7 @@ class POICNPModelV10(V10ModelBase):
                 res_j_u.scatter_add_(0, u_inv[:, None].expand(b, 6), w_jnt[:, None] * res_j_peeled)
                 res_j_u = res_j_u / torch.clamp(w_uj[:, None], min=1e-12)
 
-                h_sup_j, h_qry_j, v_sup_jnt, v_qry_jnt, r_sup_jnt, r_qry_jnt, attn_qs_j_last = layer(
+                h_sup_j, h_qry_j, v_sup_jnt, v_qry_jnt, r_sup_jnt, r_qry_jnt, attn_qs_j_last = jnt_layer(
                     h_sup_j, h_qry_j, v_sup_jnt, v_qry_jnt, res_j_u, bias_ss, bias_qs, active_3d_only=False
                 )
 
