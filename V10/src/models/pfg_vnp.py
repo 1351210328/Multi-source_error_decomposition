@@ -121,7 +121,7 @@ def _run_schur_cavity_damped_ep(
     # 精确无奇异 Woodbury 回传至完整 D×D 联合后验：
     # Sigma_post = S0 - S0[:, E] T^{1/2} (I + T^{1/2} S0_ee T^{1/2})^{-1} T^{1/2} S0[E, :]
     # mu_post    = mu0 + S0[:, E] (I + T S0_ee)^{-1} (nu_site - T mu0_e)
-    sqrt_t = torch.sqrt(torch.clamp(tau_site, min=0.0))
+    sqrt_t = torch.sqrt(torch.clamp(tau_site, min=0.0) + 1e-12)
     S0_all_e = Sigma0_full[:, e_slice]  # (D, d_e)
     M_w = eye_e + (sqrt_t[:, None] * S0_ee) * sqrt_t[None, :]
     L_w = safe_cholesky(0.5 * (M_w + M_w.T))
