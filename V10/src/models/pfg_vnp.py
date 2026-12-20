@@ -50,17 +50,16 @@ def _truncated_normal_positive_moments(
     """
     sigma = torch.sqrt(torch.clamp(cavity_var, min=1e-12))
     a = -cavity_mean / sigma  # 标准化截断下界：z >= a
-    # erfcx(x) 在 x < -20 时数值极大导致 1/erfcx -> 0（即无截断），钳位至 [-12, 30] 保证双向稳定
-    a_safe = torch.clamp(a, min=-12.0, max=30.0)
+    # erfcx(x) 在 x < -6 时已达 ~1.3e8（lam < 6e-9，与 0 不可区分），钳位至 [-6, 25] 彻底杜绝 torch.where 反向溢出 NaN！
+    a_safe = torch.clamp(a, min=-6.0, max=25.0)
     lam = SQRT_2_OVER_PI / torch.clamp(torch.special.erfcx(a_safe * INV_SQRT_2), min=1e-30)
-    # 极端左尾（a < -12，几乎全在正半轴）精确退化为 lam -> 0
-    lam = torch.where(a < -12.0, torch.zeros_like(lam), lam)
+    lam = torch.where(a < -6.0, torch.zeros_like(lam), lam)
 
     # 截断后均值 mu+ = mu + sigma * lam（保证 >= 0）
     mu_plus = torch.clamp(cavity_mean + sigma * lam, min=0.0)
     # 方差缩减因子 delta = lam * (lam - a) in (0, 1)，大 a 渐近 delta -> 1 - 1/a^2
-    delta = torch.clamp(lam * (lam - a_safe), min=0.0, max=0.999)
-    var_plus = torch.clamp(cavity_var * (1.0 - delta), min=1e-6 * cavity_var)
+    delta = torch.clamp(lam * (lam - a_safe), min=0.0, max=0.995)
+    var_plus = torch.clamp(cavity_var * (1.0 - delta), min=1e-4 * cavity_var)
     return mu_plus, var_plus
 
 
