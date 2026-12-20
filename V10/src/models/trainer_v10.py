@@ -379,7 +379,7 @@ def _select_stratified_val_subset(records: list[RecordV6], per_model: int) -> li
         by_m[r.model].append(r)
     out: list[RecordV6] = []
     for m in sorted(by_m):
-        rs = sorted(by_m[m], key=lambda x: x.slot)
+        rs = sorted(by_m[m], key=lambda x: x.directory)
         out.extend(rs[:per_model])
     return out
 
