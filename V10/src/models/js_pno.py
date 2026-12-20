@@ -27,6 +27,7 @@ from V10.src.models.quotient_base import (
     ModelForwardOutputV10,
     PreparedEpisodeV10,
     V10ModelBase,
+    build_adjoint_tcp_mrad_torch,
     build_tcp_obs_system,
     left_bal_to_tcp_bal_torch,
     project_zone1_orth_mat,
@@ -75,11 +76,12 @@ class _SpectralContextBranchNet(nn.Module):
             nn.LayerNorm(d_model),
             nn.GELU(),
         )
-        # 48 跨关节模态增益 + 笛卡尔补余增益 + (lam_g2, lam_e, lam_e_jnt) + 高频方差基底乘子(2) = 54
+        # 48 跨关节模态增益 + 笛卡尔补余增益 + (lam_g2, lam_e, lam_e_jnt) + 高频方差基底乘子(2)
+        # + 6 轴局部小波帧增益 + 2 维帧图平滑参数(bw, lap_w) = 62
         self.mode_head = nn.Sequential(
             nn.Linear(d_model, d_model),
             nn.GELU(),
-            nn.Linear(d_model, self.n_no_total + 1 + 3 + 2),
+            nn.Linear(d_model, self.n_no_total + 1 + 3 + 2 + 8),
         )
         # 逐点可靠性权与查询过零齿隙调制
         self.obs_weight_net = nn.Sequential(
@@ -136,6 +138,9 @@ class _SpectralContextBranchNet(nn.Module):
         lam_e_jnt = torch.exp(torch.clamp(m_out[self.n_no_total + 3] - 2.5, -7.0, 2.0))
         hf_mult_end = F.softplus(m_out[self.n_no_total + 4] + 0.5413) + 0.15
         hf_mult_jnt = F.softplus(m_out[self.n_no_total + 5] + 0.5413) + 0.15
+        g_loc = torch.sigmoid(m_out[self.n_no_total + 6 : self.n_no_total + 12] - 0.3)  # (6,) 每轴局部帧维纳增益
+        loc_bw = F.softplus(m_out[self.n_no_total + 12] - 0.3) + 0.15
+        loc_lap_w = torch.exp(torch.clamp(m_out[self.n_no_total + 13], -3.0, 4.0))
 
         # 逐点可靠性权
         b = gr_diag.e_tilde.shape[0]
@@ -176,6 +181,9 @@ class _SpectralContextBranchNet(nn.Module):
             "lam_e_jnt": lam_e_jnt,
             "hf_mult_end": hf_mult_end,
             "hf_mult_jnt": hf_mult_jnt,
+            "g_loc": g_loc,
+            "loc_bw": loc_bw,
+            "loc_lap_w": loc_lap_w,
             "w_end": w_end,
             "w_jnt": w_jnt,
             "zt_mult": zt_mult,
@@ -244,10 +252,20 @@ class JSPNOModelV10(V10ModelBase):
 
     route_name: str = "js_pno"
 
-    def __init__(self, d_model: int = 64, d_trunk: int = 80, n_no_per_joint: int = 8, n_cart_modes: int = 3) -> None:
+    def __init__(
+        self,
+        d_model: int = 64,
+        d_trunk: int = 80,
+        n_no_per_joint: int = 8,
+        n_cart_modes: int = 3,
+        use_local_frame: bool = True,
+        use_cross_joint_trunk: bool = True,
+    ) -> None:
         super().__init__()
         self.n_no_per_joint = n_no_per_joint
         self.n_cart_modes = n_cart_modes
+        self.use_local_frame = bool(use_local_frame)
+        self.use_cross_joint_trunk = bool(use_cross_joint_trunk)
         self.branch_net = _SpectralContextBranchNet(
             d_model=d_model, n_no_per_joint=n_no_per_joint, n_cart_modes=n_cart_modes
         )
@@ -269,11 +287,14 @@ class JSPNOModelV10(V10ModelBase):
         return torch.cat((lam_1d, lam_no), dim=0)                                  # (114,)
 
     @staticmethod
-    def _build_joint_block_design(spec_1d: torch.Tensor, j_no: torch.Tensor) -> torch.Tensor:
-        """构造每构型关节域块对角基矩阵 Psi_joint [N, 6, 114]（66 单轴物理谱 + 48 跨关节神经模态）。"""
+    def _build_joint_block_design(
+        spec_1d: torch.Tensor,
+        j_no: torch.Tensor,
+        w_loc: torch.Tensor | None = None,
+    ) -> torch.Tensor:
+        """构造每构型关节域块对角基矩阵 Psi_joint [N, 6, 114 (+ 6*M_ind)]（单轴物理谱 + 跨关节神经模态 + 多尺度局部帧）。"""
         n = spec_1d.shape[0]
         dev = spec_1d.device
-        # 合并每轴 [11 + n_no_per_joint] -> 再展平为 6 * 11 + 6 * n_no_per_joint
         k1 = spec_1d.shape[-1]   # 11
         k2 = j_no.shape[-1]      # 8
         psi_1d = torch.zeros((n, 6, 6 * k1), dtype=torch.float64, device=dev)
@@ -281,7 +302,35 @@ class JSPNOModelV10(V10ModelBase):
         for j in range(6):
             psi_1d[:, j, j * k1 : (j + 1) * k1] = spec_1d[:, j, :]
             psi_no[:, j, j * k2 : (j + 1) * k2] = j_no[:, j, :]
-        return torch.cat((psi_1d, psi_no), dim=-1)  # (N, 6, 114)
+        parts = [psi_1d, psi_no]
+        if w_loc is not None and w_loc.shape[-1] > 0:
+            m_ind = w_loc.shape[-1]
+            psi_loc = torch.zeros((n, 6, 6 * m_ind), dtype=torch.float64, device=dev)
+            for j in range(6):
+                psi_loc[:, j, j * m_ind : (j + 1) * m_ind] = w_loc
+            parts.append(psi_loc)
+        return torch.cat(parts, dim=-1)
+
+    @staticmethod
+    def _build_local_frame_penalty(
+        lm_dist: torch.Tensor,
+        g_loc: torch.Tensor,
+        loc_bw: torch.Tensor,
+        loc_lap_w: torch.Tensor,
+    ) -> torch.Tensor:
+        """构造 6*M_ind 块对角局部关节帧图拉普拉斯+维纳平滑先验精度矩阵（严格正定）。"""
+        m_ind = lm_dist.shape[0]
+        dev = lm_dist.device
+        eye_m = torch.eye(m_ind, dtype=torch.float64, device=dev)
+        A_lm = torch.exp(-0.5 * ((lm_dist / loc_bw) ** 2)) * (1.0 - eye_m)
+        L_graph = torch.diag(torch.sum(A_lm, dim=-1)) - A_lm
+        P_base = loc_lap_w * L_graph + eye_m
+        lam_j = (1.0 - g_loc) / (g_loc + 1e-3)  # (6,)
+        P_loc = torch.zeros((6 * m_ind, 6 * m_ind), dtype=torch.float64, device=dev)
+        for j in range(6):
+            sl = slice(j * m_ind, (j + 1) * m_ind)
+            P_loc[sl, sl] = lam_j[j] * P_base
+        return P_loc
 
     @staticmethod
     def _solve_linear_plus_nnls(
@@ -293,8 +342,9 @@ class JSPNOModelV10(V10ModelBase):
         pen_L: torch.Tensor,     # (d_lin,) 对角正则（Zone-1 刚体为 0，其余 > 0）
         well_rank: int,
         lam_e: torch.Tensor,
+        P_extra: tuple[slice, torch.Tensor] | None = None,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
-        """O(N_row D^2 + D^3) 加权正规方程 + Schur 补 24D/12D 可微 KKT QP 求解。"""
+        """O(N_row D^2 + D^3) 加权正规方程 + 有效自由度校正方差 + Schur 补可微 KKT QP 求解。"""
         n_row, d_lin = X_L.shape
         d_e = X_E.shape[1]
         dev = y_vec.device
@@ -311,6 +361,10 @@ class JSPNOModelV10(V10ModelBase):
 
         tr_L = torch.clamp(torch.trace(A_LL) / max(d_lin, 1), min=1e-12)
         A_LL_reg = 0.5 * (A_LL + A_LL.T) + torch.diag(pen_L) + (1e-10 * tr_L) * torch.eye(d_lin, dtype=torch.float64, device=dev)
+        if P_extra is not None:
+            sl_p, mat_p = P_extra
+            A_LL_reg = A_LL_reg.clone()
+            A_LL_reg[sl_p, sl_p] = A_LL_reg[sl_p, sl_p] + mat_p
         L_LL = safe_cholesky(A_LL_reg)
         A_inv_LE = torch.cholesky_solve(A_LE, L_LL)
         A_inv_bL = torch.cholesky_solve(b_L.unsqueeze(-1), L_LL).squeeze(-1)
@@ -324,8 +378,12 @@ class JSPNOModelV10(V10ModelBase):
         theta_L = A_inv_bL - A_inv_LE @ theta_E
 
         res = y_w - XL_w @ theta_L - XE_w @ theta_E
-        # 有效自由度（基于实际观测行与 Zone-1 / 有效正则秩）
-        dof_eff = float(max(n_row - well_rank - min(d_e, n_row // 4), 1))
+        # 精确帽子矩阵有效自由度校正 tr(H_L) = ||L_LL^{-1} XL_w^T||_F^2，彻底杜绝高容量主干/局部帧导致的方差低估！
+        with torch.no_grad():
+            h_solve = torch.linalg.solve_triangular(L_LL, XL_w.T, upper=False)
+            df_L = float(torch.sum(h_solve ** 2).item())
+            df_e = float(torch.sum(theta_E > 1e-6).item())
+            dof_eff = max(float(n_row) - min(df_L, 0.85 * float(n_row)) - min(df_e, 0.10 * float(n_row)), max(1.0, 0.05 * float(n_row)))
         sigma2 = torch.sum(res ** 2).clamp_min(1e-12) / dof_eff
 
         # 完整联合逆信息矩阵（用于严谨不确定度前推，3D 不可观方向自动高方差）
@@ -347,15 +405,42 @@ class JSPNOModelV10(V10ModelBase):
         # 层 4：分支网 + 跨关节神经算子主干（零查询负载）
         bp = self.branch_net(gr, eb)
         j_no_sup_u, j_no_qry_u, c_cart_sup_u, c_cart_qry_u = self.trunk_net(gr, bp["c_spec"])
+        if not self.use_cross_joint_trunk:
+            j_no_sup_u = torch.zeros_like(j_no_sup_u)
+            j_no_qry_u = torch.zeros_like(j_no_qry_u)
 
         spec_1d_sup_u = gr.spec_1d_sup_u.to(dtype=torch.float64)
         spec_1d_qry_u = gr.spec_1d_qry_u.to(dtype=torch.float64)
-        # 按支持集样本展开单轴与跨关节基底
-        Psi_j_sup_u = self._build_joint_block_design(spec_1d_sup_u, j_no_sup_u)  # (U, 6, 114)
-        Psi_j_qry_u = self._build_joint_block_design(spec_1d_qry_u, j_no_qry_u)  # (M_cfg, 6, 114)
-        Psi_j_sup = Psi_j_sup_u[phys.sup_unique_inv]                             # (b, 6, 114)
-        d_spec = Psi_j_sup.shape[-1]                                             # 114
-        lam_spec = self._assemble_joint_wiener_penalty(bp["g_1d"], bp["g_no"])   # (114,)
+        # 局部多尺度关节小波帧（基于混合拓扑 FPS 地标插值基，在支持集上居中以保持与零偏正交）
+        if self.use_local_frame:
+            w_lm_sup = gr.lm_interp_sup_u.to(dtype=torch.float64)
+            w_lm_qry = gr.lm_interp_qry_u.to(dtype=torch.float64)
+            w_lm_mean = torch.mean(w_lm_sup, dim=0, keepdim=True)
+            w_loc_sup_u = w_lm_sup - w_lm_mean
+            w_loc_qry_u = w_lm_qry - w_lm_mean
+            loc_rms = torch.sqrt(torch.mean(w_loc_sup_u ** 2, dim=0, keepdim=True) + 1e-4)
+            w_loc_sup_u = w_loc_sup_u / loc_rms
+            w_loc_qry_u = w_loc_qry_u / loc_rms
+            m_ind = w_loc_sup_u.shape[-1]
+            d_loc = 6 * m_ind
+            P_loc_base = self._build_local_frame_penalty(
+                gr.lm_dist_mat.to(dtype=torch.float64), bp["g_loc"], bp["loc_bw"], bp["loc_lap_w"]
+            )
+        else:
+            w_loc_sup_u = None
+            w_loc_qry_u = None
+            d_loc = 0
+            P_loc_base = None
+
+        # 按支持集样本展开三主干基底：66D 单轴物理谱 + 48D 跨关节神经模态 + 6*M_ind 局部小波帧
+        Psi_j_sup_u = self._build_joint_block_design(spec_1d_sup_u, j_no_sup_u, w_loc_sup_u)
+        Psi_j_qry_u = self._build_joint_block_design(spec_1d_qry_u, j_no_qry_u, w_loc_qry_u)
+        Psi_j_sup = Psi_j_sup_u[phys.sup_unique_inv]
+        d_glob = 66 + 6 * self.n_no_per_joint                                    # 114
+        d_spec = Psi_j_sup.shape[-1]                                             # 114 + d_loc
+        lam_glob = self._assemble_joint_wiener_penalty(bp["g_1d"], bp["g_no"])   # (114,)
+        if not self.use_cross_joint_trunk:
+            lam_glob = torch.cat((lam_glob[:66], torch.full((6 * self.n_no_per_joint,), 1e6, dtype=torch.float64, device=dev)))
 
         # 构造 TCP 中心坐标系下的末端观测方程
         d_obs, y_tcp, xg_tcp, xe_tcp, q_g1_tcp = build_tcp_obs_system(phys)
@@ -375,21 +460,11 @@ class JSPNOModelV10(V10ModelBase):
 
         if not phys.has_dual_encoder:
             # ------------------------------------------------------------------
-            # 视图 A/B（missing_obs_q / missing_obs_q_rot）：伴随耦合联合谱反演
+            # 视图 A/B（missing_obs_q / missing_obs_q_rot）：伴随耦合联合谱-帧反演
             # ------------------------------------------------------------------
-            # 将 1e-3 * A_adj_sup [mm/mrad, rad/mrad] 转至 TCP 中心均衡坐标 [dp_tcp_mm, phi_mrad]
-            a_mrad = 1e-3 * phys.A_adj_sup  # (b, 6, 6) [mm/mrad, rad/mrad]
-            d6 = torch.tensor([1.0, 1.0, 1.0, 1e3, 1e3, 1e3], dtype=torch.float64, device=dev)
-            a_bal = a_mrad * d6[None, :, None]  # (b, 6, 6) [mm/mrad, mrad/mrad]
-            p_exp = phys.p_nom_sup_m.unsqueeze(-1).expand(b, 3, 6)
-            a_tcp_dp = a_bal[:, :3, :] - torch.cross(p_exp, a_bal[:, 3:, :], dim=1)
-            a_tcp_6 = torch.cat((a_tcp_dp, a_bal[:, 3:, :]), dim=1)  # (b, 6, 6)
-            a_obs = a_tcp_6[:, :d_obs, :]                            # (b, d_obs, 6)
-
-            # 构型相关伴随正向算子 M_R = a_obs @ Psi_j_sup (b, d_obs, 114)
+            a_obs, _ = build_adjoint_tcp_mrad_torch(phys)  # (b, d_obs, 6)
             M_R_flat = torch.einsum("bdj,bjk->bdk", a_obs, Psi_j_sup).reshape(n_rows, d_spec)
-            # 统一尺度参照使维纳增益跨机型/跨预算完全尺度无关
-            m_scale_r = torch.clamp(torch.sum(M_R_flat ** 2) / max(d_spec, 1), min=1e-12)
+            m_scale_glob = torch.clamp(torch.sum(M_R_flat[:, :d_glob] ** 2) / max(d_glob, 1), min=1e-12)
             m_scale_c = torch.clamp(torch.sum(M_cart_flat ** 2) / max(d_cart, 1), min=1e-12)
             tr_g = torch.clamp(torch.sum(xg_tcp ** 2) / max(r_g, 1), min=1e-12) if r_g > 0 else torch.tensor(1.0, dtype=torch.float64, device=dev)
 
@@ -397,8 +472,14 @@ class JSPNOModelV10(V10ModelBase):
             pen_g = torch.zeros((r_g,), dtype=torch.float64, device=dev)
             if phys.well_rank < r_g:
                 pen_g[phys.well_rank :] = bp["lam_g2"] * tr_g
+            pen_loc_diag = torch.zeros((d_loc,), dtype=torch.float64, device=dev)
             pen_cart = lam_cart_val.expand(d_cart) * m_scale_c * 0.5
-            pen_L = torch.cat((pen_g, lam_spec * m_scale_r * 0.15, pen_cart), dim=0)
+            pen_L = torch.cat((pen_g, lam_glob * m_scale_glob * 0.15, pen_loc_diag, pen_cart), dim=0)
+
+            P_extra = None
+            if P_loc_base is not None and d_loc > 0:
+                m_scale_loc = torch.clamp(torch.sum(M_R_flat[:, d_glob:] ** 2) / max(d_loc, 1), min=1e-12)
+                P_extra = (slice(r_g + d_glob, r_g + d_spec), P_loc_base * (m_scale_loc * 0.20))
 
             theta_L, theta_E, Sigma_tot, sigma2 = self._solve_linear_plus_nnls(
                 X_L=X_L,
@@ -408,12 +489,12 @@ class JSPNOModelV10(V10ModelBase):
                 pen_L=pen_L,
                 well_rank=phys.well_rank,
                 lam_e=bp["lam_e"],
+                P_extra=P_extra,
             )
             gamma_G = theta_L[:r_g]
             c_spec_hat = theta_L[r_g : r_g + d_spec]
             c_cart_hat = theta_L[r_g + d_spec :]
 
-            # 查询点两步精确还原：c_R -> dq_res(q*) [mrad] -> (1e-3 * A_adj(q*)) @ dq_res + r_cart
             dq_res_qry = torch.einsum("cjk,k->cj", Psi_j_qry_u, c_spec_hat)  # (M_cfg, 6) mrad
             r_joint_left = torch.einsum("cab,cb->ca", 1e-3 * phys.A_adj_qry_u, dq_res_qry)
 
@@ -424,14 +505,11 @@ class JSPNOModelV10(V10ModelBase):
             r_cart_left = tcp_bal_to_left_phys_torch(r_cart_tcp6, phys.p_nom_qry_u_m)
             r_end_left = r_joint_left + r_cart_left
 
-            # 完整 6D 左坐标卡查询雅可比（覆盖 G、关节谱 R、笛卡尔补余、E）前推联合逆信息协方差
-            Phi_R_qry_u = torch.einsum("cab,cbk->cak", 1e-3 * phys.A_adj_qry_u, Psi_j_qry_u)  # (M_cfg, 6, 114)
+            Phi_R_qry_u = torch.einsum("cab,cbk->cak", 1e-3 * phys.A_adj_qry_u, Psi_j_qry_u)
             Phi_R_qry = Phi_R_qry_u[phys.query_indices]
-            # 笛卡尔补余左坐标卡查询雅可比（仅在可观测通道非零）
             Phi_C_tcp_u = torch.zeros((m_cfg, 6, d_cart), dtype=torch.float64, device=dev)
             for ch in range(d_obs):
                 Phi_C_tcp_u[:, ch, ch * self.n_cart_modes : (ch + 1) * self.n_cart_modes] = c_cart_qry_u
-            # T_tcp_inv 映射回物理左坐标卡
             p_q = phys.p_nom_qry_u_m
             inv_d6 = torch.tensor([1.0, 1.0, 1.0, 1e-3, 1e-3, 1e-3], dtype=torch.float64, device=dev)
             Phi_C_dp = Phi_C_tcp_u[:, :3, :] + torch.cross(p_q.unsqueeze(-1).expand(m_cfg, 3, d_cart), Phi_C_tcp_u[:, 3:, :], dim=1)
@@ -440,7 +518,6 @@ class JSPNOModelV10(V10ModelBase):
 
             Phi_all_qry = torch.cat((phys.Phi_G_red_qry, Phi_R_qry, Phi_C_qry, phys.Phi_E_bal_qry), dim=-1)
             cov_epi = torch.einsum("mab,bc,mdc->mad", Phi_all_qry, Sigma_tot, Phi_all_qry)
-            # 叠加被维纳滤波器截止的高频带经验残差功率与偶然噪声基底（TCP 中心均衡 -> 左坐标卡）
             knn_d = torch.mean(gr.qry_knn_hybrid_dist.to(dtype=torch.float64), dim=-1)[phys.query_indices]
             aleat_scale = sigma2 * bp["hf_mult_end"] * (1.0 + 0.5 * knn_d)
             eye6 = torch.eye(6, dtype=torch.float64, device=dev).unsqueeze(0)
@@ -458,12 +535,12 @@ class JSPNOModelV10(V10ModelBase):
             )
 
         # ------------------------------------------------------------------
-        # 视图 C（full 双编码器）：关节域零泄漏双主干谱分解 + 末端域伴随差分反演
+        # 视图 C（full 双编码器）：关节域零泄漏三主干谱-帧分解 + 末端域伴随差分反演
         # ------------------------------------------------------------------
         assert phys.dq_enc_work_norm is not None
         assert phys.tau_drv_bal_sup is not None and phys.tanh_drv_bal_sup is not None
+        assert phys.Phi_E_jnt_bal_qry is not None
 
-        # 1) 关节域（b*6 行）：I_6 零偏 + 114D 双主干谱 + 12D 驱动/空程非负 QP
         n_j = b * 6
         X_G_j = torch.eye(6, dtype=torch.float64, device=dev).unsqueeze(0).expand(b, 6, 6).reshape(n_j, 6)
         M_R_j = Psi_j_sup.reshape(n_j, d_spec)
@@ -473,14 +550,20 @@ class JSPNOModelV10(V10ModelBase):
         X_E_j[:, j_idx, 6 + j_idx] = phys.tanh_drv_bal_sup
         X_E_j_flat = X_E_j.reshape(n_j, 12)
 
-        m_scale_rj = torch.clamp(torch.sum(M_R_j ** 2) / max(d_spec, 1), min=1e-12)
+        m_scale_rj = torch.clamp(torch.sum(M_R_j[:, :d_glob] ** 2) / max(d_glob, 1), min=1e-12)
         pen_Lj = torch.cat(
             (
                 torch.zeros((6,), dtype=torch.float64, device=dev),
-                lam_spec * m_scale_rj * 0.12,
+                lam_glob * m_scale_rj * 0.12,
+                torch.zeros((d_loc,), dtype=torch.float64, device=dev),
             ),
             dim=0,
         )
+        P_extra_j = None
+        if P_loc_base is not None and d_loc > 0:
+            m_scale_loc_j = torch.clamp(torch.sum(M_R_j[:, d_glob:] ** 2) / max(d_loc, 1), min=1e-12)
+            P_extra_j = (slice(6 + d_glob, 6 + d_spec), P_loc_base * (m_scale_loc_j * 0.15))
+
         w_row_j = bp["w_jnt"].unsqueeze(-1).expand(b, 6).reshape(n_j)
         theta_Lj, theta_Ej, Sigma_tot_j, sigma2_j = self._solve_linear_plus_nnls(
             X_L=torch.cat((X_G_j, M_R_j), dim=-1),
@@ -490,18 +573,20 @@ class JSPNOModelV10(V10ModelBase):
             pen_L=pen_Lj,
             well_rank=6,
             lam_e=bp["lam_e_jnt"],
+            P_extra=P_extra_j,
         )
         dq0_jnt = theta_Lj[:6]
         c_spec_j = theta_Lj[6:]
         r_jnt_cfg_mrad = torch.einsum("cjk,k->cj", Psi_j_qry_u, c_spec_j)  # (M_cfg, 6) mrad
 
-        # 关节域前推协方差 (mrad^2)
+        # 关节域完整联合前推协方差（左坐标卡：同时含零偏、三主干谱帧与 12D 驱动/空程弹性交叉项）
+        A_qry_mrad = 1e-3 * phys.A_adj_qry
+        Phi_R_j_qry = torch.einsum("cab,cbk->cak", 1e-3 * phys.A_adj_qry_u, Psi_j_qry_u)[phys.query_indices]
+        Phi_j_all_left = torch.cat((A_qry_mrad, Phi_R_j_qry, phys.Phi_E_jnt_bal_qry), dim=-1)
+        cov_j_epi_left = torch.einsum("mab,bc,mdc->mad", Phi_j_all_left, Sigma_tot_j, Phi_j_all_left)
         eye6_u = torch.eye(6, dtype=torch.float64, device=dev).unsqueeze(0).expand(m_cfg, 6, 6)
-        Phi_j_L = torch.cat((eye6_u, Psi_j_qry_u), dim=-1)  # (M_cfg, 6, 120)
-        cov_j_epi = torch.einsum("mab,bc,mdc->mad", Phi_j_L, Sigma_tot_j[: 6 + d_spec, : 6 + d_spec], Phi_j_L)
         knn_d_cfg = torch.mean(gr.qry_knn_hybrid_dist.to(dtype=torch.float64), dim=-1)
-        cov_j_hf = (sigma2_j * bp["hf_mult_jnt"] * (1.0 + 0.35 * knn_d_cfg))[:, None, None] * eye6_u
-        cov_jnt_cond_mrad2 = (cov_j_epi + cov_j_hf)[phys.query_indices]
+        cov_jnt_cond_mrad2 = ((sigma2_j * bp["hf_mult_jnt"] * (1.0 + 0.35 * knn_d_cfg))[:, None, None] * eye6_u)[phys.query_indices]
 
         # 2) 末端域（一阶伴随差分）：X_G_red + 18D 笛卡尔补余 + 12D 离轴轴承非负 QP
         m_scale_ce = torch.clamp(torch.sum(M_cart_flat ** 2) / max(d_cart, 1), min=1e-12)
@@ -542,7 +627,7 @@ class JSPNOModelV10(V10ModelBase):
         cov_hf_e = tcp_bal_cov_to_left_phys_cov_torch(
             (sigma2_e * bp["hf_mult_end"]) * eye6.expand(m_cond, 6, 6), phys.p_nom_qry_m
         )
-        cov_end_cond = cov_epi_e + cov_hf_e
+        cov_end_cond = cov_epi_e + cov_hf_e + cov_j_epi_left
 
         return restore_from_quotient_v10(
             phys,

@@ -27,6 +27,7 @@ from V10.src.models.quotient_base import (
     ModelForwardOutputV10,
     PreparedEpisodeV10,
     V10ModelBase,
+    build_adjoint_tcp_mrad_torch,
     build_tcp_obs_system,
     restore_from_quotient_v10,
     safe_cholesky,
@@ -70,6 +71,7 @@ def _run_schur_cavity_damped_ep(
     e_slice: slice,              # 弹性块切片（长 d_e）
     n_sweeps: int = 3,
     rho_ep: float = 0.65,
+    ep_gate: torch.Tensor | None = None,  # (d_e,) in [0, 1]，按激励可观度平滑抑制未观测维度截断正尾幽灵偏置
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """在 d_e 维弹性边缘块上执行标准阻尼腔分布 EP（Minka 2001），再经精确 Woodbury 回传完整 D×D 联合后验。
 
@@ -110,6 +112,9 @@ def _run_schur_cavity_damped_ep(
         tau_cap = 1e6 * torch.max(torch.diagonal(Lam0_ee)).clamp_min(1.0)
         tau_tgt = torch.minimum(torch.clamp(prec_plus - cav_prec, min=0.0), tau_cap)
         nu_tgt = mu_plus * prec_plus - cav_nu
+        if ep_gate is not None:
+            tau_tgt = tau_tgt * ep_gate
+            nu_tgt = nu_tgt * ep_gate
 
         tau_site = (1.0 - rho_ep) * tau_site + rho_ep * tau_tgt
         nu_site = (1.0 - rho_ep) * nu_site + rho_ep * nu_tgt
@@ -335,9 +340,10 @@ class PFGVNPModelV10(V10ModelBase):
         y_obs: torch.Tensor,          # (b, d_obs)
         X_G: torch.Tensor,            # (b, d_obs, r_g)
         X_E: torch.Tensor,            # (b, d_obs, d_e)
-        J_lm: torch.Tensor,           # (b, d_obs, m_ind * d_obs) 诱导地标观测雅可比
+        J_lm: torch.Tensor,           # (b, d_obs, m_ind * lm_ch) 诱导地标观测雅可比
         J_harm: torch.Tensor,         # (b, d_obs, d_harm) 1x/2x 谐波观测雅可比
         lm_dist: torch.Tensor,        # (m_ind, m_ind) FPS 地标混合距离矩阵
+        lm_ch: int,                   # 每个诱导地标的通道数（单通道关节流形与全量均为 6）
         well_rank: int,
         h_fac: torch.Tensor,
         h_var: torch.Tensor,
@@ -348,7 +354,7 @@ class PFGVNPModelV10(V10ModelBase):
         r_g = X_G.shape[-1]
         d_e = X_E.shape[-1]
         m_ind = lm_dist.shape[0]
-        d_lm = m_ind * d_obs
+        d_lm = m_ind * lm_ch
         d_harm = J_harm.shape[-1]
         d_tot = r_g + d_e + d_lm + d_harm
         dev = y_obs.device
@@ -382,7 +388,8 @@ class PFGVNPModelV10(V10ModelBase):
         aleat_mult = torch.tensor(1.0, dtype=torch.float64, device=dev)
 
         eye_m = torch.eye(m_ind, dtype=torch.float64, device=dev)
-        eye_d = torch.eye(d_obs, dtype=torch.float64, device=dev)
+        eye_lm = torch.eye(lm_ch, dtype=torch.float64, device=dev)
+        last_Lam_lik = torch.zeros((d_tot, d_tot), dtype=torch.float64, device=dev)
 
         for r_idx in range(self.n_gnn_rounds):
             h_fac, h_var, gn_out = self.factor_gnn(h_fac, h_var, c_glob, fac_stats, var_stats, d_obs)
@@ -396,26 +403,30 @@ class PFGVNPModelV10(V10ModelBase):
             # 1) 汇聚加性观测自然参数 Lambda_lik = sum_i J_i^T W_i J_i, eta_lik = sum_i J_i^T W_i y_i
             WJ = torch.einsum("bij,bjk->bik", W_obs, J_all)
             Lam_lik = torch.einsum("bij,bik->jk", J_all, WJ)
+            last_Lam_lik = Lam_lik
             Wy = torch.einsum("bij,bj->bi", W_obs, y_obs)
             eta_lik = torch.einsum("bij,bi->j", J_all, Wy)
 
-            # 2) 构造数据驱动先验精度（Zone-1 刚体永久严格零先验 Lambda_0 == 0！）
+            # 2) 构造数据驱动先验精度（Zone-1 刚体永久严格零先验；3D 不可观弹性列自动增强先验稳态收缩）
             ard_m = gn_out["ard_mult"]
             Lam_base = 0.5 * (Lam_lik + Lam_lik.T)
             diag_prior = torch.zeros((d_tot,), dtype=torch.float64, device=dev)
             if well_rank < r_g:
                 diag_prior[well_rank:r_g] = alpha_g2 * ard_m[0]
-            diag_prior[sl_e] = alpha_e * ard_m[1]
+            exc_e = torch.clamp(torch.diagonal(Lam_lik[sl_e, sl_e]), min=0.0) / (tr_e + 1e-12)
+            unobs_boost = 1.0 + 30.0 * torch.exp(-exc_e / 0.03)
+            diag_prior[sl_e] = alpha_e * ard_m[1] * unobs_boost
+            ep_gate = exc_e / (exc_e + 0.02)
             if d_harm > 0:
                 diag_prior[sl_h] = alpha_harm * ard_m[4]
             Lam_base = Lam_base + torch.diag(diag_prior)
 
-            # FPS 诱导地标图拉普拉斯平滑因子精度（按通道 Kronecker 扩展至 m_ind * d_obs）
+            # FPS 诱导地标图拉普拉斯平滑因子精度（按地标通道 lm_ch Kronecker 扩展）
             A_lm = torch.exp(-0.5 * ((lm_dist / gn_out["lm_bw"]) ** 2)) * (1.0 - eye_m)
             deg = torch.sum(A_lm, dim=-1)
             L_graph = torch.diag(deg) - A_lm
             P_lm_1d = alpha_lm_base * (gn_out["lm_lap_w"] * L_graph + gn_out["lm_diag_w"] * eye_m) * ard_m[3]
-            P_lm_full = torch.kron(P_lm_1d, eye_d)
+            P_lm_full = torch.kron(P_lm_1d, eye_lm)
             Lam_base = Lam_base.clone()
             Lam_base[sl_lm, sl_lm] = Lam_base[sl_lm, sl_lm] + P_lm_full
             # 极微数值安全底线（1e-11）保持 Zone-1 零先验语义
@@ -425,10 +436,9 @@ class PFGVNPModelV10(V10ModelBase):
             L_base = safe_cholesky(Lam_base)
             Sigma0 = torch.cholesky_inverse(L_base)
             mu0 = Sigma0 @ eta_lik
-            # 仅在末轮（或全轮）运行标准阻尼 EP：前轮用 1 步快速暖启，终轮跑满 ep_sweeps 轮精收
             sweeps = self.ep_sweeps if r_idx == self.n_gnn_rounds - 1 else 1
             mu_post, Sigma_post = _run_schur_cavity_damped_ep(
-                mu0_full=mu0, Sigma0_full=Sigma0, e_slice=sl_e, n_sweeps=sweeps, rho_ep=0.65
+                mu0_full=mu0, Sigma0_full=Sigma0, e_slice=sl_e, n_sweeps=sweeps, rho_ep=0.65, ep_gate=ep_gate
             )
 
             # 4) 更新下一轮无量纲后验证据统计（供二分 Factor-GNN 与 MacKay 经验贝叶斯更新）
@@ -474,17 +484,19 @@ class PFGVNPModelV10(V10ModelBase):
                 e_en = (torch.sum(mu_post[sl_e] ** 2) + torch.trace(Sigma_post[sl_e, sl_e])).detach().clamp_min(1e-12)
                 alpha_e = torch.clamp(0.5 * alpha_e + 0.5 * (float(d_e) * res_var_now / e_en), min=1e-4 * tr_e, max=20.0 * tr_e)
 
-        # 在线残差方差定标（使后验协方差与实测残差能量精确校准）
+        # 在线 MacKay 有效自由度方差定标：gamma_eff = tr(Lam_lik @ Sigma_post)
         res_fin = y_obs - torch.einsum("bdk,k->bd", J_all, mu_post)
         quad_fin = torch.sum(res_fin * torch.einsum("bij,bj->bi", last_W_obs, res_fin)).clamp_min(1e-12)
-        dof_eff = float(max(b * d_obs - well_rank - min(d_e, b), 1))
+        with torch.no_grad():
+            df_bayes = float(torch.sum(last_Lam_lik * Sigma_post).item())
+            dof_eff = max(float(b * d_obs) - min(max(df_bayes, float(well_rank)), 0.85 * float(b * d_obs)), max(1.0, 0.05 * float(b * d_obs)))
         sigma2 = quad_fin / dof_eff
         Sigma_post_cal = sigma2 * Sigma_post
 
         return {
             "gamma_G": mu_post[sl_g],
             "theta_E": mu_post[sl_e],
-            "u_lm": mu_post[sl_lm].view(m_ind, d_obs),
+            "u_lm": mu_post[sl_lm].view(m_ind, lm_ch),
             "c_harm": mu_post[sl_h],
             "mu_post": mu_post,
             "Sigma_post": Sigma_post_cal,
@@ -514,21 +526,19 @@ class PFGVNPModelV10(V10ModelBase):
 
         # 1. 末端域联合因子图 + 腔分布标准阻尼 EP
         d_obs, y_tcp, xg_tcp, xe_tcp, _ = build_tcp_obs_system(phys)
-        # 地标观测雅可比 J_lm [b, d_obs, M_ind * d_obs]
         eye_d = torch.eye(d_obs, dtype=torch.float64, device=dev)
-        J_lm_end = (W_lm_sup[:, :, None, None] * eye_d[None, None, :, :]).permute(0, 2, 1, 3).reshape(b, d_obs, m_ind * d_obs)
 
         if not phys.has_dual_encoder:
-            # 单通道：将 24D 关节谐波经伴随矩阵推前至 TCP 中心 d_obs 维
-            a_mrad = 1e-3 * phys.A_adj_sup
-            d6 = torch.tensor([1.0, 1.0, 1.0, 1e3, 1e3, 1e3], dtype=torch.float64, device=dev)
-            a_bal = a_mrad * d6[None, :, None]
-            p_exp = phys.p_nom_sup_m.unsqueeze(-1).expand(b, 3, 6)
-            a_tcp_6 = torch.cat((a_bal[:, :3, :] - torch.cross(p_exp, a_bal[:, 3:, :], dim=1), a_bal[:, 3:, :]), dim=1)
-            J_harm_end = torch.einsum("bdj,bjk->bdk", a_tcp_6[:, :d_obs, :], Psi_h_sup)  # (b, d_obs, 24)
+            # 单通道（mq / 3d）：FPS 诱导地标与 24D 谐波全部建在 6D 关节流形上，经精确伴随矩阵推前至 TCP 观测空间！
+            a_tcp_obs, _ = build_adjoint_tcp_mrad_torch(phys)  # (b, d_obs, 6)
+            J_lm_end = (W_lm_sup[:, None, :, None] * a_tcp_obs[:, :, None, :]).reshape(b, d_obs, m_ind * 6)
+            J_harm_end = torch.einsum("bdj,bjk->bdk", a_tcp_obs, Psi_h_sup)  # (b, d_obs, 24)
+            lm_ch_end = 6
         else:
-            # 双编码器末端域：谐波留在关节域无泄漏直解，末端域仅留 FPS 诱导地标承接静态二阶余项
+            # 双编码器末端域：关节地标与谐波留在关节域无泄漏直解，末端域仅留笛卡尔 FPS 地标承接静态二阶余项
+            J_lm_end = (W_lm_sup[:, :, None, None] * eye_d[None, None, :, :]).permute(0, 2, 1, 3).reshape(b, d_obs, m_ind * d_obs)
             J_harm_end = torch.zeros((b, d_obs, 0), dtype=torch.float64, device=dev)
+            lm_ch_end = d_obs
 
         sol_end = self._solve_factor_graph_domain(
             y_obs=y_tcp,
@@ -537,6 +547,7 @@ class PFGVNPModelV10(V10ModelBase):
             J_lm=J_lm_end,
             J_harm=J_harm_end,
             lm_dist=lm_dist,
+            lm_ch=lm_ch_end,
             well_rank=phys.well_rank,
             h_fac=h_fac,
             h_var=h_var,
@@ -545,28 +556,27 @@ class PFGVNPModelV10(V10ModelBase):
         )
 
         # 构造查询点残差均值与完整联合后验协方差前推（保留 G-E-R 全部非零交叉协方差！）
-        r_lm_qry = W_lm_qry @ sol_end["u_lm"]  # (M_cfg, d_obs)
-        r_lm_tcp6 = torch.zeros((m_cfg, 6), dtype=torch.float64, device=dev)
-        r_lm_tcp6[:, :d_obs] = r_lm_qry
-        r_lm_left = tcp_bal_to_left_phys_torch(r_lm_tcp6, phys.p_nom_qry_u_m)
-
-        # 完整查询雅可比 Phi_all_qry [M_cond, 6, D]（左坐标卡物理单位），一次性前推含交叉项的 Sigma_post
         inv_d6 = torch.tensor([1.0, 1.0, 1.0, 1e-3, 1e-3, 1e-3], dtype=torch.float64, device=dev)
-        J_lm_qry_tcp6 = torch.zeros((m_cfg, 6, m_ind * d_obs), dtype=torch.float64, device=dev)
-        J_lm_qry_obs = (W_lm_qry[:, :, None, None] * eye_d[None, None, :, :]).permute(0, 2, 1, 3).reshape(m_cfg, d_obs, m_ind * d_obs)
-        J_lm_qry_tcp6[:, :d_obs, :] = J_lm_qry_obs
-        p_q = phys.p_nom_qry_u_m
-        J_lm_dp = J_lm_qry_tcp6[:, :3, :] + torch.cross(p_q.unsqueeze(-1).expand(m_cfg, 3, m_ind * d_obs), J_lm_qry_tcp6[:, 3:, :], dim=1)
-        Phi_lm_qry = (torch.cat((J_lm_dp, J_lm_qry_tcp6[:, 3:, :]), dim=1) * inv_d6[None, :, None])[phys.query_indices]
-
         if not phys.has_dual_encoder:
+            a_qry_left = 1e-3 * phys.A_adj_qry_u  # (M_cfg, 6, 6)
+            dq_lm_qry = W_lm_qry @ sol_end["u_lm"]  # (M_cfg, 6) mrad
             dq_h_qry = torch.einsum("cjk,k->cj", Psi_h_qry_u, sol_end["c_harm"])
-            r_harm_left = torch.einsum("cab,cb->ca", 1e-3 * phys.A_adj_qry_u, dq_h_qry)
-            r_end_left = r_lm_left + r_harm_left
-            Phi_harm_qry = torch.einsum("cab,cbk->cak", 1e-3 * phys.A_adj_qry_u, Psi_h_qry_u)[phys.query_indices]
+            r_end_left = torch.einsum("cab,cb->ca", a_qry_left, dq_lm_qry + dq_h_qry)
+            Phi_lm_qry = (W_lm_qry[:, None, :, None] * a_qry_left[:, :, None, :]).reshape(m_cfg, 6, m_ind * 6)[phys.query_indices]
+            Phi_harm_qry = torch.einsum("cab,cbk->cak", a_qry_left, Psi_h_qry_u)[phys.query_indices]
             Phi_all_end = torch.cat((phys.Phi_G_red_qry, phys.Phi_E_bal_qry, Phi_lm_qry, Phi_harm_qry), dim=-1)
         else:
-            r_end_left = r_lm_left
+            r_lm_qry = W_lm_qry @ sol_end["u_lm"]  # (M_cfg, d_obs)
+            r_lm_tcp6 = torch.zeros((m_cfg, 6), dtype=torch.float64, device=dev)
+            r_lm_tcp6[:, :d_obs] = r_lm_qry
+            r_end_left = tcp_bal_to_left_phys_torch(r_lm_tcp6, phys.p_nom_qry_u_m)
+
+            J_lm_qry_tcp6 = torch.zeros((m_cfg, 6, m_ind * d_obs), dtype=torch.float64, device=dev)
+            J_lm_qry_obs = (W_lm_qry[:, :, None, None] * eye_d[None, None, :, :]).permute(0, 2, 1, 3).reshape(m_cfg, d_obs, m_ind * d_obs)
+            J_lm_qry_tcp6[:, :d_obs, :] = J_lm_qry_obs
+            p_q = phys.p_nom_qry_u_m
+            J_lm_dp = J_lm_qry_tcp6[:, :3, :] + torch.cross(p_q.unsqueeze(-1).expand(m_cfg, 3, m_ind * d_obs), J_lm_qry_tcp6[:, 3:, :], dim=1)
+            Phi_lm_qry = (torch.cat((J_lm_dp, J_lm_qry_tcp6[:, 3:, :]), dim=1) * inv_d6[None, :, None])[phys.query_indices]
             Phi_all_end = torch.cat((phys.Phi_G_red_qry, phys.Phi_E_bal_qry, Phi_lm_qry), dim=-1)
 
         cov_joint_epi = torch.einsum("mab,bc,mdc->mad", Phi_all_end, sol_end["Sigma_post"], Phi_all_end)
@@ -584,6 +594,7 @@ class PFGVNPModelV10(V10ModelBase):
         if phys.has_dual_encoder:
             assert phys.dq_enc_work_norm is not None
             assert phys.tau_drv_bal_sup is not None and phys.tanh_drv_bal_sup is not None
+            assert phys.Phi_E_jnt_bal_qry is not None
             eye6_2 = torch.eye(6, dtype=torch.float64, device=dev)
             X_G_j = eye6_2.unsqueeze(0).expand(b, 6, 6)
             X_E_j = torch.zeros((b, 6, 12), dtype=torch.float64, device=dev)
@@ -599,6 +610,7 @@ class PFGVNPModelV10(V10ModelBase):
                 J_lm=J_lm_j,
                 J_harm=Psi_h_sup,
                 lm_dist=lm_dist,
+                lm_ch=6,
                 well_rank=6,
                 h_fac=sol_end["h_fac"],
                 h_var=sol_end["h_var"],
@@ -611,20 +623,15 @@ class PFGVNPModelV10(V10ModelBase):
             r_jnt_h = torch.einsum("cjk,k->cj", Psi_h_qry_u, sol_jnt["c_harm"])
             r_jnt_cfg = r_jnt_lm + r_jnt_h
 
-            # 关节域完整联合交叉协方差前推（零偏 + 地标 + 谐波，不含弹性项避免重复叠加）
-            J_lm_jq = (W_lm_qry[:, :, None, None] * eye6_2[None, None, :, :]).permute(0, 2, 1, 3).reshape(m_cfg, 6, m_ind * 6)
-            J_q_sub = torch.cat((eye6_2.unsqueeze(0).expand(m_cfg, 6, 6), J_lm_jq, Psi_h_qry_u), dim=-1)
-            # 抽取 Sigma_post 对应 [G(0:6), lm(18:18+6M), harm(18+6M:)] 索引
-            idx_sub = torch.cat(
-                (
-                    torch.arange(0, 6, device=dev),
-                    torch.arange(18, 18 + m_ind * 6 + 24, device=dev),
-                )
-            )
-            S_j_sub = sol_jnt["Sigma_post"].index_select(0, idx_sub).index_select(1, idx_sub)
-            cov_j_epi = torch.einsum("mab,bc,mdc->mad", J_q_sub, S_j_sub, J_q_sub)[phys.query_indices]
-            cov_j_al = (sol_jnt["sigma2"] * sol_jnt["aleat_mult"] * (1.0 + 0.35 * knn_d))[:, None, None] * eye6
-            cov_jnt_cond = cov_j_epi + cov_j_al
+            # 完整推前关节域联合后验（含零偏、12D 驱动/空程弹性、诱导地标与谐波的全部交叉协方差！）至左坐标卡
+            a_q_cond = 1e-3 * phys.A_adj_qry
+            a_q_u = 1e-3 * phys.A_adj_qry_u
+            Phi_lm_j_left = (W_lm_qry[:, None, :, None] * a_q_u[:, :, None, :]).reshape(m_cfg, 6, m_ind * 6)[phys.query_indices]
+            Phi_h_j_left = torch.einsum("cab,cbk->cak", a_q_u, Psi_h_qry_u)[phys.query_indices]
+            Phi_j_full = torch.cat((a_q_cond, phys.Phi_E_jnt_bal_qry, Phi_lm_j_left, Phi_h_j_left), dim=-1)
+            cov_j_epi_left = torch.einsum("mab,bc,mdc->mad", Phi_j_full, sol_jnt["Sigma_post"], Phi_j_full)
+            cov_end_cond = cov_end_cond + cov_j_epi_left
+            cov_jnt_cond = (sol_jnt["sigma2"] * sol_jnt["aleat_mult"] * (1.0 + 0.35 * knn_d))[:, None, None] * eye6
 
         return restore_from_quotient_v10(
             phys,

@@ -178,6 +178,7 @@ def _dp_train_chunk_worker(
                 r_true,
                 p00_m=ep_t.phys.p_nom_qry_m,
                 obs_is_3d=bool(pack["obs_is_3d"]),
+                jitter=1e-9,
             )
             if out.aux_reg_loss is not None and jac_reg_weight > 0.0:
                 loss = loss + jac_reg_weight * out.aux_reg_loss
@@ -840,6 +841,7 @@ def train_v10_route(
                                     r_true,
                                     p00_m=ep_t.phys.p_nom_qry_m,
                                     obs_is_3d=bool(pack["obs_is_3d"]),
+                                    jitter=1e-9,
                                 )
                                 if out.aux_reg_loss is not None and jac_reg_weight > 0.0:
                                     loss = loss + jac_reg_weight * out.aux_reg_loss

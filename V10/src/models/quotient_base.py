@@ -293,6 +293,41 @@ def build_tcp_obs_system(
     return d_obs, y_tcp, xg_tcp, xe_tcp, q_g1
 
 
+def build_adjoint_tcp_mrad_torch(
+    phys: "QuotientPhysicsTensors",
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """构造 TCP 中心均衡坐标下的精确关节伴随雅可比算子（零参数，单位 [mm/mrad, mrad/mrad]）。
+
+    返回：
+    - `A_tcp_sup`：形状 `(b, d_obs, 6)`，将 6D 关节误差 (mrad) 映射至支持集 TCP 观测坐标（3D 为前 3 行，6D 为完整 6 行）；
+    - `A_tcp_qry_u`：形状 `(M_cfg, 6, 6)`，将唯一查询构型的 6D 关节误差 (mrad) 映射至 6D TCP 均衡坐标。
+    """
+    dev = phys.A_adj_sup.device
+    d6 = torch.tensor([1.0, 1.0, 1.0, 1e3, 1e3, 1e3], dtype=torch.float64, device=dev)
+    b = phys.b
+    m_cfg = phys.m_cfg
+    d_obs = 3 if phys.all_obs_3d else 6
+
+    a_sup_bal = (1e-3 * phys.A_adj_sup) * d6[None, :, None]  # (b, 6, 6)
+    p_s = phys.p_nom_sup_m.unsqueeze(-1).expand(b, 3, 6)
+    a_sup_tcp6 = torch.cat((a_sup_bal[:, :3, :] - torch.cross(p_s, a_sup_bal[:, 3:, :], dim=1), a_sup_bal[:, 3:, :]), dim=1)
+    a_sup_obs = a_sup_tcp6[:, :d_obs, :]
+
+    a_qry_bal = (1e-3 * phys.A_adj_qry_u) * d6[None, :, None]  # (M_cfg, 6, 6)
+    p_q = phys.p_nom_qry_u_m.unsqueeze(-1).expand(m_cfg, 3, 6)
+    a_qry_tcp6 = torch.cat((a_qry_bal[:, :3, :] - torch.cross(p_q, a_qry_bal[:, 3:, :], dim=1), a_qry_bal[:, 3:, :]), dim=1)
+    return a_sup_obs, a_qry_tcp6
+
+
+def _equilibrate_col_scales(mat: np.ndarray, floor_ratio: float = 0.20) -> np.ndarray:
+    """尺度无关、3D 安全的弹性列均衡定标器（防止 3D 视图下腕部不可观列除以 1e-6 导致 6D 旋转分量百万倍爆炸）。"""
+    n_rows = max(int(mat.shape[0]), 1)
+    rms_col = np.linalg.norm(mat, axis=0) / math.sqrt(float(n_rows))
+    pos = rms_col[rms_col > 1e-9]
+    rms_ref = max(float(np.median(pos)), 1e-6) if len(pos) > 0 else 1e-6
+    return np.maximum(rms_col, floor_ratio * rms_ref)
+
+
 def project_zone1_orth_vec(v: torch.Tensor, u_z1: torch.Tensor) -> torch.Tensor:
     """将观测空间向量 v (N_obs,) 两步重正交投影至 Zone-1 良态刚体子空间正交补。"""
     if u_z1.shape[1] == 0:
@@ -647,7 +682,7 @@ def prepare_quotient_workspace_v10(
         off_idx = list(OFFAXIS_E18_INDICES)
         drv_idx = list(DRIVE_E18_INDICES)
         xe_end_w = ops.X_E_stacked[:, off_idx] * w_d[:, None]  # (N_obs, 12)
-        e_col_end = np.maximum(np.linalg.norm(xe_end_w, axis=0) / math.sqrt(max(n_obs, 1)), 1e-6)
+        e_col_end = _equilibrate_col_scales(xe_end_w, floor_ratio=0.20)
         X_E_bal_w = xe_end_w / e_col_end[None, :]
         Phi_E_bal_qry = ops.Phi_E_qry[:, :, off_idx] / e_col_end[None, None, :]
         d_e_end = 12
@@ -656,8 +691,8 @@ def prepare_quotient_workspace_v10(
         tau_drv_sup = ops.tau_3d_sup_scaled[:, :, 0]  # (b, 6)
         tau_peak = max(float(np.max(np.linalg.norm(ops.tau_3d_sup_scaled, axis=-1))), 1e-12)
         tanh_drv_sup = np.tanh(np.clip(tau_drv_sup / tau_peak, -1.0, 1.0) / ODD_BACKLASH_BETA_V10)  # (b, 6)
-        c_drv = np.maximum(np.linalg.norm(tau_drv_sup, axis=0) / math.sqrt(max(b, 1)), 1e-6)
-        c_odd = np.maximum(np.linalg.norm(tanh_drv_sup, axis=0) / math.sqrt(max(b, 1)), 1e-6)
+        c_drv = _equilibrate_col_scales(tau_drv_sup, floor_ratio=0.20)
+        c_odd = _equilibrate_col_scales(tanh_drv_sup, floor_ratio=0.20)
         tau_drv_bal_sup = tau_drv_sup / c_drv[None, :]
         tanh_drv_bal_sup = tanh_drv_sup / c_odd[None, :]
         Phi_E_jnt_bal_qry = np.concatenate(
@@ -680,10 +715,10 @@ def prepare_quotient_workspace_v10(
         scale_work = float(np.sqrt(float(np.dot(y_work_raw, y_work_raw)) / float(n_obs) + eps_safe))
         y_work_norm = y_work_raw / scale_work
 
-        # 统一 24 维广义弹性基 [18 线性柔顺, 6 奇对称空程] 确定性列均衡
+        # 统一 24 维广义弹性基 [18 线性柔顺, 6 奇对称空程] 确定性 3D 安全列均衡
         xe_gen_w = np.hstack((ops.X_E_stacked, ops.X_E_odd_stacked)) * w_d[:, None]  # (N_obs, 24)
         phi_e_gen_qry = np.concatenate((ops.Phi_E_qry, ops.Phi_E_odd_qry), axis=-1)  # (M_cond, 6, 24)
-        e_col_gen = np.maximum(np.linalg.norm(xe_gen_w, axis=0) / math.sqrt(max(n_obs, 1)), 1e-6)
+        e_col_gen = _equilibrate_col_scales(xe_gen_w, floor_ratio=0.20)
         X_E_bal_w = xe_gen_w / e_col_gen[None, :]
         Phi_E_bal_qry = phi_e_gen_qry / e_col_gen[None, None, :]
         d_e_end = 24
@@ -1023,6 +1058,7 @@ __all__ = [
     "QuotientPhysicsTensors",
     "QuotientPredictorV10",
     "V10ModelBase",
+    "build_adjoint_tcp_mrad_torch",
     "build_tcp_obs_system",
     "ensure_spd_6x6",
     "left_bal_to_tcp_bal_torch",

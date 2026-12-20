@@ -32,17 +32,19 @@ from V10.src.models.quotient_base import (
     ModelForwardOutputV10,
     PreparedEpisodeV10,
     V10ModelBase,
+    build_adjoint_tcp_mrad_torch,
     build_tcp_obs_system,
     project_zone1_orth_vec,
     restore_from_quotient_v10,
     safe_cholesky,
+    solve_nnls_qp_diff,
     tcp_bal_cov_to_left_phys_cov_torch,
     tcp_bal_to_left_phys_torch,
 )
 
 
 class _RelGeoBiasMLP(nn.Module):
-    """基于混合拓扑距离与机械圆周谐波相位差的 0-齐次相对几何注意力偏置编码器。"""
+    """基于混合拓扑距离与机械圆周谐波相位差的多尺度可学习温度 0-齐次相对几何注意偏置编码器。"""
 
     def __init__(self, n_heads: int = 4) -> None:
         super().__init__()
@@ -52,10 +54,13 @@ class _RelGeoBiasMLP(nn.Module):
             nn.GELU(),
             nn.Linear(32, n_heads),
         )
+        # 多尺度初始温度 [~4.5, ~9.0, ~18.0, ~36.0]，兼顾密集 b=512 局部锐利插值与稀疏 b=8 全局平滑
+        init_log = torch.linspace(1.5, 3.6, steps=n_heads)
+        self.log_dist_temp = nn.Parameter(init_log)
 
     def forward(self, rel_feat: torch.Tensor, hybrid_dist: torch.Tensor) -> torch.Tensor:
-        # 返回 (H, N_q, N_k)，叠加温和距离先验偏置保证训练初期局部注意聚焦
-        bias = self.net(rel_feat) - 2.5 * hybrid_dist.unsqueeze(-1)
+        temp = torch.exp(torch.clamp(self.log_dist_temp, -1.0, 4.5))  # (H,)
+        bias = self.net(rel_feat) - temp[None, None, :] * hybrid_dist.unsqueeze(-1)
         return bias.permute(2, 0, 1)
 
 
@@ -341,22 +346,10 @@ class POICNPModelV10(V10ModelBase):
             A_inv_GE = torch.zeros((0, d_e), dtype=torch.float64, device=dev)
             A_inv_gG = torch.zeros((0,), dtype=torch.float64, device=dev)
 
-        # 显式 66D 块曲率 Schur 补无约束 GN 求解 -> 1-齐次非负投影 -> 精确条件刚体回代
+        # 显式 66D 块曲率 Schur 补 + 精确可微 KKT 非负弹性二次规划 + 精确条件刚体回代
         S_E = 0.5 * (H_EE_reg - H_GE.T @ A_inv_GE + (H_EE_reg - H_GE.T @ A_inv_GE).T)
         c_E = g_E - H_GE.T @ A_inv_gG
-        L_SE = safe_cholesky(S_E)
-        theta_E_unc = torch.cholesky_solve(c_E.unsqueeze(-1), L_SE).squeeze(-1)
-        theta_E = torch.clamp(theta_E_unc, min=0.0)
-        # 2 步投影牛顿精修（用确定性幂迭代步长分母避免 SVD 重奇异值反向 NaN）
-        with torch.no_grad():
-            v_s = torch.ones((d_e,), dtype=torch.float64, device=dev)
-            v_s = v_s / torch.linalg.norm(v_s).clamp_min(1e-12)
-            for _ in range(10):
-                v_s = S_E @ v_s
-                v_s = v_s / torch.linalg.norm(v_s).clamp_min(1e-12)
-        L_s_norm = torch.dot(v_s, S_E @ v_s).clamp_min(1e-8)
-        for _ in range(2):
-            theta_E = torch.clamp(theta_E - (S_E @ theta_E - c_E) / L_s_norm, min=0.0)
+        theta_E = solve_nnls_qp_diff(S_E, c_E)
         gamma_G = A_inv_gG - A_inv_GE @ theta_E if r_g > 0 else torch.zeros((0,), dtype=torch.float64, device=dev)
 
         # 返回块曲率矩阵 H_GN 供终层协方差前推
@@ -440,12 +433,21 @@ class POICNPModelV10(V10ModelBase):
         bias_ss = self.rel_bias(rel_ss, gr.pair_hybrid_dist)
         bias_qs = self.rel_bias(rel_qs, gr.qry_sup_hybrid_dist)
 
-        # 物理算子系统（TCP 中心均衡坐标）
+        # 物理算子系统（TCP 中心均衡坐标）与单通道伴随提升算子（将笛卡尔残差严格 1-齐次映射至关节流形）
         d_obs, y_tcp, xg_tcp, xe_tcp, q_g1_tcp = build_tcp_obs_system(phys)
         u_inv = phys.sup_unique_inv
         cnt_u = torch.zeros((u_cnt,), dtype=torch.float64, device=dev)
         cnt_u.scatter_add_(0, u_inv, torch.ones((b,), dtype=torch.float64, device=dev))
         cnt_u = torch.clamp(cnt_u, min=1.0)
+
+        a_tcp_sup, _ = build_adjoint_tcp_mrad_torch(phys)  # (b, d_obs, 6)
+        a_tcp_sup_u = a_tcp_sup[phys.sup_unique_first_idx]  # (U, d_obs, 6)
+        # 预计算每唯一支持构型的阻尼伴随伪逆 A_pinv_u [U, 6, d_obs]（纯运动学零参数，严格 1-齐次保零）
+        a_gram_u = a_tcp_sup_u @ a_tcp_sup_u.transpose(-1, -2)  # (U, d_obs, d_obs)
+        tr_au = torch.clamp(torch.diagonal(a_gram_u, dim1=-2, dim2=-1).mean(dim=-1), min=1e-6)
+        eye_d_u = torch.eye(d_obs, dtype=torch.float64, device=dev).unsqueeze(0)
+        L_au = safe_cholesky(0.5 * (a_gram_u + a_gram_u.transpose(-1, -2)) + (0.05 * tr_au)[:, None, None] * eye_d_u)
+        a_pinv_u = torch.cholesky_solve(a_tcp_sup_u, L_au).transpose(-1, -2)  # (U, 6, d_obs)
 
         # 双编码器关节域物理设计阵（若 full 视图）
         if phys.has_dual_encoder:
@@ -491,8 +493,12 @@ class POICNPModelV10(V10ModelBase):
             w_end_last = w_end
             w_jnt_last = w_jnt
 
-            # --- 步骤 A（末端流 A）：扣除当前函数流后的物理块 Gauss-Newton 步 ---
-            y_for_ge = y_tcp - r_sup_end[u_inv, :d_obs]
+            # --- 步骤 A（末端流 A）：扣除当前函数流（单通道含伴随推前关节残差）后的物理块 Gauss-Newton 步 ---
+            if not phys.has_dual_encoder:
+                r_j_sup_tcp = torch.einsum("bdj,bj->bd", a_tcp_sup, r_sup_jnt[u_inv])
+                y_for_ge = y_tcp - r_sup_end[u_inv, :d_obs] - r_j_sup_tcp
+            else:
+                y_for_ge = y_tcp - r_sup_end[u_inv, :d_obs]
             gamma_G, theta_E, H_GN_end = self._gauss_newton_mesa_step(
                 y_target=y_for_ge,
                 X_G=xg_tcp,
@@ -516,12 +522,23 @@ class POICNPModelV10(V10ModelBase):
             res_u_6[:, :d_obs].scatter_add_(0, u_inv[:, None].expand(b, d_obs), w_end[:, None] * res_ge_orth)
             res_u_6 = res_u_6 / torch.clamp(w_u[:, None], min=1e-12)
 
-            h_sup, h_qry, v_sup_end, v_qry_end, r_sup_end, r_qry_end, attn_qs_last = layer(
-                h_sup, h_qry, v_sup_end, v_qry_end, res_u_6, bias_ss, bias_qs, active_3d_only=(d_obs == 3)
-            )
-
-            # 双编码器 full 视图：严格先剥离流 A 更新的零偏 + 驱动弹性，再送入流 B 关节编码器等变值流！
-            if phys.has_dual_encoder:
+            if not phys.has_dual_encoder:
+                # 单通道：先沿伴随伪逆提升至 6D 关节流形做等变注意，再把剩余笛卡尔成分送入末端等变流
+                dq_lift_u = torch.einsum("ujd,ud->uj", a_pinv_u, res_u_6[:, :d_obs])
+                h_sup_j, h_qry_j, v_sup_jnt, v_qry_jnt, r_sup_jnt, r_qry_jnt, attn_qs_j_last = layer(
+                    h_sup_j, h_qry_j, v_sup_jnt, v_qry_jnt, dq_lift_u, bias_ss, bias_qs, active_3d_only=False
+                )
+                r_j_pred_u = torch.einsum("udj,uj->ud", a_tcp_sup_u, r_sup_jnt)
+                res_cart_u_6 = torch.zeros((u_cnt, 6), dtype=torch.float64, device=dev)
+                res_cart_u_6[:, :d_obs] = res_u_6[:, :d_obs] - r_j_pred_u
+                h_sup, h_qry, v_sup_end, v_qry_end, r_sup_end, r_qry_end, attn_qs_last = layer(
+                    h_sup, h_qry, v_sup_end, v_qry_end, res_cart_u_6, bias_ss, bias_qs, active_3d_only=(d_obs == 3)
+                )
+            else:
+                h_sup, h_qry, v_sup_end, v_qry_end, r_sup_end, r_qry_end, attn_qs_last = layer(
+                    h_sup, h_qry, v_sup_end, v_qry_end, res_u_6, bias_ss, bias_qs, active_3d_only=(d_obs == 3)
+                )
+                # 双编码器 full 视图：严格先剥离流 A 更新的零偏 + 驱动弹性，再送入流 B 关节编码器等变值流！
                 assert phys.dq_enc_work_norm is not None
                 y_j_for_ge = phys.dq_enc_work_norm - r_sup_jnt[u_inv]
                 dq0_jnt, theta_E_jnt, H_GN_jnt = self._gauss_newton_mesa_step(
@@ -533,7 +550,6 @@ class POICNPModelV10(V10ModelBase):
                     lam_g2=lam_g2,
                     lam_e=lam_e_jnt,
                 )
-                # 零弹性泄漏剥离：扣除刚更新的零偏与 12 维驱动/空程弹性后再求唯一构型平均
                 e_j_pred = torch.einsum("bjk,k->bj", X_E_j, theta_E_jnt)
                 res_j_peeled = phys.dq_enc_work_norm - dq0_jnt[None, :] - e_j_pred
                 res_j_peeled = res_j_peeled - torch.mean(res_j_peeled, dim=0, keepdim=True)
@@ -548,13 +564,15 @@ class POICNPModelV10(V10ModelBase):
                 )
 
         # 终层 GNP 结构化 6×6 协方差解码器
+        r_j_sup_fin = torch.einsum("bdj,bj->bd", a_tcp_sup, r_sup_jnt[u_inv]) if (not phys.has_dual_encoder) else 0.0
         res_final = (
             y_tcp
             - (torch.einsum("bdk,k->bd", xg_tcp, gamma_G) if phys.valid_rank > 0 else 0.0)
             - torch.einsum("bdk,k->bd", xe_tcp, theta_E)
             - r_sup_end[u_inv, :d_obs]
+            - r_j_sup_fin
         )
-        dof_eff = float(max(b * d_obs - phys.well_rank - min(phys.d_e_end, b), 1))
+        dof_eff = float(max(b * d_obs - phys.well_rank - min(phys.d_e_end, b) - min(u_cnt * d_obs // 4, b * d_obs // 2), 1))
         sigma2_end = torch.sum(w_end_last[:, None] * (res_final ** 2)).clamp_min(1e-12) / dof_eff
 
         # 局部残差加权经验二阶矩（经终层注意力加权）
@@ -577,6 +595,8 @@ class POICNPModelV10(V10ModelBase):
         cov_tcp_cfg = 0.5 * cov_emp_cfg + (sigma2_end * (1.0 + inv_neff))[:, None, None] * gnp_struct
 
         r_end_left = tcp_bal_to_left_phys_torch(r_qry_end, phys.p_nom_qry_u_m)
+        if not phys.has_dual_encoder:
+            r_end_left = r_end_left + torch.einsum("cab,cb->ca", 1e-3 * phys.A_adj_qry_u, r_qry_jnt)
         cov_gnp_left = tcp_bal_cov_to_left_phys_cov_torch(cov_tcp_cfg, phys.p_nom_qry_u_m)[phys.query_indices]
         Sigma_GE_end = sigma2_end * torch.cholesky_inverse(safe_cholesky(H_GN_end))
         Phi_GE_qry = torch.cat((phys.Phi_G_red_qry, phys.Phi_E_bal_qry), dim=-1)
@@ -585,15 +605,17 @@ class POICNPModelV10(V10ModelBase):
 
         cov_jnt_cond = None
         if phys.has_dual_encoder and dq0_jnt is not None and theta_E_jnt is not None and H_GN_jnt is not None:
-            assert phys.dq_enc_work_norm is not None
+            assert phys.dq_enc_work_norm is not None and phys.Phi_E_jnt_bal_qry is not None
             e_j_pred = torch.einsum("bjk,k->bj", X_E_j, theta_E_jnt)
             res_j_fin = phys.dq_enc_work_norm - dq0_jnt[None, :] - e_j_pred - r_sup_jnt[u_inv]
-            sigma2_j = torch.sum(w_jnt_last[:, None] * (res_j_fin ** 2)).clamp_min(1e-12) / float(max(b * 6 - 18, 1))
+            sigma2_j = torch.sum(w_jnt_last[:, None] * (res_j_fin ** 2)).clamp_min(1e-12) / float(max(b * 6 - 18 - min(u_cnt, b * 2), 1))
             inv_neff_j = torch.sum(attn_qs_j_last ** 2, dim=-1)
             eye6 = torch.eye(6, dtype=torch.float64, device=dev).unsqueeze(0)
             Sigma_GE_j = sigma2_j * torch.cholesky_inverse(safe_cholesky(H_GN_jnt))
+            Phi_GE_jnt_qry = torch.cat((1e-3 * phys.A_adj_qry, phys.Phi_E_jnt_bal_qry), dim=-1)
+            cov_end_cond = cov_end_cond + torch.einsum("mab,bc,mdc->mad", Phi_GE_jnt_qry, Sigma_GE_j, Phi_GE_jnt_qry)
             cov_j_al = (sigma2_j * (1.0 + inv_neff_j))[:, None, None] * eye6
-            cov_jnt_cond = cov_j_al[phys.query_indices] + Sigma_GE_j[:6, :6].unsqueeze(0).expand(m_cond, 6, 6)
+            cov_jnt_cond = cov_j_al[phys.query_indices]
 
         return restore_from_quotient_v10(
             phys,
