@@ -223,13 +223,13 @@ def build_physics_operators_v10(
     A_adj_sup, A_adj_qry = a_adj_all[:b], a_adj_all[b:]
     tau_3d_sup, tau_3d_qry = tau_3d_all[:b], tau_3d_all[b:]
 
-    # 共享 6 维奇对称空程物理基 Phi_E_odd(q, w) = A_adj(q) @ diag(tanh(tau_tilde_drive / beta))
-    # 仅以支持集峰值归一化力矩，保证 0-齐次尺度不变且查询负载变化不影响支持集算子
+    # 共享 6 维奇对称空程物理基 Phi_E_odd(q, w) = 1e-3 * A_adj(q) @ diag(tanh(tau_tilde_drive / beta))
+    # 乘以 1e-3 对齐至 [mm/mrad, rad/mrad]（与 Phi_E 同量纲），仅以支持集峰值归一化力矩以保 0-齐次尺度不变
     tau_peak_sup = max(float(np.max(np.linalg.norm(tau_3d_sup, axis=-1))), 1e-12)
     tanh_drv_sup = np.tanh(np.clip(tau_3d_sup[:, :, 0] / tau_peak_sup, -1.0, 1.0) / ODD_BACKLASH_BETA_V10)
     tanh_drv_qry = np.tanh((tau_3d_qry[:, :, 0] / tau_peak_sup) / ODD_BACKLASH_BETA_V10)
-    Phi_E_odd_sup = A_adj_sup * tanh_drv_sup[:, None, :]  # (b, 6, 6)
-    Phi_E_odd_qry = A_adj_qry * tanh_drv_qry[:, None, :]  # (M_cond, 6, 6)
+    Phi_E_odd_sup = (1e-3 * A_adj_sup) * tanh_drv_sup[:, None, :]  # (b, 6, 6) [mm/mrad, rad/mrad]
+    Phi_E_odd_qry = (1e-3 * A_adj_qry) * tanh_drv_qry[:, None, :]  # (M_cond, 6, 6) [mm/mrad, rad/mrad]
 
     # 构造支持集实测误差向量 y_i 与观测投影矩阵 H_i
     p_nom_sup_m = vreq.tcp_sup[:, :3, 3]
@@ -329,6 +329,7 @@ __all__ = [
     "GEOMETRY_DIM",
     "INTRINSIC_G_INDICES",
     "METRIC_WEIGHTS_6D",
+    "ODD_BACKLASH_BETA_V10",
     "PhysicsOperatorsV10",
     "RIGID_VALID_REL_TOL",
     "RIGID_WELL_COND_REL_TOL",

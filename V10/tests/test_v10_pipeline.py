@@ -266,8 +266,13 @@ def test_2_shard_generation_and_metrics() -> None:
         # 构造 H_pos 零空间向量 delta = [1000*(p x w), w]，其对 loss_3d 的方向导数必须严格为 0
         w_null = torch.randn((16, 3), dtype=torch.float64)
         null_vec = torch.cat((1000.0 * torch.cross(p00_m, w_null, dim=-1), w_null), dim=-1)
-        null_dir_deriv = float(torch.max(torch.abs(torch.sum(y_hat_3d.grad * null_vec, dim=-1))).item())
-        assert null_dir_deriv < 1e-10, f"3D 损失对不可观零空间存在非零梯度: {null_dir_deriv:.3e}"
+        null_rel_deriv = float(
+            torch.max(
+                torch.abs(torch.sum(y_hat_3d.grad * null_vec, dim=-1))
+                / (torch.linalg.norm(y_hat_3d.grad, dim=-1) * torch.linalg.norm(null_vec, dim=-1) + 1e-12)
+            ).item()
+        )
+        assert null_rel_deriv < 1e-12, f"3D 损失对不可观零空间存在非零方向导数: {null_rel_deriv:.3e}"
         print("[PASS] Test 2: GER-v10 落盘分片、审计回读、eval_sim_v10 7 档预算与 6D/3D 可微训练损失")
     finally:
         shutil.rmtree(tmp_dir, ignore_errors=True)

@@ -188,26 +188,35 @@ def _compute_torus_band_periodogram(
     e_tilde_unique: np.ndarray,
     ops: PhysicsOperatorsV10,
     unique_first_idx: np.ndarray,
+    dq_enc_unique: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """将 TCP 中心无量纲唯一构型残差经伴随伪逆映射至混合拓扑关节空间，计算 5 频带相对功率与采样良态度。"""
+    """在混合拓扑关节空间上计算 5 频带相对功率与采样良态度。
+
+    - `full` 双编码器视图（提供纯净关节域 `dq_enc_unique`）：直接基于已去零偏且预剥离主轴弹性的关节域残差计算，
+      零跨轴雅可比泄漏；
+    - `missing_obs_q` / `missing_obs_q_rot` 视图：将 TCP 中心无量纲唯一构型残差经伴随阻尼伪逆映射为关节空间代理。
+    """
     u_cnt = len(q_unique)
-    # 通过各唯一构型在 TCP 中心坐标系下的伴随算子执行无量纲阻尼最小二乘投影得到关节空间残差代理
-    dq_proxy = np.zeros((u_cnt, 6), dtype=np.float64)
-    for ui, src_i in enumerate(unique_first_idx):
-        k_i = int(ops.obs_dims[src_i])
-        a_i = ops.A_adj_sup[src_i]  # (6, 6) 左坐标卡 [mm/rad, rad/rad]
-        if k_i == 3:
-            M_i = ops.H_obs_blocks[src_i] @ a_i  # (3, 6) [mm/rad]
-        else:
-            # 将左坐标卡伴随前 3 行转换为 TCP 中心 3D 位置雅可比（mm/rad），后 3 行乘 1000 转为 mrad/rad
-            p_i = ops.p_nom_sup_m[src_i]
-            j_pos = a_i[:3, :] - 1000.0 * np.cross(p_i[:, None], a_i[3:, :], axis=0)
-            j_rot_mrad = 1000.0 * a_i[3:, :]
-            M_i = np.vstack((j_pos, j_rot_mrad))  # (6, 6) [mm/rad, mrad/rad]
-        m_scale = max(float(np.linalg.norm(M_i, ord="fro")), 1e-12)
-        M_n = M_i / m_scale
-        gram = M_n.T @ M_n + 1e-2 * np.eye(6, dtype=np.float64)
-        dq_proxy[ui] = np.linalg.solve(gram, M_n.T @ e_tilde_unique[ui, :k_i])
+    if dq_enc_unique is not None:
+        dq_proxy = np.asarray(dq_enc_unique, dtype=np.float64)
+    else:
+        # 通过各唯一构型在 TCP 中心坐标系下的伴随算子执行无量纲阻尼最小二乘投影得到关节空间残差代理
+        dq_proxy = np.zeros((u_cnt, 6), dtype=np.float64)
+        for ui, src_i in enumerate(unique_first_idx):
+            k_i = int(ops.obs_dims[src_i])
+            a_i = ops.A_adj_sup[src_i]  # (6, 6) 左坐标卡 [mm/rad, rad/rad]
+            if k_i == 3:
+                M_i = ops.H_obs_blocks[src_i] @ a_i  # (3, 6) [mm/rad]
+            else:
+                # 将左坐标卡伴随前 3 行转换为 TCP 中心 3D 位置雅可比（mm/rad），后 3 行乘 1000 转为 mrad/rad
+                p_i = ops.p_nom_sup_m[src_i]
+                j_pos = a_i[:3, :] - 1000.0 * np.cross(p_i[:, None], a_i[3:, :], axis=0)
+                j_rot_mrad = 1000.0 * a_i[3:, :]
+                M_i = np.vstack((j_pos, j_rot_mrad))  # (6, 6) [mm/rad, mrad/rad]
+            m_scale = max(float(np.linalg.norm(M_i, ord="fro")), 1e-12)
+            M_n = M_i / m_scale
+            gram = M_n.T @ M_n + 1e-2 * np.eye(6, dtype=np.float64)
+            dq_proxy[ui] = np.linalg.solve(gram, M_n.T @ e_tilde_unique[ui, :k_i])
 
     # 为每个关节构造混合拓扑 5 频带：[非周期行程 Legendre 正交多项式(P1, P2, P3), 1x~4x 机械圆周 2*pi 谐波]
     band_power = np.zeros((6, 5), dtype=np.float64)
@@ -434,8 +443,27 @@ def extract_neural_diagnostics_v10(
     pair_semivariogram = np.sum(diff_e ** 2, axis=-1)
     pair_autocorr = e_tilde_u @ e_tilde_u.T
 
+    dq_enc_norm: np.ndarray | None = None
+    dq_enc_u: np.ndarray | None = None
+    if ops.dq_enc_sup is not None:
+        # 先沿支持集样本维去均值以消除常数关节零偏 Delta q_0，再逐轴预剥离非负主轴弹性扭转，
+        # 避免重载机上弹性扭转淹没关节非刚体残差与重复性抖动，同时严格保持约束 1 与约束 2 不变性。
+        dq_centered = ops.dq_enc_sup - np.mean(ops.dq_enc_sup, axis=0, keepdims=True)
+        tau_drv_c = ops.tau_3d_sup_scaled[:, :, 0] - np.mean(ops.tau_3d_sup_scaled[:, :, 0], axis=0, keepdims=True)
+        dq_peeled = dq_centered.copy()
+        for j in range(6):
+            denom_j = float(np.dot(tau_drv_c[:, j], tau_drv_c[:, j]))
+            if denom_j > 1e-15:
+                c_j = max(0.0, float(np.dot(tau_drv_c[:, j], dq_centered[:, j])) / (1.05 * denom_j))
+                dq_peeled[:, j] = dq_centered[:, j] - c_j * tau_drv_c[:, j]
+        enc_rms = float(np.sqrt(np.mean(dq_peeled ** 2) + eps_safe))
+        dq_enc_norm = dq_peeled / enc_rms
+        dq_enc_u = np.zeros((u_cnt, 6), dtype=np.float64)
+        np.add.at(dq_enc_u, sup_unique_inv, dq_enc_norm)
+        dq_enc_u /= np.maximum(cnt_u, 1.0)
+
     band_power_ratio, band_aliasing_cond = _compute_torus_band_periodogram(
-        q_sup_unique, u_sup_unique, e_tilde_u, ops, first_idx
+        q_sup_unique, u_sup_unique, e_tilde_u, ops, first_idx, dq_enc_unique=dq_enc_u
     )
 
     # ------------------------------------------------------------------
@@ -456,21 +484,6 @@ def extract_neural_diagnostics_v10(
     qry_knn_hybrid_dist = _knn_hybrid_joint_distances(
         ops.query_q, q_sup_unique, u_qry_u, u_sup_unique, ops.joint_limits_rad, k=knn_k
     )
-
-    dq_enc_norm: np.ndarray | None = None
-    if ops.dq_enc_sup is not None:
-        # 先沿支持集样本维去均值以消除常数关节零偏 Delta q_0，再逐轴预剥离非负主轴弹性扭转，
-        # 避免重载机上弹性扭转淹没关节非刚体残差与重复性抖动，同时严格保持约束 1 与约束 2 不变性。
-        dq_centered = ops.dq_enc_sup - np.mean(ops.dq_enc_sup, axis=0, keepdims=True)
-        tau_drv_c = ops.tau_3d_sup_scaled[:, :, 0] - np.mean(ops.tau_3d_sup_scaled[:, :, 0], axis=0, keepdims=True)
-        dq_peeled = dq_centered.copy()
-        for j in range(6):
-            denom_j = float(np.dot(tau_drv_c[:, j], tau_drv_c[:, j]))
-            if denom_j > 1e-15:
-                c_j = max(0.0, float(np.dot(tau_drv_c[:, j], dq_centered[:, j])) / (1.05 * denom_j))
-                dq_peeled[:, j] = dq_centered[:, j] - c_j * tau_drv_c[:, j]
-        enc_rms = float(np.sqrt(np.mean(dq_peeled ** 2) + eps_safe))
-        dq_enc_norm = dq_peeled / enc_rms
 
     gr_branch = GRDiagnosticsV10(
         e_tilde=e_tilde,
