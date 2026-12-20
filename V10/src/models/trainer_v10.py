@@ -31,6 +31,8 @@ PROJECT_ROOT = V10_ROOT.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from torch.nn.utils import parameters_to_vector, vector_to_parameters
+
 from src.ger_v6.generator_v6 import write_json_atomic  # noqa: E402
 from V10.src.dataset.loader import (  # noqa: E402
     FULL_VIEW_V10,
@@ -103,12 +105,238 @@ def _numpy_dict_to_ep(d: dict[str, Any], device: torch.device) -> PreparedEpisod
 
 
 _WORKER_DS_V10: ProductionV10 | None = None
+_WORKER_MODEL_V10: V10ModelBase | None = None
+_WORKER_PARAM_VER: int = -1
 
 
 def _init_data_worker_v10(ds_root: str, manifest_path: str, report_dir: str) -> None:
     torch.set_num_threads(1)
     global _WORKER_DS_V10
     _WORKER_DS_V10 = ProductionV10(Path(ds_root), manifest_path=Path(manifest_path), report_dir=Path(report_dir))
+
+
+def _init_dp_worker_v10(
+    ds_root: str,
+    manifest_path: str,
+    report_dir: str,
+    route: str,
+    model_kwargs: dict[str, Any],
+) -> None:
+    """零 IPC 同步数据并行 CPU 工作进程初始化（每个工作进程常驻数据集读取器与模型副本）。"""
+    torch.set_num_threads(1)
+    global _WORKER_DS_V10, _WORKER_MODEL_V10, _WORKER_PARAM_VER
+    _WORKER_DS_V10 = ProductionV10(Path(ds_root), manifest_path=Path(manifest_path), report_dir=Path(report_dir))
+    _WORKER_MODEL_V10 = build_v10_model(route, **model_kwargs).to("cpu")
+    _WORKER_PARAM_VER = -1
+
+
+def _load_worker_params(theta_np: np.ndarray, ver: int) -> V10ModelBase:
+    global _WORKER_PARAM_VER
+    assert _WORKER_MODEL_V10 is not None
+    if ver != _WORKER_PARAM_VER:
+        with torch.no_grad():
+            vec = torch.from_numpy(np.ascontiguousarray(theta_np, dtype=np.float32))
+            vector_to_parameters(vec, _WORKER_MODEL_V10.parameters())
+        _WORKER_PARAM_VER = ver
+    return _WORKER_MODEL_V10
+
+
+def _dp_train_chunk_worker(
+    args: tuple[np.ndarray, int, list[tuple[RecordV6, str, int, int, int]], float]
+) -> dict[str, Any]:
+    """在 CPU 工作进程内原地完成 episode 构造 + 前向 + 反传，仅回传压缩梯度向量（零 episode 序列化 IPC）。"""
+    theta_np, ver, ep_jobs, jac_reg_weight = args
+    model = _load_worker_params(theta_np, ver)
+    model.train()
+    model.zero_grad(set_to_none=True)
+
+    n_ok = 0
+    n_skip = 0
+    terms_list: list[dict[str, float]] = []
+    grad_sum: np.ndarray | None = None
+
+    for job in ep_jobs:
+        try:
+            pack = _prepare_train_episode_job(job)
+            ep_t = _numpy_dict_to_ep(pack["ep"], torch.device("cpu"))
+            y_true = torch.from_numpy(pack["y_true"])
+            g_true = torch.from_numpy(pack["g_true"])
+            e_true = torch.from_numpy(pack["e_true"])
+            r_true = torch.from_numpy(pack["r_true"])
+
+            model.zero_grad(set_to_none=True)
+            out = model.forward_episode(ep_t)
+            loss, terms = compute_v10_training_loss(
+                out.y_hat,
+                out.g_hat,
+                out.e_hat,
+                out.r_mean[ep_t.phys.query_indices],
+                out.pred_cov,
+                y_true,
+                g_true,
+                e_true,
+                r_true,
+                p00_m=ep_t.phys.p_nom_qry_m,
+                obs_is_3d=bool(pack["obs_is_3d"]),
+            )
+            if out.aux_reg_loss is not None and jac_reg_weight > 0.0:
+                loss = loss + jac_reg_weight * out.aux_reg_loss
+                terms["loss_aux_jac"] = float(out.aux_reg_loss.detach().item())
+            if not bool(torch.isfinite(loss)):
+                n_skip += 1
+                continue
+            loss.backward()
+
+            grads = []
+            bad = False
+            for p in model.parameters():
+                if p.grad is None:
+                    grads.append(torch.zeros_like(p).reshape(-1))
+                else:
+                    if not bool(torch.isfinite(p.grad).all()):
+                        bad = True
+                        break
+                    grads.append(p.grad.detach().to(dtype=torch.float32).reshape(-1))
+            if bad:
+                n_skip += 1
+                continue
+            g_flat = torch.cat(grads, dim=0).numpy()
+            if grad_sum is None:
+                grad_sum = g_flat.copy()
+            else:
+                grad_sum += g_flat
+            n_ok += 1
+            terms_list.append(terms)
+        except RuntimeError:
+            n_skip += 1
+
+    return {
+        "grad_sum": grad_sum,
+        "n_ok": n_ok,
+        "n_skip": n_skip,
+        "terms": terms_list,
+    }
+
+
+@torch.no_grad()
+def _dp_val_record_worker(args: tuple[np.ndarray, int, RecordV6, str, int]) -> dict[str, Any]:
+    """零 IPC 验证工作进程：原地准备 Validation 分片、推理并打分，仅回传 10 维指标向量（<500 字节！）。"""
+    theta_np, ver, rec, view, budget = args
+    assert _WORKER_DS_V10 is not None
+    model = _load_worker_params(theta_np, ver)
+    model.eval()
+
+    grid = _WORKER_DS_V10.grid(rec, observations=True)
+    truth = _WORKER_DS_V10.validation_labels(rec)
+    obs_q_grid = load_obs_q_grid_v10(_WORKER_DS_V10.root, rec) if view == FULL_VIEW_V10 else None
+    folds = _WORKER_DS_V10.episodes(rec, grid, repeats=1)
+    legacy_view = to_legacy_episode_view_v10(view)
+
+    fold_vecs = []
+    diag_3d_rows = []
+    for ep_fold in folds:
+        req = list(ep_fold.public_requests(legacy_view, rec.directory, budgets=(budget,)))[0]
+        obs_q_sup = None
+        if obs_q_grid is not None:
+            triples = ep_fold.support[: req.support_budget]
+            obs_q_sup = obs_q_grid[triples[:, 0], triples[:, 1], triples[:, 2]].copy()
+        req_v10 = build_request_v10(req, view=view, obs_q_sup=obs_q_sup)
+        vreq = validate_request_v10(req_v10)
+        ops = build_physics_operators_v10(vreq, include_offaxis_18=True)
+        diag = extract_neural_diagnostics_v10(ops)
+        ep_pack = prepare_quotient_workspace_v10(ops, diag)
+        out = model.forward_episode(ep_pack)
+        pred = PredictionV10(
+            y_hat=out.y_hat.detach().cpu().numpy().astype(np.float64),
+            g_hat=out.g_hat.detach().cpu().numpy().astype(np.float64),
+            e_hat=out.e_hat.detach().cpu().numpy().astype(np.float64),
+            r_mean=out.r_mean.detach().cpu().numpy().astype(np.float64),
+            config_indices=np.asarray(req_v10.indices, dtype=int),
+            pred_cov=out.pred_cov.detach().cpu().numpy().astype(np.float64),
+        )
+        vec = score_sim_episode_v10(
+            pred, ep_fold.query, ep_fold.configs, grid.nominal, grid.actual, truth
+        )
+        fold_vecs.append(vec)
+        if view == MISSING_OBS_Q_ROT_VIEW_V10:
+            q_idx, l_idx = ep_fold.query.T
+            p00 = grid.nominal[q_idx, l_idx, :3, 3]
+            y_pos_hat = project_chart_to_pos_mm_v10(pred.y_hat, p00)
+            cov3 = project_cov_to_pos_mm2_v10(pred.cov6_cond, p00)
+            y_pos_true = 1000.0 * (grid.actual[q_idx, l_idx, 0, :3, 3] - p00)
+            s3 = score_real_3d_v10(y_pos_hat, cov3, y_pos_true)
+            diag_3d_rows.append((s3["cov95_pos3d"], s3["marg3d_nll"]))
+
+    return {
+        "model": rec.model,
+        "tier": rec.tier,
+        "vec": np.mean(fold_vecs, axis=0),
+        "diag_3d": diag_3d_rows,
+    }
+
+
+def evaluate_validation_mp_v10(
+    model: V10ModelBase,
+    pool: ProcessPoolExecutor,
+    param_ver: int,
+    records: list[RecordV6],
+    *,
+    views: tuple[str, ...] = VALID_VIEWS_V10,
+    budget: int = VAL_SELECTION_BUDGET_V10,
+) -> dict[str, Any]:
+    """零 IPC 多进程 CPU Validation 选模评估（复用常驻工作进程池，与 eval_sim_v10 数学 100% 等价）。"""
+    started = time.perf_counter()
+    theta_np = parameters_to_vector(model.parameters()).detach().cpu().to(dtype=torch.float32).numpy()
+    by_view: dict[str, dict[str, Any]] = {}
+    b_key = str(int(budget))
+
+    for view in views:
+        nv = normalize_view_v10(view)
+        t_v = time.perf_counter()
+        by_model_vecs: dict[str, list[np.ndarray]] = defaultdict(list)
+        by_tier_vecs: dict[str, dict[str, list[np.ndarray]]] = defaultdict(lambda: defaultdict(list))
+        diag_3d_list: list[tuple[float, float]] = []
+
+        jobs = [(theta_np, param_ver, r, nv, int(budget)) for r in records]
+        chunk = max(1, min(8, len(jobs) // max(1, 32)))
+        for res in pool.map(_dp_val_record_worker, jobs, chunksize=chunk):
+            by_model_vecs[res["model"]].append(res["vec"])
+            by_tier_vecs[res["tier"]][res["model"]].append(res["vec"])
+            if res["diag_3d"]:
+                diag_3d_list.extend(res["diag_3d"])
+
+        model_means = np.stack([np.mean(vs, axis=0) for vs in by_model_vecs.values()], axis=0)
+        overall_metrics = finalize_sim_metrics_v10(model_means.mean(axis=0))
+
+        tier_summary = {}
+        for tname, t_by_m in sorted(by_tier_vecs.items()):
+            tm = np.stack([np.mean(vs, axis=0) for vs in t_by_m.values()], axis=0)
+            tier_summary[tname] = {b_key: finalize_sim_metrics_v10(tm.mean(axis=0))}
+
+        view_entry: dict[str, Any] = {
+            "view": nv,
+            "budgets": [int(budget)],
+            "n_installations": len(records),
+            "n_models": len(by_model_vecs),
+            "metrics": {b_key: overall_metrics},
+            "by_tier": tier_summary,
+            "elapsed_s": float(time.perf_counter() - t_v),
+        }
+        if diag_3d_list:
+            arr3 = np.asarray(diag_3d_list, dtype=np.float64)
+            view_entry["diag_3d_prob"] = {
+                "cov95_pos3d": float(np.mean(arr3[:, 0])),
+                "marg3d_nll": float(np.mean(arr3[:, 1])),
+            }
+        by_view[nv] = view_entry
+
+    sel_score = compute_validation_selection_score_v10(by_view, budget=b_key)
+    return {
+        "budget": int(budget),
+        "selection_score": float(sel_score),
+        "by_view": by_view,
+        "elapsed_s": float(time.perf_counter() - started),
+    }
 
 
 def _prepare_train_episode_job(job: tuple[RecordV6, str, int, int, int]) -> dict[str, Any]:
@@ -410,7 +638,10 @@ def train_v10_route(
     """训练单条 V10 候选路线并在 Validation (b=512, 三视图) 上选出最优检查点。"""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    device = torch.device(device_str if (device_str.startswith("cuda") and torch.cuda.is_available()) else "cpu")
+    use_cpu_mp = str(device_str).lower() == "cpu-mp"
+    device = torch.device("cpu") if use_cpu_mp else torch.device(
+        device_str if (device_str.startswith("cuda") and torch.cuda.is_available()) else "cpu"
+    )
     torch.manual_seed(seed)
     np.random.seed(seed)
 
@@ -427,9 +658,9 @@ def train_v10_route(
 
     n_params = model.count_parameters()
     print(
-        f"[V10-Train] route={route} params={n_params} device={device} "
-        f"train={len(train_recs)} val_fast={len(val_recs_fast)} val_all={len(val_recs_all)} "
-        f"epochs={epochs} ep_per_epoch={episodes_per_epoch} lr={lr}",
+        f"[V10-Train] route={route} params={n_params} mode={'cpu-mp' if use_cpu_mp else str(device)} "
+        f"workers={workers} train={len(train_recs)} val_fast={len(val_recs_fast)} val_all={len(val_recs_all)} "
+        f"epochs={epochs} ep_per_epoch={episodes_per_epoch} accum={accum_steps} lr={lr}",
         flush=True,
     )
 
@@ -451,256 +682,311 @@ def train_v10_route(
     history: list[dict[str, Any]] = []
     hist_path = out_dir / "train_history.jsonl"
 
-    chunk_ep = max(64, workers * 8)
-    global_opt_step = 0
-
-    # Epoch 0（随机初始化）快速 Validation 基线评估，直观量化神经网络“学习分析能力”带来的真实净增益
-    val0 = evaluate_validation_gpu_v10(
-        model,
-        dataset_dir,
-        manifest_path,
-        report_dir,
-        val_recs_fast,
-        device=device,
-        views=VALID_VIEWS_V10,
-        budget=VAL_SELECTION_BUDGET_V10,
-        workers=workers,
-    )
-    score0 = float(val0["selection_score"])
-    best_score = score0
-    best_epoch = 0
-    save_v10_checkpoint(
-        out_dir / "best_val.pt",
-        model,
-        model_kwargs=model_kwargs,
-        meta={"epoch": 0, "val_fast_score": score0, "val_fast_n": len(val_recs_fast), "seed": seed},
-    )
-    rec0 = {
-        "epoch": 0,
-        "route": route,
-        "val_elapsed_s": round(val0["elapsed_s"], 2),
-        "val_fast_selection_score": score0,
-        "is_best": True,
-        "val_fast_metrics": {
-            v: val0["by_view"][v]["metrics"][str(VAL_SELECTION_BUDGET_V10)] for v in VALID_VIEWS_V10
-        },
-        "val_fast_3d_prob": val0["by_view"][MISSING_OBS_Q_ROT_VIEW_V10].get("diag_3d_prob"),
-    }
-    history.append(rec0)
-    with hist_path.open("a", encoding="utf-8", newline="\n") as fh:
-        fh.write(json.dumps(rec0, ensure_ascii=False) + "\n")
-    mf0 = rec0["val_fast_metrics"]["full"]
-    mq0 = rec0["val_fast_metrics"]["missing_obs_q"]
-    m30 = rec0["val_fast_metrics"]["missing_obs_q_rot"]
-    print(
-        f"[VAL-FAST {route} ep 0/{epochs} INIT] score={score0:.4f} | "
-        f"full(pos={mf0['pos_rmse_mm']:.3f}mm rot={mf0['rot_rmse_deg']:.4f}d cov={mf0['cov95_pose6d']:.3f} nll={mf0['marg6d_nll']:.2f}) | "
-        f"mq(pos={mq0['pos_rmse_mm']:.3f}mm cov={mq0['cov95_pose6d']:.3f} nll={mq0['marg6d_nll']:.2f}) | "
-        f"3d(pos={m30['pos_rmse_mm']:.3f}mm)",
-        flush=True,
-    )
-
-    for ep_idx in range(1, epochs + 1):
-        t_ep = time.perf_counter()
-        model.train()
-
-        # 构造本轮训练任务列表（跨 Train 7,420 均匀随机抽取）
-        if episodes_per_epoch <= len(train_recs):
-            rec_indices = rng_sched.choice(len(train_recs), size=episodes_per_epoch, replace=False)
-        else:
-            rec_indices = rng_sched.choice(len(train_recs), size=episodes_per_epoch, replace=True)
-        views_ep = rng_sched.choice(VALID_VIEWS_V10, size=episodes_per_epoch, p=TRAIN_VIEW_PROBS_V10)
-        budgets_ep = rng_sched.choice(SIM_BUDGETS_V10, size=episodes_per_epoch, p=TRAIN_BUDGET_PROBS_V10)
-        seeds_ep = rng_sched.integers(1, 2**31 - 1, size=episodes_per_epoch)
-
-        jobs = [
-            (train_recs[int(ri)], str(v), int(b_val), int(m_cfg_sub), int(sd))
-            for ri, v, b_val, sd in zip(rec_indices, views_ep, budgets_ep, seeds_ep, strict=True)
-        ]
-
-        loss_acc: dict[str, list[float]] = defaultdict(list)
-        n_skipped = 0
-        optimizer.zero_grad(set_to_none=True)
-        micro = 0
-
-        with ProcessPoolExecutor(
+    dp_pool: ProcessPoolExecutor | None = None
+    if use_cpu_mp:
+        dp_pool = ProcessPoolExecutor(
             max_workers=max(1, workers),
-            initializer=_init_data_worker_v10,
-            initargs=(str(dataset_dir), str(manifest_path), str(report_dir)),
-        ) as pool:
-            for st in range(0, len(jobs), chunk_ep):
-                sub_jobs = jobs[st : st + chunk_ep]
-                for pack in pool.map(_prepare_train_episode_job, sub_jobs, chunksize=4):
-                    try:
-                        ep_t = _numpy_dict_to_ep(pack["ep"], device)
-                        y_true = torch.from_numpy(pack["y_true"]).to(device, non_blocking=True)
-                        g_true = torch.from_numpy(pack["g_true"]).to(device, non_blocking=True)
-                        e_true = torch.from_numpy(pack["e_true"]).to(device, non_blocking=True)
-                        r_true = torch.from_numpy(pack["r_true"]).to(device, non_blocking=True)
-
-                        out = model.forward_episode(ep_t)
-                        loss, terms = compute_v10_training_loss(
-                            out.y_hat,
-                            out.g_hat,
-                            out.e_hat,
-                            out.r_mean[ep_t.phys.query_indices],
-                            out.pred_cov,
-                            y_true,
-                            g_true,
-                            e_true,
-                            r_true,
-                            p00_m=ep_t.phys.p_nom_qry_m,
-                            obs_is_3d=bool(pack["obs_is_3d"]),
-                        )
-                        if out.aux_reg_loss is not None and jac_reg_weight > 0.0:
-                            loss = loss + jac_reg_weight * out.aux_reg_loss
-                            terms["loss_aux_jac"] = float(out.aux_reg_loss.detach().item())
-
-                        if not bool(torch.isfinite(loss)):
-                            n_skipped += 1
-                            continue
-
-                        (loss / float(accum_steps)).backward()
-                        micro += 1
-                        for tk, tv in terms.items():
-                            loss_acc[tk].append(tv)
-
-                        if micro % accum_steps == 0:
-                            # 过滤异常非有限梯度，保护长期无人值守训练稳定性
-                            bad_grad = False
-                            for p in model.parameters():
-                                if p.grad is not None and not bool(torch.isfinite(p.grad).all()):
-                                    bad_grad = True
-                                    break
-                            if bad_grad:
-                                optimizer.zero_grad(set_to_none=True)
-                                n_skipped += 1
-                            else:
-                                torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
-                                optimizer.step()
-                                optimizer.zero_grad(set_to_none=True)
-                                scheduler.step()
-                                global_opt_step += 1
-                    except RuntimeError as exc:
-                        n_skipped += 1
-                        optimizer.zero_grad(set_to_none=True)
-                        if n_skipped <= 5:
-                            print(f"[{route} ep={ep_idx}] 跳过异常数值样本 ({exc})", flush=True)
-
-                done_cnt = min(st + chunk_ep, len(jobs))
-                if done_cnt % (chunk_ep * 4) == 0 or done_cnt == len(jobs):
-                    dt_so_far = time.perf_counter() - t_ep
-                    m_all = float(np.mean(loss_acc["loss_all"][-200:])) if loss_acc["loss_all"] else float("nan")
-                    m_tot = float(np.mean(loss_acc["loss_total"][-200:])) if loss_acc["loss_total"] else float("nan")
-                    print(
-                        f"  [{route} ep {ep_idx}/{epochs}] {done_cnt:4d}/{len(jobs)} | "
-                        f"loss={m_all:.4f} tot={m_tot:.4f} skip={n_skipped} "
-                        f"lr={scheduler.get_last_lr()[0]:.2e} ({dt_so_far:.1f}s)",
-                        flush=True,
-                    )
-
-        # 收尾未满一个 accum_steps 的剩余梯度
-        if micro % accum_steps != 0:
-            torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
-            optimizer.step()
-            optimizer.zero_grad(set_to_none=True)
-            scheduler.step()
-            global_opt_step += 1
-
-        train_dt = time.perf_counter() - t_ep
-        train_summary = {k: float(np.mean(v)) for k, v in loss_acc.items() if v}
-
-        # 每轮结束后在分层 Validation 子集（b=512 三视图）上快速选模评估
-        val_res = evaluate_validation_gpu_v10(
-            model,
-            dataset_dir,
-            manifest_path,
-            report_dir,
-            val_recs_fast,
-            device=device,
-            views=VALID_VIEWS_V10,
-            budget=VAL_SELECTION_BUDGET_V10,
-            workers=workers,
+            initializer=_init_dp_worker_v10,
+            initargs=(str(dataset_dir), str(manifest_path), str(report_dir), route, dict(model_kwargs or {})),
         )
-        cur_score = float(val_res["selection_score"])
-        is_best = cur_score < best_score
-        if is_best:
-            best_score = cur_score
-            best_epoch = ep_idx
-            save_v10_checkpoint(
-                out_dir / "best_val.pt",
-                model,
-                model_kwargs=model_kwargs,
-                meta={
-                    "epoch": ep_idx,
-                    "val_fast_score": cur_score,
-                    "val_fast_n": len(val_recs_fast),
-                    "seed": seed,
-                },
+    param_ver = 0
+
+    try:
+        chunk_ep = max(64, workers * 8)
+        global_opt_step = 0
+
+        # Epoch 0（随机初始化）快速 Validation 基线评估，直观量化神经网络“学习分析能力”带来的真实净增益
+        if use_cpu_mp and dp_pool is not None:
+            val0 = evaluate_validation_mp_v10(
+                model, dp_pool, param_ver, val_recs_fast, views=VALID_VIEWS_V10, budget=VAL_SELECTION_BUDGET_V10
             )
+        else:
+            val0 = evaluate_validation_gpu_v10(
+                model, dataset_dir, manifest_path, report_dir, val_recs_fast,
+                device=device, views=VALID_VIEWS_V10, budget=VAL_SELECTION_BUDGET_V10, workers=workers,
+            )
+        score0 = float(val0["selection_score"])
+        best_score = score0
+        best_epoch = 0
         save_v10_checkpoint(
-            out_dir / "last.pt",
+            out_dir / "best_val.pt",
             model,
             model_kwargs=model_kwargs,
-            meta={"epoch": ep_idx, "val_fast_score": cur_score, "seed": seed},
+            meta={"epoch": 0, "val_fast_score": score0, "val_fast_n": len(val_recs_fast), "seed": seed},
         )
-
-        rec_row = {
-            "epoch": ep_idx,
+        rec0 = {
+            "epoch": 0,
             "route": route,
-            "train_elapsed_s": round(train_dt, 2),
-            "val_elapsed_s": round(val_res["elapsed_s"], 2),
-            "n_skipped": n_skipped,
-            "lr": float(scheduler.get_last_lr()[0]),
-            "train_loss": train_summary,
-            "val_fast_selection_score": cur_score,
-            "is_best": is_best,
+            "val_elapsed_s": round(val0["elapsed_s"], 2),
+            "val_fast_selection_score": score0,
+            "is_best": True,
             "val_fast_metrics": {
-                v: val_res["by_view"][v]["metrics"][str(VAL_SELECTION_BUDGET_V10)]
-                for v in VALID_VIEWS_V10
+                v: val0["by_view"][v]["metrics"][str(VAL_SELECTION_BUDGET_V10)] for v in VALID_VIEWS_V10
             },
-            "val_fast_3d_prob": val_res["by_view"][MISSING_OBS_Q_ROT_VIEW_V10].get("diag_3d_prob"),
+            "val_fast_3d_prob": val0["by_view"][MISSING_OBS_Q_ROT_VIEW_V10].get("diag_3d_prob"),
         }
-        history.append(rec_row)
+        history.append(rec0)
         with hist_path.open("a", encoding="utf-8", newline="\n") as fh:
-            fh.write(json.dumps(rec_row, ensure_ascii=False) + "\n")
-
-        mf = rec_row["val_fast_metrics"]["full"]
-        mq = rec_row["val_fast_metrics"]["missing_obs_q"]
-        m3 = rec_row["val_fast_metrics"]["missing_obs_q_rot"]
-        d3 = rec_row["val_fast_3d_prob"] or {}
+            fh.write(json.dumps(rec0, ensure_ascii=False) + "\n")
+        mf0 = rec0["val_fast_metrics"]["full"]
+        mq0 = rec0["val_fast_metrics"]["missing_obs_q"]
+        m30 = rec0["val_fast_metrics"]["missing_obs_q_rot"]
+        d30 = rec0["val_fast_3d_prob"] or {}
         print(
-            f"[VAL-FAST {route} ep {ep_idx}/{epochs}] score={cur_score:.4f}{'*BEST*' if is_best else ''} | "
-            f"full(pos={mf['pos_rmse_mm']:.3f}mm rot={mf['rot_rmse_deg']:.4f}d G/E/R={mf['G_pos_rmse_mm']:.3f}/{mf['E_pos_rmse_mm']:.3f}/{mf['R_pos_rmse_mm']:.3f} cov={mf['cov95_pose6d']:.3f} nll={mf['marg6d_nll']:.2f}) | "
-            f"mq(pos={mq['pos_rmse_mm']:.3f}mm cov={mq['cov95_pose6d']:.3f} nll={mq['marg6d_nll']:.2f}) | "
-            f"3d(pos={m3['pos_rmse_mm']:.3f}mm G/E/R={m3['G_pos_rmse_mm']:.3f}/{m3['E_pos_rmse_mm']:.3f}/{m3['R_pos_rmse_mm']:.3f} cov3={d3.get('cov95_pos3d', 0):.3f} nll3={d3.get('marg3d_nll', 0):.2f})",
+            f"[VAL-FAST {route} ep 0/{epochs} INIT] score={score0:.4f} ({val0['elapsed_s']:.1f}s) | "
+            f"full(pos={mf0['pos_rmse_mm']:.3f}mm rot={mf0['rot_rmse_deg']:.4f}d G/E/R={mf0['G_pos_rmse_mm']:.3f}/{mf0['E_pos_rmse_mm']:.3f}/{mf0['R_pos_rmse_mm']:.3f} cov={mf0['cov95_pose6d']:.3f} nll={mf0['marg6d_nll']:.2f}) | "
+            f"mq(pos={mq0['pos_rmse_mm']:.3f}mm cov={mq0['cov95_pose6d']:.3f} nll={mq0['marg6d_nll']:.2f}) | "
+            f"3d(pos={m30['pos_rmse_mm']:.3f}mm cov3={d30.get('cov95_pos3d', 0):.3f} nll3={d30.get('marg3d_nll', 0):.2f})",
             flush=True,
         )
 
-    # 加载 best_val.pt 在全部 2,120 台 Validation 安装上执行正式终审选模评分（严禁触碰 Test 集！）
-    final_val = None
-    if full_val_final:
-        ck_best = torch.load(out_dir / "best_val.pt", map_location="cpu", weights_only=False)
-        model.load_state_dict(ck_best["state_dict"], strict=True)
-        model.to(device)
-        print(f"[{route}] 开始在全量 {len(val_recs_all)} 台 Validation 安装（b=512, 三视图）上执行正式选模评估...", flush=True)
-        final_val = evaluate_validation_gpu_v10(
-            model,
-            dataset_dir,
-            manifest_path,
-            report_dir,
-            val_recs_all,
-            device=device,
-            views=VALID_VIEWS_V10,
-            budget=VAL_SELECTION_BUDGET_V10,
-            workers=workers,
-        )
-        write_json_atomic(out_dir / "validation_full_2120.json", final_val)
-        print(
-            f"[VAL-FULL-2120 {route}] official_selection_score={final_val['selection_score']:.4f} "
-            f"(elapsed={final_val['elapsed_s']:.1f}s)",
-            flush=True,
-        )
+        for ep_idx in range(1, epochs + 1):
+            t_ep = time.perf_counter()
+            model.train()
+
+            if episodes_per_epoch <= len(train_recs):
+                rec_indices = rng_sched.choice(len(train_recs), size=episodes_per_epoch, replace=False)
+            else:
+                rec_indices = rng_sched.choice(len(train_recs), size=episodes_per_epoch, replace=True)
+            views_ep = rng_sched.choice(VALID_VIEWS_V10, size=episodes_per_epoch, p=TRAIN_VIEW_PROBS_V10)
+            budgets_ep = rng_sched.choice(SIM_BUDGETS_V10, size=episodes_per_epoch, p=TRAIN_BUDGET_PROBS_V10)
+            seeds_ep = rng_sched.integers(1, 2**31 - 1, size=episodes_per_epoch)
+
+            jobs = [
+                (train_recs[int(ri)], str(v), int(b_val), int(m_cfg_sub), int(sd))
+                for ri, v, b_val, sd in zip(rec_indices, views_ep, budgets_ep, seeds_ep, strict=True)
+            ]
+
+            loss_acc: dict[str, list[float]] = defaultdict(list)
+            n_skipped = 0
+
+            if use_cpu_mp and dp_pool is not None:
+                # 同步多进程数据并行：每个逻辑步把 accum_steps 条样本均摊至 workers 个 CPU 核并行前向反传
+                n_w = max(1, workers)
+                for st in range(0, len(jobs), accum_steps):
+                    batch_jobs = jobs[st : st + accum_steps]
+                    theta_np = parameters_to_vector(model.parameters()).detach().cpu().to(dtype=torch.float32).numpy()
+                    param_ver += 1
+                    # 将 batch_jobs 均匀切分给各个 worker
+                    shards = [batch_jobs[i::n_w] for i in range(min(n_w, len(batch_jobs)))]
+                    w_args = [(theta_np, param_ver, sh, float(jac_reg_weight)) for sh in shards if sh]
+
+                    grad_total: np.ndarray | None = None
+                    ok_cnt = 0
+                    for w_res in dp_pool.map(_dp_train_chunk_worker, w_args):
+                        n_skipped += int(w_res["n_skip"])
+                        ok_cnt += int(w_res["n_ok"])
+                        for tdict in w_res["terms"]:
+                            for tk, tv in tdict.items():
+                                loss_acc[tk].append(tv)
+                        if w_res["grad_sum"] is not None:
+                            if grad_total is None:
+                                grad_total = w_res["grad_sum"].copy()
+                            else:
+                                grad_total += w_res["grad_sum"]
+
+                    if ok_cnt > 0 and grad_total is not None:
+                        avg_grad = torch.from_numpy(grad_total / float(ok_cnt))
+                        optimizer.zero_grad(set_to_none=True)
+                        offset = 0
+                        for p in model.parameters():
+                            numel = p.numel()
+                            p.grad = avg_grad[offset : offset + numel].view_as(p).to(dtype=p.dtype)
+                            offset += numel
+                        torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
+                        optimizer.step()
+                        scheduler.step()
+                        global_opt_step += 1
+
+                    done_cnt = min(st + accum_steps, len(jobs))
+                    if (done_cnt // accum_steps) % 30 == 0 or done_cnt == len(jobs):
+                        dt_so_far = time.perf_counter() - t_ep
+                        m_all = float(np.mean(loss_acc["loss_all"][-200:])) if loss_acc["loss_all"] else float("nan")
+                        m_tot = float(np.mean(loss_acc["loss_total"][-200:])) if loss_acc["loss_total"] else float("nan")
+                        print(
+                            f"  [{route} ep {ep_idx}/{epochs}] {done_cnt:4d}/{len(jobs)} | "
+                            f"loss={m_all:.4f} tot={m_tot:.4f} skip={n_skipped} "
+                            f"lr={scheduler.get_last_lr()[0]:.2e} ({dt_so_far:.1f}s)",
+                            flush=True,
+                        )
+            else:
+                optimizer.zero_grad(set_to_none=True)
+                micro = 0
+                with ProcessPoolExecutor(
+                    max_workers=max(1, workers),
+                    initializer=_init_data_worker_v10,
+                    initargs=(str(dataset_dir), str(manifest_path), str(report_dir)),
+                ) as pool:
+                    for st in range(0, len(jobs), chunk_ep):
+                        sub_jobs = jobs[st : st + chunk_ep]
+                        for pack in pool.map(_prepare_train_episode_job, sub_jobs, chunksize=4):
+                            try:
+                                ep_t = _numpy_dict_to_ep(pack["ep"], device)
+                                y_true = torch.from_numpy(pack["y_true"]).to(device, non_blocking=True)
+                                g_true = torch.from_numpy(pack["g_true"]).to(device, non_blocking=True)
+                                e_true = torch.from_numpy(pack["e_true"]).to(device, non_blocking=True)
+                                r_true = torch.from_numpy(pack["r_true"]).to(device, non_blocking=True)
+
+                                out = model.forward_episode(ep_t)
+                                loss, terms = compute_v10_training_loss(
+                                    out.y_hat,
+                                    out.g_hat,
+                                    out.e_hat,
+                                    out.r_mean[ep_t.phys.query_indices],
+                                    out.pred_cov,
+                                    y_true,
+                                    g_true,
+                                    e_true,
+                                    r_true,
+                                    p00_m=ep_t.phys.p_nom_qry_m,
+                                    obs_is_3d=bool(pack["obs_is_3d"]),
+                                )
+                                if out.aux_reg_loss is not None and jac_reg_weight > 0.0:
+                                    loss = loss + jac_reg_weight * out.aux_reg_loss
+                                    terms["loss_aux_jac"] = float(out.aux_reg_loss.detach().item())
+
+                                if not bool(torch.isfinite(loss)):
+                                    n_skipped += 1
+                                    continue
+
+                                (loss / float(accum_steps)).backward()
+                                micro += 1
+                                for tk, tv in terms.items():
+                                    loss_acc[tk].append(tv)
+
+                                if micro % accum_steps == 0:
+                                    bad_grad = any(
+                                        p.grad is not None and not bool(torch.isfinite(p.grad).all())
+                                        for p in model.parameters()
+                                    )
+                                    if bad_grad:
+                                        optimizer.zero_grad(set_to_none=True)
+                                        n_skipped += 1
+                                    else:
+                                        torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
+                                        optimizer.step()
+                                        optimizer.zero_grad(set_to_none=True)
+                                        scheduler.step()
+                                        global_opt_step += 1
+                            except RuntimeError as exc:
+                                n_skipped += 1
+                                optimizer.zero_grad(set_to_none=True)
+                                if n_skipped <= 5:
+                                    print(f"[{route} ep={ep_idx}] 跳过异常数值样本 ({exc})", flush=True)
+
+                        done_cnt = min(st + chunk_ep, len(jobs))
+                        if done_cnt % (chunk_ep * 4) == 0 or done_cnt == len(jobs):
+                            dt_so_far = time.perf_counter() - t_ep
+                            m_all = float(np.mean(loss_acc["loss_all"][-200:])) if loss_acc["loss_all"] else float("nan")
+                            m_tot = float(np.mean(loss_acc["loss_total"][-200:])) if loss_acc["loss_total"] else float("nan")
+                            print(
+                                f"  [{route} ep {ep_idx}/{epochs}] {done_cnt:4d}/{len(jobs)} | "
+                                f"loss={m_all:.4f} tot={m_tot:.4f} skip={n_skipped} "
+                                f"lr={scheduler.get_last_lr()[0]:.2e} ({dt_so_far:.1f}s)",
+                                flush=True,
+                            )
+
+                if micro % accum_steps != 0:
+                    torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
+                    optimizer.step()
+                    optimizer.zero_grad(set_to_none=True)
+                    scheduler.step()
+                    global_opt_step += 1
+
+            train_dt = time.perf_counter() - t_ep
+            train_summary = {k: float(np.mean(v)) for k, v in loss_acc.items() if v}
+
+            param_ver += 1
+            if use_cpu_mp and dp_pool is not None:
+                val_res = evaluate_validation_mp_v10(
+                    model, dp_pool, param_ver, val_recs_fast, views=VALID_VIEWS_V10, budget=VAL_SELECTION_BUDGET_V10
+                )
+            else:
+                val_res = evaluate_validation_gpu_v10(
+                    model, dataset_dir, manifest_path, report_dir, val_recs_fast,
+                    device=device, views=VALID_VIEWS_V10, budget=VAL_SELECTION_BUDGET_V10, workers=workers,
+                )
+            cur_score = float(val_res["selection_score"])
+            is_best = cur_score < best_score
+            if is_best:
+                best_score = cur_score
+                best_epoch = ep_idx
+                save_v10_checkpoint(
+                    out_dir / "best_val.pt",
+                    model,
+                    model_kwargs=model_kwargs,
+                    meta={
+                        "epoch": ep_idx,
+                        "val_fast_score": cur_score,
+                        "val_fast_n": len(val_recs_fast),
+                        "seed": seed,
+                    },
+                )
+            save_v10_checkpoint(
+                out_dir / "last.pt",
+                model,
+                model_kwargs=model_kwargs,
+                meta={"epoch": ep_idx, "val_fast_score": cur_score, "seed": seed},
+            )
+
+            rec_row = {
+                "epoch": ep_idx,
+                "route": route,
+                "train_elapsed_s": round(train_dt, 2),
+                "val_elapsed_s": round(val_res["elapsed_s"], 2),
+                "n_skipped": n_skipped,
+                "lr": float(scheduler.get_last_lr()[0]),
+                "train_loss": train_summary,
+                "val_fast_selection_score": cur_score,
+                "is_best": is_best,
+                "val_fast_metrics": {
+                    v: val_res["by_view"][v]["metrics"][str(VAL_SELECTION_BUDGET_V10)]
+                    for v in VALID_VIEWS_V10
+                },
+                "val_fast_3d_prob": val_res["by_view"][MISSING_OBS_Q_ROT_VIEW_V10].get("diag_3d_prob"),
+            }
+            history.append(rec_row)
+            with hist_path.open("a", encoding="utf-8", newline="\n") as fh:
+                fh.write(json.dumps(rec_row, ensure_ascii=False) + "\n")
+
+            mf = rec_row["val_fast_metrics"]["full"]
+            mq = rec_row["val_fast_metrics"]["missing_obs_q"]
+            m3 = rec_row["val_fast_metrics"]["missing_obs_q_rot"]
+            d3 = rec_row["val_fast_3d_prob"] or {}
+            print(
+                f"[VAL-FAST {route} ep {ep_idx}/{epochs}] score={cur_score:.4f}{'*BEST*' if is_best else ''} ({val_res['elapsed_s']:.1f}s) | "
+                f"full(pos={mf['pos_rmse_mm']:.3f}mm rot={mf['rot_rmse_deg']:.4f}d G/E/R={mf['G_pos_rmse_mm']:.3f}/{mf['E_pos_rmse_mm']:.3f}/{mf['R_pos_rmse_mm']:.3f} cov={mf['cov95_pose6d']:.3f} nll={mf['marg6d_nll']:.2f}) | "
+                f"mq(pos={mq['pos_rmse_mm']:.3f}mm cov={mq['cov95_pose6d']:.3f} nll={mq['marg6d_nll']:.2f}) | "
+                f"3d(pos={m3['pos_rmse_mm']:.3f}mm G/E/R={m3['G_pos_rmse_mm']:.3f}/{m3['E_pos_rmse_mm']:.3f}/{m3['R_pos_rmse_mm']:.3f} cov3={d3.get('cov95_pos3d', 0):.3f} nll3={d3.get('marg3d_nll', 0):.2f})",
+                flush=True,
+            )
+
+        # 加载 best_val.pt 在全部 2,120 台 Validation 安装上执行正式终审选模评分（严禁触碰 Test 集！）
+        final_val = None
+        if full_val_final:
+            ck_best = torch.load(out_dir / "best_val.pt", map_location="cpu", weights_only=False)
+            model.load_state_dict(ck_best["state_dict"], strict=True)
+            model.to(device)
+            param_ver += 1
+            print(f"[{route}] 开始在全量 {len(val_recs_all)} 台 Validation 安装（b=512, 三视图）上执行正式选模评估...", flush=True)
+            if use_cpu_mp and dp_pool is not None:
+                final_val = evaluate_validation_mp_v10(
+                    model, dp_pool, param_ver, val_recs_all, views=VALID_VIEWS_V10, budget=VAL_SELECTION_BUDGET_V10
+                )
+            else:
+                final_val = evaluate_validation_gpu_v10(
+                    model, dataset_dir, manifest_path, report_dir, val_recs_all,
+                    device=device, views=VALID_VIEWS_V10, budget=VAL_SELECTION_BUDGET_V10, workers=workers,
+                )
+            write_json_atomic(out_dir / "validation_full_2120.json", final_val)
+            print(
+                f"[VAL-FULL-2120 {route}] official_selection_score={final_val['selection_score']:.4f} "
+                f"(elapsed={final_val['elapsed_s']:.1f}s)",
+                flush=True,
+            )
+    finally:
+        if dp_pool is not None:
+            dp_pool.shutdown(wait=True)
 
     summary = {
         "route": route,
