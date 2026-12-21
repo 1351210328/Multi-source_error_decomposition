@@ -57,10 +57,11 @@ from V10.src.eval.eval_real_v10 import (  # noqa: E402
     run_real_exp2_single_source_diff_v10,
 )
 from V10.src.metrics.metrics_v10 import (  # noqa: E402
+    CHI2_3D_95,
+    _single_point_gaussian_stats,
+    chart_exp,
     finalize_sim_metrics_v10,
-    project_chart_to_pos_mm_v10,
     project_cov_to_pos_mm2_v10,
-    score_real_3d_v10,
     score_sim_episode_v10,
 )
 from V10.src.models.registry import make_v10_predictor_from_ckpt  # noqa: E402
@@ -131,15 +132,14 @@ def _eval_one_test_record(rec: RecordV6) -> dict[str, Any]:
         for ep in folds:
             b_vecs = []
             b_p3 = []
-            # 预先提取查询点名义 TCP 与真实 3D 位置误差（mm），供 missing_obs_q_rot 计算精确 3D 边缘校准
+            # 预先提取查询点名义 TCP 与真实多重复 3D 位置（m），供 missing_obs_q_rot 计算精确 3D 边缘校准
             if vw == MISSING_OBS_Q_ROT_VIEW_V10:
-                q_t = ep.query
-                p_nom_qry = grid.nominal[q_t[:, 0], :3, 3]
-                p_act_qry = grid.actual[q_t[:, 0], q_t[:, 1], q_t[:, 2], :3, 3]
-                y_pos_true_mm = 1000.0 * (p_act_qry - p_nom_qry)
+                q_idx, l_idx = np.asarray(ep.query, dtype=int).T
+                nom_cond = grid.nominal[q_idx, l_idx]  # (M_cond, 4, 4)
+                act_q = grid.actual[q_idx, l_idx]      # (M_cond, K, 4, 4)
             else:
-                p_nom_qry = None
-                y_pos_true_mm = None
+                nom_cond = None
+                act_q = None
 
             for req in ep.public_requests(legacy_view, rec.directory, budgets=budgets):
                 obs_q_sup = None
@@ -153,10 +153,11 @@ def _eval_one_test_record(rec: RecordV6) -> dict[str, Any]:
                 )
                 b_vecs.append(vec)
                 if vw == MISSING_OBS_Q_ROT_VIEW_V10:
-                    y_pos_hat_mm = project_chart_to_pos_mm_v10(pred.y_hat, p_nom_qry)
-                    cov3_mm2 = project_cov_to_pos_mm2_v10(pred.cov6_cond, p_nom_qry)
-                    sc3 = score_real_3d_v10(y_pos_hat_mm, cov3_mm2, y_pos_true_mm)
-                    b_p3.append(np.array([sc3["cov95_pos3d"], sc3["marg3d_nll"]], dtype=np.float64))
+                    fitted_pose = chart_exp(pred.y_hat) @ nom_cond
+                    pos_err_mm = 1000.0 * (act_q[..., :3, 3] - fitted_pose[:, None, :3, 3])
+                    cov3_mm2 = project_cov_to_pos_mm2_v10(pred.cov6_cond, nom_cond[:, :3, 3])
+                    cov3, nll3 = _single_point_gaussian_stats(pos_err_mm, cov3_mm2, CHI2_3D_95, jitter=1e-9)
+                    b_p3.append(np.array([cov3, nll3], dtype=np.float64))
             fold_vecs.append(np.stack(b_vecs, axis=0))  # (B, 10)
             if vw == MISSING_OBS_Q_ROT_VIEW_V10:
                 fold_p3.append(np.stack(b_p3, axis=0))  # (B, 2)
