@@ -45,7 +45,14 @@
    - 机器可读汇总统计：[reports/v10_validation_model_selection_summary.json](./reports/v10_validation_model_selection_summary.json)
    - **最终验证胜出模型**：**路线 1 终版 `EC-NREML v4-Het`（`M_ind=160, d_model=80, d_emb=24, n_gat=2, n_film=3, min_ell=0.06, Het`，`302,031` 参数，预设入口 `build_v10_champion_model()`）**，经 20 轮肘部法收敛验证、6 项统一锚点严格单因素消融与 3 粒配对随机种子检验（3/3 全胜同方差版本），在全量 `2,120` 台 `Validation (b=512)` 三视图官方综合评分达到 **`-0.0068`**（3 种子均值 `-0.0018 ± 0.0044`，`full = 0.2323 mm / mq = 0.2406 mm / 3d = 0.2522 mm`），训练后权重在真实 Validation 分片三视图全数通过 5 项物理契约复核（尺度误差 `3.43e-12 ~ 7.89e-12`，刚体平移误差 `1.42e-13 ~ 7.61e-13`，查询负载泄漏严格 `0.0`）。
    - **其他高潜力平行路线定制终版**：`PO-ICNP v3`（5 层域解耦 Transformer + `3x/4x` 偏置）优化至 `0.6583`（`-24.3%`），`JS-PNO v3`（80 地标光滑 Matérn-3/2 局部帧）优化至 `0.8536`（`-7.7%`）。
-6. **阶段五（后半段）：封存测试集解封评测（`Test-ID`、`Test-OOD` 与 9 台真机双实验）** *(严格封存未触碰，待正式测试阶段统一执行)*
+6. **阶段五（后半段）：封存测试集正式解封与全量双实验评测（`Test-ID`、`Test-OOD` 与 9 台真机 12 序列）** ✅
+   - 正式测试总报告：[reports/V10_全量测试集与真机评测总报告.md](./reports/V10_全量测试集与真机评测总报告.md)
+   - 机器可读测试总清单：[reports/v10_formal_test_summary.json](./reports/v10_formal_test_summary.json)
+   - 双卡 GPU 并发测试执行脚本：[scripts/run_formal_test_suite_v10.py](./scripts/run_formal_test_suite_v10.py)
+   - **全量正式测试核心结果（零测试期调参）**：
+     - **`Test-ID (1,060, b=512)`**：`EC-NREML v4-Het` 三视图总精度 **`0.2315 / 0.2398 / 0.2514 mm`**（3 种子完胜同方差 `v4-Homo` 及其余 4 条路线）；
+     - **`Test-OOD (2,400 未见新拓扑, b=512)`**：`EC-NREML v4-Het` 达 **`0.2591 / 0.2779 / 0.2967 mm`**（`3d cov3d = 0.9565`），较第二名平行路线 `PO-ICNP v3`（`0.3984 / 0.4360 / 0.4599 mm`）领先 **`35%–36%`**；`v4-Homo` 在无编码器 `G` 分解上 3/3 种子微幅反超（`-6 µm`）；
+     - **9 台真机（12 序列，`b=512/b_max`）**：`EC-NREML` 家族 9 机宏平均 **`0.2947 – 0.2987 mm`**（6D `IPA UR10`: **`0.4141 mm / 0.0484°`**，8 台 3D: **`0.2606 – 0.2621 mm`**），全面领先其余四条路线（`0.4511 – 0.4887 mm`）；真机受控差分 `delta_G = 0.1257 mm`、`delta_E_nat (1,960 对) = 0.2468–0.2508 mm`、`delta_E_6d = 0.1847 mm`，同时诚实揭示并定位了 `EC-NREML` 在真机 `delta_R` 上的 `G-R` 规范交换机理（`RMSE(Δy)=0.451 mm` 仍居第一，但 `corr(ΔG, ΔR) = -0.98`）。
 
 ---
 
