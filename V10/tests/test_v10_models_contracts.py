@@ -36,7 +36,11 @@ from V10.src.io import (  # noqa: E402
 )
 from V10.src.metrics.metrics_v10 import compute_v10_training_loss  # noqa: E402
 from V10.src.models.quotient_base import QuotientPredictorV10, prepare_quotient_workspace_v10  # noqa: E402
-from V10.src.models.registry import ALL_ROUTES_V10, build_v10_model  # noqa: E402
+from V10.src.models.registry import (  # noqa: E402
+    ALL_ROUTES_V10,
+    build_v10_champion_model,
+    build_v10_model,
+)
 from V10.tests.test_v10_io_isolation import _make_synthetic_request  # noqa: E402
 
 
@@ -129,6 +133,55 @@ def test_all_five_routes_random_init_contracts() -> None:
         )
 
 
+def test_v10_champion_preset_random_init_contracts() -> None:
+    """核验最终定型冠军预设（EC-NREML v4-Het, M=160, d=80）在随机权重下全数通过 5 项物理契约与 6D/3D 梯度。"""
+    req_full, req_miss_q, req_3d = _make_three_view_requests(b=48, m_qry=12, seed=20261224)
+    torch.manual_seed(20261224)
+    model = build_v10_champion_model()
+    assert model.count_parameters() == 302_031, f"冠军预设参数量异常: {model.count_parameters()}"
+    predictor = QuotientPredictorV10(model, device="cpu")
+    mods = model.neural_modules()
+
+    rep_full = run_io_contract_verification_suite_v10(
+        predictor, req_full, neural_modules=mods, scale_rtol=1e-5, shift_rtol=1e-4
+    )
+    assert all(v["passed"] for v in rep_full.values())
+    for r_vw in (req_miss_q, req_3d):
+        assert verify_blacklist_isolation(r_vw, neural_modules=mods)["passed"]
+        assert verify_scale_equivariance(predictor, r_vw, rtol=1e-5)["passed"]
+        assert verify_geometric_shift_equivariance(predictor, r_vw, rtol=1e-4)["passed"]
+        assert verify_causal_load_invariance(predictor, r_vw)["passed"]
+
+    model.train()
+    for vreq_src, is_3d in ((req_full, False), (req_3d, True)):
+        model.zero_grad(set_to_none=True)
+        ops = build_physics_operators_v10(validate_request_v10(vreq_src), include_offaxis_18=True)
+        diag = extract_neural_diagnostics_v10(ops)
+        ep = prepare_quotient_workspace_v10(ops, diag)
+        out = model.forward_episode(ep)
+        m_cond = out.y_hat.shape[0]
+        y_t = torch.randn((m_cond, 6), dtype=torch.float64) * 0.5
+        g_t = torch.randn((m_cond, 6), dtype=torch.float64) * 0.3
+        e_t = torch.randn((m_cond, 6), dtype=torch.float64) * 0.15
+        r_t = y_t - g_t - e_t
+        loss, _ = compute_v10_training_loss(
+            out.y_hat, out.g_hat, out.e_hat, out.r_mean[ep.phys.query_indices], out.pred_cov,
+            y_t, g_t, e_t, r_t, p00_m=ep.phys.p_nom_qry_m, obs_is_3d=is_3d,
+        )
+        assert torch.isfinite(loss)
+        loss.backward()
+        grad_norms = [float(p.grad.norm().item()) for p in model.parameters() if p.grad is not None]
+        assert len(grad_norms) > 0 and all(np.isfinite(g) for g in grad_norms)
+    model.eval()
+    print(
+        f"[PASS] champion_ec_nreml_v4_het | params={model.count_parameters()} | "
+        f"full(s={rep_full['2_scale_equivariance']['max_rel_err']:.1e}, "
+        f"g={rep_full['3_geometric_shift_equivariance']['dg_rel_err']:.1e}, "
+        f"q0={rep_full['3_geometric_shift_equivariance']['q0_dg_rel_err']:.1e})"
+    )
+
+
 if __name__ == "__main__":
     test_all_five_routes_random_init_contracts()
-    print("=== ALL 5 V10 PARALLEL ROUTES PASSED RANDOM-WEIGHT CONTRACT GATE ===")
+    test_v10_champion_preset_random_init_contracts()
+    print("=== ALL 5 V10 PARALLEL ROUTES + CHAMPION PRESET PASSED RANDOM-WEIGHT CONTRACT GATE ===")

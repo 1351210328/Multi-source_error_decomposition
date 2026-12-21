@@ -654,12 +654,14 @@ class _SpectralKroneckerREMLBlock:
 
 
 class ECNREMLModelV10(V10ModelBase):
-    """路线 1：算子值伴随推前多粗糙度深度核误差对照神经 REML 混合效应反演网络（`EC-NREML v3-Homo`）。
+    """路线 1：算子值伴随推前多粗糙度深度核误差对照神经 REML 混合效应反演网络（`EC-NREML`）。
 
-    经全量 2,120 台 Validation（b=512，三视图）验证选模与受控消融确认：
-    - `max_nyst_landmarks=80` + `use_adjoint_operator_kernel=True` + `use_full_spectral_boost=True`
-      + `use_dkl_branch=True` + `use_heteroscedastic_noise=False`（同方差精确 REML）为最优配置；
-    - 保留 `self.noise_net` 构造以保证与历史 `use_heteroscedastic_noise=True` 消融检查点 `strict=True` 兼容。
+    - 最终验证胜出冠军预设见 `CHAMPION_EC_NREML_V4_KWARGS`（`EC-NREML v4-Het`：`d_model=80, d_emb=24,
+      n_gat_layers=2, n_film_layers=3, min_ell=0.06, max_nyst_landmarks=160, use_heteroscedastic_noise=True`，
+      `302,031` 参数；经 20 轮肘部收敛验证、6 项严格单因素消融与 3 随机种子配对检验选定，
+      全量 2,120 Validation 3 种子均值 `-0.0018 ± 0.0044`、最佳冠军检查点 `-0.0068`）；
+    - `__init__` 保持原有默认参数（`d_model=64, d_emb=16, max_nyst_landmarks=80, use_heteroscedastic_noise=False`）
+      及 `self.noise_net` 构造，以确保对 Round 1–3 全部历史检查点 `strict=True` 100% 向后兼容。
     """
 
     route_name: str = "ec_nreml"
@@ -969,4 +971,38 @@ class ECNREMLModelV10(V10ModelBase):
         )
 
 
-__all__ = ["ECNREMLModelV10"]
+# V10 最终验证胜出冠军预设（经 20 轮肘部法收敛验证、严格单因素消融与 3 随机种子配对检验选定）：
+# 算子值伴随推前多粗糙度深度核异方差 REML（M_ind=160, d_model=80, d_emb=24, min_ell=0.06, Het）
+# 注意：ECNREMLModelV10.__init__ 保持原有默认参数以 100% 向后兼容 Round 1–3 历史检查点加载。
+CHAMPION_EC_NREML_V4_KWARGS: dict[str, Any] = {
+    "d_model": 80,
+    "d_emb": 24,
+    "n_gat_layers": 2,
+    "n_film_layers": 3,
+    "min_ell": 0.06,
+    "max_nyst_landmarks": 160,
+    "use_adjoint_operator_kernel": True,
+    "use_full_spectral_boost": True,
+    "use_dkl_branch": True,
+    "use_multi_roughness_h34": True,
+    "use_heteroscedastic_noise": True,
+}
+
+CHAMPION_EC_NREML_V4_TRAIN_CONFIG: dict[str, Any] = {
+    "epochs": 16,
+    "episodes_per_epoch": 7420,
+    "accum_steps": 20,
+    "lr": 7.5e-4,
+    "weight_decay": 2.5e-4,
+    "grad_clip": 1.5,
+    "warmup_ratio": 0.08,
+    "min_lr_ratio": 0.02,
+    "top_k_full_val": 2,
+}
+
+
+__all__ = [
+    "CHAMPION_EC_NREML_V4_KWARGS",
+    "CHAMPION_EC_NREML_V4_TRAIN_CONFIG",
+    "ECNREMLModelV10",
+]

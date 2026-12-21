@@ -40,10 +40,11 @@
    - 统一零参数 Pitman 商空间底座、3D 安全弹性列均衡与可微 KKT QP：[src/models/quotient_base.py](./src/models/quotient_base.py)
    - 五条平行独立路线实现：[ec_nreml.py](./src/models/ec_nreml.py)（路线 1：`EC-NREML`）、[se_pddeq.py](./src/models/se_pddeq.py)（路线 2：`SE-PDDEQ`）、[po_icnp.py](./src/models/po_icnp.py)（路线 3：`PO-ICNP`）、[pfg_vnp.py](./src/models/pfg_vnp.py)（路线 4：`PFG-VNP`）、[js_pno.py](./src/models/js_pno.py)（路线 5：`JS-PNO`）
    - 统一注册表、元训练器与全路线契约门禁：[src/models/registry.py](./src/models/registry.py)、[src/models/trainer_v10.py](./src/models/trainer_v10.py)、[scripts/run_train_v10.py](./scripts/run_train_v10.py)、[tests/test_v10_models_contracts.py](./tests/test_v10_models_contracts.py)
-5. **阶段五（前半段）：服务器端 `GER-v10` 13,000 分片全量生成、三轮迭代训练与 Validation 选模消融** ✅
-   - 验证选模与消融总报告：[reports/V10_五路线验证选模与迭代消融报告.md](./reports/V10_五路线验证选模与迭代消融报告.md)
+5. **阶段五（前半段）：服务器端 `GER-v10` 13,000 分片全量生成、五路线专属定制、20 轮肘部收敛验证、严格单因素消融与 3 随机种子选模** ✅
+   - 验证选模与严谨消融总报告：[reports/V10_五路线验证选模与迭代消融报告.md](./reports/V10_五路线验证选模与迭代消融报告.md)
    - 机器可读汇总统计：[reports/v10_validation_model_selection_summary.json](./reports/v10_validation_model_selection_summary.json)
-   - **最终验证胜出模型**：**路线 1 `EC-NREML v3-Homo`（算子值伴随推前多粗糙度深度核同方差 REML）**，在全量 2,120 台 `Validation (b=512)` 三视图官方综合评分达到 **`0.1293`**（相对 Round 1 基线 `0.7583` 下降 **`82.9%`**），训练后权重在真实 Validation 分片三视图全数通过 5 项物理契约复核（尺度误差 $3\text{–}4\times 10^{-12}$，刚体平移误差 $1\text{–}2\times 10^{-13}$，查询负载泄漏严格 `0.0`）。
+   - **最终验证胜出模型**：**路线 1 终版 `EC-NREML v4-Het`（`M_ind=160, d_model=80, d_emb=24, n_gat=2, n_film=3, min_ell=0.06, Het`，`302,031` 参数，预设入口 `build_v10_champion_model()`）**，经 20 轮肘部法收敛验证、6 项统一锚点严格单因素消融与 3 粒配对随机种子检验（3/3 全胜同方差版本），在全量 `2,120` 台 `Validation (b=512)` 三视图官方综合评分达到 **`-0.0068`**（3 种子均值 `-0.0018 ± 0.0044`，`full = 0.2323 mm / mq = 0.2406 mm / 3d = 0.2522 mm`），训练后权重在真实 Validation 分片三视图全数通过 5 项物理契约复核（尺度误差 `3.43e-12 ~ 7.89e-12`，刚体平移误差 `1.42e-13 ~ 7.61e-13`，查询负载泄漏严格 `0.0`）。
+   - **其他高潜力平行路线定制终版**：`PO-ICNP v3`（5 层域解耦 Transformer + `3x/4x` 偏置）优化至 `0.6583`（`-24.3%`），`JS-PNO v3`（80 地标光滑 Matérn-3/2 局部帧）优化至 `0.8536`（`-7.7%`）。
 6. **阶段五（后半段）：封存测试集解封评测（`Test-ID`、`Test-OOD` 与 9 台真机双实验）** *(严格封存未触碰，待正式测试阶段统一执行)*
 
 ---

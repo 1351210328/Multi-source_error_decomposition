@@ -6,7 +6,11 @@ from typing import Any
 
 import torch
 
-from V10.src.models.ec_nreml import ECNREMLModelV10
+from V10.src.models.ec_nreml import (
+    CHAMPION_EC_NREML_V4_KWARGS,
+    CHAMPION_EC_NREML_V4_TRAIN_CONFIG,
+    ECNREMLModelV10,
+)
 from V10.src.models.js_pno import JSPNOModelV10
 from V10.src.models.pfg_vnp import PFGVNPModelV10
 from V10.src.models.po_icnp import POICNPModelV10
@@ -36,6 +40,13 @@ def build_v10_model(route: str, **kwargs: Any) -> V10ModelBase:
     if key not in ROUTE_CLASSES_V10:
         raise ValueError(f"未知 V10 路线名 {route!r}，可选: {ALL_ROUTES_V10}")
     return ROUTE_CLASSES_V10[key](**kwargs)
+
+
+def build_v10_champion_model(**overrides: Any) -> ECNREMLModelV10:
+    """构造经 Validation 严格选模、消融与 3 种子检验定型的 V10 最终冠军模型（EC-NREML v4-Het）。"""
+    kw = dict(CHAMPION_EC_NREML_V4_KWARGS)
+    kw.update(overrides)
+    return ECNREMLModelV10(**kw)
 
 
 def save_v10_checkpoint(
@@ -89,7 +100,10 @@ def make_v10_predictor_from_ckpt(
 
 __all__ = [
     "ALL_ROUTES_V10",
+    "CHAMPION_EC_NREML_V4_KWARGS",
+    "CHAMPION_EC_NREML_V4_TRAIN_CONFIG",
     "ROUTE_CLASSES_V10",
+    "build_v10_champion_model",
     "build_v10_model",
     "load_v10_checkpoint",
     "make_v10_predictor_from_ckpt",
