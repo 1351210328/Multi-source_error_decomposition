@@ -163,8 +163,10 @@ def subsample_iid_v10(
 def load_all_real_robots_v10(real_data_root: Path) -> list[RealRobotDatasetV6]:
     """加载全部 9 台真实机械臂（12 个评测序列：3 套 6D IPA UR10 + 9 套 3D 序列）。"""
     real_root = Path(real_data_root)
-    ext_open = real_root / "real" / "external_open"
     v8_real = real_root / "real"
+    ext_open = v8_real / "registered" / "external_open"
+    if not ext_open.exists():
+        ext_open = v8_real / "external_open"
     xacro_kr210 = v8_real / "registered" / "v001" / "kuka_nominal" / "kr210_r2700_2_macro.xacro"
 
     datasets: list[RealRobotDatasetV6] = [
