@@ -1,36 +1,95 @@
-# Multi-source_error_decomposition（机械臂多源位姿误差分解）
+# 多源机器人位姿误差分解 — V10 独立完整版本（`GER-v10` + `EC-NREML v4-Het`）
 
-本项目研究面向真实工业应用的机械臂多源位姿误差分解（几何运动学误差 $G$、重力与负载静力弹性变形误差 $E$、非参数残差与计量重复性误差 $R$）物理因果数据集生成与精简物理融合神经网络建模。
+本仓库主分支（`main`）为完全剥离历史版本依赖的 **V10 独立完整交付版本**。历史版本（`V0`、`V5.0`、`V5.1`、`V5.2`、`V5.3.2`、`V6`、`V7`、`V8`、`V9`）已全部独立归档至 GitHub 的 `history/<version>` 分支。
 
-- **当前论文定稿主版本（2026-12-16）**：**`PhyNet-GER v9 (GER-v9-Realistic)`**
-  - **数据集（`GER-v9-Realistic`）**：彻底消除循环基函数投影，融合地球重力场调零耦合与宽外参配准扰动，在服务器端完成 `13,000 / 13,000` 个因果安装实例全量核验生成（65 款机械臂，零失败分片）。
-  - **方法（精简三模块物理融合神经网络 `PhyNet-GER v9`）**：以 9 台真机消融实验为裁判永久剔除 2 个合成过拟合冗余模块，保留 **`MorphologyGraphPriorNet`（形态图先验网络）+ `HarmonicKinematicDeepKernelNet`（谐波运动学深度核网络）+ `AdjointMetrologicalHetNet`（伴随计量异方差网络）** 与单次闭式物理概率求解器。
-  - **真机与仿真验证**：在 9 台真机 12 个序列上零微调实现 `b=16` 宏平均 `0.5892 mm`（`12/12` 全胜，较最强公平基线 `TwoStagePhysGP_v9` 降低 `41.7%`）、`b_max` `0.3083 mm`（`b=256` 达 `0.2945 mm`），并在符合工业现场实际的混合重载标定实验（`K=4` 个重载点在 `KR300 SW1 120 kg` 上即达 `0.1131 mm`）与仿真 `Test-ID (1,060)` / `Test-OOD (2,400)` 潜真值分解测试中全面胜出。
+---
 
-## 核心入口导航
-
-- **最新论文结果总入口**：[论文最终实验导航索引](reports/FINAL_PAPER_INDEX.md) · [PhyNet-GER v9 完整实验报告](reports/phynet_v9/PHYNET_V9_REALISTIC_FINAL_REPORT.md)
-- **v9 核心源码与协议**：[v9 生成协议](configs/generation_parameter_protocol.v9.json) · [v9 数据与评测模块说明](src/ger_v9/README.md) · [PhyNet-GER v9 模型说明](src/models/phynet_v9/README.md) · [v9 全流程流水线](scripts/run_v9_pipeline.py)
-- **项目管理与规范**：[工作约定（含全中文文档与注释规范）](AGENTS.md) · [项目状态](PROJECT_STATUS.md) · [三端同步报告](THREE_WAY_SYNC_REPORT.md) · [开发工作流](DEVELOPMENT_WORKFLOW.md)
-- **历史冻结基线与协议归档**：
-  - [早期 v5.3.2 冻结参数](configs/generation_parameter_protocol.json) 及 [65 种资产清单](configs/split_manifest_v531.json)
-  - [v5.3.2 正式生产记录](docs/protocol/FORMAL_PRODUCTION_20261202.md) · [生产前独立验收](docs/geu_v5_3_2/production_preflight_report.md) · [数据格式和命令](docs/geu_v5_3_2/production_data_contract.md)
-  - [v5.3.2 技术记录](docs/geu_v5_3_2/README.md) · [阶段一 B/E/G Validation 结果](docs/implementation/PHASE1_MODEL_COMPETITION_REPORT.md) · [服务器历史产物导航](docs/protocol/SERVER_ARTIFACTS.md)
-
-## 目录与语言约定
-
-- **全中文规范**：本项目内所有文档（`.md`）与所有代码注释（模块/类/函数 `docstring` 及 `#` 行内注释）统一使用中文撰写，除非负责人明确要求使用英文；历史通过 SHA-256 清单锁定的冻结归档文件保持原字节不变。
-- **本地工作区**：项目根下的 `项目代码/` 保存完整源码、配置、文档和轻量统计报告。`src/` 提供各版本实现导航；`docs/geu_v5*/` 保留历史冻结实验依赖路径。
-- **服务器归档**：项目唯一统一根目录为 `/mnt/sdc/ubuntu/zbw/Multi-source_error_decomposition/`（包含不可变代码发布 `code/releases/<Commit SHA>/`、运行管理记录、报告、大规模数据集与全部实验权重；严禁占用 `/home/ubuntu/` 主存储磁盘，原 `/home/ubuntu/robot_research/Multi-source_error_decomposition/` 已整体迁移并仅保留兼容软链接）。
-- **GitHub 仓库**：分支仅保存源码、规范、测试、配置、关键统计报告和版本清单；原始大体积数据与模型权重保留在服务器。
-
-## 三端同步标准命令
+## 一、项目目录结构（四区清晰分离）
 
 ```text
-python scripts/sync_local_to_github.py --path src/example.py --message "具体变更说明" --dry-run
-python scripts/deploy_github_to_server.py --branch <branch> --commit <SHA> --apply
-python scripts/sync_server_reports_to_local.py --path reports/<run>/quality_summary.json --destination . --apply
-python scripts/verify_three_way_sync.py --branch <branch> --commit <SHA>
+Multi-source_error_decomposition/
+├── README.md                               # 本文件（V10 独立总说明）
+├── code/                                   # 【代码区】零旧版依赖的 V10 全部源码、配置、脚本与单元测试（含数据集生成代码）
+│   ├── configs/
+│   │   ├── generation_parameter_protocol.v10.json   # GER-v10 物理参数单一真实来源协议
+│   │   ├── split_manifest.v10.json                  # 65 款机械臂 / 13,000 安装实例冻结划分清单
+│   │   ├── sync_policy.json                         # V10 载荷与密钥提交门禁策略
+│   │   └── assets/                                  # 静态冻结机器人标称运动学与质量元数据（SHA-256 锁定）
+│   ├── src/
+│   │   ├── core/                           # 底层核心库：数据契约、SE(3) 运动学、18-DoF 柔顺力学、冻结资产目录、9 台真机加载器
+│   │   ├── dataset/                        # GER-v10 虚拟数据集生成器、协议校验与严格角色隔离读取器
+│   │   ├── io/                             # 三层物理信息隔离架构、解析物理引擎、无量纲诊断量与 5 维架构门禁
+│   │   ├── metrics/                        # V10 冻结 10 项虚拟/真机核心指标与 95% 置信度配对显著性检验
+│   │   ├── models/                         # 商空间基类、5 条平行神经路线（EC-NREML/SE-PDDEQ/PO-ICNP/PFG-VNP/JS-PNO）与训练器
+│   │   ├── baselines/                      # 8 个全球顶刊跨范式 SOTA 基线（4 经典标定 + 4 跨机械臂元学习）
+│   │   └── eval/                           # 虚拟集评测与 9 台真机 12 序列评测（含规范化 Plan 1 自然真机 R 评测）
+│   ├── scripts/                            # 命令行入口：生成、训练、验证、全量测试、SOTA 对比、提交门禁
+│   └── tests/                              # 4 套全链路单元测试（隔离可独立运行）
+├── docs/                                   # 【文档区】全部设计规范、实验总报告与过程规划文档
+│   ├── 01_实验设计与测评指标体系规划.md
+│   ├── 02_虚拟数据集生成方案与参数理论依据.md
+│   ├── 03_模型输入输出与物理信息隔离设计规范.md
+│   ├── 04_方法总体设计与多路线平行候选模型方案.md
+│   ├── reports/
+│   │   ├── V10_五路线验证选模与迭代消融报告.md
+│   │   ├── V10_全量测试集与真机评测总报告.md
+│   │   ├── V10_空间混杂与正交化权衡专题取证报告.md
+│   │   └── V10_全球顶刊SOTA跨路线全流程对比与统计显著性报告.md
+│   └── process/                            # 阶段性实验规划与审计记录
+├── results/                                # 【结果区】实验汇总、过程脚本（本地与服务器另含完整权重 .pt、明细 JSON 与运行日志）
+│   ├── summaries/                          # GitHub 轻量化追踪的权威实验汇总 JSON
+│   ├── process_scripts/                    # 脱敏整理后的实验调度与汇总辅助脚本
+│   ├── champion/                           # [服务器 & 本地] 冻结冠军权重（EC-NREML v4-Het M=160）
+│   ├── validation_and_ablation/            # [服务器 & 本地] 五路线验证、肘部法、消融与多种子产物
+│   ├── formal_test/                        # [服务器 & 本地] Test-ID / Test-OOD 与 9 台真机评测产物
+│   ├── forensic_r_study/                   # [服务器 & 本地] 空间混杂取证与三方案验证产物
+│   ├── sota_benchmarks/                    # [服务器 & 本地] 8 个顶刊 SOTA 基线权重与评测产物
+│   └── logs/                               # [服务器 & 本地] V10 生成、训练与评测运行日志
+└── datasets/                               # 【数据集区 — 仅存放在服务器端，本地与 GitHub 不存放】
+    ├── virtual/
+    │   ├── ger_v10_formal_b4605a65/        # GER-v10 正式虚拟数据集（65 款机械臂 × 200 实例 = 13,000 分片，34 GB）
+    │   └── audit/                          # 加密指纹与分片 SHA-256 审计清单（17 MB）
+    └── real/
+        ├── internal/                       # 4 台内部实测机械臂（UR5、KR210 R2700-2、KR210 R3100、KR240 R3330）
+        ├── open_source/                    # 5 台公开实测机械臂（KR300、IPA UR10、Romano KR210、Tsinghua UR5、Alvin UR10、ABB IRB120）
+        └── nominal/                        # 标称运动学参数文件（ur5.json、KUKA 官方 ROS .xacro）
 ```
 
-Windows 本地环境可使用 `../.research_venv/Scripts/python.exe` 替代 `python`。详细流程与门禁规则见 [开发工作流](DEVELOPMENT_WORKFLOW.md)。
+---
+
+## 二、核心科学成果速览
+
+1. **冠军模型**：`EC-NREML v4-Het (M=160)`（误差对照神经 REML 混合效应反演网络，含异方差偶然不确定性头与 160 组关节谱特征，**302,031** 参数），以物理信息隔离商空间架构实现跨构型、跨负载、跨机械臂的零迁移真机分解与预测。
+2. **五路线验证选模与消融**：见 [V10_五路线验证选模与迭代消融报告.md](docs/reports/V10_五路线验证选模与迭代消融报告.md)（`Val-2120` 综合选模得分 `-0.0068`，三视图 `0.2323 / 0.2406 / 0.2522 mm`，稳居五条路线第一）。
+3. **全量测试集与 9 台真机 12 序列评测**：见 [V10_全量测试集与真机评测总报告.md](docs/reports/V10_全量测试集与真机评测总报告.md) 与 [V10_空间混杂与正交化权衡专题取证报告.md](docs/reports/V10_空间混杂与正交化权衡专题取证报告.md)。
+4. **全球顶刊 8 大 SOTA 跨范式对比（95% 置信度检验）**：见 [V10_全球顶刊SOTA跨路线全流程对比与统计显著性报告.md](docs/reports/V10_全球顶刊SOTA跨路线全流程对比与统计显著性报告.md)（`Test-ID` `full/mq/3d` 位置 RMSE `0.2315 / 0.2398 / 0.2514 mm`、`Test-OOD` `0.2591 / 0.2779 / 0.2967 mm`，`G/E/R` 全维度与 9 台真机总误差全面领先 8 大 SOTA 基线，经配对 t 检验、Wilcoxon 检验、分层 Bootstrap 95% CI 与 Holm-Bonferroni 多重校正均达高度统计显著）。
+
+---
+
+## 三、快速复现与自检命令
+
+所有命令均以仓库根目录为工作目录，将 `code/` 设为 `PYTHONPATH`：
+
+```bash
+# 1. 运行全部 4 套零旧版依赖单元测试（无需数据集）
+PYTHONPATH=code python code/tests/test_v10_io_isolation.py
+PYTHONPATH=code python code/tests/test_v10_models_contracts.py
+PYTHONPATH=code python code/tests/test_v10_sota_baselines.py
+PYTHONPATH=code python code/tests/test_v10_pipeline.py
+
+# 2. 重新生成 GER-v10 虚拟数据集（服务器端示例，先激活 genshin 环境）
+PYTHONPATH=code python code/scripts/run_generate_v10.py \
+    --output datasets/virtual/ger_v10_formal_b4605a65 \
+    --report-dir datasets/virtual/audit \
+    --workers 16 --require-gate-pass
+
+# 3. 启用本地 Git 提交门禁钩子
+git config core.hooksPath .githooks
+```
+
+---
+
+## 四、GitHub 分支规范
+
+- **`main`**：当前零旧版依赖、全量通过验收的 **V10 独立正式版本**。
+- **`history/v0`、`history/v5.0`、`history/v5.1`、`history/v5.2`、`history/v5.3.2`、`history/v6`、`history/v7`、`history/v8`、`history/v9`**：按里程碑完整封存的 9 个历史版本只读归档分支。

@@ -1,0 +1,723 @@
+"""V10 静态冻结机器人资产目录、质量拓扑聚合、额定负载解析与四分层构型采样器。
+
+所有静态资产严格从 `code/configs/assets/` 读取，彻底不依赖任何历史版本目录：
+- `split_manifest_assets.json`：79 个冻结运动学代表机型清单（SHA-256 字节锁定）；
+- `usd_snapshot.json.gz`：OpenUSD 运动链与惯性快照（SHA-256 字节锁定）；
+- `stage_mass.jsonl`：连杆刚体质量单位与质心补充记录。
+"""
+from __future__ import annotations
+
+from collections import Counter, defaultdict, deque
+from dataclasses import dataclass
+from functools import lru_cache
+import gzip
+from hashlib import sha256
+import json
+from pathlib import Path
+import random
+
+import numpy as np
+from scipy.optimize import least_squares
+from scipy.spatial.transform import Rotation
+from scipy.stats import qmc
+
+from .kinematics import chain_frames, pose, skew
+from .types import BUDGETS, visible
+
+CODE_ROOT = Path(__file__).resolve().parents[2]
+ASSETS_DIR = CODE_ROOT / "configs" / "assets"
+DEFAULT_MANIFEST_V10_PATH = CODE_ROOT / "configs" / "split_manifest.v10.json"
+
+FROZEN_ASSET_SPLIT_SHA256 = "50cddb8cc235ad47c026f0ea74da97e26bdeb9dca92a47dbd5828a64690d3821"
+FROZEN_USD_SNAPSHOT_SHA256 = "0a5d9525756b3cbcb4d9cb32c141989828b6241904eebad70fdb6459d47d3fb1"
+
+MODES: tuple[str, ...] = ("finite",) * 6
+TOOL_FIXTURE_KG: float = 0.25
+TOOL_FIXTURE_COM_M = np.array([0.01, -0.01, 0.035], dtype=float)
+
+QUOTAS = {"global": 200, "local": 100, "boundary": 25, "high_torque": 25, "inverse": 50}
+TOLERANCES = {
+    "position_mm": 2.0,
+    "angle_rad": float(np.deg2rad(0.5)),
+    "pair_joint_l2": 0.25,
+    "near_linf": 0.02,
+    "boundary_distance_fraction": 0.025,
+    "limit_guard_fraction": 0.012,
+    "high_torque_quantile": 0.8,
+}
+
+# 公开厂家额定负载补充参考表（用于 USD 快照未内置 historical_reference_payload_kg 的机型）
+_FANUC = "https://www.fanuc.co.jp/en/product/"
+_SPEC = "exact model column; Max. payload at wrist"
+_PAYLOAD_REFERENCES = [
+    ("https://addverb.ai/collaborative-robot-syncro", "Technical Specifications / GENERAL / PAYLOAD",
+     {"Syncro 5": 5.0, "Syncro 10": 10.0}),
+    ("https://www.fanucamerica.com/products/robot/crx-10ia-l-paint", "CRX-10iA/L Paint payload",
+     {"CRX-10iA/L Paint": 10.0}),
+    ("https://www.fanucamerica.com/docs/default-source/default-document-library/2024-robot-product-overview-brochure-poster.pdf",
+     "Overview poster, ER-4iA row, max payload kg", {"ER-4iA": 4.0}),
+    ("https://www.fanucamerica.com/products/robot/lr-mate-200id-7c", "General Specifications / Max Payload",
+     {"LR Mate 200iD/7C": 7.0}),
+    ("https://www.fanucamerica.com/products/robot/lr-mate-200id-7lc", "General Specifications / Max Payload",
+     {"LR Mate 200iD/7LC": 7.0}),
+    (_FANUC + "robot/model/f_r_mini.html", "LR Mate models and M-10 models; " + _SPEC,
+     {"LR Mate/10-11A": 10.0, "LR Mate/10-11A Food/Clean": 10.0, "LR Mate/25-19A": 25.0,
+      "LR Mate/25-19A Food/Clean": 25.0, "LR Mate/35-14A": 35.0, "M-10/10-16D": 10.0, "M-10/16-11D": 16.0}),
+    (_FANUC + "robot/f_r_large.html", "M-950 and M-1000 tables; " + _SPEC,
+     {"M-950/500F-28A": 500.0, "M-1000/1000F-33A": 1000.0, "M-1000/550F-46A": 550.0}),
+    (_FANUC + "catalog/pdf/robot/RM-710iC%28E%29-12.pdf", "M-710iC brochure",
+     {"M-710iC/12L": 12.0, "M-710iC/20M": 20.0, "M-710iC/45M": 45.0, "M-710iC/50S": 50.0}),
+    (_FANUC + "catalog/pdf/robot/Roboti%28E%29-44.pdf", "Robot i series specification tables; " + _SPEC,
+     {"R-2000iC/125L": 125.0, "R-2000iC/165R": 165.0, "R-2000iC/190S": 190.0, "R-2000iC/210WE": 210.0,
+      "R-2000iC/270F": 270.0, "R-2000iC/270R": 270.0, "R-2000iD/100FH": 100.0, "M-710iD/70": 70.0,
+      "R-2000iC/100P": 100.0}),
+    ("https://www.fanuc.eu/eu-en/product/robot/m-710ic50e", "M-710iC/50E / Robot Payload",
+     {"M-710iC/50E": 50.0}),
+    ("https://www.ufactory.cc/products/ufactory-lite-6", "Specifications / Payload",
+     {"Lite 6": 0.6}),
+    ("https://www.ufactory.cc/products/ufactory-850", "850 model Payload",
+     {"UFACTORY 850": 5.0}),
+    ("https://www.universal-robots.com/manuals/EN/HTML/SW5_20/Content/prod-usr-man/complianceUR3e/H_g5_sections/appendix_g5/tech_spec_data.htm",
+     "UR3e Maximum payload", {"UR3e": 3.0}),
+    ("https://s3-eu-west-1.amazonaws.com/ur-support-site/105310/99241_UR3_User_Manual_en_Global.pdf",
+     "UR3 Maximum payload", {"UR3": 3.0}),
+    ("https://www.yaskawa.eu.com/Global%20Assets/Downloads/Brochures_Catalogues/Robotics/MOTOMAN_Robots/nex-series/Yas_2S_NEX4_E_Floor.pdf",
+     "NEX4 Max payload", {"NEX4": 4.0}),
+    ("https://resources.mecademic.com/en/doc/MC-UM-MECA500/latest/manual/technical-specifications.html",
+     "Meca500 R4 Rated payload", {"Meca500 R4": 0.5}),
+    ("https://docs.xarm.ufactory.cc/8.technical_specifications.html",
+     "xArm 6 Max Payload", {"xArm 6": 5.0}),
+]
+
+
+def _usd_frame(record, unit: float) -> np.ndarray:
+    t, quat = record
+    return pose(np.array(t) * unit, Rotation.from_quat(quat, scalar_first=True).as_matrix())
+
+
+def read_snapshot(path: Path) -> dict:
+    """读取 gzip 压缩的冻结 OpenUSD 审计快照。"""
+    with gzip.open(path, "rt", encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def compile_chain(model: dict) -> dict:
+    """由 OpenUSD 刚体固定连接图编译六轴串联机械臂名义运动学链。"""
+    record = model["usd"]
+    unit = record["meters_per_unit"]
+    fixed = defaultdict(list)
+    mount_points = {}
+    for joint in record["fixed"]:
+        a, b = joint["body0"], joint["body1"]
+        f0, f1 = (_usd_frame(joint[key], unit) for key in ("frame0", "frame1"))
+        ab = f0 @ np.linalg.inv(f1)
+        fixed[a].append((b, ab))
+        fixed[b].append((a, np.linalg.inv(ab)))
+        mount_points[joint["name"]] = f0
+
+    def rigid_transform(start: str, end: str) -> np.ndarray:
+        pending = deque([(start, np.eye(4))])
+        seen = {start}
+        while pending:
+            current, t = pending.popleft()
+            if current == end:
+                return t
+            for neighbor, relative in fixed[current]:
+                if neighbor not in seen:
+                    pending.append((neighbor, t @ relative))
+                    seen.add(neighbor)
+        raise ValueError(f"Missing fixed path {start!r} to {end!r}")
+
+    before, after, axes = [], [], []
+    previous = record["base"]
+    for joint in record["axes"]:
+        before.append(rigid_transform(previous, joint["body0"]) @ _usd_frame(joint["frame0"], unit))
+        after.append(np.linalg.inv(_usd_frame(joint["frame1"], unit)))
+        axes.append(np.eye(3)["XYZ".index(joint["axis"])])
+        previous = joint["body1"]
+    tip = record["tip"]
+    refs = record["flange_refs"]
+    registered = record["registered"]
+    if registered:
+        chosen = registered["asset_definition"].removeprefix("parent_joint_frame:")
+    else:
+        chosen = tip + "/flange" if tip + "/flange" in refs else tip
+        if model["brand"] == "Kinova":
+            chosen = next(x for x in mount_points if x.endswith("_joint_end_effector"))
+    if chosen in refs:
+        flange = np.array(refs[chosen], dtype=float)
+        flange[:3, 3] *= unit
+    elif chosen in mount_points:
+        flange = mount_points[chosen]
+    elif chosen == tip:
+        flange = np.eye(4)
+    else:
+        raise ValueError(f"Unresolved flange {model['path']}")
+    bodies, directions, origins = chain_frames(np.zeros(6), before, axes, after)
+    return dict(
+        before=np.array(before),
+        after=np.array(after),
+        axes=np.array(axes),
+        flange=flange,
+        zero_flange=bodies[-1] @ flange,
+        flange_source=chosen,
+        provisional_flange=chosen == tip,
+        directions=directions,
+        origins=origins,
+        axis_points=origins - np.sum(directions * origins, axis=-1, keepdims=True) * directions,
+    )
+
+
+def _frozen_asset_manifest(data: bytes) -> dict:
+    if sha256(data).hexdigest() != FROZEN_ASSET_SPLIT_SHA256:
+        raise ValueError("Frozen asset split manifest SHA-256 mismatch")
+    manifest = json.loads(data)
+    if len(manifest["models"]) != 79 or len({m["structure"] for m in manifest["models"]}) != 71:
+        raise ValueError("Unexpected representative counts")
+    return manifest
+
+
+def load_frozen_models(assets_dir: Path = ASSETS_DIR) -> list[tuple[dict, dict]]:
+    """读取 79 个冻结代表机型清单与对应的 OpenUSD 资产记录。"""
+    assets_dir = Path(assets_dir)
+    split_path = assets_dir / "split_manifest_assets.json"
+    snap_path = assets_dir / "usd_snapshot.json.gz"
+    manifest = _frozen_asset_manifest(split_path.read_bytes())
+    models_by_path = {m["path"]: m for m in read_snapshot(snap_path)["models"]}
+    entries = []
+    for group in manifest["models"]:
+        model = models_by_path[group["path"]]
+        if model["audit"]["closed"] or model["label"] != group["model"]:
+            raise ValueError("Representative does not match its frozen definition")
+        entries.append((group, model))
+    return entries
+
+
+@lru_cache(maxsize=4)
+def _frozen_identities(assets_dir_str: str) -> dict:
+    assets_dir = Path(assets_dir_str)
+    snap_path = assets_dir / "usd_snapshot.json.gz"
+    if sha256(snap_path.read_bytes()).hexdigest() != FROZEN_USD_SNAPSHOT_SHA256:
+        raise ValueError("Frozen USD snapshot SHA-256 mismatch")
+    return {
+        g["path"]: (g["signature"], m["audit"]["sha"], m["label"], m.get("historical_reference_payload_kg"))
+        for g, m in load_frozen_models(assets_dir)
+    }
+
+
+def candidate_rating(model: dict, group: dict, stage: dict, *, historical_only: bool = False, assets_dir: Path = ASSETS_DIR) -> float:
+    """解析冻结代表机型的额定负载标称值（kg）。"""
+    path = group["path"]
+    expected = _frozen_identities(str(Path(assets_dir).resolve())).get(path)
+    actual = (group["signature"], model["asset_sha256"], model["label"], model["historical_reference_payload_kg"])
+    if (
+        expected != actual
+        or path != model["path"]
+        or path != stage["path"]
+        or model["asset_sha256"] != stage["source_sha256"]
+        or model["audit"]["sha"] != stage["source_sha256"]
+    ):
+        raise ValueError("Rating requires pinned representative path, digest and FK signature")
+    rating = expected[3]
+    if rating is None:
+        if historical_only:
+            raise ValueError("Missing historical payload reference")
+        hits = [values[model["label"]] for _, _, values in _PAYLOAD_REFERENCES if model["label"] in values]
+        if len(hits) != 1:
+            raise ValueError("Missing or ambiguous model-specific manufacturer payload")
+        rating = hits[0]
+    if not np.isfinite(float(rating)) or float(rating) <= 0:
+        raise ValueError("Invalid rated payload")
+    return float(rating)
+
+
+# ---------------------------------------------------------------------------
+# 连杆刚体质量拓扑聚合
+# ---------------------------------------------------------------------------
+@dataclass(frozen=True)
+class MovingMass:
+    path: str
+    owner: int
+    mass_kg: float
+    com_owner_m: np.ndarray
+
+
+def _valid_properties(mass, com) -> bool:
+    return (
+        isinstance(mass, (int, float))
+        and not isinstance(mass, bool)
+        and np.isfinite(mass)
+        and mass > 0
+        and isinstance(com, (list, tuple))
+        and len(com) == 3
+        and np.asarray(com).dtype.kind in "iuf"
+        and np.isfinite(com).all()
+    )
+
+
+def inspect_mass(model: dict, supplemental: dict | None = None) -> tuple[list[dict], list[MovingMass]]:
+    """审核并聚合各运动刚体分组的国际单位制质量与质心。"""
+    usd = model["usd"]
+    unit = usd["meters_per_unit"]
+    kg = None if supplemental is None else supplemental["kilograms_per_unit"]
+    if not np.isfinite(unit) or unit <= 0 or (kg is not None and (not np.isfinite(kg) or kg <= 0)):
+        raise ValueError("Invalid stage units")
+    extra = {} if supplemental is None else supplemental["bodies"]
+    if supplemental is not None:
+        if supplemental.get("source_sha256", model.get("asset_sha256")) != model.get("asset_sha256"):
+            raise ValueError("Stage evidence is bound to a different USD asset")
+        if supplemental.get("meters_per_unit", unit) != unit:
+            raise ValueError("Stage units differ from the baseline transform chain")
+    authored = {p["path"]: p for p in model["body_properties"]}
+    if len(authored) != len(model["body_properties"]):
+        raise ValueError("Duplicate RigidBodyAPI path")
+    if supplemental is not None and set(authored) != set(extra):
+        raise ValueError("Composed RigidBodyAPI inventory differs from snapshot")
+    graph = defaultdict(list)
+    for j in usd["fixed"]:
+        a, b = j["body0"], j["body1"]
+        tf = _usd_frame(j["frame0"], unit) @ np.linalg.inv(_usd_frame(j["frame1"], unit))
+        graph[a].append((b, tf))
+        graph[b].append((a, np.linalg.inv(tf)))
+    owners: dict[str, tuple[int, np.ndarray]] = {}
+    anchors = [usd["base"]] + [a["body1"] for a in usd["axes"]]
+    for owner, anchor in enumerate(anchors, -1):
+        queue = deque([(anchor, np.eye(4))])
+        while queue:
+            path, tf = queue.popleft()
+            if path in owners:
+                i, prior = owners[path]
+                if owner != i or not np.allclose(tf, prior, rtol=0, atol=1e-7):
+                    raise ValueError(f"Inconsistent or ambiguous fixed transform for {path}")
+                continue
+            owners[path] = (owner, tf)
+            queue.extend((p, tf @ edge) for p, edge in graph[path] if p not in owners or p != anchor)
+    rows, terms = [], []
+    for path, body in authored.items():
+        meta = extra.get(path, {})
+        owner, tf = owners.get(path, (None, None))
+        mass, center = body["Mass"], body["CenterOfMass"]
+        row = dict(path=path, owner=owner, mass_kg=None, com_owner_m=None)
+        if meta.get("rigid_enabled") is False:
+            decision = "excluded_disabled"
+        elif owner == -1:
+            decision = "excluded_static_base"
+        elif owner is None:
+            decision = "blocked_attachment_state"
+        elif meta.get("kinematic") is True:
+            decision = "blocked_kinematic_motion"
+        elif meta.get("scale") is not None and not np.allclose(meta["scale"], 1.0, rtol=0, atol=1e-6):
+            decision = "blocked_scaled_rigid_frame"
+        elif not _valid_properties(mass, center):
+            decision = "blocked_mass_or_com"
+        else:
+            center_owner = tf[:3, :3] @ (np.asarray(center) * unit) + tf[:3, 3]
+            mass_kg = mass * (kg if kg is not None else 1.0)
+            terms.append(MovingMass(path, owner, mass_kg, center_owner))
+            row.update(mass_kg=mass_kg, com_owner_m=center_owner.tolist())
+            decision = "included_authored" if kg is not None else "included_kg_fixture_assumption"
+        row["decision"] = decision
+        rows.append(row)
+    return rows, terms
+
+
+def aggregate_mass(terms: list[MovingMass]) -> tuple[np.ndarray, np.ndarray]:
+    """将各刚体项按 6 个运动连杆归组聚合，返回质量 (6,) 与一阶矩质心 (6, 3)。"""
+    mass = np.zeros(6)
+    first = np.zeros((6, 3))
+    seen = set()
+    for term in terms:
+        if (
+            term.path in seen
+            or not 0 <= term.owner < 6
+            or not np.isfinite(term.mass_kg)
+            or term.mass_kg <= 0
+            or np.shape(term.com_owner_m) != (3,)
+            or not np.isfinite(term.com_owner_m).all()
+        ):
+            raise ValueError("Duplicate or invalid moving mass")
+        seen.add(term.path)
+        mass[term.owner] += term.mass_kg
+        first[term.owner] += term.mass_kg * term.com_owner_m
+    return mass, np.divide(first, mass[:, None], out=np.zeros_like(first), where=mass[:, None] > 0)
+
+
+def require_complete_mass(rows: list[dict], terms: list[MovingMass]) -> tuple[np.ndarray, np.ndarray]:
+    """验证 6 个运动连杆的质量与质心完整无缺失并返回聚合结果。"""
+    issues = [
+        r["path"]
+        for r in rows
+        if r["decision"] not in {"included_authored", "excluded_disabled", "excluded_static_base"}
+    ]
+    if issues:
+        raise ValueError(f"Unresolved motion mass or stage evidence: {issues}")
+    if {t.owner for t in terms} != set(range(6)):
+        raise ValueError("Effective mass is missing for one or more motion groups")
+    return aggregate_mass(terms)
+
+
+def flange_point(path: str, mass: float, com_flange: np.ndarray, owner_to_flange: np.ndarray) -> MovingMass:
+    """将安装在末端法兰上的固定工装表示为第 6 连杆坐标系下的刚体质量项。"""
+    com = owner_to_flange[:3, :3] @ com_flange + owner_to_flange[:3, 3]
+    return MovingMass(path, 5, mass, com)
+
+
+def nominal_assets(manifest: dict, assets_dir: Path = ASSETS_DIR) -> dict[str, dict]:
+    """按冻结清单解析全部机型的公开名义运动学链、限位、连杆质量与额定负载字典。"""
+    assets_dir = Path(assets_dir)
+    by_signature = {group["signature"]: (group, asset) for group, asset in load_frozen_models(assets_dir)}
+    with (assets_dir / "stage_mass.jsonl").open(encoding="utf-8") as stream:
+        stage = {item["path"]: item for item in map(json.loads, stream)}
+    result = {}
+    for row in manifest["models"]:
+        signature = row["signature"]
+        group, asset = by_signature[signature]
+        if group["path"] != row["path"] or asset["label"] != row["model"]:
+            raise ValueError("Frozen representative does not match nominal asset")
+        chain = compile_chain(asset)
+        links, terms = inspect_mass(asset, stage[group["path"]])
+        require_complete_mass(links, terms)
+        tool = flange_point("v10-production-tool", TOOL_FIXTURE_KG, TOOL_FIXTURE_COM_M, chain["flange"])
+        mass, com = aggregate_mass([*terms, tool])
+        result[signature] = {
+            "nominal_chain": {
+                "mask": True,
+                "value": {
+                    "joint_pre_m": chain["before"].tolist(),
+                    "joint_post_m": chain["after"].tolist(),
+                    "joint_axis_local": chain["axes"].tolist(),
+                    "link6_to_flange_m": chain["flange"].tolist(),
+                },
+            },
+            "joint_limits_rad": visible(np.deg2rad(np.asarray(asset["audit"]["limits"], dtype=float))),
+            "link_mass_kg": visible(mass),
+            "link_com_body_m": visible(com),
+            "payload_rating_kg": visible(candidate_rating(asset, group, stage[group["path"]], assets_dir=assets_dir)),
+        }
+    return result
+
+
+# ---------------------------------------------------------------------------
+# 构型分组、支撑/查询两折切分与四分层构型采样
+# ---------------------------------------------------------------------------
+def axis_delta(a, b, modes) -> np.ndarray:
+    """按关节拓扑模式（finite / periodic / multi_turn）计算关节角差值。"""
+    delta = np.asarray(a, dtype=float) - np.asarray(b, dtype=float)
+    if len(modes) != delta.shape[-1] or any(m not in ("periodic", "finite", "multi_turn") for m in modes):
+        raise ValueError("Unverified joint axis modes")
+    for i, mode in enumerate(modes):
+        if mode == "periodic":
+            delta[..., i] = (delta[..., i] + np.pi) % (2.0 * np.pi) - np.pi
+    return delta
+
+
+def configuration_groups(q, modes, scales, inverse_pairs, *, equality=1e-8, near_cutoff=0.02):
+    """基于归一化关节距离将近邻构型与逆解分支对聚类为防泄漏分组。"""
+    q = np.asarray(q, dtype=float)
+    scales = np.asarray(scales, dtype=float)
+    if q.ndim != 2 or q.shape[1] != 6 or len(modes) != 6 or scales.shape != (6,) or np.any(scales <= 0):
+        raise ValueError("Invalid axes or configured joint scales")
+    if not 0 <= equality < near_cutoff or not np.isfinite(q).all() or not np.isfinite(scales).all():
+        raise ValueError("Invalid grouping coordinates or thresholds")
+    distance = np.max(np.abs(axis_delta(q[:, None], q[None, :], modes)) / scales, axis=-1)
+    close = {frozenset((int(a), int(b))) for a, b in np.argwhere(np.triu(distance <= near_cutoff, 1))}
+    equivalent = {frozenset((int(a), int(b))) for a, b in np.argwhere(np.triu(distance <= equality, 1))}
+
+    def components(edges):
+        parents = list(range(len(q)))
+
+        def root(x):
+            while x != parents[x]:
+                parents[x] = parents[parents[x]]
+                x = parents[x]
+            return x
+
+        for edge in edges:
+            a, b = sorted(edge)
+            roots = sorted((root(a), root(b)))
+            parents[roots[1]] = roots[0]
+        return {i: root(i) for i in range(len(q))}
+
+    if any(len(e) != 2 or min(e) < 0 or max(e) >= len(q) for e in inverse_pairs):
+        raise ValueError("Invalid pre-registered pair identities")
+    equivalent_ids = components(equivalent)
+    if any(len({equivalent_ids[i] for i in e}) != 2 or e in close for e in inverse_pairs):
+        raise ValueError("An inverse pair needs two non-neighbor configuration branches")
+    groups = defaultdict(list)
+    for i, g in components(close | inverse_pairs).items():
+        groups[g].append(i)
+    return dict(groups), equivalent_ids, close
+
+
+def split_groups(groups, eligible, seed, maximum_budget=BUDGETS[-1]):
+    """将构型分组均衡划分为满足最大支撑预算约束的两折。"""
+    configs = [q for members in groups.values() for q in members]
+    if len(configs) != len(set(configs)) or set(eligible) - set(configs):
+        raise ValueError("Configuration-to-group mapping is not a partition")
+    if any(len(rows) != len(set(rows)) for rows in eligible.values()):
+        raise ValueError("Repeated eligible support record")
+    group_order = sorted(groups)
+    random.Random(seed).shuffle(group_order)
+    weights = {g: sum(len(eligible.get(q, ())) for q in groups[g]) for g in group_order}
+    total = sum(weights.values())
+    paths = {0: ()}
+    for g in group_order:
+        for n, subset in list(paths.items()):
+            paths.setdefault(n + weights[g], subset + (g,))
+    admissible = [n for n in paths if maximum_budget <= n <= total - maximum_budget]
+    if not admissible:
+        raise ValueError("The two grouped support pools do not have sufficient eligible rows")
+    left = set(paths[min(admissible, key=lambda n: (abs(2 * n - total), n))])
+    return left, set(group_order) - left
+
+
+def nested_order(groups, rows, seed):
+    """按构型组轮转、负载分散与重复到达次序构造嵌套支撑集排列。"""
+    rng = random.Random(seed)
+    group_order = sorted(groups)
+    rng.shuffle(group_order)
+    queues = []
+    by_condition = defaultdict(lambda: defaultdict(list))
+    for q, load, repeat in rows:
+        by_condition[q][load].append(repeat)
+    if len(rows) != len(set(rows)):
+        raise ValueError("Repeated record ID")
+    poses = [q for group in groups.values() for q in group]
+    if set(by_condition) - set(poses) or len(poses) != len(set(poses)):
+        raise ValueError("Configuration-to-group mapping is not a partition")
+    for group in group_order:
+        ids = sorted(q for q in groups[group] if q in by_condition)
+        rng.shuffle(ids)
+        queues.append(deque(ids))
+    order = []
+    while any(queues):
+        for queue in queues:
+            if queue:
+                order.append(queue.popleft())
+    loads = {}
+    load_seen = defaultdict(int)
+    for q in order:
+        loads[q] = sorted(by_condition[q])
+        rng.shuffle(loads[q])
+        loads[q].sort(key=load_seen.__getitem__)
+        if loads[q]:
+            load_seen[loads[q][0]] += 1
+        for load in loads[q]:
+            by_condition[q][load].sort()
+            rng.shuffle(by_condition[q][load])
+    return [
+        (q, load, sequence[repeat])
+        for repeat in range(max((len(reps) for q in order for reps in by_condition[q].values()), default=0))
+        for idx in range(max(map(len, loads.values()), default=0))
+        for q in order if idx < len(loads[q])
+        for load in [loads[q][idx]]
+        for sequence in [by_condition[q][load]]
+        if repeat < len(sequence)
+    ]
+
+
+def select_special(kind, support_ids, query_ids, *, equivalence, near, inverse_pairs):
+    """校验支撑/查询构型划分满足常规隔离、局部插值或逆解对专项约束。"""
+    s, q = set(support_ids), set(query_ids)
+    if not s or not q or s & q:
+        raise ValueError("Empty task or identical configuration present on both sides")
+    if {equivalence[x] for x in s} & {equivalence[x] for x in q}:
+        raise ValueError("Equivalent configurations cross the task")
+    cross = {frozenset((i, j)) for i in s for j in q}
+    if kind == "inverse":
+        if not all(any(frozenset((i, j)) in inverse_pairs for i in s) for j in q):
+            raise ValueError("Each inverse query needs a preregistered inverse pair")
+        if cross & near:
+            raise ValueError("Near-neighbor exceptions only belong to local interpolation")
+    elif kind == "local":
+        if not all(any(frozenset((i, j)) in near for i in s) for j in q):
+            raise ValueError("Each local query needs a distinct neighbor")
+    elif kind == "regular":
+        if cross & (near | inverse_pairs):
+            raise ValueError("Near or preregistered pair crosses regular folds")
+    else:
+        raise ValueError("Unknown evaluation panel")
+    return True
+
+
+@dataclass
+class Sample:
+    q: np.ndarray
+    labels: list
+    groups: dict
+    equivalent: dict
+    near: set
+    pairs: set
+    local_parent: dict
+    metrics: dict
+
+
+def _fk_with_axes(chain: dict, q: np.ndarray):
+    bodies, axes, origins = chain_frames(q, chain["before"], chain["axes"], chain["after"])
+    target = bodies[..., -1, :, :] @ chain["flange"]
+    return target, axes, origins
+
+
+def _nominal_limits(bounds) -> tuple[np.ndarray, np.ndarray]:
+    bounds = np.asarray(bounds, float)
+    if bounds.shape != (6, 2) or not np.isfinite(bounds).all() or np.any(bounds[:, 0] >= bounds[:, 1]):
+        raise ValueError("Six finite approved work windows are required")
+    return bounds[:, 0], bounds[:, 1] - bounds[:, 0]
+
+
+def _inverse_solution(chain: dict, lower: np.ndarray, upper: np.ndarray, target: np.ndarray, guess: np.ndarray):
+    pos = target[:3, 3]
+    rt = target[:3, :3].T
+    cached = ()
+
+    def residual(q):
+        nonlocal cached
+        t, a, o = _fk_with_axes(chain, q)
+        rot = Rotation.from_matrix(t[:3, :3] @ rt).as_rotvec()
+        z = skew(rot)
+        norm = np.linalg.norm(rot)
+        factor = 1.0 / 12.0 + norm**2 / 720.0 if norm < 1e-4 else (1.0 - norm / (2.0 * np.tan(norm / 2.0))) / norm**2
+        inverse_left = np.eye(3) - 0.5 * z + factor * z @ z
+        cached = (q.copy(), np.vstack([np.cross(a, t[:3, 3] - o).T, inverse_left @ a.T]))
+        return np.r_[t[:3, 3] - pos, rot]
+
+    def jac(q):
+        if not cached or not np.array_equal(cached[0], q):
+            residual(q)
+        return cached[1]
+
+    fit = least_squares(residual, guess, jac=jac, bounds=(lower, upper), max_nfev=75, ftol=1e-9, xtol=1e-9, gtol=1e-9)
+    return fit.x, residual(fit.x)
+
+
+def sample_configuration_grid(chain, bounds, modes, seed, valid, torque_score) -> Sample:
+    """四分层构型采样器（全局 Sobol 200 + 局部邻域 100 + 边界 25 + 高力矩 25 + 逆解分支对 50 = 400）。"""
+    low, span = _nominal_limits(bounds)
+    guard = TOLERANCES["limit_guard_fraction"]
+    lo = low + span * guard
+    hi = low + span * (1.0 - guard)
+    rng = np.random.default_rng(seed)
+    points = qmc.Sobol(6, scramble=True, seed=int(rng.integers(2**31))).random_base2(10)
+    pool = lo + (hi - lo) * points
+    good = pool[valid(pool)]
+    xs, labels, parents, pairs, pair_checks = [], [], {}, set(), []
+    rejects: Counter = Counter()
+
+    def item(q, label, *, already_valid=False):
+        if xs and np.any(np.max(np.abs(axis_delta(np.asarray(xs), q, modes)) / span, axis=1) < 1e-8):
+            rejects[label + "_equivalent"] += 1
+            return False
+        if not already_valid and not valid(np.asarray(q)[None])[0]:
+            rejects[label + "_invalid"] += 1
+            return False
+        xs.append(q.copy())
+        labels.append(label)
+        return True
+
+    for q in good[: QUOTAS["global"]]:
+        item(q, "global", already_valid=True)
+    rejects["global_pool_invalid"] = len(pool) - len(good)
+    anchors = np.array(xs)
+    for parent in rng.permutation(len(anchors))[:25]:
+        accepted = 0
+        for _ in range(32):
+            move = rng.normal(size=6)
+            move *= rng.uniform(0.003, 0.017) / np.max(np.abs(move))
+            q = anchors[parent] + move * span
+            if np.any(q < lo) or np.any(q > hi):
+                continue
+            if item(q, "local"):
+                parents[len(xs) - 1] = int(parent)
+                accepted += 1
+                if accepted == 4:
+                    break
+    n_boundary = 0
+    for i in range(240):
+        q = pool[200 + i].copy()
+        j = i % 6
+        offset = rng.uniform(guard, TOLERANCES["boundary_distance_fraction"])
+        q[j] = low[j] + span[j] * (offset if (i // 6) % 2 == 0 else 1.0 - offset)
+        if item(q, "boundary"):
+            n_boundary += 1
+            if n_boundary == QUOTAS["boundary"]:
+                break
+
+    score = torque_score(good) if len(good) else np.empty(0)
+    threshold = float(np.quantile(score, TOLERANCES["high_torque_quantile"])) if len(score) else None
+    highs = []
+    for i in np.argsort(-score, kind="stable"):
+        if score[i] < threshold:
+            break
+        if item(good[i], "high_torque", already_valid=True):
+            highs.append(float(score[i]))
+            if len(highs) == QUOTAS["high_torque"]:
+                break
+
+    for first in good[440:600]:
+        if len(pairs) == 25:
+            break
+        if xs and np.any(np.max(np.abs(axis_delta(np.asarray(xs), first, modes)) / span, axis=1) < 1e-8):
+            continue
+        target, *_ = _fk_with_axes(chain, first)
+        for guess in rng.uniform(lo, hi, (10, 6)):
+            other, error = _inverse_solution(chain, lo, hi, target, guess)
+            rejects["ik_attempts"] += 1
+            diff = np.linalg.norm(axis_delta(first, other, modes) / span)
+            physical = np.linalg.norm(axis_delta(first, other, ("periodic",) * 6))
+            dp = 1000.0 * np.linalg.norm(error[:3])
+            dr = np.linalg.norm(error[3:])
+            if diff < TOLERANCES["pair_joint_l2"] or physical < 0.05 or dp > TOLERANCES["position_mm"] or dr > TOLERANCES["angle_rad"]:
+                continue
+            if item(other, "inverse"):
+                first_id = len(xs) - 1
+                if not item(first, "inverse", already_valid=True):
+                    xs.pop()
+                    labels.pop()
+                    continue
+                pair = frozenset((first_id, len(xs) - 1))
+                pairs.add(pair)
+                pair_checks.append((first_id, len(xs) - 1, float(dp), float(dr), float(diff), float(physical)))
+                break
+
+    q = np.asarray(xs).reshape(-1, 6)
+    groups, equiv, near = configuration_groups(q, modes, span, pairs, near_cutoff=TOLERANCES["near_linf"])
+    poses = _fk_with_axes(chain, q)[0]
+    local_checks = []
+    for child, parent in parents.items():
+        select_special("local", [parent], [child], equivalence=equiv, near=near, inverse_pairs=pairs)
+        local_checks.append((
+            parent,
+            child,
+            float(np.max(np.abs(axis_delta(q[child], q[parent], modes)) / span)),
+            float(1000.0 * np.linalg.norm(poses[child, :3, 3] - poses[parent, :3, 3])),
+        ))
+    for pair in sorted(pairs, key=min):
+        a, b = sorted(pair)
+        select_special("inverse", [a], [b], equivalence=equiv, near=near, inverse_pairs=pairs)
+    fractions = (q - low) / span
+    coverage_info = (
+        {
+            "range_fraction": np.ptp(fractions, axis=0).tolist(),
+            "occupied_quintiles": [len(set(np.clip((col * 5).astype(int), 0, 4))) for col in fractions.T],
+        }
+        if len(q)
+        else {}
+    )
+    counts = dict(Counter(labels))
+    metrics = dict(
+        counts=counts,
+        attempts=dict(rejects),
+        coverage=coverage_info,
+        high_torque_threshold=threshold,
+        high_torque_scores=highs,
+        minimum_limit_fraction=float(np.minimum(fractions, 1.0 - fractions).min()) if len(q) else None,
+        boundary_distances=[
+            float(np.minimum(fractions[i], 1.0 - fractions[i]).min())
+            for i, lbl in enumerate(labels)
+            if lbl == "boundary"
+        ],
+        inverse_pairs=pair_checks,
+        local_distances=local_checks,
+        complete=counts == QUOTAS,
+    )
+    return Sample(q, labels, groups, equiv, near, pairs, parents, metrics)
