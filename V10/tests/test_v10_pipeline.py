@@ -49,7 +49,9 @@ from V10.src.eval.eval_real_v10 import (  # noqa: E402
     eval_real_delta_E_natural_v10,
     eval_real_delta_G_v10,
     eval_real_delta_R_v10,
+    eval_real_natural_R_v10,
     run_real_exp1_total_and_budgets_v10,
+    run_real_exp2_single_source_diff_v10,
 )
 from V10.src.eval.eval_sim_v10 import (  # noqa: E402
     evaluate_sim_split_v10,
@@ -414,7 +416,28 @@ def test_3_real_eval_exp1_and_exp2() -> None:
     assert de_6d["delta_E_pos_rmse_mm"] > 0.0 and de_6d["delta_E_rot_rmse_deg"] > 0.0
     dr = eval_real_delta_R_v10(pred, ds_6d, budget=16, n_folds=5)
     assert dr["delta_R_pos_rmse_mm"] > 0.0 and dr["delta_R_rot_rmse_deg"] > 0.0
-    print(f"[PASS] Test 3: 真机实验一/实验二全链路闭环（R 正交泄漏={proj_leak:.2e}，R 负载泄漏={load_leak:.1e}，天然配对={de_nat['n_pairs']}对）")
+
+    # 验证真机实验二来源 R 操作 A（零人工探针纯真机天然非刚体验证）正式封装与总控兼容性
+    nat_r = eval_real_natural_R_v10(pred, [ds_6d, ds_3d_exact], budget=32, n_folds=5, leak_budget=16)
+    assert set(nat_r["summary_natural_R"].keys()) >= {
+        "nat_R_ref_ge_mm",
+        "nat_R_full_ger_mm",
+        "nat_R_gain_over_ref_ge_mm",
+        "nat_R_obj_orth_r2",
+        "nat_R_load_leak_rms_mm",
+    }
+    # 零预测器在客观正交非刚体子空间上 R^2 应严格等于 0.0，多负载 R 零泄漏应严格为 0.0
+    assert abs(nat_r["per_sequence"]["Ext_IPA_UR10_6D_Series_C"]["obj_orth_r2"]) < 1e-12
+    assert nat_r["multiload_r_leak"]["KR300_SW1"]["r_load_leak_rms_mm"] == 0.0
+    exp2_full = run_real_exp2_single_source_diff_v10(
+        pred, [ds_6d, ds_3d_exact], budget=16, n_folds=5, include_natural_r=True, natural_r_budget=32
+    )
+    assert "summary_6_metrics" in exp2_full and "summary_natural_R" in exp2_full
+    assert "natural_R_verification" in exp2_full
+    print(
+        f"[PASS] Test 3: 真机实验一/实验二（含来源 R 操作 A 天然实测）全链路闭环"
+        f"（R 正交泄漏={proj_leak:.2e}，R 负载泄漏={load_leak:.1e}，天然配对={de_nat['n_pairs']}对）"
+    )
 
 
 if __name__ == "__main__":

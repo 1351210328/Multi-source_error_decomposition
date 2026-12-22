@@ -14,9 +14,9 @@
 ### 模型设计前的基础底座（阶段一至阶段三：已全部定稿、落代码并通过自动化验收）
 
 1. **阶段一：全阶段实验设计与测评指标体系规划** ✅
-   - 设计文档：[docs/01_实验设计与测评指标体系规划.md](./docs/01_实验设计与测评指标体系规划.md)
+   - 设计文档：[docs/01_实验设计与测评指标体系规划.md](./docs/01_实验设计与测评指标体系规划.md)（真机实验二来源 `R` 已正式纳入对称双操作架构：操作 A 零人工探针纯真机天然验证 + 操作 B 受控正交探针差分）
    - 核心指标与训练损失边界：[src/metrics/metrics_v10.py](./src/metrics/metrics_v10.py)
-   - 虚拟集双实验（7 档预算 + `b=512` 全量/缺失对照）与真机双实验黑盒评测：[src/eval/eval_sim_v10.py](./src/eval/eval_sim_v10.py)、[src/eval/eval_real_v10.py](./src/eval/eval_real_v10.py)
+   - 虚拟集双实验（7 档预算 + `b=512` 全量/缺失对照）与真机双实验黑盒评测：[src/eval/eval_sim_v10.py](./src/eval/eval_sim_v10.py)、[src/eval/eval_real_v10.py](./src/eval/eval_real_v10.py)（已正式封装 `eval_real_natural_R_v10` 并接入 `run_real_exp2_single_source_diff_v10`）
    - 评测命令行入口：[scripts/run_eval_v10.py](./scripts/run_eval_v10.py)
 
 2. **阶段二：虚拟数据集 `GER-v10` 物理机理、全参数溯源与生成器实现** ✅

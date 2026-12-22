@@ -23,6 +23,7 @@ import sys
 from typing import Callable
 
 import numpy as np
+from scipy.optimize import nnls
 from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation
 
@@ -57,6 +58,7 @@ from src.ger_v8.protocol_and_generator import (  # noqa: E402
     deform_v8,
 )
 
+from V10.src.io import build_physics_operators_v10, validate_request_v10  # noqa: E402
 from V10.src.metrics.metrics_v10 import (  # noqa: E402
     PredictionV10,
     project_chart_to_pos_mm_v10,
@@ -785,14 +787,317 @@ def eval_real_delta_R_v10(
     }
 
 
+def _rms3_mm(arr: np.ndarray) -> float:
+    """计算 3D 位置向量序列 (N, 3) 的欧氏均方根幅值（mm）。"""
+    return float(np.sqrt(np.mean(np.sum(np.asarray(arr, dtype=np.float64) ** 2, axis=-1))))
+
+
+def _fit_objective_ge_ref_pos_mm_v10(
+    req: UnifiedRequestV6,
+    p00_qry_m: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    """构建完全与待测模型无关的外部统一物理参考基线（刚体 SVD-OLS + 非负 18-DoF 线性弹性交替拟合）。
+
+    返回：
+    - `ge_ref_pos_mm`：形状 `(M, 3)`，查询点上的纯物理刚体+弹性 3D 位置补偿预测（mm）；
+    - `Q_ge`：形状 `(3*M, r)`，查询点 3D 位置空间刚体+弹性流形的标准正交基，用于提取防作弊客观正交非刚体余量。
+    """
+    vreq = validate_request_v10(req)
+    ops = build_physics_operators_v10(vreq, include_offaxis_18=True)
+    y_w = ops.y_obs_stacked * ops.D_metric_stacked
+    xg_w = ops.X_G_stacked * ops.D_metric_stacked[:, None]
+    xe_w = ops.X_E_stacked * ops.D_metric_stacked[:, None]
+
+    u, s, vt = np.linalg.svd(xg_w, full_matrices=False)
+    s0 = max(float(s[0]), 1e-12) if len(s) > 0 else 1.0
+    keep = s > (1e-3 * s0)
+    u_k, s_k, vt_k = u[:, keep], s[keep], vt[keep, :]
+    theta_e = np.zeros((xe_w.shape[1],), dtype=np.float64)
+    reg_eye = 1e-2 * np.sqrt(float(len(y_w))) * np.eye(xe_w.shape[1], dtype=np.float64)
+    zeros_e = np.zeros((xe_w.shape[1],), dtype=np.float64)
+    for _ in range(3):
+        res_e = y_w - xe_w @ theta_e
+        theta_g = vt_k.T @ ((u_k.T @ res_e) / s_k) if len(s_k) > 0 else np.zeros((xg_w.shape[1],), dtype=np.float64)
+        res_g = y_w - xg_w @ theta_g
+        xe_aug = np.vstack((xe_w, reg_eye))
+        y_aug = np.concatenate((res_g, zeros_e))
+        theta_e, _ = nnls(xe_aug, y_aug)
+    res_e = y_w - xe_w @ theta_e
+    theta_g = vt_k.T @ ((u_k.T @ res_e) / s_k) if len(s_k) > 0 else np.zeros((xg_w.shape[1],), dtype=np.float64)
+
+    ge_qry_6d = np.einsum("qab,b->qa", ops.Phi_G_qry, theta_g) + np.einsum("qab,b->qa", ops.Phi_E_qry, theta_e)
+    ge_ref_pos_mm = project_chart_to_pos_mm_v10(ge_qry_6d, p00_qry_m)
+
+    m = len(p00_qry_m)
+    phi_g_pos = np.stack(
+        [project_chart_to_pos_mm_v10(ops.Phi_G_qry[:, :, k], p00_qry_m) for k in range(ops.Phi_G_qry.shape[2])],
+        axis=-1,
+    )
+    phi_e_pos = np.stack(
+        [project_chart_to_pos_mm_v10(ops.Phi_E_qry[:, :, k], p00_qry_m) for k in range(ops.Phi_E_qry.shape[2])],
+        axis=-1,
+    )
+    b_ge = np.concatenate((phi_g_pos.reshape(m * 3, -1), phi_e_pos.reshape(m * 3, -1)), axis=1)
+    u_q, s_q, _ = np.linalg.svd(b_ge, full_matrices=False)
+    s_q0 = max(float(s_q[0]), 1e-12) if len(s_q) > 0 else 1.0
+    q_ge = u_q[:, s_q > (1e-3 * s_q0)]
+    return ge_ref_pos_mm, q_ge
+
+
+def eval_real_natural_R_v10(
+    predictor: Callable[[UnifiedRequestV6], PredictionV10],
+    datasets: list[RealRobotDatasetV6],
+    *,
+    budget: int = 512,
+    n_folds: int = 5,
+    leak_budget: int = 256,
+    seed: int = 42,
+    q_match_tol_rad: float = 1e-3,
+) -> dict:
+    """真机实验二（来源 R 操作 A）：零人工探针纯真机天然非刚体残差实测验证（与来源 E 操作 A 完全对称）。
+
+    在全部 9 台真机（12 序列）与实验一同分布 5 折划分下，输出四项防作弊天然实测指标：
+    1. 相对外部统一纯物理参考基线 `RefGE` 的完整模型净降幅（`r_net_gain_over_ref_ge_mm`）；
+    2. 外部统一 `G+E` 正交补子空间上的客观非刚体解释方差（`obj_orth_r2`）与相关度（`obj_orth_corr`）；
+    3. 多负载真机（1,960 对同关节角变载实测点对）上 `R` 输出头的负载零泄漏（`r_load_leak_rms_mm`）；
+    4. 多逼近重复构型真机（如 `UNIMORE KR210`）上剥离不可约随机噪声底后的确定性可重复信号误差。
+    """
+    adapter_3d = Real3DAdapterV10(predictor)
+    per_seq: dict[str, dict] = {}
+    multiload_leak: dict[str, dict] = {}
+    repeat_struct: dict[str, dict] = {}
+
+    for ds in datasets:
+        is_6d = ds.obs_rot_mats is not None
+        folds = group_kfold_v10(ds.groups, k=n_folds, seed=seed)
+        strata = ds.payload_kg if ds.payload_kg is not None else None
+        pay_kg, pay_com = _resolve_mandatory_payload_v10(ds)
+
+        err_raw_all, err_ge_all, err_ger_all = [], [], []
+        err_ref_ge_all, r_orth_hat_all, e_orth_ref_all = [], [], []
+        q_idx_all, obs_pos_err_all, ge_hat_all, ger_hat_all = [], [], [], []
+
+        for fi, (sup_all, qry_idx) in enumerate(folds):
+            sup_idx = subsample_iid_v10(sup_all, int(budget), seed=seed + 101 * fi + int(budget), strata=strata)
+            p_nom_qry = ds.nominal_tcp_m[qry_idx, :3, 3]
+            y_true_pos_mm = 1000.0 * (ds.obs_pos_m[qry_idx] - p_nom_qry)
+
+            if is_6d:
+                req, _ = build_real_request_6d(
+                    ds, sup_idx, qry_idx, include_chain=True, include_load=True,
+                    payload_override_kg=pay_kg, payload_com_override_m=pay_com,
+                )
+                pred = PredictionV10.from_legacy(predictor(req))
+                t_full = chart_exp(pred.y_hat) @ ds.nominal_tcp_m[qry_idx]
+                t_ge = chart_exp(pred.g_hat + pred.e_hat) @ ds.nominal_tcp_m[qry_idx]
+                err_ger = 1000.0 * (ds.obs_pos_m[qry_idx] - t_full[:, :3, 3])
+                err_ge = 1000.0 * (ds.obs_pos_m[qry_idx] - t_ge[:, :3, 3])
+                r_pos_mm = project_chart_to_pos_mm_v10(pred.r_hat_cond, p_nom_qry)
+                ger_pos_mm = 1000.0 * (t_full[:, :3, 3] - p_nom_qry)
+                ge_pos_mm = 1000.0 * (t_ge[:, :3, 3] - p_nom_qry)
+            else:
+                req, y_qry_mm = build_real_request(
+                    ds, sup_idx, qry_idx, include_chain=True, include_load=True,
+                    payload_override_kg=pay_kg, payload_com_override_m=pay_com,
+                )
+                pred3 = adapter_3d(req)
+                y_true_pos_mm = y_qry_mm
+                ger_pos_mm = pred3.y_pos_mm
+                ge_pos_mm = pred3.g_pos_mm + pred3.e_pos_mm
+                r_pos_mm = pred3.r_pos_mm
+                err_ger = y_qry_mm - ger_pos_mm
+                err_ge = y_qry_mm - ge_pos_mm
+
+            ge_ref_mm, q_ge = _fit_objective_ge_ref_pos_mm_v10(req, p_nom_qry)
+            e_ref = y_true_pos_mm - ge_ref_mm
+
+            ef = e_ref.reshape(-1)
+            rf = r_pos_mm.reshape(-1)
+            e_orth = (ef - q_ge @ (q_ge.T @ ef)).reshape(-1, 3)
+            r_orth = (rf - q_ge @ (q_ge.T @ rf)).reshape(-1, 3)
+
+            err_raw_all.append(y_true_pos_mm)
+            err_ge_all.append(err_ge)
+            err_ger_all.append(err_ger)
+            err_ref_ge_all.append(e_ref)
+            e_orth_ref_all.append(e_orth)
+            r_orth_hat_all.append(r_orth)
+
+            q_idx_all.append(qry_idx)
+            obs_pos_err_all.append(y_true_pos_mm)
+            ge_hat_all.append(ge_pos_mm)
+            ger_hat_all.append(ger_pos_mm)
+
+        raw_cat = np.vstack(err_raw_all)
+        ge_cat = np.vstack(err_ge_all)
+        ger_cat = np.vstack(err_ger_all)
+        ref_cat = np.vstack(err_ref_ge_all)
+        eo_cat = np.vstack(e_orth_ref_all)
+        ro_cat = np.vstack(r_orth_hat_all)
+
+        rmse_raw = _rms3_mm(raw_cat)
+        rmse_ge = _rms3_mm(ge_cat)
+        rmse_ger = _rms3_mm(ger_cat)
+        rmse_ref_ge = _rms3_mm(ref_cat)
+        eo_rms = _rms3_mm(eo_cat)
+        ro_err_rms = _rms3_mm(eo_cat - ro_cat)
+        eo_energy = float(np.sum(eo_cat ** 2))
+        if eo_energy <= 1e-12:
+            r2_obj_orth = 0.0
+            cos_obj_orth = 0.0
+        else:
+            r2_obj_orth = float(1.0 - float(np.sum((eo_cat - ro_cat) ** 2)) / eo_energy)
+            cos_obj_orth = float(
+                np.dot(eo_cat.reshape(-1), ro_cat.reshape(-1))
+                / max(float(np.linalg.norm(eo_cat) * np.linalg.norm(ro_cat)), 1e-12)
+            )
+
+        per_seq[ds.name] = {
+            "physical_robot": SEQUENCE_TO_PHYSICAL_ROBOT_V10.get(ds.name, ds.name),
+            "mode": "6D" if is_6d else "3D",
+            "rmse_uncalibrated_mm": rmse_raw,
+            "rmse_ref_ge_ols_mm": rmse_ref_ge,
+            "rmse_model_ge_only_mm": rmse_ge,
+            "rmse_model_ger_full_mm": rmse_ger,
+            "r_net_gain_over_model_ge_mm": rmse_ge - rmse_ger,
+            "r_net_gain_over_ref_ge_mm": rmse_ref_ge - rmse_ger,
+            "obj_orth_nonge_rms_mm": eo_rms,
+            "obj_orth_r_pred_err_mm": ro_err_rms,
+            "obj_orth_r2": r2_obj_orth,
+            "obj_orth_corr": cos_obj_orth,
+        }
+
+        # 指标 3：多负载同构型 R 输出头负载零泄漏检验（1,960 对真实变载同构型）
+        if ds.payload_kg is not None and len(np.unique(np.round(ds.payload_kg, 2))) >= 2:
+            loads_sorted = sorted(np.unique(np.round(ds.payload_kg, 2)).tolist())
+            pair_blocks: list[np.ndarray] = []
+            if ds.name == "Ext_KUKA_Romano_3Load" and len(ds.q_rad) == 1152:
+                base_idx = np.arange(384, dtype=int)
+                pair_blocks.append(np.column_stack((base_idx, base_idx + 384)))
+                pair_blocks.append(np.column_stack((base_idx, base_idx + 768)))
+            else:
+                m_lo, m_hi = loads_sorted[0], loads_sorted[-1]
+                idx_lo = np.where(np.isclose(np.round(ds.payload_kg, 2), m_lo))[0]
+                idx_hi = np.where(np.isclose(np.round(ds.payload_kg, 2), m_hi))[0]
+                tree = cKDTree(ds.q_rad[idx_hi])
+                dists, nn = tree.query(ds.q_rad[idx_lo], k=1)
+                matched = dists < q_match_tol_rad
+                if np.any(matched):
+                    pair_blocks.append(np.column_stack((idx_lo[matched], idx_hi[nn[matched]])))
+            if pair_blocks:
+                pairs = np.vstack(pair_blocks)
+                dr_leak_list = []
+                for fi, (sup_all, qry_idx) in enumerate(folds):
+                    qry_set = set(qry_idx.tolist())
+                    fp = np.array([p for p in pairs if int(p[0]) in qry_set and int(p[1]) in qry_set], dtype=int)
+                    if len(fp) == 0:
+                        continue
+                    sup_idx = subsample_iid_v10(
+                        sup_all, int(leak_budget), seed=seed + 101 * fi + int(leak_budget), strata=ds.payload_kg
+                    )
+                    qry_both = np.concatenate((fp[:, 0], fp[:, 1]))
+                    req_p, _ = build_real_request(ds, sup_idx, qry_both, include_chain=True, include_load=True)
+                    p3 = adapter_3d(req_p)
+                    mp_n = len(fp)
+                    dr_leak_list.append(p3.r_pos_mm[mp_n:] - p3.r_pos_mm[:mp_n])
+                if dr_leak_list:
+                    dr_leak = np.vstack(dr_leak_list)
+                    multiload_leak[ds.name] = {
+                        "n_pairs": int(len(dr_leak)),
+                        "r_load_leak_rms_mm": _rms3_mm(dr_leak),
+                        "r_load_leak_max_mm": float(np.max(np.linalg.norm(dr_leak, axis=-1))),
+                    }
+
+        # 指标 4：多逼近重复构型上的确定性可重复结构 vs 不可约随机噪声剥离
+        q_all = np.concatenate(q_idx_all)
+        y_all = np.vstack(obs_pos_err_all)
+        ge_a = np.vstack(ge_hat_all)
+        ger_a = np.vstack(ger_hat_all)
+        pay_r = np.round(pay_kg[q_all], 2)
+        buckets: dict[tuple[int, float], list[int]] = defaultdict(list)
+        for idx_row, (g_id, p_val) in enumerate(zip(ds.groups[q_all], pay_r)):
+            buckets[(int(g_id), float(p_val))].append(idx_row)
+        rep_err_ge, rep_err_ger, noise_floor_list = [], [], []
+        for idxs in buckets.values():
+            if len(idxs) >= 2:
+                y_bar = np.mean(y_all[idxs], axis=0)
+                ge_bar = np.mean(ge_a[idxs], axis=0)
+                ger_bar = np.mean(ger_a[idxs], axis=0)
+                rep_err_ge.append(y_bar - ge_bar)
+                rep_err_ger.append(y_bar - ger_bar)
+                for r_i in idxs:
+                    noise_floor_list.append(y_all[r_i] - y_bar)
+        if rep_err_ge:
+            r_ge_rms = _rms3_mm(np.vstack(rep_err_ge))
+            r_ger_rms = _rms3_mm(np.vstack(rep_err_ger))
+            repeat_struct[ds.name] = {
+                "n_repeated_cells": int(len(rep_err_ge)),
+                "irreducible_repeat_noise_rms_mm": _rms3_mm(np.vstack(noise_floor_list)),
+                "repeatable_signal_err_ge_only_mm": r_ge_rms,
+                "repeatable_signal_err_ger_full_mm": r_ger_rms,
+                "repeatable_signal_gain_pct": float(100.0 * (r_ge_rms - r_ger_rms) / max(r_ge_rms, 1e-12)),
+            }
+
+    metric_keys = (
+        "rmse_uncalibrated_mm",
+        "rmse_ref_ge_ols_mm",
+        "rmse_model_ge_only_mm",
+        "rmse_model_ger_full_mm",
+        "r_net_gain_over_model_ge_mm",
+        "r_net_gain_over_ref_ge_mm",
+        "obj_orth_nonge_rms_mm",
+        "obj_orth_r_pred_err_mm",
+        "obj_orth_r2",
+        "obj_orth_corr",
+    )
+    macro9 = _macro_by_physical_robot(per_seq)
+    s_6d = [v for v in per_seq.values() if v["mode"] == "6D"]
+    s_3d = [v for v in per_seq.values() if v["mode"] == "3D"]
+    mean_6d = {k: float(np.mean([v[k] for v in s_6d])) for k in metric_keys} if s_6d else {}
+    mean_3d = {k: float(np.mean([v[k] for v in s_3d])) for k in metric_keys} if s_3d else {}
+    mean_load_leak = (
+        float(np.mean([v["r_load_leak_rms_mm"] for v in multiload_leak.values()]))
+        if multiload_leak else None
+    )
+    return {
+        "budget": int(budget),
+        "leak_budget": int(leak_budget),
+        "summary_natural_R": {
+            "nat_R_ref_ge_mm": macro9["macro_9_robots"].get("rmse_ref_ge_ols_mm"),
+            "nat_R_full_ger_mm": macro9["macro_9_robots"].get("rmse_model_ger_full_mm"),
+            "nat_R_gain_over_ref_ge_mm": macro9["macro_9_robots"].get("r_net_gain_over_ref_ge_mm"),
+            "nat_R_obj_orth_r2": macro9["macro_9_robots"].get("obj_orth_r2"),
+            "nat_R_obj_orth_corr": macro9["macro_9_robots"].get("obj_orth_corr"),
+            "nat_R_load_leak_rms_mm": mean_load_leak,
+            "nat_R_repeatable_err_mm": (
+                repeat_struct["Ext_KUKA_Romano_3Load"]["repeatable_signal_err_ger_full_mm"]
+                if "Ext_KUKA_Romano_3Load" in repeat_struct
+                else (
+                    float(np.mean([v["repeatable_signal_err_ger_full_mm"] for v in repeat_struct.values()]))
+                    if repeat_struct else None
+                )
+            ),
+        },
+        "macro_9_robots": macro9["macro_9_robots"],
+        "per_physical_robot": macro9["per_physical_robot"],
+        "mean_6d_sequences": mean_6d,
+        "mean_3d_sequences": mean_3d,
+        "per_sequence": per_seq,
+        "multiload_r_leak": multiload_leak,
+        "repeatable_structure": repeat_struct,
+    }
+
+
 def run_real_exp2_single_source_diff_v10(
     predictor: Callable[[UnifiedRequestV6], PredictionV10],
     datasets: list[RealRobotDatasetV6],
     *,
     budget: int = 256,
     n_folds: int = 5,
+    include_natural_r: bool = True,
+    natural_r_budget: int = 512,
 ) -> dict:
-    """真机实验二总控入口：运行全部 6 项受控单源物理差分分解指标（天然多载与 6D 受控静力明确分表）。"""
+    """真机实验二总控入口：运行全部 6 项受控单源物理差分分解指标，并默认同步执行来源 R 操作 A（纯真机天然验证）。"""
     delta_G_by_seq: dict[str, dict] = {}
     delta_E_natural_by_seq: dict[str, dict] = {}
     delta_E_6d_controlled_by_seq: dict[str, dict] = {}
@@ -812,7 +1117,7 @@ def run_real_exp2_single_source_diff_v10(
         vals = [v[key] for v in d.values() if v.get(key) is not None]
         return float(np.mean(vals)) if vals else None
 
-    return {
+    out = {
         "budget": int(budget),
         "summary_6_metrics": {
             "delta_G_pos_rmse_mm": _safe_mean(delta_G_by_seq, "delta_G_pos_rmse_mm"),
@@ -830,3 +1135,10 @@ def run_real_exp2_single_source_diff_v10(
         "delta_R_by_sequence": delta_R_by_seq,
         "delta_R_macro_9_robots": _macro_by_physical_robot(delta_R_by_seq),
     }
+    if include_natural_r:
+        nat_r = eval_real_natural_R_v10(
+            predictor, datasets, budget=natural_r_budget, n_folds=n_folds, leak_budget=budget
+        )
+        out["summary_natural_R"] = nat_r["summary_natural_R"]
+        out["natural_R_verification"] = nat_r
+    return out
