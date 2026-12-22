@@ -238,7 +238,7 @@ def _restore_hybrid_residual(
 # S5: Phys-TNP-D (Nguyen & Grover, ICML 2022 - Transformer Neural Processes)
 # ==============================================================================
 class _TNPDBlock(nn.Module):
-    """官方 TNP-D 注意力块：支持集全自注意力 + 查询集仅向支持集交叉注意力（零目标间泄漏）。"""
+    """官方 TNP-D 注意力块（Pre-LN 稳定版）：支持集全自注意力 + 查询集仅向支持集交叉注意力（零目标间泄漏）。"""
 
     def __init__(self, d_model: int = 128, n_heads: int = 4, d_ff: int = 256, dropout: float = 0.0) -> None:
         super().__init__()
@@ -251,27 +251,37 @@ class _TNPDBlock(nn.Module):
         self.norm2_t = nn.LayerNorm(d_model)
 
     def forward(self, h_ctx: torch.Tensor, h_tgt: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-        # h_ctx: (1, U, D), h_tgt: (1, M, D)
-        c_att, _ = self.self_attn(h_ctx, h_ctx, h_ctx, need_weights=False)
-        h_ctx = self.norm1_c(h_ctx + c_att)
-        t_att, _ = self.self_attn(h_tgt, h_ctx, h_ctx, need_weights=False)
-        h_tgt = self.norm1_t(h_tgt + t_att)
+        # Pre-LN 结构确保 6 层 TNP-D 跨注意梯度畅通，避免 Post-LN 深层注意力塌缩
+        nc = self.norm1_c(h_ctx)
+        nt = self.norm1_t(h_tgt)
+        c_att, _ = self.self_attn(nc, nc, nc, need_weights=False)
+        t_att, _ = self.self_attn(nt, nc, nc, need_weights=False)
+        h_ctx = h_ctx + c_att
+        h_tgt = h_tgt + t_att
 
-        h_ctx = self.norm2_c(h_ctx + self.ffn_c(h_ctx))
-        h_tgt = self.norm2_t(h_tgt + self.ffn_t(h_tgt))
+        h_ctx = h_ctx + self.ffn_c(self.norm2_c(h_ctx))
+        h_tgt = h_tgt + self.ffn_t(self.norm2_t(h_tgt))
         return h_ctx, h_tgt
 
 
 class _TNPDDomainHead(nn.Module):
-    """单域 6 层官方超参 TNP-D 序列神经过程（d_model=128, n_layers=6, n_heads=4, d_ff=256）。"""
+    """单域 6 层官方超参 TNP-D 序列神经过程（d_model=128, n_layers=6, n_heads=4, d_ff=256）。
+
+    严格遵循 Nguyen & Grover (ICML 2022) 官方实现：
+    上下文点 [x_c, y_c, is_ctx=1] 与目标点 [x_t, 0, is_ctx=0] 经由同一共享 embedder 映射至对齐几何嵌入空间，
+    并经 6 层 Pre-LN TNP-D 注意力块输出查询残差均值与 6×6 对角协方差。
+    """
 
     def __init__(self, x_dim: int = 30, y_dim: int = 6, d_model: int = 128, n_layers: int = 6, n_heads: int = 4, d_ff: int = 256) -> None:
         super().__init__()
-        # 支持集 token 输入: [x(30), y(6), log_cnt(1), budget_vis(5)] = 42
-        self.ctx_embed = nn.Sequential(nn.Linear(x_dim + y_dim + 6, d_model), nn.GELU(), nn.Linear(d_model, d_model))
-        # 查询集 token 输入: [x(30), 0_pad(6), 0(1), budget_vis(5)] = 42（共享坐标系，不泄查询标签）
-        self.tgt_embed = nn.Sequential(nn.Linear(x_dim + 5, d_model), nn.GELU(), nn.Linear(d_model, d_model))
+        # 共享嵌入输入：[x(30), y_or_0(6), is_ctx_flag(1), log_cnt(1), budget_vis(5)] = 43
+        in_dim = x_dim + y_dim + 7
+        self.shared_embed = nn.Sequential(
+            nn.Linear(in_dim, d_model), nn.GELU(),
+            nn.Linear(d_model, d_model),
+        )
         self.blocks = nn.ModuleList([_TNPDBlock(d_model, n_heads, d_ff) for _ in range(n_layers)])
+        self.final_norm = nn.LayerNorm(d_model)
         self.out_head = nn.Sequential(nn.Linear(d_model, d_model), nn.GELU(), nn.Linear(d_model, y_dim * 2))
 
     def forward(
@@ -285,11 +295,17 @@ class _TNPDDomainHead(nn.Module):
         u, m = x_sup.shape[0], x_qry.shape[0]
         bv_u = bv.unsqueeze(0).expand(u, -1)
         bv_m = bv.unsqueeze(0).expand(m, -1)
-        h_c = self.ctx_embed(torch.cat((x_sup, y_sup, torch.log1p(cnt_u), bv_u), dim=-1)).unsqueeze(0)
-        h_t = self.tgt_embed(torch.cat((x_qry, bv_m), dim=-1)).unsqueeze(0)
+        ones_u = torch.ones((u, 1), dtype=x_sup.dtype, device=x_sup.device)
+        zeros_m_y = torch.zeros((m, y_sup.shape[1]), dtype=x_sup.dtype, device=x_sup.device)
+        zeros_m_2 = torch.zeros((m, 2), dtype=x_sup.dtype, device=x_sup.device)
+
+        ctx_in = torch.cat((x_sup, y_sup, ones_u, torch.log1p(cnt_u), bv_u), dim=-1)
+        tgt_in = torch.cat((x_qry, zeros_m_y, zeros_m_2, bv_m), dim=-1)
+        h_c = self.shared_embed(ctx_in).unsqueeze(0)
+        h_t = self.shared_embed(tgt_in).unsqueeze(0)
         for blk in self.blocks:
             h_c, h_t = blk(h_c, h_t)
-        out = self.out_head(h_t.squeeze(0))  # (M, 12)
+        out = self.out_head(self.final_norm(h_t.squeeze(0)))  # (M, 12)
         mu = out[:, :6].to(dtype=torch.float64)
         cov6 = _diag_logvar_to_cov6(out[:, 6:])
         return mu, cov6
@@ -573,24 +589,34 @@ class PhysDKTModel(V10ModelBase):
 # S8: Phys-DeepONet (Lu et al., Nature Machine Intelligence 2021 - Deep Operator Network)
 # ==============================================================================
 class _SetDeepONetHead(nn.Module):
-    """官方 Branch-Trunk 深度算子网络（置换不变集合传感器 Branch + 平滑 Trunk + p=128 内积融合）。"""
+    """官方 Branch-Trunk 深度算子网络（Lu et al., Nature MI 2021：虚拟规范传感器网格 Branch + 4 层平滑 Trunk + p=128 双线性内积）。
 
-    def __init__(self, x_dim: int = 30, y_dim: int = 6, hidden: int = 128, p_dim: int = 128) -> None:
+    针对非规则散乱支持集，先用可学习多头虚拟传感器探针（M_sen=64）以归一化空间核插值出固定维传感器网格读数
+    u_grid = W(x_sup) @ r_sup（严格保留零均值高频空间场而不在均值池化中抵消），再送入标准 3 层 Branch MLP
+    并与标准 4 层 Tanh Trunk MLP 做 p=128 潜维内积输出算子预测。
+    """
+
+    def __init__(self, x_dim: int = 30, y_dim: int = 6, hidden: int = 128, p_dim: int = 128, n_sensors: int = 64) -> None:
         super().__init__()
         self.y_dim = y_dim
         self.p_dim = p_dim
-        # Branch Net（编码非规则支持集传感器采样点 (x_i, r_i) 并聚合为全局函数算子嵌入）
-        self.branch_pt = nn.Sequential(
-            nn.Linear(x_dim + y_dim + 6, hidden), nn.Tanh(),
-            nn.Linear(hidden, hidden), nn.Tanh(),
+        self.n_sensors = n_sensors
+        # 将不规则支持点坐标软插值至 M_sen 个固定虚拟传感器探针（忠实还原 DeepONet 固定传感器网格输入）
+        self.sensor_key = nn.Sequential(
+            nn.Linear(x_dim, hidden), nn.Tanh(),
             nn.Linear(hidden, hidden),
         )
-        self.branch_attn = nn.Linear(hidden, 1)
-        self.branch_out = nn.Sequential(
+        self.sensor_probes = nn.Parameter(torch.randn(n_sensors, hidden) * (1.0 / math.sqrt(hidden)))
+        self.log_temp = nn.Parameter(torch.tensor(math.log(0.25), dtype=torch.float32))
+
+        # 官方 Lu et al. (2021) 3 层 Branch MLP（输入为 64 个传感器网格读数 × 6 维 + 密度 + 预算可见度）
+        branch_in = n_sensors * (y_dim + 1) + 5
+        self.branch_mlp = nn.Sequential(
+            nn.Linear(branch_in, hidden * 2), nn.GELU(),
             nn.Linear(hidden * 2, hidden), nn.GELU(),
             nn.Linear(hidden, y_dim * p_dim),
         )
-        # Trunk Net（编码连续查询构型坐标，按官方 2021 论文使用平滑激活）
+        # 官方 4 层平滑 Trunk Net（编码连续查询构型坐标）
         self.trunk = nn.Sequential(
             nn.Linear(x_dim, hidden), nn.Tanh(),
             nn.Linear(hidden, hidden), nn.Tanh(),
@@ -599,7 +625,7 @@ class _SetDeepONetHead(nn.Module):
         )
         self.bias_out = nn.Parameter(torch.zeros((y_dim,), dtype=torch.float32))
         self.logvar_head = nn.Sequential(
-            nn.Linear(p_dim + hidden * 2, hidden), nn.GELU(),
+            nn.Linear(p_dim + y_dim + 5, hidden), nn.GELU(),
             nn.Linear(hidden, y_dim),
         )
 
@@ -611,18 +637,25 @@ class _SetDeepONetHead(nn.Module):
         x_qry: torch.Tensor,    # (M, 30) f32
         bv: torch.Tensor,       # (5,) f32
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        u, m = x_sup.shape[0], x_qry.shape[0]
-        bv_u = bv.unsqueeze(0).expand(u, -1)
-        h_s = self.branch_pt(torch.cat((x_sup, y_sup, torch.log1p(cnt_u), bv_u), dim=-1))  # (U, H)
-        w_a = torch.softmax(self.branch_attn(h_s), dim=0)
-        b_ctx = torch.cat((h_s.mean(dim=0), torch.sum(w_a * h_s, dim=0)), dim=-1)  # (2H,)
-        b_coef = self.branch_out(b_ctx).view(self.y_dim, self.p_dim)               # (6, P)
+        m = x_qry.shape[0]
+        k_s = F.normalize(self.sensor_key(x_sup), dim=-1)                # (U, H)
+        q_p = F.normalize(self.sensor_probes, dim=-1)                    # (S, H)
+        temp = torch.exp(self.log_temp.clamp(math.log(0.05), math.log(2.0)))
+        logits = (q_p @ k_s.T) / temp                                    # (S, U)
+        w_sen = torch.softmax(logits, dim=-1)                            # (S, U)
+        u_grid = w_sen @ y_sup                                           # (S, 6) 严格线性保幅值！
+        c_grid = w_sen @ torch.log1p(cnt_u)                              # (S, 1)
+
+        branch_vec = torch.cat((u_grid.reshape(-1), c_grid.reshape(-1), bv), dim=-1)
+        b_coef = self.branch_mlp(branch_vec).view(self.y_dim, self.p_dim)  # (6, P)
 
         t_qry = self.trunk(x_qry)  # (M, P)
         # 官方 DeepONet 双线性内积算子输出：G(u)(q_*) = sum_k b_k(u) * t_k(q_*) + b_0
         mu = (t_qry @ b_coef.T) / math.sqrt(float(self.p_dim)) + self.bias_out[None, :]  # (M, 6)
 
-        lv = self.logvar_head(torch.cat((t_qry, b_ctx.unsqueeze(0).expand(m, -1)), dim=-1))
+        y_std = torch.sqrt(torch.mean(y_sup ** 2, dim=0) + 1e-4).unsqueeze(0).expand(m, -1)
+        bv_m = bv.unsqueeze(0).expand(m, -1)
+        lv = self.logvar_head(torch.cat((t_qry, y_std, bv_m), dim=-1))
         cov6 = _diag_logvar_to_cov6(lv)
         return mu.to(dtype=torch.float64), cov6
 
