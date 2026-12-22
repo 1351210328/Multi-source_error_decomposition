@@ -238,10 +238,12 @@ def run_real_exp1_total_and_budgets_v10(
     budgets: tuple[int, ...] = REAL_BUDGETS_V10,
     n_folds: int = 5,
     seed: int = 42,
+    return_fold_details: bool = False,
 ) -> dict:
     """真机实验一：9 台真机（12 序列）同分布 5 折随机划分 × 多支持集预算（8..512 / b_max）。"""
     adapter_3d = Real3DAdapterV10(predictor)
     per_seq: dict[str, dict] = {}
+    fold_details: dict[str, dict[str, list[dict[str, float]]]] = {}
 
     for ds in datasets:
         is_6d = ds.obs_rot_mats is not None
@@ -249,6 +251,7 @@ def run_real_exp1_total_and_budgets_v10(
         strata = ds.payload_kg if ds.payload_kg is not None else None
         pay_kg_all, pay_com_all = _resolve_mandatory_payload_v10(ds)
         seq_by_budget: dict[str, dict[str, float]] = {}
+        seq_folds: dict[str, list[dict[str, float]]] = {}
 
         for b in budgets:
             fold_scores: list[dict[str, float]] = []
@@ -276,6 +279,8 @@ def run_real_exp1_total_and_budgets_v10(
             avg_sc = _avg_metric_dicts(fold_scores)
             avg_sc["effective_budget_mean"] = float(np.mean(eff_budgets))
             seq_by_budget[str(b)] = avg_sc
+            if return_fold_details:
+                seq_folds[str(b)] = fold_scores
 
         per_seq[ds.name] = {
             "display_name": ds.display_name,
@@ -284,6 +289,8 @@ def run_real_exp1_total_and_budgets_v10(
             "n_samples": len(ds.q_rad),
             "by_budget": seq_by_budget,
         }
+        if return_fold_details:
+            fold_details[ds.name] = seq_folds
 
     # 双口径汇总：按预算计算 12 序列均值 + 9 台独立物理机械臂等权宏平均
     summary_by_budget: dict[str, dict] = {}
@@ -300,11 +307,14 @@ def run_real_exp1_total_and_budgets_v10(
             "mean_3d_sequences": _avg_metric_dicts(s_3d) if s_3d else {},
         }
 
-    return {
+    out = {
         "budgets": [int(b) for b in budgets],
         "per_sequence": per_seq,
         "summary_by_budget": summary_by_budget,
     }
+    if return_fold_details:
+        out["fold_details"] = fold_details
+    return out
 
 
 def _extract_robot_chain_arrays(ds: RealRobotDatasetV6) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, float]:

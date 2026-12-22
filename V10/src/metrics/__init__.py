@@ -19,6 +19,13 @@ from .metrics_v10 import (
     score_sim_episode_v10,
     shapley_tcp_decomposition_mm,
 )
+from .significance_v10 import (
+    holm_bonferroni_adjust,
+    paired_bootstrap_ci_95,
+    paired_significance_suite,
+    summarize_pairwise_vs_champion,
+    wilson_ci_95,
+)
 
 __all__ = [
     "CHI2_3D_95",
@@ -31,6 +38,9 @@ __all__ = [
     "SIM_METRIC_KEYS_V10",
     "compute_v10_training_loss",
     "compute_validation_selection_score_v10",
+    "holm_bonferroni_adjust",
+    "paired_bootstrap_ci_95",
+    "paired_significance_suite",
     "project_chart_to_pos_mm_v10",
     "project_cov_to_pos_mm2_v10",
     "score_delta_pos_rmse_mm",
@@ -39,4 +49,6 @@ __all__ = [
     "score_real_6d_v10",
     "score_sim_episode_v10",
     "shapley_tcp_decomposition_mm",
+    "summarize_pairwise_vs_champion",
+    "wilson_ci_95",
 ]
