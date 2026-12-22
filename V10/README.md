@@ -57,6 +57,11 @@
    - 专题取证总报告：[reports/V10_空间混杂与正交化权衡专题取证报告.md](./reports/V10_空间混杂与正交化权衡专题取证报告.md)
    - 机器可读原始回执目录：[reports/forensic_r_study/](./reports/forensic_r_study/)（含 `val2120_probe_bc_check.json`、`plan1_natural_real_r.json`、`plan2_multiband_probe_r.json`、`plan3_soft_rsr_sweep.json`）
    - **核心增补结论（严格只读、零修改冠军权重）**：通过五项递进式专题实验（真机逐因子归因、全量 `Val-2120` RSR 副作用体检、9 台真机零人工探针天然 `R` 验证、三频段受控探针扩展与 10 档 Soft-RSR 双端帕累托扫描），严格证明：① `EC-NREML` 是 9 台真机纯真实数据上**唯一击穿物理 `G+E` 红线（`0.4601 → 0.2972 mm`, `-35.4%`）且客观正交非刚体 `OrthR2` 唯一为正**的方法，且在减速器 2×–4× 谐波探针上总追踪误差低至 **`0.178 mm`**（领先其余路线 2.2–3.3 倍）；② 老实验二人工正交探针的 `ΔR` 偏大源于无双编码器下 6D 关节零偏固有重合（`cos=1.0000`）与窄空间放大下的空间混杂规范互换，Soft-RSR 10 档帕累托扫描证实硬/软正交虽可压低人工探针 `ΔR` 至 `0.58–0.66 mm`，但必然导致真实物理分解 `G_pos` 翻倍恶化（`+91%–99%`）与 95% 区间覆盖率跌至 `84.9%`，从而确证原版 `EC-NREML v4-Het`（`g=1.0`）已处真实物理世界的帕累托最优点。
+8. **阶段六：全球顶刊跨技术路线 SOTA 全流程对比与 95% 置信度统计显著性检验** ✅
+   - SOTA 全流程对比与显著性总报告：[reports/V10_全球顶刊SOTA跨路线全流程对比与统计显著性报告.md](./reports/V10_全球顶刊SOTA跨路线全流程对比与统计显著性报告.md)
+   - 机器可读对比与 95% 显著性总清单：[reports/v10_sota_comparison_summary.json](./reports/v10_sota_comparison_summary.json)
+   - 8 项全球顶刊/顶会 SOTA 基线与 95% 显著性检验实现：[src/baselines/](./src/baselines/)（`classical_sota.py` S1–S4、`meta_sota.py` S5–S8）、[src/metrics/significance_v10.py](./src/metrics/significance_v10.py)、[scripts/train_sota_baselines_v10.py](./scripts/train_sota_baselines_v10.py)、[scripts/run_sota_benchmark_v10.py](./scripts/run_sota_benchmark_v10.py)、[tests/test_v10_sota_baselines.py](./tests/test_v10_sota_baselines.py)
+   - **核心对比与 95% 置信度检验结论**：对阵涵盖 6 大截然不同技术范式的 8 项顶刊/顶会 SOTA（*T-MECH / IEEE TIE / RCIM / Biometrika / ICML / ICLR / NeurIPS / Nature MI*），本文冠军 `EC-NREML v4-Het` 在 `Test-ID (1,060)` 与 `Test-OOD (2,400)` 全 3 视图与全 7 档预算上均以 **`100.0%` 胜率（`1,060/1,060`、`2,400/2,400`、`53/53`、`12/12`）** 极显著胜出（全局 Holm–Bonferroni 校正 Wilcoxon $p < 10^{-62}$ `***`；跨拓扑较 2024 *IEEE TIE* `KronKrig` 降错 `46%–60%`、样本效率提升 `>16×`）；在 9 台真机上显著击败全部 6 个神经/元学习/纯物理 SOTA（逐折 $p_{\text{Holm}} \le 1.56 \times 10^{-5}$ `***`），在核心物理分解 `delta_G`（`0.1257 mm`，领先 `S2/S3` 达 `4.4×–5.1×`，$p_{\text{Holm}}=0.0039$ `**`）、`delta_E_nat / delta_E_6d` 与方案 1 操作 A 重复结构残差上全面包揽第 1，同时单次 `b=512` 推断仅需 `604–641 ms`（比 `S2/S3/S4` 快 `1.3×–2.2×`）。
 
 ---
 
@@ -66,4 +71,5 @@
 python V10/tests/test_v10_pipeline.py
 python V10/tests/test_v10_io_isolation.py
 python V10/tests/test_v10_models_contracts.py
+python V10/tests/test_v10_sota_baselines.py
 ```
