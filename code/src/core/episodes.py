@@ -1,4 +1,4 @@
-"""V10 统一情节构建与 SE(3) 左图册误差合成/反解契约。"""
+"""V11 统一情节构建与 SE(3) 左图册误差合成/反解契约。"""
 from __future__ import annotations
 
 import numpy as np
@@ -8,7 +8,7 @@ from .kinematics import chart_exp, chart_log
 from .types import BUDGETS, NUM_LOADS, NUM_REPEATS
 
 
-def compose_v10(
+def compose_v11(
     t00: np.ndarray,
     g: np.ndarray,
     e: np.ndarray,
@@ -30,7 +30,7 @@ def compose_v10(
             f"got G={g.shape}, E={e.shape}, T00={t00.shape}, R={r_arrivals.shape}"
         )
     if not all(np.isfinite(arr).all() for arr in (t00, g, e, r_arrivals)):
-        raise ValueError("Non-finite values in GER-v10 pose composition")
+        raise ValueError("Non-finite values in GER-v11 pose composition")
 
     total = (g + e)[:, :, None, :] + r_arrivals
     if np.any(np.linalg.norm(total[..., 3:], axis=-1) >= np.pi - 1e-6):
@@ -39,12 +39,12 @@ def compose_v10(
     return total, pose_mat
 
 
-def recover_v10(t00: np.ndarray, pose_mat: np.ndarray) -> np.ndarray:
+def recover_v11(t00: np.ndarray, pose_mat: np.ndarray) -> np.ndarray:
     """将 SE(3) 实测位姿反解回相对于名义位姿 T00 的左图册切空间误差。"""
     return chart_log(pose_mat @ np.linalg.inv(t00[:, :, None, :, :]))
 
 
-class InstallationEpisodeBuilderV10:
+class InstallationEpisodeBuilderV11:
     """在 400 x 8 x 3 观测网格上构建严格无泄漏的两折支撑/查询索引表。"""
 
     def __init__(

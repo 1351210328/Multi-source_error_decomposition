@@ -1,25 +1,22 @@
-"""V10 18 自由度非线性静力柔顺求解器与 6D Matérn-5/2 连续随机场。
+"""V11 18 自由度非线性静力柔顺求解器与精确四状态 SE(3) Shapley 真值计算模块。
 
-包含：
-1. 6 轴主传动平滑奇对称空程 + 12 自由度离轴轴承倾覆柔度准静态平衡求解器 (`deform_v10`)；
-2. 精确四状态 SE(3) 位姿与 Shapley 几何/弹性标签计算 (`evaluate_four_states_v10`)；
-3. C^2 阶 6D ARD Matérn-5/2 连续随机场实现 (`ContinuousMatern52Field`)。
+说明：
+- 严格保留经真实机器人标定验证的 6 轴主传动平滑奇对称空程 + 12 自由度离轴轴承倾覆柔度准静态平衡求解器 (`deform_v11`)
+  与精确四状态 SE(3) Shapley 闭合分解 (`evaluate_four_states_v11`)；
+- 彻底移除旧版所有 Matérn 随机场实现，非刚体残差与迟滞引擎独立封装于 `r_field_v11.py`。
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 
 import numpy as np
-from scipy.linalg import cholesky, solve_triangular
-from scipy.spatial.distance import cdist
-from scipy.stats import qmc
 
 from .kinematics import exp_rot, labels_from_states
-from .types import GRAVITY, NUM_LOADS
+from .types import GRAVITY
 
 
 @dataclass(frozen=True)
-class ElasticSpecV10:
+class ElasticSpecV11:
     """单台安装实例的 18 自由度非线性静力柔顺参数规格。"""
 
     stiffness_nm_rad: np.ndarray           # (6,) 主传动轴扭转刚度 k_j
@@ -137,13 +134,13 @@ def full_gravity_moments_3d(
     return moments
 
 
-def deform_v10(
+def deform_v11(
     q: np.ndarray,
     chain: dict,
     before: np.ndarray,
     masses: np.ndarray,
     centers: np.ndarray,
-    espec: ElasticSpecV10,
+    espec: ElasticSpecV11,
     base: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict]:
     """求解耦合的 18 自由度（6 个主轴扭转 + 12 个离轴轴承倾覆）非线性准静态静力平衡方程。"""
@@ -198,7 +195,7 @@ def deform_v10(
     }
 
 
-def evaluate_four_states_v10(
+def evaluate_four_states_v11(
     model_name: str,
     chain: dict,
     limits: np.ndarray,
@@ -206,7 +203,7 @@ def evaluate_four_states_v10(
     centers: np.ndarray,
     q: np.ndarray,
     g_pert,
-    espec: ElasticSpecV10,
+    espec: ElasticSpecV11,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict, np.ndarray]:
     """计算精确的四状态 SE(3) 位姿（00、10、01、11）以及 Shapley 几何/弹性切空间真值标签。"""
     del model_name
@@ -224,8 +221,8 @@ def evaluate_four_states_v10(
     )
     t10 = np.repeat(((b10[..., -1, :, :] @ chain["flange"]) @ g_pert.tool_offset)[:, None], n_loads, axis=1)
 
-    t01, d0, _, s0 = deform_v10(q, chain, chain["before"], masses, centers, espec, base=None)
-    f11, d1, _, s1 = deform_v10(
+    t01, d0, _, s0 = deform_v11(q, chain, chain["before"], masses, centers, espec, base=None)
+    f11, d1, _, s1 = deform_v11(
         q_pert, chain, g_pert.before_perturbed, masses, centers, espec, base=g_pert.base_offset
     )
     t11 = f11 @ g_pert.tool_offset
@@ -255,38 +252,3 @@ def evaluate_four_states_v10(
         "k_nm_rad": espec.stiffness_nm_rad.tolist(),
     }
     return t00, g, e, diagnostics, states
-
-
-def _matern52_kernel(x1: np.ndarray, x2: np.ndarray, lengths: np.ndarray) -> np.ndarray:
-    """C^2 阶 6D ARD Matérn-5/2 核函数。"""
-    d = cdist(x1 / lengths[None, :], x2 / lengths[None, :], metric="euclidean")
-    s5 = np.sqrt(5.0) * d
-    return (1.0 + s5 + (5.0 / 3.0) * (d * d)) * np.exp(-s5)
-
-
-@dataclass(frozen=True)
-class ContinuousMatern52Field:
-    """基于置乱 Sobol 诱导节点的连续 C^2 Matérn-5/2 随机场。"""
-
-    knots: np.ndarray
-    lengths: np.ndarray
-    chol_uu: np.ndarray
-    dual_weights: np.ndarray
-
-    @classmethod
-    def create(cls, num_knots: int, out_dim: int, lengths: np.ndarray, seed_int: int) -> "ContinuousMatern52Field":
-        rng = np.random.default_rng(seed_int)
-        sobol = qmc.Sobol(d=6, scramble=True, seed=int(rng.integers(2**31)))
-        m_pow = int(np.round(np.log2(num_knots)))
-        knots = sobol.random_base2(m_pow)
-        k_uu = _matern52_kernel(knots, knots, lengths) + 1e-9 * np.eye(num_knots)
-        chol_uu = cholesky(k_uu, lower=True, check_finite=True)
-        z = rng.standard_normal((num_knots, out_dim))
-        dual = solve_triangular(chol_uu.T, z, lower=False, check_finite=True)
-        return cls(knots=knots, lengths=lengths.copy(), chol_uu=chol_uu, dual_weights=dual)
-
-    def __call__(self, u_norm: np.ndarray) -> np.ndarray:
-        k_xu = _matern52_kernel(u_norm, self.knots, self.lengths)
-        v = solve_triangular(self.chol_uu, k_xu.T, lower=True, check_finite=True)
-        proj_std = np.sqrt(np.maximum(np.sum(v * v, axis=0), 0.25))[:, None]
-        return (k_xu @ self.dual_weights) / proj_std

@@ -1,4 +1,4 @@
-"""V10 输入输出级 5 项架构约束验收检验套件（所有模型训练前强制通过）。
+"""V11 输入输出级 5 项架构约束验收检验套件（所有模型训练前强制通过）。
 
 严格落实 `docs/03_模型输入输出与物理信息隔离设计规范.md` 第七章：
 1. 物理信息隔离静态审计（检查诊断包与神经网络签名不含禁区字段，且 G/R 诊断对外部负载严格零泄漏）；
@@ -23,20 +23,20 @@ if str(CODE_ROOT) not in sys.path:
     sys.path.insert(0, str(CODE_ROOT))
 
 from src.core.kinematics import chart_exp, chart_log, pose  # noqa: E402
-from src.core.types import UnifiedRequestV10  # noqa: E402
+from src.core.types import UnifiedRequestV11  # noqa: E402
 from src.core.types import Observation, Robot, Row  # noqa: E402
-from src.io.contracts import validate_prediction_v10, validate_request_v10  # noqa: E402
+from src.io.contracts import validate_prediction_v11, validate_request_v11  # noqa: E402
 from src.io.diagnostics import (  # noqa: E402
-    EDiagnosticsV10,
-    GRDiagnosticsV10,
-    NeuralDiagnosticsV10,
-    extract_neural_diagnostics_v10,
+    EDiagnosticsV11,
+    GRDiagnosticsV11,
+    NeuralDiagnosticsV11,
+    extract_neural_diagnostics_v11,
 )
 from src.io.physics_engine import (  # noqa: E402
-    build_physics_operators_v10,
-    split_rigid_subspace_v10,
+    build_physics_operators_v11,
+    split_rigid_subspace_v11,
 )
-from src.metrics.metrics_v10 import PredictionV10  # noqa: E402
+from src.metrics.metrics_v11 import PredictionV11  # noqa: E402
 
 # 严禁出现在可学习神经网络直接输入参数名或诊断包属性中的黑名单标识符
 BLACKLIST_NEURAL_INPUT_NAMES: frozenset[str] = frozenset({
@@ -66,7 +66,7 @@ BLACKLIST_NEURAL_INPUT_NAMES: frozenset[str] = frozenset({
 })
 
 
-def scale_request_error_v10(req: UnifiedRequestV10, alpha: float) -> UnifiedRequestV10:
+def scale_request_error_v11(req: UnifiedRequestV11, alpha: float) -> UnifiedRequestV11:
     """保持机械臂尺寸、质量、关节角与负载严格不变，仅将支持集观测误差在左坐标卡内缩放 alpha 倍。"""
     alpha = float(alpha)
     if alpha <= 0.0:
@@ -89,25 +89,25 @@ def scale_request_error_v10(req: UnifiedRequestV10, alpha: float) -> UnifiedRequ
     return replace(req, observations=tuple(new_obs))
 
 
-def shift_request_geometry_v10(
-    req: UnifiedRequestV10,
+def shift_request_geometry_v11(
+    req: UnifiedRequestV11,
     delta_theta_g: np.ndarray,
-) -> tuple[UnifiedRequestV10, np.ndarray]:
+) -> tuple[UnifiedRequestV11, np.ndarray]:
     """在微扰切空间内向支持集叠加良态主刚体子空间（Zone 1）的物理一致刚体偏移。
 
     - 在 missing_obs_q / missing_obs_q_rot 视图下，投影至全部良态主刚体子空间（Zone 1）；
     - 在含双编码器 obs_q_rad 的 full 视图下，额外投影至与伴随子空间 X_adj 严格正交的纯连杆+外参子空间，
       确保 obs_q_rad 保持不变时与末端位姿平移完全物理自洽（无双通道零偏矛盾）；耦合关节零偏平移由
-      `shift_request_joint_zero_v10` 独立测试。
+      `shift_request_joint_zero_v11` 独立测试。
     返回 (偏移后的新请求, 查询集期望刚体精确增量 Phi_G(q*) @ delta_theta_g)。
     """
-    vreq = validate_request_v10(req)
-    ops = build_physics_operators_v10(vreq)
+    vreq = validate_request_v11(req)
+    ops = build_physics_operators_v11(vreq)
     delta_theta_g = np.asarray(delta_theta_g, dtype=np.float64).reshape(ops.d_g)
 
     # 仅保留良态主刚体子空间（Zone 1）分量，与各模型的双段刚体零阻尼边界严格对齐
     xg_w = ops.X_G_stacked * ops.D_metric_stacked[:, None]
-    u_g, s_g, vt_g, well_rank, _ = split_rigid_subspace_v10(xg_w)
+    u_g, s_g, vt_g, well_rank, _ = split_rigid_subspace_v11(xg_w)
     if well_rank == 0:
         return req, np.zeros((len(req.query), 6), dtype=np.float64)
 
@@ -147,10 +147,10 @@ def shift_request_geometry_v10(
     return replace(req, observations=tuple(new_obs)), expected_qry_delta_g
 
 
-def shift_request_joint_zero_v10(
-    req: UnifiedRequestV10,
+def shift_request_joint_zero_v11(
+    req: UnifiedRequestV11,
     delta_q0_rad: np.ndarray,
-) -> tuple[UnifiedRequestV10, np.ndarray]:
+) -> tuple[UnifiedRequestV11, np.ndarray]:
     """在局部切空间内对含双编码器的请求同步施加耦合关节零偏平移 Delta q_0。
 
     物理含义：当机械臂关节标定零点偏移 Delta q_0 时，关节输出侧实测角 obs_q_rad 同步平移 +Delta q_0，
@@ -159,15 +159,15 @@ def shift_request_joint_zero_v10(
     """
     obs_q = getattr(req, "obs_q_rad", None)
     if obs_q is None:
-        raise ValueError("shift_request_joint_zero_v10 仅适用于携带 obs_q_rad 的双编码器请求")
-    vreq = validate_request_v10(req)
-    ops = build_physics_operators_v10(vreq)
+        raise ValueError("shift_request_joint_zero_v11 仅适用于携带 obs_q_rad 的双编码器请求")
+    vreq = validate_request_v11(req)
+    ops = build_physics_operators_v11(vreq)
     dq0 = np.asarray(delta_q0_rad, dtype=np.float64).reshape(6)
 
     # 仅保留既在伴随算子 X_adj 下满秩可辨识、又完全落在良态主刚体子空间（Zone 1）内的关节零偏分量
     # （在 b >= 16 的 6D 场景中覆盖全部 6 轴；在极低预算 b = 8 场景中排除落入 Zone 2 病态尾部的方向）
     xg_w = ops.X_G_stacked * ops.D_metric_stacked[:, None]
-    u_g, _, _, well_rank, _ = split_rigid_subspace_v10(xg_w)
+    u_g, _, _, well_rank, _ = split_rigid_subspace_v11(xg_w)
     xa_w = ops.X_adj_stacked * ops.D_metric_stacked[:, None]
     _, s_a, vt_a = np.linalg.svd(xa_w, full_matrices=False)
     keep = s_a > (1e-8 * max(float(s_a[0]), 1e-12))
@@ -209,12 +209,12 @@ def shift_request_joint_zero_v10(
 
 
 def verify_blacklist_isolation(
-    req: UnifiedRequestV10,
+    req: UnifiedRequestV11,
     *,
     neural_modules: tuple[object, ...] = (),
 ) -> dict[str, float | bool]:
     """检验 1：验证层 3 诊断包与给定神经网络子模块签名中完全不含禁区黑名单字段，且 GR 诊断对负载变化零泄漏。"""
-    for cls_obj in (GRDiagnosticsV10, EDiagnosticsV10):
+    for cls_obj in (GRDiagnosticsV11, EDiagnosticsV11):
         fnames = {f.name for f in fields(cls_obj)}
         hit = fnames & BLACKLIST_NEURAL_INPUT_NAMES
         if hit:
@@ -227,21 +227,21 @@ def verify_blacklist_isolation(
         if hit:
             raise AssertionError(f"神经模块 {type(mod).__name__} 直接接收禁区参数: {sorted(hit)}")
 
-    # 校验查询端外部负载变化对 GRDiagnosticsV10 的数值影响严格为 0.0
+    # 校验查询端外部负载变化对 GRDiagnosticsV11 的数值影响严格为 0.0
     # （支持集内部允许使用 (q_S, w_S) 预剥离弹性 E 以防重载机上 E 淹没 R/噪声诊断，但查询负载 w* 严禁泄漏）
-    vreq0 = validate_request_v10(req)
-    ops0 = build_physics_operators_v10(vreq0)
-    diag0 = extract_neural_diagnostics_v10(ops0)
+    vreq0 = validate_request_v11(req)
+    ops0 = build_physics_operators_v11(vreq0)
+    diag0 = extract_neural_diagnostics_v11(ops0)
 
     shifted_qry = tuple(
         replace(r, mass=np.asarray(float(r.mass) + 40.0, dtype=np.float64), com=np.asarray(r.com, dtype=np.float64) + np.array([-0.03, 0.04, 0.06]))
         for r in req.query
     )
     req_load_alt = replace(req, query=shifted_qry)
-    diag1 = extract_neural_diagnostics_v10(build_physics_operators_v10(validate_request_v10(req_load_alt)))
+    diag1 = extract_neural_diagnostics_v11(build_physics_operators_v11(validate_request_v11(req_load_alt)))
 
     max_gr_load_leak = 0.0
-    for f in fields(GRDiagnosticsV10):
+    for f in fields(GRDiagnosticsV11):
         v0 = getattr(diag0.gr_branch, f.name)
         v1 = getattr(diag1.gr_branch, f.name)
         if v0 is None and v1 is None:
@@ -249,27 +249,27 @@ def verify_blacklist_isolation(
         diff = float(np.max(np.abs(np.asarray(v0) - np.asarray(v1))))
         max_gr_load_leak = max(max_gr_load_leak, diff)
     if max_gr_load_leak != 0.0:
-        raise AssertionError(f"GRDiagnosticsV10 发生查询端外部负载信息泄漏：max_diff={max_gr_load_leak:.3e}")
+        raise AssertionError(f"GRDiagnosticsV11 发生查询端外部负载信息泄漏：max_diff={max_gr_load_leak:.3e}")
 
     return {"passed": True, "max_gr_load_leak": max_gr_load_leak}
 
 
 def verify_scale_equivariance(
-    predictor: Callable[[UnifiedRequestV10], PredictionV10],
-    req: UnifiedRequestV10,
+    predictor: Callable[[UnifiedRequestV11], PredictionV11],
+    req: UnifiedRequestV11,
     *,
     alphas: tuple[float, ...] = (0.1, 3.7, 15.0),
     rtol: float = 1e-5,
 ) -> dict[str, float | bool]:
     """检验 2（约束 1）：验证尺度等变性 A(alpha * D_S) == (alpha*G, alpha*E, alpha*R, alpha^2*Sigma)。"""
-    p0 = PredictionV10.from_legacy(predictor(req))
-    validate_prediction_v10(p0, req)
+    p0 = PredictionV11.from_legacy(predictor(req))
+    validate_prediction_v11(p0, req)
     max_rel_err = 0.0
 
     for alpha in alphas:
-        req_s = scale_request_error_v10(req, alpha)
-        ps = PredictionV10.from_legacy(predictor(req_s))
-        validate_prediction_v10(ps, req_s)
+        req_s = scale_request_error_v11(req, alpha)
+        ps = PredictionV11.from_legacy(predictor(req_s))
+        validate_prediction_v11(ps, req_s)
 
         for a_s, a_exp in (
             (ps.y_hat, alpha * p0.y_hat),
@@ -288,8 +288,8 @@ def verify_scale_equivariance(
 
 
 def verify_geometric_shift_equivariance(
-    predictor: Callable[[UnifiedRequestV10], PredictionV10],
-    req: UnifiedRequestV10,
+    predictor: Callable[[UnifiedRequestV11], PredictionV11],
+    req: UnifiedRequestV11,
     *,
     seed: int = 20261218,
     shift_scale: float = 0.25,
@@ -298,12 +298,12 @@ def verify_geometric_shift_equivariance(
     """检验 3（约束 2）：验证满秩可辨识刚体子空间上的平移等变性（G 精确平移，E/R/Sigma 保持不变）。"""
     rng = np.random.default_rng(seed)
     delta_theta_g = rng.normal(0.0, shift_scale, size=(42,))
-    req_sh, exp_dg = shift_request_geometry_v10(req, delta_theta_g)
+    req_sh, exp_dg = shift_request_geometry_v11(req, delta_theta_g)
 
-    p0 = PredictionV10.from_legacy(predictor(req))
-    p1 = PredictionV10.from_legacy(predictor(req_sh))
-    validate_prediction_v10(p0, req)
-    validate_prediction_v10(p1, req_sh)
+    p0 = PredictionV11.from_legacy(predictor(req))
+    p1 = PredictionV11.from_legacy(predictor(req_sh))
+    validate_prediction_v11(p0, req)
+    validate_prediction_v11(p1, req_sh)
 
     dg_err = float(np.max(np.abs((p1.g_hat - p0.g_hat) - exp_dg))) / max(float(np.max(np.abs(exp_dg))), 1e-9)
     e_drift = float(np.max(np.abs(p1.e_hat - p0.e_hat))) / max(float(np.max(np.abs(p0.e_hat))), float(np.max(np.abs(exp_dg))), 1e-9)
@@ -327,13 +327,13 @@ def verify_geometric_shift_equivariance(
     }
 
     # 当 full 视图携带双编码器 obs_q_rad 且存在落在 Zone 1 内的可辨识关节零偏方向时，同步验收耦合关节零偏平移等变性
-    vreq_chk = validate_request_v10(req)
+    vreq_chk = validate_request_v11(req)
     if vreq_chk.has_obs_q and getattr(req, "obs_q_rad", None) is not None:
         delta_q0 = rng.normal(0.0, 2e-3, size=(6,))
-        req_q0, exp_dg_q0 = shift_request_joint_zero_v10(req, delta_q0)
+        req_q0, exp_dg_q0 = shift_request_joint_zero_v11(req, delta_q0)
         if float(np.max(np.abs(exp_dg_q0))) > 1e-9:
-            p_q0 = PredictionV10.from_legacy(predictor(req_q0))
-            validate_prediction_v10(p_q0, req_q0)
+            p_q0 = PredictionV11.from_legacy(predictor(req_q0))
+            validate_prediction_v11(p_q0, req_q0)
 
             q0_dg_err = float(np.max(np.abs((p_q0.g_hat - p0.g_hat) - exp_dg_q0))) / max(float(np.max(np.abs(exp_dg_q0))), 1e-9)
             q0_e_drift = float(np.max(np.abs(p_q0.e_hat - p0.e_hat))) / max(float(np.max(np.abs(p0.e_hat))), float(np.max(np.abs(exp_dg_q0))), 1e-9)
@@ -356,8 +356,8 @@ def verify_geometric_shift_equivariance(
 
 
 def verify_causal_load_invariance(
-    predictor: Callable[[UnifiedRequestV10], PredictionV10],
-    req: UnifiedRequestV10,
+    predictor: Callable[[UnifiedRequestV11], PredictionV11],
+    req: UnifiedRequestV11,
     *,
     atol: float = 1e-12,
 ) -> dict[str, float | bool]:
@@ -379,8 +379,8 @@ def verify_causal_load_invariance(
         query_q=q_unique,
         indices=np.concatenate((np.arange(m, dtype=int), np.arange(m, dtype=int))),
     )
-    pred = PredictionV10.from_legacy(predictor(req_pair))
-    validate_prediction_v10(pred, req_pair)
+    pred = PredictionV11.from_legacy(predictor(req_pair))
+    validate_prediction_v11(pred, req_pair)
 
     g_leak = float(np.max(np.abs(pred.g_hat[:m] - pred.g_hat[m:])))
     r_cond = pred.r_hat_cond
@@ -391,13 +391,13 @@ def verify_causal_load_invariance(
 
 
 def verify_views_and_mandatory_rejection(
-    predictor: Callable[[UnifiedRequestV10], PredictionV10],
-    req_full: UnifiedRequestV10,
+    predictor: Callable[[UnifiedRequestV11], PredictionV11],
+    req_full: UnifiedRequestV11,
 ) -> dict[str, bool]:
     """检验 5：验证 full、missing_obs_q 与 missing_obs_q_rot 三项合法视图均正常通过，且缺失负载或名义物理时被正确拦截。"""
     # 1) 全量输入 full 视图校验
-    p_full = PredictionV10.from_legacy(predictor(req_full))
-    validate_prediction_v10(p_full, req_full)
+    p_full = PredictionV11.from_legacy(predictor(req_full))
+    validate_prediction_v11(p_full, req_full)
 
     # 2a) 仅缺失实测关节角 missing_obs_q 视图校验（保留实测 3D 姿态，屏蔽 obs_q_rad）
     req_miss_q = (
@@ -405,8 +405,8 @@ def verify_views_and_mandatory_rejection(
         if hasattr(req_full, "obs_q_rad")
         else replace(req_full, view="missing_obs_q")
     )
-    p_miss_q = PredictionV10.from_legacy(predictor(req_miss_q))
-    validate_prediction_v10(p_miss_q, req_miss_q)
+    p_miss_q = PredictionV11.from_legacy(predictor(req_miss_q))
+    validate_prediction_v11(p_miss_q, req_miss_q)
 
     # 2b) 实测关节角与实测 3D 姿态双缺失 missing_obs_q_rot 视图校验
     obs_3d = tuple(Observation(position=o.position.copy(), orientation=None) for o in req_full.observations)
@@ -415,14 +415,14 @@ def verify_views_and_mandatory_rejection(
         if hasattr(req_full, "obs_q_rad")
         else replace(req_full, view="missing_obs_q_rot", observations=obs_3d)
     )
-    p_miss = PredictionV10.from_legacy(predictor(req_miss))
-    validate_prediction_v10(p_miss, req_miss)
+    p_miss = PredictionV11.from_legacy(predictor(req_miss))
+    validate_prediction_v11(p_miss, req_miss)
 
     # 3) 非法缺失负载信息（mass=None）必须被 Layer-1 校验器拦截
     bad_sup = (replace(req_full.support[0], mass=None, com=None),) + req_full.support[1:]
     req_no_load = replace(req_full, support=bad_sup)
     try:
-        validate_request_v10(req_no_load)
+        validate_request_v11(req_no_load)
     except ValueError:
         rejected_missing_load = True
     else:
@@ -435,7 +435,7 @@ def verify_views_and_mandatory_rejection(
     bad_feat[188] = 0.0
     req_no_chain = replace(req_full, robot=Robot(features=bad_feat, limits=req_full.robot.limits))
     try:
-        validate_request_v10(req_no_chain)
+        validate_request_v11(req_no_chain)
     except ValueError:
         rejected_missing_chain = True
     else:
@@ -446,7 +446,7 @@ def verify_views_and_mandatory_rejection(
     # 5) 已废除的 no_load 视图标识必须被拦截
     req_bad_view = replace(req_full, view="no_load")
     try:
-        validate_request_v10(req_bad_view)
+        validate_request_v11(req_bad_view)
     except ValueError:
         rejected_no_load_view = True
     else:
@@ -465,16 +465,16 @@ def verify_views_and_mandatory_rejection(
     }
 
 
-def run_io_contract_verification_suite_v10(
-    predictor: Callable[[UnifiedRequestV10], PredictionV10],
-    req_full: UnifiedRequestV10,
+def run_io_contract_verification_suite_v11(
+    predictor: Callable[[UnifiedRequestV11], PredictionV11],
+    req_full: UnifiedRequestV11,
     *,
     neural_modules: tuple[object, ...] = (),
     alphas: tuple[float, ...] = (0.1, 3.7, 15.0),
     scale_rtol: float = 1e-5,
     shift_rtol: float = 1e-4,
 ) -> dict[str, dict]:
-    """一键运行 V10 第七章全部 5 项输入输出与架构约束验收检验。"""
+    """一键运行 V11 第七章全部 5 项输入输出与架构约束验收检验。"""
     return {
         "1_blacklist_isolation": verify_blacklist_isolation(req_full, neural_modules=neural_modules),
         "2_scale_equivariance": verify_scale_equivariance(predictor, req_full, alphas=alphas, rtol=scale_rtol),
@@ -486,10 +486,10 @@ def run_io_contract_verification_suite_v10(
 
 __all__ = [
     "BLACKLIST_NEURAL_INPUT_NAMES",
-    "run_io_contract_verification_suite_v10",
-    "scale_request_error_v10",
-    "shift_request_geometry_v10",
-    "shift_request_joint_zero_v10",
+    "run_io_contract_verification_suite_v11",
+    "scale_request_error_v11",
+    "shift_request_geometry_v11",
+    "shift_request_joint_zero_v11",
     "verify_blacklist_isolation",
     "verify_causal_load_invariance",
     "verify_geometric_shift_equivariance",

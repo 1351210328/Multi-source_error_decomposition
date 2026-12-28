@@ -1,4 +1,4 @@
-"""V10 外部全球顶刊经典与混合 SOTA 对照基线（无需跨机型元训练，零虚拟先验，逐机在线辨识）。
+"""V11 外部全球顶刊经典与混合 SOTA 对照基线（无需跨机型元训练，零虚拟先验，逐机在线辨识）。
 
 包含 4 个来自机器人学与空间统计学顶级期刊、分属不同技术路线的代表性 SOTA 方法：
 1. `POEVJMLSPredictor`（S1: `poe_vjm_ls`）
@@ -21,7 +21,7 @@
    - 技术路线：物理机理（POE+VJM）+ 逐机在线残差神经网络（3 层残差 MLP + 异方差方差头 + 强 L2 正则，
      严格仅输入构型特征以保 R 零负载泄漏，零虚拟先验）。
 
-所有基线均严格遵守 V10 统一黑盒输入输出契约（支持 full / missing_obs_q / missing_obs_q_rot 三档视图，
+所有基线均严格遵守 V11 统一黑盒输入输出契约（支持 full / missing_obs_q / missing_obs_q_rot 三档视图，
 输出完整闭合 y_hat == g_hat + e_hat + r_hat_cond 且协方差严格对称正定）。
 """
 from __future__ import annotations
@@ -34,16 +34,16 @@ from scipy.optimize import minimize
 import torch
 from torch import nn
 
-from src.core.types import UnifiedRequestV10
-from src.io.contracts import validate_prediction_v10, validate_request_v10
-from src.io.diagnostics import extract_neural_diagnostics_v10
-from src.io.physics_engine import build_physics_operators_v10
-from src.metrics.metrics_v10 import PredictionV10
+from src.core.types import UnifiedRequestV11
+from src.io.contracts import validate_prediction_v11, validate_request_v11
+from src.io.diagnostics import extract_neural_diagnostics_v11
+from src.io.physics_engine import build_physics_operators_v11
+from src.metrics.metrics_v11 import PredictionV11
 from src.models.quotient_base import (
-    PreparedEpisodeV10,
+    PreparedEpisodeV11,
     build_tcp_obs_system,
-    prepare_quotient_workspace_v10,
-    restore_from_quotient_v10,
+    prepare_quotient_workspace_v11,
+    restore_from_quotient_v11,
     safe_cholesky,
     solve_nnls_qp_diff,
     tcp_bal_cov_to_left_phys_cov_torch,
@@ -133,8 +133,8 @@ def _solve_ge_ls_qp_np(
     }
 
 
-def _pack_prediction(ep: PreparedEpisodeV10, ops_query_indices: np.ndarray, req: UnifiedRequestV10, out) -> PredictionV10:
-    pred = PredictionV10(
+def _pack_prediction(ep: PreparedEpisodeV11, ops_query_indices: np.ndarray, req: UnifiedRequestV11, out) -> PredictionV11:
+    pred = PredictionV11(
         y_hat=out.y_hat.detach().cpu().numpy().astype(np.float64),
         g_hat=out.g_hat.detach().cpu().numpy().astype(np.float64),
         e_hat=out.e_hat.detach().cpu().numpy().astype(np.float64),
@@ -142,7 +142,7 @@ def _pack_prediction(ep: PreparedEpisodeV10, ops_query_indices: np.ndarray, req:
         config_indices=ops_query_indices.copy(),
         pred_cov=out.pred_cov.detach().cpu().numpy().astype(np.float64),
     )
-    validate_prediction_v10(pred, req)
+    validate_prediction_v11(pred, req)
     return pred
 
 
@@ -171,11 +171,11 @@ class POEVJMLSPredictor:
         self.lam_e = float(lam_e)
         self.lam_e_jnt = float(lam_e_jnt)
 
-    def __call__(self, req: UnifiedRequestV10) -> PredictionV10:
-        vreq = validate_request_v10(req)
-        ops = build_physics_operators_v10(vreq, include_offaxis_18=True)
-        diag = extract_neural_diagnostics_v10(ops)
-        ep = prepare_quotient_workspace_v10(ops, diag)
+    def __call__(self, req: UnifiedRequestV11) -> PredictionV11:
+        vreq = validate_request_v11(req)
+        ops = build_physics_operators_v11(vreq, include_offaxis_18=True)
+        diag = extract_neural_diagnostics_v11(ops)
+        ep = prepare_quotient_workspace_v11(ops, diag)
         phys = ep.phys
 
         d_obs, y_tcp_t, xg_tcp_t, xe_tcp_t, _ = build_tcp_obs_system(phys)
@@ -218,7 +218,7 @@ class POEVJMLSPredictor:
                 np.broadcast_to(sol_j["sigma_res"][None, :, :], (phys.m_cond, 6, 6)).copy()
             )
 
-        out = restore_from_quotient_v10(
+        out = restore_from_quotient_v11(
             phys,
             gamma_g_end=torch.as_tensor(sol_end["gamma_G"]),
             theta_e_end=torch.as_tensor(sol_end["theta_E"]),
@@ -363,11 +363,11 @@ class POEVJMKronKrigPredictor:
         self.init_nugget = float(init_nugget)
         self.max_iter = int(max_iter)
 
-    def __call__(self, req: UnifiedRequestV10) -> PredictionV10:
-        vreq = validate_request_v10(req)
-        ops = build_physics_operators_v10(vreq, include_offaxis_18=True)
-        diag = extract_neural_diagnostics_v10(ops)
-        ep = prepare_quotient_workspace_v10(ops, diag)
+    def __call__(self, req: UnifiedRequestV11) -> PredictionV11:
+        vreq = validate_request_v11(req)
+        ops = build_physics_operators_v11(vreq, include_offaxis_18=True)
+        diag = extract_neural_diagnostics_v11(ops)
+        ep = prepare_quotient_workspace_v11(ops, diag)
         phys, gr = ep.phys, ep.gr
 
         d_obs, y_tcp_t, xg_tcp_t, xe_tcp_t, _ = build_tcp_obs_system(phys)
@@ -426,7 +426,7 @@ class POEVJMKronKrigPredictor:
             cov_end_cond = cov_end_cond + torch.einsum("mab,bc,mdc->mad", Phi_GE_j, torch.as_tensor(sol_j["Sigma_GE"]), Phi_GE_j)
             cov_jnt_cond = torch.as_tensor(cov_j_cfg)[phys.query_indices]
 
-        out = restore_from_quotient_v10(
+        out = restore_from_quotient_v11(
             phys,
             gamma_g_end=torch.as_tensor(sol_end["gamma_G"]),
             theta_e_end=torch.as_tensor(sol_end["theta_E"]),
@@ -612,11 +612,11 @@ class UniversalREMLGPPredictor:
         self.lam_g2 = float(lam_g2)
         self.lam_e = float(lam_e)
 
-    def __call__(self, req: UnifiedRequestV10) -> PredictionV10:
-        vreq = validate_request_v10(req)
-        ops = build_physics_operators_v10(vreq, include_offaxis_18=True)
-        diag = extract_neural_diagnostics_v10(ops)
-        ep = prepare_quotient_workspace_v10(ops, diag)
+    def __call__(self, req: UnifiedRequestV11) -> PredictionV11:
+        vreq = validate_request_v11(req)
+        ops = build_physics_operators_v11(vreq, include_offaxis_18=True)
+        diag = extract_neural_diagnostics_v11(ops)
+        ep = prepare_quotient_workspace_v11(ops, diag)
         phys, gr = ep.phys, ep.gr
 
         d_obs, y_tcp_t, xg_tcp_t, xe_tcp_t, _ = build_tcp_obs_system(phys)
@@ -668,7 +668,7 @@ class UniversalREMLGPPredictor:
             cov_end_cond = cov_end_cond + torch.einsum("mab,bc,mdc->mad", Phi_GE_j, torch.as_tensor(sol_j["Sigma_GE"]), Phi_GE_j)
             cov_jnt_cond = torch.as_tensor(sol_j["cov_krig_cfg"])[phys.query_indices]
 
-        out = restore_from_quotient_v10(
+        out = restore_from_quotient_v11(
             phys,
             gamma_g_end=torch.as_tensor(sol_end["gamma_G"]),
             theta_e_end=torch.as_tensor(sol_end["theta_E"]),
@@ -833,11 +833,11 @@ class PhysResMLPPredictor:
         self.lr = float(lr)
         self.weight_decay = float(weight_decay)
 
-    def __call__(self, req: UnifiedRequestV10) -> PredictionV10:
-        vreq = validate_request_v10(req)
-        ops = build_physics_operators_v10(vreq, include_offaxis_18=True)
-        diag = extract_neural_diagnostics_v10(ops)
-        ep = prepare_quotient_workspace_v10(ops, diag)
+    def __call__(self, req: UnifiedRequestV11) -> PredictionV11:
+        vreq = validate_request_v11(req)
+        ops = build_physics_operators_v11(vreq, include_offaxis_18=True)
+        diag = extract_neural_diagnostics_v11(ops)
+        ep = prepare_quotient_workspace_v11(ops, diag)
         phys, gr = ep.phys, ep.gr
 
         d_obs, y_tcp_t, xg_tcp_t, xe_tcp_t, _ = build_tcp_obs_system(phys)
@@ -895,7 +895,7 @@ class PhysResMLPPredictor:
             cov_end_cond = cov_end_cond + torch.einsum("mab,bc,mdc->mad", Phi_GE_j, torch.as_tensor(sol_j["Sigma_GE"]), Phi_GE_j)
             cov_jnt_cond = torch.as_tensor(cov_j_cfg)[phys.query_indices]
 
-        out = restore_from_quotient_v10(
+        out = restore_from_quotient_v11(
             phys,
             gamma_g_end=torch.as_tensor(sol_end["gamma_G"]),
             theta_e_end=torch.as_tensor(sol_end["theta_E"]),

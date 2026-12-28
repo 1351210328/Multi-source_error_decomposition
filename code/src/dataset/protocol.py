@@ -1,9 +1,4 @@
-"""GER-v10 参数协议加载、结构校验与显式负载质心偏移调度模块。
-
-严格遵循 V10 单一真实来源（Single Source of Truth）原则：
-所有层级参数、全局物理参数与 65 款机型画像均直接从
-`code/configs/generation_parameter_protocol.v10.json` 读取，不依赖旧版代码中的隐藏常量。
-"""
+"""GER-v11 参数协议加载、防循环论证结构校验与显式负载质心偏移调度模块。"""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -12,11 +7,13 @@ from pathlib import Path
 
 import numpy as np
 
+from src.core.r_field_v11 import SPATIAL_FAMILIES_V11, WAVE_FAMILIES_V11
+
 CODE_ROOT = Path(__file__).resolve().parents[2]
 PROJECT_ROOT = CODE_ROOT.parent
-DEFAULT_V10_PROTOCOL_PATH = CODE_ROOT / "configs" / "generation_parameter_protocol.v10.json"
+DEFAULT_V11_PROTOCOL_PATH = CODE_ROOT / "configs" / "generation_parameter_protocol.v11.json"
 
-TIER_ORDER_V10 = (
+TIER_ORDER_V11 = (
     "tier1_harmonic_cobot",
     "tier2_compact_industrial",
     "tier3_medium_hybrid_rv",
@@ -25,7 +22,7 @@ TIER_ORDER_V10 = (
 
 
 @dataclass(frozen=True)
-class TierSpecV10:
+class TierSpecV11:
     """单个机械架构层级的物理参数规格。"""
 
     name: str
@@ -38,7 +35,7 @@ class TierSpecV10:
 
 
 @dataclass(frozen=True)
-class RobotProfileV10:
+class RobotProfileV11:
     """单款冻结代表机型的物理画像参数。"""
 
     model: str
@@ -53,25 +50,28 @@ class RobotProfileV10:
     tracker_height_m: tuple[float, float]
 
 
-def validate_v10_protocol(protocol: dict) -> None:
-    """校验 GER-v10 参数协议的结构完整性、单调性与物理安全边界。"""
-    if protocol.get("architecture") != "GER-v10":
-        raise ValueError(f"预期协议架构为 GER-v10，实际为 {protocol.get('architecture')!r}")
+def validate_v11_protocol(protocol: dict) -> None:
+    """校验 GER-v11 参数协议的结构完整性、单调性、零 Matérn 约束与物理安全边界。"""
+    if protocol.get("architecture") != "GER-v11":
+        raise ValueError(f"预期协议架构为 GER-v11，实际为 {protocol.get('architecture')!r}")
 
     tiers = protocol.get("tiers", {})
-    for tname in TIER_ORDER_V10:
+    for tname in TIER_ORDER_V11:
         if tname not in tiers:
             raise ValueError(f"协议缺失必要层级定义: {tname}")
 
-    # 校验 T1 -> T4 特征扭转角严格单调变硬
-    base_thetas = [float(tiers[t]["theta_ref_base_rad"]) for t in TIER_ORDER_V10]
-    wrist_thetas = [float(tiers[t]["theta_ref_wrist_rad"]) for t in TIER_ORDER_V10]
+    base_thetas = [float(tiers[t]["theta_ref_base_rad"]) for t in TIER_ORDER_V11]
+    wrist_thetas = [float(tiers[t]["theta_ref_wrist_rad"]) for t in TIER_ORDER_V11]
     if not all(a > b > 0.0 for a, b in zip(base_thetas, base_thetas[1:])):
         raise ValueError(f"层级主轴扭转角未满足 T1>T2>T3>T4 严格单调: {base_thetas}")
     if not all(a > b > 0.0 for a, b in zip(wrist_thetas, wrist_thetas[1:])):
         raise ValueError(f"层级腕部扭转角未满足 T1>T2>T3>T4 严格单调: {wrist_thetas}")
 
     params = protocol.get("parameters", {})
+    forbidden = [k for k in params if any(tok in k.lower() for tok in ("matern", "inducing_knots", "base_lengths"))]
+    if forbidden:
+        raise ValueError(f"GER-v11 协议严禁包含 Matérn 参数键: {forbidden}")
+
     required_params = (
         "g_truncation",
         "g_joint_mastering_taper",
@@ -93,11 +93,29 @@ def validate_v10_protocol(protocol: dict) -> None:
         "e_joint_log_half_width",
         "e_offaxis_bearing_compliance_ratio",
         "e_preload_torque_fraction",
-        "r_num_inducing_knots",
         "r_harmonic_orders",
-        "r_harmonic_amplitude_std",
         "r_harmonic_energy_share",
-        "r_mean_base_lengths",
+        "r_tier_harmonic_weights",
+        "r_spatial_families",
+        "r_wave_families",
+        "r_tier_spatial_probs",
+        "r_tier_wave_probs",
+        "r_bspline_interior_knots",
+        "r_bspline_cross_energy_share",
+        "r_wendland_num_centers",
+        "r_wendland_radius_range",
+        "r_c1_rough_interior_knots",
+        "r_cartesian_bspline_energy_share",
+        "r_tooth_asym_max",
+        "r_tooth_crest_max",
+        "r_tooth_envelope_amp",
+        "r_clip_kappa_range",
+        "r_amfm_phase_depth",
+        "r_hysteresis_base_share",
+        "r_hysteresis_zero_torque_boost",
+        "r_hysteresis_torque_power",
+        "r_subspace_sampling_ratio",
+        "r_subspace_span_range",
         "r_torque_play_modulation",
         "r_joint_repeatability_taper",
         "r_tracker_stand_clearance_rule_m",
@@ -111,10 +129,30 @@ def validate_v10_protocol(protocol: dict) -> None:
     if missing:
         raise ValueError(f"协议 parameters 缺失必要键: {missing}")
 
-    if list(params["r_harmonic_orders"]) != [1, 2]:
-        raise ValueError(f"GER-v10 仅允许输出轴 1x/2x 谐波，实际为 {params['r_harmonic_orders']}")
+    if list(params["r_harmonic_orders"]) != [1, 2, 3, 4]:
+        raise ValueError(f"GER-v11 必须覆盖 1x-4x 谐波阶次，实际为 {params['r_harmonic_orders']}")
+    if tuple(params["r_spatial_families"]) != SPATIAL_FAMILIES_V11:
+        raise ValueError(f"GER-v11 空间残差族定义不匹配: {params['r_spatial_families']}")
+    if tuple(params["r_wave_families"]) != WAVE_FAMILIES_V11:
+        raise ValueError(f"GER-v11 周期波族定义不匹配: {params['r_wave_families']}")
+    if not (0.0 < float(params["r_subspace_sampling_ratio"]) < 1.0):
+        raise ValueError(f"r_subspace_sampling_ratio 越界: {params['r_subspace_sampling_ratio']}")
+    s_lo, s_hi = params["r_subspace_span_range"]
+    if not (0.20 <= float(s_lo) < float(s_hi) <= 0.85):
+        raise ValueError(f"r_subspace_span_range 越界: {params['r_subspace_span_range']}")
+    if float(params["r_hysteresis_base_share"]) <= 0.0 or float(params["r_hysteresis_zero_torque_boost"]) <= 0.0:
+        raise ValueError("静态背隙迟滞参数必须严格为正")
     if float(params["r_output_encoder_noise_rad"]) <= 0.0:
         raise ValueError(f"r_output_encoder_noise_rad 必须严格为正，实际为 {params['r_output_encoder_noise_rad']}")
+
+    for tname in TIER_ORDER_V11:
+        hw = params["r_tier_harmonic_weights"].get(tname, [])
+        if len(hw) != 4 or any(float(x) <= 0.0 for x in hw):
+            raise ValueError(f"层级 {tname} 的 1x-4x 谐波权重非法: {hw}")
+        sp_p = params["r_tier_spatial_probs"].get(tname, [])
+        wv_p = params["r_tier_wave_probs"].get(tname, [])
+        if len(sp_p) != 4 or abs(sum(sp_p) - 1.0) > 1e-6 or len(wv_p) != 4 or abs(sum(wv_p) - 1.0) > 1e-6:
+            raise ValueError(f"层级 {tname} 的空间/波形族概率分布未归一化")
 
     profiles = protocol.get("robot_profiles", {})
     if len(profiles) != int(protocol.get("representatives", 65)):
@@ -130,17 +168,17 @@ def validate_v10_protocol(protocol: dict) -> None:
             raise ValueError(f"机型 {model_name} extrinsic_scale 越界: {prof['extrinsic_scale']}")
 
 
-def load_v10_protocol(
-    protocol_path: Path | str = DEFAULT_V10_PROTOCOL_PATH,
-) -> tuple[dict, dict[str, TierSpecV10], dict[str, RobotProfileV10]]:
-    """读取并校验 GER-v10 JSON 参数协议，返回原始字典、层级规格表与机型画像表。"""
+def load_v11_protocol(
+    protocol_path: Path | str = DEFAULT_V11_PROTOCOL_PATH,
+) -> tuple[dict, dict[str, TierSpecV11], dict[str, RobotProfileV11]]:
+    """读取并校验 GER-v11 JSON 参数协议，返回原始字典、层级规格表与机型画像表。"""
     path = Path(protocol_path)
     raw = json.loads(path.read_text(encoding="utf-8"))
-    validate_v10_protocol(raw)
+    validate_v11_protocol(raw)
 
-    tiers: dict[str, TierSpecV10] = {}
+    tiers: dict[str, TierSpecV11] = {}
     for tname, td in raw["tiers"].items():
-        tiers[tname] = TierSpecV10(
+        tiers[tname] = TierSpecV11(
             name=tname,
             mastering_zero_mrad=float(td["mastering_zero_mrad"]),
             theta_ref_base_rad=float(td["theta_ref_base_rad"]),
@@ -150,9 +188,9 @@ def load_v10_protocol(
             joint_residual_mrad=float(td["joint_residual_mrad"]),
         )
 
-    profiles: dict[str, RobotProfileV10] = {}
+    profiles: dict[str, RobotProfileV11] = {}
     for mname, pd in raw["robot_profiles"].items():
-        profiles[mname] = RobotProfileV10(
+        profiles[mname] = RobotProfileV11(
             model=mname,
             tier=str(pd["tier"]),
             iso9283_repeatability_mm=float(pd["iso9283_repeatability_mm"]),
@@ -167,11 +205,8 @@ def load_v10_protocol(
     return raw, tiers, profiles
 
 
-def payload_com_schedule_v10(reach_m: float, params: dict) -> np.ndarray:
-    """按 V10 协议显式计算臂展自适应的 8 档法兰负载质心偏移序列，形状 (8, 3)，单位 m。
-
-    前 6 档采用同轴负载质心，第 7 档为 X 向偏心，第 8 档（索引 7）为 YZ 复合最大偏心。
-    """
+def payload_com_schedule_v11(reach_m: float, params: dict) -> np.ndarray:
+    """按 V11 协议显式计算臂展自适应的 8 档法兰负载质心偏移序列，形状 (8, 3)，单位 m。"""
     ref_reach = float(params["e_payload_com_scale_ref_reach_m"])
     s_lo, s_hi = params["e_payload_com_scale_clip"]
     scale = float(np.clip(float(reach_m) / ref_reach, float(s_lo), float(s_hi)))

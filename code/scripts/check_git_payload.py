@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""V10 独立提交前门禁检查：逐字节审查 Git 暂存区对象，阻断大体积数据、权重与密钥泄漏。"""
+"""V11 独立提交前门禁检查：逐字节审查 Git 暂存区对象，阻断大体积数据、权重与密钥泄漏。"""
 from __future__ import annotations
 
 import argparse
@@ -85,13 +85,13 @@ def check(root: Path, all_tracked: bool = False) -> int:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="V10 提交前载荷与密钥门禁")
+    parser = argparse.ArgumentParser(description="V11 提交前载荷与密钥门禁")
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
     parser.add_argument("--all-tracked", action="store_true")
     args = parser.parse_args()
     try:
         n = check(args.root.resolve(), all_tracked=args.all_tracked)
-        print(f"PASS: {n} files satisfy the V10 submission policy")
+        print(f"PASS: {n} files satisfy the V11 submission policy")
     except GateError as exc:
         print(f"FAIL: {exc}", file=sys.stderr)
         sys.exit(1)

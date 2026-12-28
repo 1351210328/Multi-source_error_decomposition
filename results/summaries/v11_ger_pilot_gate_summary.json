@@ -1,0 +1,294 @@
+{
+  "version": "11.0.0-non-matern-4x4-multifamily",
+  "architecture": "GER-v11",
+  "verified_total": 650,
+  "verified_by_role": {
+    "Train": 378,
+    "Validation-Calibration": 53,
+    "Test-ID": 60,
+    "Validation-Selection": 39,
+    "Test-OOD": 120
+  },
+  "overall_mean_shares_GER": [
+    0.62497,
+    0.29708,
+    0.07794
+  ],
+  "family_4x4_counts": {
+    "S1_nonuniform_bspline__W1_enveloped_harmonic": 46,
+    "S1_nonuniform_bspline__W2_asymmetric_tooth": 38,
+    "S1_nonuniform_bspline__W3_clipped_backlash_wave": 48,
+    "S1_nonuniform_bspline__W4_cross_axis_amfm": 33,
+    "S2_wendland_c2_local__W1_enveloped_harmonic": 36,
+    "S2_wendland_c2_local__W2_asymmetric_tooth": 47,
+    "S2_wendland_c2_local__W3_clipped_backlash_wave": 39,
+    "S2_wendland_c2_local__W4_cross_axis_amfm": 37,
+    "S3_chebyshev_reach_warp__W1_enveloped_harmonic": 31,
+    "S3_chebyshev_reach_warp__W2_asymmetric_tooth": 44,
+    "S3_chebyshev_reach_warp__W3_clipped_backlash_wave": 31,
+    "S3_chebyshev_reach_warp__W4_cross_axis_amfm": 42,
+    "S4_c1_piecewise_rough__W1_enveloped_harmonic": 49,
+    "S4_c1_piecewise_rough__W2_asymmetric_tooth": 41,
+    "S4_c1_piecewise_rough__W3_clipped_backlash_wave": 44,
+    "S4_c1_piecewise_rough__W4_cross_axis_amfm": 44
+  },
+  "scale_parity_gate": {
+    "gate_passed": true,
+    "total_receipts": 650,
+    "checks": {
+      "global_tracker_min_xy_clearance_m": {
+        "value": 0.99658,
+        "passed": true,
+        "rule": ">= 0.90 m (0 穿模)"
+      },
+      "global_tracker_min_3d_dist_m": {
+        "value": 1.1003,
+        "passed": true,
+        "rule": ">= 0.99 m"
+      },
+      "global_max_joint_deflection_rad": {
+        "value": 0.00767,
+        "passed": true,
+        "rule": "< 0.015 rad"
+      },
+      "global_se3_closure_err": {
+        "value": 0.0,
+        "passed": true,
+        "rule": "< 1e-8"
+      },
+      "global_pos_closure_err_mm": {
+        "value": 0.0,
+        "passed": true,
+        "rule": "< 1e-8 mm"
+      },
+      "t1_pos0_mean_mm": {
+        "value": 3.44723,
+        "passed": true,
+        "rule": "[2.9, 3.9] mm"
+      },
+      "t1_pos8_mean_mm": {
+        "value": 3.79128,
+        "passed": true,
+        "rule": "[3.2, 4.3] mm"
+      },
+      "t1_rot0_p90_deg": {
+        "value": 0.40947,
+        "passed": true,
+        "rule": ">= 0.38 deg"
+      },
+      "t1_rot8_p90_deg": {
+        "value": 0.48232,
+        "passed": true,
+        "rule": ">= 0.43 deg"
+      },
+      "t1_rep_median_mm": {
+        "value": 0.04954,
+        "passed": true,
+        "rule": "[0.030, 0.055] mm"
+      },
+      "t2_pos0_mean_mm": {
+        "value": 2.97219,
+        "passed": true,
+        "rule": "[2.4, 3.5] mm"
+      },
+      "t2_pos8_mean_mm": {
+        "value": 3.11344,
+        "passed": true,
+        "rule": "[2.5, 3.6] mm"
+      },
+      "t2_submeter_to_medium_monotonic_mm": {
+        "value": 1.16039,
+        "passed": true,
+        "rule": "std_mean > submeter_mean (单调无倒挂)"
+      },
+      "t3_pos0_mean_mm": {
+        "value": 4.0525,
+        "passed": true,
+        "rule": "[3.4, 4.5] mm"
+      },
+      "t3_pos8_mean_mm": {
+        "value": 4.25906,
+        "passed": true,
+        "rule": "[3.5, 4.8] mm"
+      },
+      "t3_max_offaxis_p95_mm": {
+        "value": 0.54687,
+        "passed": true,
+        "rule": "< 2.0 mm"
+      },
+      "t4_pos0_mean_mm": {
+        "value": 4.02747,
+        "passed": true,
+        "rule": "[3.4, 4.6] mm"
+      },
+      "t4_pos8_mean_mm": {
+        "value": 4.35505,
+        "passed": true,
+        "rule": "[3.6, 5.0] mm"
+      },
+      "t4_de40_mean_mm": {
+        "value": 0.67449,
+        "passed": true,
+        "rule": "[0.45, 0.90] mm"
+      },
+      "t4_de80_mean_mm": {
+        "value": 1.24813,
+        "passed": true,
+        "rule": "[0.90, 1.60] mm"
+      },
+      "t4_de80_p90_mm": {
+        "value": 2.14981,
+        "passed": true,
+        "rule": ">= 1.75 mm"
+      },
+      "v11_high_order_3x4x_energy_share": {
+        "value": 0.45048,
+        "passed": true,
+        "rule": "[0.25, 0.70] (真实 3x+4x 能量占比)"
+      },
+      "v11_hysteresis_variance_share_mean": {
+        "value": 0.25164,
+        "passed": true,
+        "rule": "[0.15, 0.45] (静态多向背隙迟滞占比)"
+      },
+      "v11_spatial_families_covered": {
+        "value": 4.0,
+        "passed": true,
+        "rule": "== 4 (S1-S4 全覆盖)"
+      },
+      "v11_wave_families_covered": {
+        "value": 4.0,
+        "passed": true,
+        "rule": "== 4 (W1-W4 全覆盖)"
+      },
+      "v11_subspace_cohort_ratio": {
+        "value": 0.31846,
+        "passed": true,
+        "rule": "[0.24, 0.36] (目标 0.30)"
+      },
+      "v11_subspace_mean_range_fraction": {
+        "value": 0.52496,
+        "passed": true,
+        "rule": "[0.35, 0.68] (受限 40%-65% 窗口)"
+      },
+      "v11_full_minus_subspace_range_gap": {
+        "value": 0.44809,
+        "passed": true,
+        "rule": ">= 0.25 (空间覆盖显著区分)"
+      }
+    },
+    "by_tier": {
+      "tier1_harmonic_cobot": {
+        "count": 113,
+        "pos0_mean_mm": 3.4472,
+        "pos8_mean_mm": 3.7913,
+        "rot0_p90_deg": 0.4095,
+        "rot8_p90_deg": 0.4823,
+        "de40_mean_mm": 0.641,
+        "de80_mean_mm": 1.2151,
+        "de80_p90_mm": 2.2328,
+        "rep_median_mm": 0.0495,
+        "max_nominal_offaxis_p95_mm": 0.4398,
+        "mean_shares_GER": [
+          0.6304,
+          0.293,
+          0.0766
+        ]
+      },
+      "tier2_compact_industrial": {
+        "count": 68,
+        "pos0_mean_mm": 2.9722,
+        "pos8_mean_mm": 3.1134,
+        "rot0_p90_deg": 0.2936,
+        "rot8_p90_deg": 0.3134,
+        "de40_mean_mm": 0.3463,
+        "de80_mean_mm": 0.6498,
+        "de80_p90_mm": 1.1173,
+        "rep_median_mm": 0.0441,
+        "max_nominal_offaxis_p95_mm": 0.2016,
+        "mean_shares_GER": [
+          0.7382,
+          0.1791,
+          0.0826
+        ]
+      },
+      "tier3_medium_hybrid_rv": {
+        "count": 146,
+        "pos0_mean_mm": 4.0525,
+        "pos8_mean_mm": 4.2591,
+        "rot0_p90_deg": 0.2322,
+        "rot8_p90_deg": 0.2576,
+        "de40_mean_mm": 0.4141,
+        "de80_mean_mm": 0.7748,
+        "de80_p90_mm": 1.3788,
+        "rep_median_mm": 0.0567,
+        "max_nominal_offaxis_p95_mm": 0.5469,
+        "mean_shares_GER": [
+          0.628,
+          0.3005,
+          0.0715
+        ]
+      },
+      "tier4_heavy_all_rv": {
+        "count": 116,
+        "pos0_mean_mm": 4.0275,
+        "pos8_mean_mm": 4.355,
+        "rot0_p90_deg": 0.1614,
+        "rot8_p90_deg": 0.1878,
+        "de40_mean_mm": 0.6745,
+        "de80_mean_mm": 1.2481,
+        "de80_p90_mm": 2.1498,
+        "rep_median_mm": 0.0704,
+        "max_nominal_offaxis_p95_mm": 0.4981,
+        "mean_shares_GER": [
+          0.614,
+          0.3081,
+          0.0779
+        ]
+      }
+    },
+    "by_sampling_regime": {
+      "full_workspace": {
+        "count": 443,
+        "pos0_mean_mm": 3.7257,
+        "pos8_mean_mm": 3.989,
+        "mean_joint_range_fraction": 0.973,
+        "mean_shares_GER": [
+          0.6419,
+          0.282,
+          0.0762
+        ]
+      },
+      "subspace_cell": {
+        "count": 207,
+        "pos0_mean_mm": 3.7515,
+        "pos8_mean_mm": 4.0749,
+        "mean_joint_range_fraction": 0.525,
+        "mean_shares_GER": [
+          0.5888,
+          0.3295,
+          0.0817
+        ]
+      }
+    },
+    "spatial_family_counts": {
+      "S4_c1_piecewise_rough": 178,
+      "S1_nonuniform_bspline": 165,
+      "S2_wendland_c2_local": 159,
+      "S3_chebyshev_reach_warp": 148
+    },
+    "wave_family_counts": {
+      "W3_clipped_backlash_wave": 162,
+      "W1_enveloped_harmonic": 162,
+      "W4_cross_axis_amfm": 156,
+      "W2_asymmetric_tooth": 170
+    }
+  },
+  "manifest_parts": [
+    {
+      "path": "installation_manifest-0000.jsonl",
+      "sha256": "aba47b02f32a7c48e567578bce9699f68b893d8eccc4e092386eceb9e0a005d6",
+      "rows": 650
+    }
+  ]
+}

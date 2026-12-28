@@ -23,12 +23,12 @@ import torch.nn.functional as F
 from src.models.quotient_base import (
     EDiagTensors,
     GRDiagTensors,
-    ModelForwardOutputV10,
-    PreparedEpisodeV10,
-    V10ModelBase,
+    ModelForwardOutputV11,
+    PreparedEpisodeV11,
+    V11ModelBase,
     build_adjoint_tcp_mrad_torch,
     build_tcp_obs_system,
-    restore_from_quotient_v10,
+    restore_from_quotient_v11,
     safe_cholesky,
     solve_nnls_qp_diff,
     tcp_bal_cov_to_left_phys_cov_torch,
@@ -653,7 +653,7 @@ class _SpectralKroneckerREMLBlock:
         }
 
 
-class ECNREMLModelV10(V10ModelBase):
+class ECNREMLModelV11(V11ModelBase):
     """路线 1：算子值伴随推前多粗糙度深度核误差对照神经 REML 混合效应反演网络（`EC-NREML`）。
 
     - 最终验证胜出冠军预设见 `CHAMPION_EC_NREML_V4_KWARGS`（`EC-NREML v4-Het`：`d_model=80, d_emb=24,
@@ -676,8 +676,8 @@ class ECNREMLModelV10(V10ModelBase):
         max_nyst_landmarks: int = 80,
         use_adjoint_operator_kernel: bool = True,
         use_full_spectral_boost: bool = True,
-        use_multi_roughness_h34: bool = True,
-        use_dkl_branch: bool = True,
+        use_multi_roughness_h34: bool = True,  # 【A3 消融开关 — 设计存疑】待 V11 新数据集（含 1x-4x 齿形谐波）实测复审
+        use_dkl_branch: bool = True,  # 【A4 消融开关 — 设计存疑】待 V11 新数据集（含非平稳样条与跨轴耦合）实测复审
         use_heteroscedastic_noise: bool = False,
     ) -> None:
         super().__init__()
@@ -773,7 +773,7 @@ class ECNREMLModelV10(V10ModelBase):
         Phi_J = torch.cat((Phi_nyst, Phi_spec), dim=-1)    # (M_cfg, 6, 6*M_ind + 66)
         return Psi_J, Phi_J, delta_nyst
 
-    def forward_episode(self, ep: PreparedEpisodeV10) -> ModelForwardOutputV10:
+    def forward_episode(self, ep: PreparedEpisodeV11) -> ModelForwardOutputV11:
         gr, eb, phys = ep.gr, ep.eb, ep.phys
         dev = phys.y_work_norm.device
 
@@ -957,7 +957,7 @@ class ECNREMLModelV10(V10ModelBase):
                 cov_jnt_cfg_mrad2 = cov_jnt_cfg_mrad2 + sol_jnt["cov_jnt_op_left"]
             cov_jnt_cond_mrad2 = cov_jnt_cfg_mrad2[phys.query_indices]
 
-        return restore_from_quotient_v10(
+        return restore_from_quotient_v11(
             phys,
             gamma_g_end=sol_end["gamma_G"],
             theta_e_end=sol_end["theta_E"],
@@ -971,9 +971,9 @@ class ECNREMLModelV10(V10ModelBase):
         )
 
 
-# V10 最终验证胜出冠军预设（经 20 轮肘部法收敛验证、严格单因素消融与 3 随机种子配对检验选定）：
+# V11 最终验证胜出冠军预设（经 20 轮肘部法收敛验证、严格单因素消融与 3 随机种子配对检验选定）：
 # 算子值伴随推前多粗糙度深度核异方差 REML（M_ind=160, d_model=80, d_emb=24, min_ell=0.06, Het）
-# 注意：ECNREMLModelV10.__init__ 保持原有默认参数以 100% 向后兼容 Round 1–3 历史检查点加载。
+# 注意：ECNREMLModelV11.__init__ 保持原有默认参数以 100% 向后兼容 Round 1–3 历史检查点加载。
 CHAMPION_EC_NREML_V4_KWARGS: dict[str, Any] = {
     "d_model": 80,
     "d_emb": 24,
@@ -1004,5 +1004,5 @@ CHAMPION_EC_NREML_V4_TRAIN_CONFIG: dict[str, Any] = {
 __all__ = [
     "CHAMPION_EC_NREML_V4_KWARGS",
     "CHAMPION_EC_NREML_V4_TRAIN_CONFIG",
-    "ECNREMLModelV10",
+    "ECNREMLModelV11",
 ]

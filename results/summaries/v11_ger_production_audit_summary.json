@@ -1,0 +1,324 @@
+{
+  "version": "11.0.0-non-matern-4x4-multifamily",
+  "architecture": "GER-v11",
+  "verified_total": 13000,
+  "verified_by_role": {
+    "Train": 7420,
+    "Validation-Selection": 1060,
+    "Validation-Calibration": 1060,
+    "Test-ID": 1060,
+    "Test-OOD": 2400
+  },
+  "overall_mean_shares_GER": [
+    0.62709,
+    0.2969,
+    0.076
+  ],
+  "family_4x4_counts": {
+    "S1_nonuniform_bspline__W1_enveloped_harmonic": 718,
+    "S1_nonuniform_bspline__W2_asymmetric_tooth": 859,
+    "S1_nonuniform_bspline__W3_clipped_backlash_wave": 777,
+    "S1_nonuniform_bspline__W4_cross_axis_amfm": 752,
+    "S2_wendland_c2_local__W1_enveloped_harmonic": 743,
+    "S2_wendland_c2_local__W2_asymmetric_tooth": 982,
+    "S2_wendland_c2_local__W3_clipped_backlash_wave": 870,
+    "S2_wendland_c2_local__W4_cross_axis_amfm": 800,
+    "S3_chebyshev_reach_warp__W1_enveloped_harmonic": 759,
+    "S3_chebyshev_reach_warp__W2_asymmetric_tooth": 858,
+    "S3_chebyshev_reach_warp__W3_clipped_backlash_wave": 755,
+    "S3_chebyshev_reach_warp__W4_cross_axis_amfm": 734,
+    "S4_c1_piecewise_rough__W1_enveloped_harmonic": 782,
+    "S4_c1_piecewise_rough__W2_asymmetric_tooth": 975,
+    "S4_c1_piecewise_rough__W3_clipped_backlash_wave": 877,
+    "S4_c1_piecewise_rough__W4_cross_axis_amfm": 759
+  },
+  "scale_parity_gate": {
+    "gate_passed": true,
+    "total_receipts": 13000,
+    "checks": {
+      "global_tracker_min_xy_clearance_m": {
+        "value": 0.99111,
+        "passed": true,
+        "rule": ">= 0.90 m (0 穿模)"
+      },
+      "global_tracker_min_3d_dist_m": {
+        "value": 1.00829,
+        "passed": true,
+        "rule": ">= 0.99 m"
+      },
+      "global_max_joint_deflection_rad": {
+        "value": 0.00988,
+        "passed": true,
+        "rule": "< 0.015 rad"
+      },
+      "global_se3_closure_err": {
+        "value": 0.0,
+        "passed": true,
+        "rule": "< 1e-8"
+      },
+      "global_pos_closure_err_mm": {
+        "value": 0.0,
+        "passed": true,
+        "rule": "< 1e-8 mm"
+      },
+      "t1_pos0_mean_mm": {
+        "value": 3.42213,
+        "passed": true,
+        "rule": "[2.9, 3.9] mm"
+      },
+      "t1_pos8_mean_mm": {
+        "value": 3.78925,
+        "passed": true,
+        "rule": "[3.2, 4.3] mm"
+      },
+      "t1_rot0_p90_deg": {
+        "value": 0.42551,
+        "passed": true,
+        "rule": ">= 0.38 deg"
+      },
+      "t1_rot8_p90_deg": {
+        "value": 0.48772,
+        "passed": true,
+        "rule": ">= 0.43 deg"
+      },
+      "t1_rep_median_mm": {
+        "value": 0.05009,
+        "passed": true,
+        "rule": "[0.030, 0.055] mm"
+      },
+      "t2_pos0_mean_mm": {
+        "value": 2.95526,
+        "passed": true,
+        "rule": "[2.4, 3.5] mm"
+      },
+      "t2_pos8_mean_mm": {
+        "value": 3.10172,
+        "passed": true,
+        "rule": "[2.5, 3.6] mm"
+      },
+      "t2_submeter_to_medium_monotonic_mm": {
+        "value": 0.76664,
+        "passed": true,
+        "rule": "std_mean > submeter_mean (单调无倒挂)"
+      },
+      "t3_pos0_mean_mm": {
+        "value": 4.04944,
+        "passed": true,
+        "rule": "[3.4, 4.5] mm"
+      },
+      "t3_pos8_mean_mm": {
+        "value": 4.26951,
+        "passed": true,
+        "rule": "[3.5, 4.8] mm"
+      },
+      "t3_max_offaxis_p95_mm": {
+        "value": 0.54687,
+        "passed": true,
+        "rule": "< 2.0 mm"
+      },
+      "t4_pos0_mean_mm": {
+        "value": 4.21169,
+        "passed": true,
+        "rule": "[3.4, 4.6] mm"
+      },
+      "t4_pos8_mean_mm": {
+        "value": 4.54126,
+        "passed": true,
+        "rule": "[3.6, 5.0] mm"
+      },
+      "t4_de40_mean_mm": {
+        "value": 0.68115,
+        "passed": true,
+        "rule": "[0.45, 0.90] mm"
+      },
+      "t4_de80_mean_mm": {
+        "value": 1.26181,
+        "passed": true,
+        "rule": "[0.90, 1.60] mm"
+      },
+      "t4_de80_p90_mm": {
+        "value": 2.11781,
+        "passed": true,
+        "rule": ">= 1.75 mm"
+      },
+      "v11_high_order_3x4x_energy_share": {
+        "value": 0.45027,
+        "passed": true,
+        "rule": "[0.25, 0.70] (真实 3x+4x 能量占比)"
+      },
+      "v11_hysteresis_variance_share_mean": {
+        "value": 0.25176,
+        "passed": true,
+        "rule": "[0.15, 0.45] (静态多向背隙迟滞占比)"
+      },
+      "v11_spatial_families_covered": {
+        "value": 4.0,
+        "passed": true,
+        "rule": "== 4 (S1-S4 全覆盖)"
+      },
+      "v11_wave_families_covered": {
+        "value": 4.0,
+        "passed": true,
+        "rule": "== 4 (W1-W4 全覆盖)"
+      },
+      "v11_subspace_cohort_ratio": {
+        "value": 0.3,
+        "passed": true,
+        "rule": "[0.24, 0.36] (目标 0.30)"
+      },
+      "v11_subspace_mean_range_fraction": {
+        "value": 0.5226,
+        "passed": true,
+        "rule": "[0.35, 0.68] (受限 40%-65% 窗口)"
+      },
+      "v11_full_minus_subspace_range_gap": {
+        "value": 0.45042,
+        "passed": true,
+        "rule": ">= 0.25 (空间覆盖显著区分)"
+      }
+    },
+    "by_tier": {
+      "tier1_harmonic_cobot": {
+        "count": 2380,
+        "pos0_mean_mm": 3.4221,
+        "pos8_mean_mm": 3.7893,
+        "rot0_p90_deg": 0.4255,
+        "rot8_p90_deg": 0.4877,
+        "de40_mean_mm": 0.6604,
+        "de80_mean_mm": 1.2528,
+        "de80_p90_mm": 2.3793,
+        "rep_median_mm": 0.0501,
+        "max_nominal_offaxis_p95_mm": 0.4398,
+        "mean_shares_GER": [
+          0.6097,
+          0.3127,
+          0.0776
+        ]
+      },
+      "tier2_compact_industrial": {
+        "count": 1400,
+        "pos0_mean_mm": 2.9553,
+        "pos8_mean_mm": 3.1017,
+        "rot0_p90_deg": 0.3272,
+        "rot8_p90_deg": 0.3538,
+        "de40_mean_mm": 0.3664,
+        "de80_mean_mm": 0.6872,
+        "de80_p90_mm": 1.2224,
+        "rep_median_mm": 0.0451,
+        "max_nominal_offaxis_p95_mm": 0.2016,
+        "mean_shares_GER": [
+          0.7143,
+          0.2018,
+          0.0838
+        ]
+      },
+      "tier3_medium_hybrid_rv": {
+        "count": 2940,
+        "pos0_mean_mm": 4.0494,
+        "pos8_mean_mm": 4.2695,
+        "rot0_p90_deg": 0.229,
+        "rot8_p90_deg": 0.2559,
+        "de40_mean_mm": 0.423,
+        "de80_mean_mm": 0.7899,
+        "de80_p90_mm": 1.3757,
+        "rep_median_mm": 0.0567,
+        "max_nominal_offaxis_p95_mm": 0.5469,
+        "mean_shares_GER": [
+          0.6209,
+          0.3087,
+          0.0704
+        ]
+      },
+      "tier4_heavy_all_rv": {
+        "count": 2380,
+        "pos0_mean_mm": 4.2117,
+        "pos8_mean_mm": 4.5413,
+        "rot0_p90_deg": 0.174,
+        "rot8_p90_deg": 0.2022,
+        "de40_mean_mm": 0.6812,
+        "de80_mean_mm": 1.2618,
+        "de80_p90_mm": 2.1178,
+        "rep_median_mm": 0.0712,
+        "max_nominal_offaxis_p95_mm": 0.4981,
+        "mean_shares_GER": [
+          0.6237,
+          0.3062,
+          0.0701
+        ]
+      }
+    },
+    "by_sampling_regime": {
+      "full_workspace": {
+        "count": 9100,
+        "pos0_mean_mm": 3.7595,
+        "pos8_mean_mm": 4.0353,
+        "mean_joint_range_fraction": 0.973,
+        "mean_shares_GER": [
+          0.6331,
+          0.2927,
+          0.0743
+        ]
+      },
+      "subspace_cell": {
+        "count": 3900,
+        "pos0_mean_mm": 3.9142,
+        "pos8_mean_mm": 4.2186,
+        "mean_joint_range_fraction": 0.5226,
+        "mean_shares_GER": [
+          0.6132,
+          0.3068,
+          0.08
+        ]
+      }
+    },
+    "spatial_family_counts": {
+      "S4_c1_piecewise_rough": 3393,
+      "S1_nonuniform_bspline": 3106,
+      "S2_wendland_c2_local": 3395,
+      "S3_chebyshev_reach_warp": 3106
+    },
+    "wave_family_counts": {
+      "W3_clipped_backlash_wave": 3279,
+      "W1_enveloped_harmonic": 3002,
+      "W4_cross_axis_amfm": 3045,
+      "W2_asymmetric_tooth": 3674
+    }
+  },
+  "manifest_parts": [
+    {
+      "path": "installation_manifest-0000.jsonl",
+      "sha256": "ceb34cd01cb9c7d98f0dc3948101a470d9f9bdb916a0e063eb5221e3450d2e29",
+      "rows": 2000
+    },
+    {
+      "path": "installation_manifest-0001.jsonl",
+      "sha256": "580a45e8b4ce7395cd6fa075b61937082eebdf4d33b7ff55d8c490fa0fba9fa6",
+      "rows": 2000
+    },
+    {
+      "path": "installation_manifest-0002.jsonl",
+      "sha256": "b9d7eabb755c2cb01e1feba43e6dfe43968a4e4b95159ae063a0a4a1ced633ac",
+      "rows": 2000
+    },
+    {
+      "path": "installation_manifest-0003.jsonl",
+      "sha256": "87d5b3c7a2a68e56ca9c0a3a35701dbdb8d20d0296120ea73d64341ed8edee54",
+      "rows": 2000
+    },
+    {
+      "path": "installation_manifest-0004.jsonl",
+      "sha256": "5b3d0136441a6c8ad538410e721955c32ab076946cc4d9f1418a26813c073b10",
+      "rows": 2000
+    },
+    {
+      "path": "installation_manifest-0005.jsonl",
+      "sha256": "c94a124f13f4647d65ad9da53dae9b5126f5127a57d02b55afee7fc90678e289",
+      "rows": 2000
+    },
+    {
+      "path": "installation_manifest-0006.jsonl",
+      "sha256": "907ad6ad6c319e129572a4a84afd015ba718c538c11c930ee78489707d2c5ca6",
+      "rows": 1000
+    }
+  ]
+}

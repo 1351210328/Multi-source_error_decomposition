@@ -1,10 +1,10 @@
-"""V10 核心公开数据契约、统一情节对象与原子文件 I/O 原语。
+"""V11 核心公开数据契约、统一情节对象与原子文件 I/O 原语。
 
 提供与物理信息隔离规范严格一致的公开结构体：
 - `Robot`：仅封装名义运动学链、关节限位、连杆质量/质心与额定负载；
 - `Row`：单条工况的名义位姿、指令关节角与负载描述；
 - `Observation`：支持集单条末端观测（位置 + 可选姿态旋转矩阵）；
-- `RecordV10` / `GridV10` / `EpisodeV10` / `UnifiedRequestV10`：虚拟与真机统一请求契约；
+- `RecordV11` / `GridV11` / `EpisodeV11` / `UnifiedRequestV11`：虚拟与真机统一请求契约；
 - `digest_file` / `read_json` / `write_json_atomic` / `write_npz_exclusive`：加密哈希与原子落盘工具。
 """
 from __future__ import annotations
@@ -236,7 +236,7 @@ class Observation:
 
 
 @dataclass(frozen=True)
-class RecordV10:
+class RecordV11:
     """经哈希审计的单个安装分片元信息记录。"""
 
     directory: str
@@ -246,11 +246,12 @@ class RecordV10:
     role: str
     signature: str
     shards: dict
+    sampling_regime: str = "full_workspace"
 
 
 @dataclass(frozen=True)
-class UnifiedRequestV10:
-    """单个统一 GER-v10 情节的公开推理请求（可选携带双编码器关节输出侧实测角 obs_q_rad）。"""
+class UnifiedRequestV11:
+    """单个统一 GER-v11 情节的公开推理请求（可选携带双编码器关节输出侧实测角 obs_q_rad）。"""
 
     support_budget: int
     view: str
@@ -264,7 +265,7 @@ class UnifiedRequestV10:
 
 
 @dataclass(frozen=True)
-class GridV10:
+class GridV11:
     """单个安装实例的 400x8x3 观测与名义位姿网格。"""
 
     q: np.ndarray                     # (400, 6)
@@ -286,10 +287,10 @@ class GridV10:
         return self.robot
 
 
-class EpisodeV10:
+class EpisodeV11:
     """在 400x8x3 安装分片上构建的两折支撑/查询情节（带 0.02 切比雪夫隔离核验）。"""
 
-    def __init__(self, grid: GridV10, tables: dict, fold: int, repeats: int = 1):
+    def __init__(self, grid: GridV11, tables: dict, fold: int, repeats: int = 1):
         self.grid = grid
         self.fold = int(fold)
         self.repeats = int(repeats)
@@ -341,9 +342,9 @@ class EpisodeV10:
         directory: str,
         budgets: tuple[int, ...] = BUDGETS,
     ):
-        """按请求预算依次生成无泄漏的 UnifiedRequestV10 对象。"""
+        """按请求预算依次生成无泄漏的 UnifiedRequestV11 对象。"""
         if self.grid.actual is None:
-            raise ValueError("EpisodeV10.public_requests requires loaded actual pose observations")
+            raise ValueError("EpisodeV11.public_requests requires loaded actual pose observations")
         hidden_load = view in ("native", "no_load")
         robot = Robot.from_public(self.grid.robot_view(view))
         show_flange = view not in ("native", "no_physical") and self.grid.robot.get("nominal_chain", {}).get("mask")
@@ -367,7 +368,7 @@ class EpisodeV10:
             sup_obs.append(Observation(pose_mat[:3, 3].copy(), rot))
 
         qry_rows = tuple(make_row(int(q), int(l)) for q, l in self.query)
-        base_req = UnifiedRequestV10(
+        base_req = UnifiedRequestV11(
             support_budget=0,
             view=view,
             robot=robot,

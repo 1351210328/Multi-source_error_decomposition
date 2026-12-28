@@ -1,4 +1,4 @@
-"""V10 层 2 零学习参数解析物理引擎（物理正向算子 / 标尺构造层）。
+"""V11 层 2 零学习参数解析物理引擎（物理正向算子 / 标尺构造层）。
 
 严格落实 `docs/03_模型输入输出与物理信息隔离设计规范.md` 第三章：
 1. 全模块零可学习参数、零虚拟训练集先验锚点，纯由经典刚体运动学、旋量理论与三维静力学解析推导；
@@ -8,7 +8,7 @@
    - 关节-末端伴随传递算子 A_adj(q) = M_chart(q) J_tcp(q) [N, 6, 6]；
    - 观测子空间投影算子 H_i（6D 为 I_6，3D 单靶球为 [I_3, -1000 * skew(p_nom)]）及实测误差向量 y_i。
 3. 物理信息隔离声明：机械臂静态物理档案（Robot.features、绝对连杆尺寸/质量、额定负载）在本层
-   完成算子构造后即止步，严禁挂载于返回的 `PhysicsOperatorsV10` 或向下游可学习神经网络暴露。
+   完成算子构造后即止步，严禁挂载于返回的 `PhysicsOperatorsV11` 或向下游可学习神经网络暴露。
 """
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ from src.core.kinematics import (  # noqa: E402
     moments_3d_world as _moments_3d_world,
     rigid_bg_and_screws3d as _rigid_bg_and_screws3d,
 )
-from src.io.contracts import ValidatedRequestV10  # noqa: E402
+from src.io.contracts import ValidatedRequestV11  # noqa: E402
 
 # 左坐标卡 [mm(3), rad(3)] 的同量级 [mm, mrad] 均衡度量权重
 METRIC_WEIGHTS_6D: np.ndarray = np.array([1.0, 1.0, 1.0, 1000.0, 1000.0, 1000.0], dtype=np.float64)
@@ -42,11 +42,11 @@ METRIC_WEIGHTS_6D: np.ndarray = np.array([1.0, 1.0, 1.0, 1000.0, 1000.0, 1000.0]
 RIGID_WELL_COND_REL_TOL: float = 2e-2
 RIGID_VALID_REL_TOL: float = 1e-8
 # 奇对称空程物理基 tanh(tau_tilde / beta) 的无量纲过零过渡宽度
-ODD_BACKLASH_BETA_V10: float = 0.05
+ODD_BACKLASH_BETA_V11: float = 0.05
 
 
 @dataclass(frozen=True)
-class PhysicsOperatorsV10:
+class PhysicsOperatorsV11:
     """层 2 零参数解析物理引擎输出容器（严禁挂载 Robot.features 或任何静态机型先验）。"""
 
     canonical_view: str            # 'full' 或 'missing_obs'
@@ -130,7 +130,7 @@ def tcp_centered_to_left_chart_np(xi_tcp: np.ndarray, p_nom_m: np.ndarray) -> np
     return np.concatenate((rho, xi[..., 3:]), axis=-1)
 
 
-def split_rigid_subspace_v10(
+def split_rigid_subspace_v11(
     xg_w: np.ndarray,
     *,
     well_cond_rel_tol: float = RIGID_WELL_COND_REL_TOL,
@@ -168,11 +168,11 @@ def _assemble_phi_e(s_3d: np.ndarray, tau_3d: np.ndarray, include_offaxis_18: bo
     return phi_18.reshape(len(s_3d), 6, 18)
 
 
-def build_physics_operators_v10(
-    vreq: ValidatedRequestV10,
+def build_physics_operators_v11(
+    vreq: ValidatedRequestV11,
     *,
     include_offaxis_18: bool = False,
-) -> PhysicsOperatorsV10:
+) -> PhysicsOperatorsV11:
     """运行层 2 零参数解析物理引擎，将经校验的外部请求转化为物理正向算子与实测误差向量。"""
     f = np.asarray(vreq.robot.features, dtype=np.float64)
     spec = unpack_chain(vreq.robot)
@@ -222,8 +222,8 @@ def build_physics_operators_v10(
     # 共享 6 维奇对称空程物理基 Phi_E_odd(q, w) = 1e-3 * A_adj(q) @ diag(tanh(tau_tilde_drive / beta))
     # 乘以 1e-3 对齐至 [mm/mrad, rad/mrad]（与 Phi_E 同量纲），仅以支持集峰值归一化力矩以保 0-齐次尺度不变
     tau_peak_sup = max(float(np.max(np.linalg.norm(tau_3d_sup, axis=-1))), 1e-12)
-    tanh_drv_sup = np.tanh(np.clip(tau_3d_sup[:, :, 0] / tau_peak_sup, -1.0, 1.0) / ODD_BACKLASH_BETA_V10)
-    tanh_drv_qry = np.tanh((tau_3d_qry[:, :, 0] / tau_peak_sup) / ODD_BACKLASH_BETA_V10)
+    tanh_drv_sup = np.tanh(np.clip(tau_3d_sup[:, :, 0] / tau_peak_sup, -1.0, 1.0) / ODD_BACKLASH_BETA_V11)
+    tanh_drv_qry = np.tanh((tau_3d_qry[:, :, 0] / tau_peak_sup) / ODD_BACKLASH_BETA_V11)
     Phi_E_odd_sup = (1e-3 * A_adj_sup) * tanh_drv_sup[:, None, :]  # (b, 6, 6) [mm/mrad, rad/mrad]
     Phi_E_odd_qry = (1e-3 * A_adj_qry) * tanh_drv_qry[:, None, :]  # (M_cond, 6, 6) [mm/mrad, rad/mrad]
 
@@ -277,7 +277,7 @@ def build_physics_operators_v10(
     dq_enc_sup = (vreq.obs_q_sup - vreq.q_sup) if vreq.obs_q_sup is not None else None
     limits = np.asarray(vreq.robot.limits, dtype=np.float64).copy() if vreq.robot.limits is not None else None
 
-    return PhysicsOperatorsV10(
+    return PhysicsOperatorsV11(
         canonical_view=vreq.canonical_view,
         support_budget=b,
         d_g=GEOMETRY_DIM,
@@ -325,13 +325,13 @@ __all__ = [
     "GEOMETRY_DIM",
     "INTRINSIC_G_INDICES",
     "METRIC_WEIGHTS_6D",
-    "ODD_BACKLASH_BETA_V10",
-    "PhysicsOperatorsV10",
+    "ODD_BACKLASH_BETA_V11",
+    "PhysicsOperatorsV11",
     "RIGID_VALID_REL_TOL",
     "RIGID_WELL_COND_REL_TOL",
-    "build_physics_operators_v10",
+    "build_physics_operators_v11",
     "left_chart_to_tcp_centered_np",
     "pos_obs_jacobian_np",
-    "split_rigid_subspace_v10",
+    "split_rigid_subspace_v11",
     "tcp_centered_to_left_chart_np",
 ]
