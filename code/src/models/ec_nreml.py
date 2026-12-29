@@ -52,9 +52,9 @@ class _SparseVariogramGAT(nn.Module):
             nn.LayerNorm(d_model),
             nn.GELU(),
         )
-        # 边特征：pair_du(6) + hybrid_dist(1) + cos_h(1x,2x)(12) + semivariogram(1) + autocorr(1) = 21
+        # 边特征：pair_du(6) + hybrid_dist(1) + cos_h(1x..4x)(24) + semivariogram(1) + autocorr(1) = 33
         self.edge_in = nn.Sequential(
-            nn.Linear(21, d_model),
+            nn.Linear(33, d_model),
             nn.LayerNorm(d_model),
             nn.GELU(),
             nn.Linear(d_model, d_model),
@@ -77,16 +77,53 @@ class _SparseVariogramGAT(nn.Module):
         ])
         self.pool_attn = nn.Linear(d_model, 1)
 
-        # 全局谱与可辨识度融合：graph_mean(64) + graph_attn(64) + svd_G(42) + svd_E(18)
-        # + pa_GE(6) + load_exc(4) + band_power(30) + band_cond(30) + budget_vis(5) = 263
+        # 全局谱、可辨识度与无量纲变差听诊器融合：graph_mean(D) + graph_attn(D) + svd_G(42) + svd_E(18)
+        # + pa_GE(6) + load_exc(4) + band_power(30) + band_cond(30) + budget_vis(5) + vario_steth(6) = 2D + 141
         self.ctx_fuse = nn.Sequential(
-            nn.Linear(d_model * 2 + 135, d_model * 2),
+            nn.Linear(d_model * 2 + 141, d_model * 2),
             nn.LayerNorm(d_model * 2),
             nn.GELU(),
             nn.Linear(d_model * 2, d_model),
             nn.LayerNorm(d_model),
             nn.GELU(),
         )
+
+    @staticmethod
+    def _compute_variogram_stethoscope(gr_diag: GRDiagTensors) -> torch.Tensor:
+        """从纯无量纲构型距离与经验半变异提取 6 维 0-齐次听诊器特征（零负载泄漏）。
+
+        包含：最近邻块金-基台比、3-近邻稳健块金比、8-近邻中短程变异占比、短程与中短程粗糙度斜率、
+        以及工作空间相对行程覆盖中位数（显式识别无重复采样高噪真机、C^1/C^2 粗糙度与窄窗子空间）。
+        """
+        u_cnt = gr_diag.u_sup_unique.shape[0]
+        device = gr_diag.u_sup_unique.device
+        dtype = gr_diag.u_sup_unique.dtype
+        if u_cnt <= 1:
+            return torch.zeros((6,), dtype=dtype, device=device)
+
+        d_mat = gr_diag.pair_hybrid_dist.clone()
+        diag_idx = torch.arange(u_cnt, device=device)
+        d_mat[diag_idx, diag_idx] = 1e9
+        sort_idx = torch.argsort(d_mat, dim=-1)
+        sv_sorted = torch.gather(gr_diag.pair_semivariogram.clamp_min(0.0), 1, sort_idx)
+
+        n_nbr = u_cnt - 1
+        k1 = 1
+        k3 = min(3, n_nbr)
+        k8 = min(8, n_nbr)
+        g_k1 = sv_sorted[:, :k1].mean()
+        g_k3 = sv_sorted[:, :k3].mean()
+        g_k8 = sv_sorted[:, :k8].mean()
+        st_far = max(0, int(0.75 * n_nbr))
+        g_sill = sv_sorted[:, st_far:n_nbr].mean().clamp_min(1e-6)
+
+        r_nug1 = torch.log1p((g_k1 / g_sill).clamp_min(0.0))
+        r_nug3 = torch.log1p((g_k3 / g_sill).clamp_min(0.0))
+        r_mid8 = torch.log1p((g_k8 / g_sill).clamp_min(0.0))
+        slope_1_3 = torch.clamp(torch.log((g_k3 + 1e-6) / (g_k1 + 1e-6)), -4.0, 4.0)
+        slope_3_8 = torch.clamp(torch.log((g_k8 + 1e-6) / (g_k3 + 1e-6)), -4.0, 4.0)
+        u_span_med = torch.median(gr_diag.u_sup_unique.amax(dim=0) - gr_diag.u_sup_unique.amin(dim=0))
+        return torch.stack((r_nug1, r_nug3, r_mid8, slope_1_3, slope_3_8, u_span_med), dim=0)
 
     def forward(self, gr_diag: GRDiagTensors, e_diag: EDiagTensors) -> tuple[torch.Tensor, torch.Tensor]:
         u_cnt = gr_diag.u_sup_unique.shape[0]
@@ -110,10 +147,10 @@ class _SparseVariogramGAT(nn.Module):
         u_idx = torch.arange(u_cnt, device=device).unsqueeze(-1).expand_as(nbr)
         e_du = gr_diag.pair_du[u_idx, nbr]                          # (U, K, 6)
         e_d = gr_diag.pair_hybrid_dist[u_idx, nbr].unsqueeze(-1)    # (U, K, 1)
-        e_c12 = gr_diag.pair_cos_h[u_idx, nbr, :, :2].reshape(u_cnt, nbr.shape[1], 12)
+        e_c14 = gr_diag.pair_cos_h[u_idx, nbr, :, :4].reshape(u_cnt, nbr.shape[1], 24)
         e_var = torch.log1p(gr_diag.pair_semivariogram[u_idx, nbr].clamp_min(0.0)).unsqueeze(-1)
         e_ac = torch.tanh(gr_diag.pair_autocorr[u_idx, nbr]).unsqueeze(-1)
-        e_feat = self.edge_in(torch.cat((e_du, e_d, e_c12, e_var, e_ac), dim=-1))  # (U, K, D)
+        e_feat = self.edge_in(torch.cat((e_du, e_d, e_c14, e_var, e_ac), dim=-1))  # (U, K, D)
 
         scale = 1.0 / math.sqrt(self.d_head)
         k_sp = nbr.shape[1]
@@ -133,6 +170,7 @@ class _SparseVariogramGAT(nn.Module):
         w_pool = torch.softmax(self.pool_attn(h).squeeze(-1), dim=0)
         g_attn = torch.sum(w_pool.unsqueeze(-1) * h, dim=0)
         g_mean = torch.mean(h, dim=0)
+        vario_steth = self._compute_variogram_stethoscope(gr_diag)
         glob = torch.cat(
             (
                 g_mean,
@@ -144,6 +182,7 @@ class _SparseVariogramGAT(nn.Module):
                 gr_diag.band_power_ratio.reshape(-1),
                 gr_diag.band_aliasing_cond.reshape(-1),
                 gr_diag.budget_visibility_vec,
+                vario_steth,
             ),
             dim=0,
         )
@@ -185,10 +224,11 @@ class _FiLMDeepKernelNet(nn.Module):
         # - 末端域信号/噪声 6x6 Cholesky 下三角因子：各 21 维 = 42
         # - 关节域（双编码器与伴随推前算子核共用）：6 维长度尺度 + 1 维 DKL 长度尺度 + 6 维核权重 + 1 维 log_eta_jnt + 1 维 lam_e_jnt + 21 维信号 Cayley+eig + 6 维噪声对角 = 42
         # - 算子值关节核与全量域单轴谱附加头：1 维 log_eta_op_jnt + 30 维 (6×5) 单轴物理谱先验权重 = 31
+        # - V11 方案 A 解耦附加头：1 维双编码器独立末端 log_eta_r_end_dual + 3 维独立 3D Cayley 正交旋转参数 = 4
         self.hyper_head = nn.Sequential(
             nn.Linear(d_ctx, d_ctx),
             nn.GELU(),
-            nn.Linear(d_ctx, 16 + 42 + 42 + 31),
+            nn.Linear(d_ctx, 16 + 42 + 42 + 31 + 4),
         )
         # 保守中性初始化（保证训练初期核带宽、信噪比与通道相关阵良态）
         nn.init.zeros_(self.hyper_head[-1].weight)
@@ -226,6 +266,18 @@ class _FiLMDeepKernelNet(nn.Module):
         eye6 = torch.eye(6, dtype=torch.float64, device=dev)
         return torch.linalg.solve(eye6 + A, eye6 - A)
 
+    @staticmethod
+    def _cayley_orth3(raw3: torch.Tensor) -> torch.Tensor:
+        """通过精确 3×3 Cayley 变换 (I - A)(I + A)^{-1} 将 3 维反对称参数映射为严格光滑正交矩阵 Q_3（消除 3D QR 符号跳变）。"""
+        dev = raw3.device
+        A = torch.zeros((3, 3), dtype=torch.float64, device=dev)
+        triu_idx = torch.triu_indices(3, 3, offset=1, device=dev)
+        a_vals = 0.5 * torch.tanh(raw3.to(dtype=torch.float64))
+        A[triu_idx[0], triu_idx[1]] = a_vals
+        A[triu_idx[1], triu_idx[0]] = -a_vals
+        eye3 = torch.eye(3, dtype=torch.float64, device=dev)
+        return torch.linalg.solve(eye3 + A, eye3 - A)
+
     def _embed_cfg(self, cfg_feat: torch.Tensor, task_ctx: torch.Tensor) -> torch.Tensor:
         h = self.in_proj(cfg_feat)
         for film, blk in zip(self.film_layers, self.res_blocks):
@@ -245,16 +297,21 @@ class _FiLMDeepKernelNet(nn.Module):
         ch_noi_raw = raw[37:58]
         h_jnt = raw[58:100].to(dtype=torch.float64)
         h_op = raw[100:131].to(dtype=torch.float64)
+        h_extra = raw[131:135].to(dtype=torch.float64)
 
         ell_end = F.softplus(h_end[0:6] - 0.5) + self.min_ell
         ell_dkl_end = F.softplus(h_end[6] - 0.2) + 0.20
         w_ker_end = torch.softmax(h_end[7:13], dim=0)  # [Mat52, Mat32, DKL, H1, H2, H34]
-        eta_r_end = torch.exp(torch.clamp(h_end[13], -5.0, 5.0))
-        lam_g2 = torch.exp(torch.clamp(h_end[14] - 2.3, -7.0, 2.0))
+        eta_r_end = torch.exp(torch.clamp(h_end[13], -5.0, 4.5))
+        # 双编码器 full 视图末端域独立 SNR（与单通道彻底解耦，移除旧版 max=1.5 硬截断）
+        eta_r_end_dual = torch.exp(torch.clamp(h_extra[0] - 0.5, -5.0, 4.5))
+        # Zone-2 刚体相对阻尼（配合 solve_domain 中按 Zone-2 自身奇异谱迹 tr_g2 标定，防碾压 Zone-2 真实刚体偏移）
+        lam_g2 = torch.exp(torch.clamp(h_end[14] - 3.0, -7.0, 0.0))
         lam_e = torch.exp(torch.clamp(h_end[15] - 2.3, -7.0, 2.0))
 
         L_e_end, sigma_e_ch = self._tril_to_chol_and_spd6(ch_noi_raw)
         Q_ch_end = self._cayley_orth6(ch_sig_raw[:15])
+        Q_ch_end_3d = self._cayley_orth3(h_extra[1:4])
         eig_ch_end = torch.exp(torch.clamp(ch_sig_raw[15:21].to(dtype=torch.float64), -3.0, 3.0))
         eig_ch_end = eig_ch_end * (6.0 / eig_ch_end.sum().clamp_min(1e-6))
 
@@ -280,10 +337,12 @@ class _FiLMDeepKernelNet(nn.Module):
             "ell_dkl_end": ell_dkl_end,
             "w_ker_end": w_ker_end,
             "eta_r_end": eta_r_end,
+            "eta_r_end_dual": eta_r_end_dual,
             "lam_g2": lam_g2,
             "lam_e": lam_e,
             "L_e_end": L_e_end,
             "Q_ch_end": Q_ch_end,
+            "Q_ch_end_3d": Q_ch_end_3d,
             "eig_ch_end": eig_ch_end,
             "sigma_e_ch": sigma_e_ch,
             "ell_jnt": ell_jnt,
@@ -347,14 +406,13 @@ class _HeteroscedasticNoiseNet(nn.Module):
             dim=-1,
         )
         raw_w = self.sup_weight_net(x_sup).to(dtype=torch.float64)
-        # 几何均值归一化为 1，避免改变全局方差尺度
-        log_w_end = 1.4 * torch.tanh(raw_w[:, 0])
-        log_w_end = log_w_end - torch.mean(log_w_end)
-        w_end = torch.exp(log_w_end)
+        # 按观测方差因子 1/w_i 的算术平均严格等于 1.0 归一化（即调和平均 w_harm == 1.0），
+        # 彻底消除 Jensen 不等式导致查询端白噪声方差系统性低估约 10% 的欠覆盖偏差
+        w_end_raw = torch.exp(1.4 * torch.tanh(raw_w[:, 0]))
+        w_end = w_end_raw * torch.mean(1.0 / w_end_raw)
 
-        log_w_jnt = 1.4 * torch.tanh(raw_w[:, 1])
-        log_w_jnt = log_w_jnt - torch.mean(log_w_jnt)
-        w_jnt = torch.exp(log_w_jnt)
+        w_jnt_raw = torch.exp(1.4 * torch.tanh(raw_w[:, 1]))
+        w_jnt = w_jnt_raw * torch.mean(1.0 / w_jnt_raw)
 
         ctx_m = task_ctx.unsqueeze(0).expand(m_cond, -1)
         raw_zt = self.qry_zt_net(torch.cat((e_diag.zero_torque_proximity_qry, ctx_m), dim=-1)).squeeze(-1).to(dtype=torch.float64)
@@ -372,15 +430,29 @@ def _build_composite_kernel_blocks(
     w_ker: torch.Tensor,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """构造 6 分量多粗糙度非平稳深度-物理全谐波复合核 (Matérn-5/2, Matérn-3/2, DKL, H1, H2, H34)。"""
-    # 1) 各向异性 Matérn-5/2（C^2 光滑）与 Matérn-3/2（C^1 粗糙机械过渡）
-    du_ss = gr_diag.pair_du.to(dtype=torch.float64) / ell[None, None, :]
+    # 1) 混合拓扑各向异性 Matérn-5/2（C^2 光滑）与 Matérn-3/2（C^1 粗糙机械过渡）
+    # 精确识别整周连续旋转轴（整周轴的 Legendre P1..P3 基底严格恒零，而有限位轴 P1/P2 不可能同时为零）：
+    # - 有限位关节使用区间行程差 |u_i - u_j| in [0, 1]；
+    # - 整周连续旋转关节使用圆周弦距 sqrt(0.5*(1 - cos(q_i - q_j))) in [0, 1]，彻底消除 ±pi/±2pi 边界撕裂！
+    is_periodic = gr_diag.spec_1d_sup_u[:, :, :3].abs().amax(dim=(0, 2)) < 1e-6  # (6,) bool
+    d_ss_fin = gr_diag.pair_du.to(dtype=torch.float64)
+    d_ss_per = torch.sqrt(
+        torch.clamp(0.5 * (1.0 - gr_diag.pair_cos_h[:, :, :, 0].to(dtype=torch.float64)), min=0.0) + 1e-12
+    )
+    d_ss_hyb = torch.where(is_periodic[None, None, :], d_ss_per, d_ss_fin)
+    du_ss = d_ss_hyb / ell[None, None, :]
     r_ss = torch.sqrt(torch.sum(du_ss ** 2, dim=-1) + 1e-12)
     s5_ss = math.sqrt(5.0) * r_ss
     k_mat52_ss = (1.0 + s5_ss + (5.0 / 3.0) * (r_ss ** 2)) * torch.exp(-s5_ss)
     s3_ss = math.sqrt(3.0) * r_ss
     k_mat32_ss = (1.0 + s3_ss) * torch.exp(-s3_ss)
 
-    du_qs = gr_diag.qry_sup_du.to(dtype=torch.float64) / ell[None, None, :]
+    d_qs_fin = gr_diag.qry_sup_du.to(dtype=torch.float64)
+    d_qs_per = torch.sqrt(
+        torch.clamp(0.5 * (1.0 - gr_diag.qry_sup_cos1.to(dtype=torch.float64)), min=0.0) + 1e-12
+    )
+    d_qs_hyb = torch.where(is_periodic[None, None, :], d_qs_per, d_qs_fin)
+    du_qs = d_qs_hyb / ell[None, None, :]
     r_qs = torch.sqrt(torch.sum(du_qs ** 2, dim=-1) + 1e-12)
     s5_qs = math.sqrt(5.0) * r_qs
     k_mat52_qs = (1.0 + s5_qs + (5.0 / 3.0) * (r_qs ** 2)) * torch.exp(-s5_qs)
@@ -426,10 +498,16 @@ def _build_composite_kernel_blocks(
 
 
 class _SpectralKroneckerREMLBlock:
-    """精确 d_obs × O(U^3) 同时对角化 + Woodbury 异方差混合效应求解器（零可学习参数）。"""
+    """精确 d_obs × O(U^3) 同时对角化 + Woodbury 异方差混合效应求解器（零可学习参数）。
+
+    V11 方案 A 核心增强：
+    1. Zone-2 刚体正则按 Zone-2 自身奇异谱迹均值 `tr_g2` 标定，杜绝 Zone-1 放大百倍碾压窄窗真机刚体偏移；
+    2. 精确计算并扣除 Universal Kriging 趋势交叉抵消项 `K_tot(*, S) V_tot^{-1} X_GE`，消除真机参数方差百倍虚胖；
+    3. 集成零参数、严格 0-齐次的 Harville-MacKay 一步在线 REML Evidence 信噪比自校准，抑制跨领域高噪真机振幅过冲。
+    """
 
     @staticmethod
-    def solve_domain(
+    def _solve_domain_core(
         *,
         y_obs: torch.Tensor,          # (b, d_obs)
         X_G: torch.Tensor,            # (b, d_obs, r_g)
@@ -452,7 +530,8 @@ class _SpectralKroneckerREMLBlock:
         p_nom_qry_u_m: torch.Tensor | None = None,  # (M_cfg, 3) 唯一查询名义位置（用于精准交叉协方差扣除）
         delta_nyst_qry_left: torch.Tensor | None = None,  # (M_cfg, 6, 6) Nyström 诱导先验方差补全项
         psi_in_native_domain: bool = False,         # 若 True，表示 Phi_J_qry_left 与观测同处原生 6D 关节域，无需 TCP->左卡变换
-    ) -> dict[str, torch.Tensor]:
+        probe_kappa_only: bool = False,             # 若 True，仅计算 Harville-MacKay REML Evidence 校准因子 kappa
+    ) -> dict[str, torch.Tensor | None]:
         b, d_obs = y_obs.shape
         r_g = X_G.shape[-1]
         d_e = X_E.shape[-1]
@@ -495,10 +574,9 @@ class _SpectralKroneckerREMLBlock:
             Vinv_Z = WZ - w_obs[:, None, None] * delta_u[u_inv]
             return torch.einsum("dc,bcp->bdp", C_w.T, Vinv_Z)
 
-        # 辅助算子 2：精确计算 K_cart(q_*, S) @ V_cart_inv_Z（输入 (b, d_obs, P) -> 返回 (M_cfg, d_obs, P)）
+        # 辅助算子 2：精确计算 K_cart(q_*, S) @ z（输入 (b, d_obs, P) -> 返回 (M_cfg, d_obs, P)）
         def apply_K_cart_qry_from_vcinv(vcinv_bdp: torch.Tensor) -> torch.Tensor:
             p_dim = vcinv_bdp.shape[-1]
-            # C_w^{-T} @ (V_cart^{-1} Z) 并按唯一构型聚合
             q_white = torch.einsum("cd,bdp->bcp", C_w_inv.T, vcinv_bdp)  # (b, d_obs, P)
             g_u = torch.zeros((u_cnt, d_obs, p_dim), dtype=torch.float64, device=dev)
             g_u.scatter_add_(0, u_inv[:, None, None].expand(b, d_obs, p_dim), q_white)
@@ -543,7 +621,7 @@ class _SpectralKroneckerREMLBlock:
             Psi_flat = None
             L_J = None
 
-        # 构造分块信息矩阵（Zone 1 刚体严格零惩罚；Zone 2 刚体加 lam_g2；E 加 lam_e）
+        # 构造分块信息矩阵（Zone 1 刚体严格零惩罚；Zone 2 按自身迹 tr_g2 施加 lam_g2；E 加 lam_e）
         H_GG = G_flat.T @ VG_flat
         H_GE = G_flat.T @ VE_flat
         H_EE = E_flat.T @ VE_flat
@@ -554,7 +632,10 @@ class _SpectralKroneckerREMLBlock:
             tr_g = torch.clamp(torch.trace(H_GG) / max(r_g, 1), min=1e-12)
             pen_g = torch.zeros((r_g,), dtype=torch.float64, device=dev)
             if well_rank < r_g:
-                pen_g[well_rank:] = lam_g2 * tr_g
+                # 严格按 Zone-2 自身奇异谱对角均值标定相对阻尼，杜绝 Zone-1 大奇异值碾压 Zone-2 刚体偏移
+                diag_g = torch.diagonal(H_GG, dim1=-2, dim2=-1)
+                tr_g2 = torch.clamp(torch.mean(diag_g[well_rank:]), min=1e-12)
+                pen_g[well_rank:] = lam_g2 * tr_g2
             H_GG_reg = 0.5 * (H_GG + H_GG.T) + torch.diag(pen_g) + (1e-11 * tr_g) * torch.eye(r_g, dtype=torch.float64, device=dev)
             L_GG = safe_cholesky(H_GG_reg)
             A_inv_GE = torch.cholesky_solve(H_GE, L_GG)
@@ -574,7 +655,7 @@ class _SpectralKroneckerREMLBlock:
         theta_E = solve_nnls_qp_diff(Q_E, c_E)
         gamma_G = A_inv_gG - A_inv_GE @ theta_E if r_g > 0 else torch.zeros((0,), dtype=torch.float64, device=dev)
 
-        # 6. REML 剖面在线方差定标 & 精确双组件（关节算子核 + 笛卡尔核）Universal Kriging
+        # 6. REML 剖面在线方差定标（及探测步 Harville-MacKay REML Evidence 校准因子 kappa）
         res_fit_flat = y_flat - (G_flat @ gamma_G if r_g > 0 else 0.0) - E_flat @ theta_E
         Vc_res_flat = Vc_GEy[:, -1] - (Vc_GEy[:, :r_g] @ gamma_G if r_g > 0 else 0.0) - Vc_GEy[:, r_g : r_g + d_e] @ theta_E
 
@@ -588,6 +669,32 @@ class _SpectralKroneckerREMLBlock:
             Vtot_res_flat = Vc_res_flat
 
         quad = torch.dot(res_fit_flat, Vtot_res_flat).clamp_min(1e-12)
+
+        if probe_kappa_only:
+            # 精确分解总二次型 quad = q_sig + q_noise，并计算随机场有效自由度 df_sig 与噪声有效自由度 df_noise
+            v_bd = Vtot_res_flat.view(b, d_obs)
+            lv = v_bd @ L_e_ch
+            q_noise = torch.sum((1.0 / w_obs)[:, None] * (lv ** 2)).clamp_min(1e-12)
+            q_sig = (quad - q_noise).clamp_min(1e-12)
+
+            eye_u_b = eye_u.unsqueeze(0).expand(d_obs, u_cnt, u_cnt)
+            L_B_inv = torch.linalg.solve_triangular(L_B, eye_u_b, upper=False)
+            tr_D_Vc = float((b - u_cnt) * d_obs) + torch.sum(L_B_inv ** 2)
+            if has_op_jnt:
+                assert U_J_bd is not None and L_J is not None
+                d_j = U_J_bd.shape[-1]
+                lu_j = torch.einsum("cd,bdk->bck", L_e_ch.T, U_J_bd) * torch.rsqrt(w_obs)[:, None, None]
+                M_j = torch.linalg.solve_triangular(L_J, lu_j.reshape(b * d_obs, d_j).T, upper=False)
+                tr_D_Vtot = (tr_D_Vc - torch.sum(M_j ** 2)).clamp(min=1.0, max=float(b * d_obs - 1))
+            else:
+                tr_D_Vtot = tr_D_Vc.clamp(min=1.0, max=float(b * d_obs - 1))
+
+            n_eff = float(max(b * d_obs - well_rank, 2))
+            df_noise = torch.clamp(tr_D_Vtot * (n_eff / float(b * d_obs)), min=1.0, max=n_eff - 1.0)
+            df_sig = (n_eff - df_noise).clamp_min(1.0)
+            kappa_raw = (q_sig / df_sig) / (q_noise / df_noise)
+            return {"kappa_reml": kappa_raw}
+
         nu_eff = float(max(b * d_obs - well_rank - min(d_e, b), 1))
         sigma2_reml = quad / nu_eff
 
@@ -629,8 +736,26 @@ class _SpectralKroneckerREMLBlock:
             if delta_nyst_qry_left is not None:
                 cov_jnt_op_left = cov_jnt_op_left + sigma2_reml * delta_nyst_qry_left
 
-        # 联合参数外包络逆信息矩阵 Sigma_GE_outer（Laplace 外包络，故意不把贴壁有效集方差置零以保 cov95）
+        # 精确计算 Universal Kriging 趋势交叉抵消项：K_tot(*, S) V_tot^{-1} X_GE（(M_cfg, 6, r_g + d_e)）
         d_tot = r_g + d_e
+        Vtot_GE_flat = torch.cat((VG_flat, VE_flat), dim=-1)  # (b*d_obs, d_tot)
+        kc_x_obs = apply_K_cart_qry_from_vcinv(Vtot_GE_flat.view(b, d_obs, d_tot))  # (M_cfg, d_obs, d_tot)
+        kc_x_6 = torch.zeros((m_cfg, 6, d_tot), dtype=torch.float64, device=dev)
+        kc_x_6[:, :d_obs, :] = kc_x_obs
+        if psi_in_native_domain:
+            k_tot_vinv_x_left = kc_x_6
+        else:
+            assert p_nom_qry_u_m is not None
+            inv_d6_x = torch.tensor([1.0, 1.0, 1.0, 1e-3, 1e-3, 1e-3], dtype=torch.float64, device=dev)
+            p_exp_x = p_nom_qry_u_m.unsqueeze(-1).expand(m_cfg, 3, d_tot)
+            kx_dp = kc_x_6[:, :3, :] + torch.cross(p_exp_x, kc_x_6[:, 3:, :], dim=1)
+            k_tot_vinv_x_left = torch.cat((kx_dp, kc_x_6[:, 3:, :]), dim=1) * inv_d6_x[None, :, None]
+        if has_op_jnt:
+            assert Psi_flat is not None and Phi_J_qry_left is not None
+            psi_vtot_x = Psi_flat.T @ Vtot_GE_flat  # (D_J, d_tot)
+            k_tot_vinv_x_left = k_tot_vinv_x_left + torch.einsum("mdk,kp->mdp", Phi_J_qry_left, psi_vtot_x)
+
+        # 联合参数外包络逆信息矩阵 Sigma_GE_outer（Laplace 外包络，配合精确趋势交叉抵消项消除百倍方差虚胖）
         H_tot = torch.zeros((d_tot, d_tot), dtype=torch.float64, device=dev)
         if r_g > 0:
             H_tot[:r_g, :r_g] = H_GG_reg
@@ -647,10 +772,106 @@ class _SpectralKroneckerREMLBlock:
             "cov_krig_cfg": cov_krig_cfg,
             "r_jnt_op_left": r_jnt_op_left,
             "cov_jnt_op_left": cov_jnt_op_left,
+            "K_tot_Vinv_X_left": k_tot_vinv_x_left,
             "Sigma_GE_outer": Sigma_GE_outer,
             "sigma2_reml": sigma2_reml,
             "eta_r": eta_r,
         }
+
+    @staticmethod
+    def solve_domain(
+        *,
+        y_obs: torch.Tensor,          # (b, d_obs)
+        X_G: torch.Tensor,            # (b, d_obs, r_g)
+        X_E: torch.Tensor,            # (b, d_obs, d_e)
+        well_rank: int,
+        w_obs: torch.Tensor,          # (b,) 逐观测点可靠性权重 (>0)
+        u_inv: torch.Tensor,          # (b,) long in [0..U-1]
+        u_cnt: int,
+        K_ss: torch.Tensor,           # (U, U)
+        K_qs: torch.Tensor,           # (M_cfg, U)
+        k_qq_diag: torch.Tensor,      # (M_cfg,)
+        eta_r: torch.Tensor,          # 标量 > 0
+        L_e_ch: torch.Tensor,         # (d_obs, d_obs) 噪声通道下三角 Cholesky 因子
+        Q_ch: torch.Tensor,           # (d_obs, d_obs) 正交特征旋转（Cayley 参数化，零 eigh 退化）
+        eig_ch: torch.Tensor,         # (d_obs,) 相对信噪比特征值 > 0
+        lam_g2: torch.Tensor,         # 标量 > 0（仅作用于 Zone 2）
+        lam_e: torch.Tensor,          # 标量 > 0
+        Psi_J: torch.Tensor | None = None,          # (b, d_obs, D_J) 伴随推前关节深度核/谱算子基
+        Phi_J_qry_left: torch.Tensor | None = None, # (M_cfg, 6, D_J) 查询构型 6D 左坐标卡（或原生域）推前基
+        p_nom_qry_u_m: torch.Tensor | None = None,  # (M_cfg, 3) 唯一查询名义位置（用于精准交叉协方差扣除）
+        delta_nyst_qry_left: torch.Tensor | None = None,  # (M_cfg, 6, 6) Nyström 诱导先验方差补全项
+        psi_in_native_domain: bool = False,         # 若 True，表示 Phi_J_qry_left 与观测同处原生 6D 关节域，无需 TCP->左卡变换
+        use_reml_snr_calibration: bool = True,      # 是否启用 Harville-MacKay 一步在线 REML Evidence SNR 校准
+    ) -> dict[str, torch.Tensor | None]:
+        b, d_obs = y_obs.shape
+        eta_eff = eta_r
+        psi_eff = Psi_J
+        phi_eff = Phi_J_qry_left
+        delta_eff = delta_nyst_qry_left
+
+        # 当支持集观测自由度充足（>= well_rank + 12）时，执行一步零梯度 Harville-MacKay REML Evidence 探测，
+        # 自动根据现场实测支持集的信号/噪声二次型与有效自由度校准全局总信噪比（严格 0-齐次、零泄漏）
+        if use_reml_snr_calibration and (b * d_obs >= well_rank + 12):
+            with torch.no_grad():
+                probe = _SpectralKroneckerREMLBlock._solve_domain_core(
+                    y_obs=y_obs,
+                    X_G=X_G,
+                    X_E=X_E,
+                    well_rank=well_rank,
+                    w_obs=w_obs,
+                    u_inv=u_inv,
+                    u_cnt=u_cnt,
+                    K_ss=K_ss,
+                    K_qs=K_qs,
+                    k_qq_diag=k_qq_diag,
+                    eta_r=eta_r,
+                    L_e_ch=L_e_ch,
+                    Q_ch=Q_ch,
+                    eig_ch=eig_ch,
+                    lam_g2=lam_g2,
+                    lam_e=lam_e,
+                    Psi_J=Psi_J,
+                    Phi_J_qry_left=Phi_J_qry_left,
+                    p_nom_qry_u_m=p_nom_qry_u_m,
+                    delta_nyst_qry_left=delta_nyst_qry_left,
+                    psi_in_native_domain=psi_in_native_domain,
+                    probe_kappa_only=True,
+                )
+                kappa = torch.clamp(probe["kappa_reml"], min=0.10, max=3.0)
+                sqrt_kappa = torch.sqrt(kappa)
+            eta_eff = eta_r * kappa
+            if Psi_J is not None:
+                psi_eff = Psi_J * sqrt_kappa
+            if Phi_J_qry_left is not None:
+                phi_eff = Phi_J_qry_left * sqrt_kappa
+            if delta_nyst_qry_left is not None:
+                delta_eff = delta_nyst_qry_left * kappa
+
+        return _SpectralKroneckerREMLBlock._solve_domain_core(
+            y_obs=y_obs,
+            X_G=X_G,
+            X_E=X_E,
+            well_rank=well_rank,
+            w_obs=w_obs,
+            u_inv=u_inv,
+            u_cnt=u_cnt,
+            K_ss=K_ss,
+            K_qs=K_qs,
+            k_qq_diag=k_qq_diag,
+            eta_r=eta_eff,
+            L_e_ch=L_e_ch,
+            Q_ch=Q_ch,
+            eig_ch=eig_ch,
+            lam_g2=lam_g2,
+            lam_e=lam_e,
+            Psi_J=psi_eff,
+            Phi_J_qry_left=phi_eff,
+            p_nom_qry_u_m=p_nom_qry_u_m,
+            delta_nyst_qry_left=delta_eff,
+            psi_in_native_domain=psi_in_native_domain,
+            probe_kappa_only=False,
+        )
 
 
 class ECNREMLModelV11(V11ModelBase):
@@ -676,9 +897,10 @@ class ECNREMLModelV11(V11ModelBase):
         max_nyst_landmarks: int = 80,
         use_adjoint_operator_kernel: bool = True,
         use_full_spectral_boost: bool = True,
-        use_multi_roughness_h34: bool = True,  # 【A3 消融开关 — 设计存疑】待 V11 新数据集（含 1x-4x 齿形谐波）实测复审
-        use_dkl_branch: bool = True,  # 【A4 消融开关 — 设计存疑】待 V11 新数据集（含非平稳样条与跨轴耦合）实测复审
+        use_multi_roughness_h34: bool = True,
+        use_dkl_branch: bool = True,
         use_heteroscedastic_noise: bool = False,
+        use_reml_snr_calibration: bool = True,
     ) -> None:
         super().__init__()
         self.max_nyst_landmarks = int(max_nyst_landmarks)
@@ -687,6 +909,7 @@ class ECNREMLModelV11(V11ModelBase):
         self.use_multi_roughness_h34 = bool(use_multi_roughness_h34)
         self.use_dkl_branch = bool(use_dkl_branch)
         self.use_heteroscedastic_noise = bool(use_heteroscedastic_noise)
+        self.use_reml_snr_calibration = bool(use_reml_snr_calibration)
         self.variogram_gat = _SparseVariogramGAT(d_model=d_model, n_heads=4, n_layers=n_gat_layers)
         self.deep_kernel_net = _FiLMDeepKernelNet(
             d_ctx=d_model, d_hid=d_model, d_emb=d_emb, n_film_layers=n_film_layers, min_ell=min_ell
@@ -761,8 +984,11 @@ class ECNREMLModelV11(V11ModelBase):
         delta_nyst = rem_var[:, None, None] * (B_qry @ B_qry.transpose(-1, -2))  # (M_cfg, 6, 6)
 
         # 2) 66 维精确 1D 混合拓扑物理谱先验（Legendre P1..P3 + 2*pi 1x..4x 圆周谐波）
+        # 当某频带被消融开关置零（eta == 0）时，用激活掩码精确归零且规避 sqrt(0) 反向梯度 NaN
         rep_counts = torch.tensor([3, 2, 2, 2, 2], dtype=torch.long, device=dev)
-        sqrt_spec = torch.sqrt(torch.clamp(torch.repeat_interleave(eta_spec_band, rep_counts, dim=1), min=1e-8))  # (6, 11)
+        eta_rep = torch.repeat_interleave(eta_spec_band, rep_counts, dim=1)  # (6, 11)
+        active_spec = (eta_rep > 0.0).to(dtype=torch.float64)
+        sqrt_spec = active_spec * torch.sqrt(torch.clamp(eta_rep, min=1e-12))  # (6, 11)
         spec_sup_b = gr.spec_1d_sup_u.to(dtype=torch.float64)[phys.sup_unique_inv] * sqrt_spec[None, :, :]  # (b, 6, 11)
         spec_qry_u = gr.spec_1d_qry_u.to(dtype=torch.float64) * sqrt_spec[None, :, :]                        # (M_cfg, 6, 11)
 
@@ -780,7 +1006,9 @@ class ECNREMLModelV11(V11ModelBase):
         # 层 4：深度神经网络仅从无量纲诊断包推断非平稳核、通道相关与异方差权重
         task_ctx, _ = self.variogram_gat(gr, eb)
         hp = self.deep_kernel_net(gr, task_ctx)
-        # 严格单因素核分量消融掩码：[Mat52, Mat32, DKL, H1, H2, H34]
+        # 严格单因素核与谱分量消融掩码：
+        # - 复合核：[Mat52, Mat32, DKL, H1, H2, H34]
+        # - 显式谱先验 Psi_spec：[Legendre P1..P3, 1x, 2x, 3x, 4x]（A3 开关同步严格清零 3x/4x 通道，彻底堵死泄漏！）
         if (not self.use_dkl_branch) or (not self.use_multi_roughness_h34):
             ker_mask = torch.tensor(
                 [
@@ -798,6 +1026,9 @@ class ECNREMLModelV11(V11ModelBase):
             hp["w_ker_end"] = w_e / w_e.sum().clamp_min(1e-6)
             w_j = hp["w_ker_jnt"] * ker_mask
             hp["w_ker_jnt"] = w_j / w_j.sum().clamp_min(1e-6)
+        if not self.use_multi_roughness_h34:
+            spec_mask = torch.tensor([1.0, 1.0, 1.0, 0.0, 0.0], dtype=torch.float64, device=dev)
+            hp["eta_spec_band"] = hp["eta_spec_band"] * spec_mask[None, :]
         if self.use_heteroscedastic_noise:
             w_end, w_jnt, zt_mult = self.noise_net(gr, eb, task_ctx)
         else:
@@ -816,13 +1047,19 @@ class ECNREMLModelV11(V11ModelBase):
             gr, hp["phi_sup"], hp["phi_qry"], hp["ell_jnt"], hp["ell_dkl_jnt"], hp["w_ker_jnt"]
         )
 
-        eta_end_eff = torch.clamp(hp["eta_r_end"], max=1.5) if phys.has_dual_encoder else hp["eta_r_end"]
-        L_e_end = hp["L_e_end"][:d_obs, :d_obs]
+        # 双编码器 full 视图使用独立末端 SNR 头（彻底移除旧版 max=1.5 硬截断与跨视图梯度污染）
+        eta_end_eff = hp["eta_r_end_dual"] if phys.has_dual_encoder else hp["eta_r_end"]
         if d_obs == 6:
+            L_e_end = hp["L_e_end"]
             Q_ch_end = hp["Q_ch_end"]
+            eig_ch_end = hp["eig_ch_end"]
         else:
-            Q_ch_end, _ = torch.linalg.qr(hp["Q_ch_end"][:3, :3], mode="complete")
-        eig_ch_end = hp["eig_ch_end"][:d_obs]
+            # 3D 单靶球视图：对噪声 Cholesky 与信号特征值执行严格迹=3.0 重归一化，并采用无跳变 3D Cayley 正交阵
+            L_e_raw3 = hp["L_e_end"][:3, :3]
+            L_e_end = L_e_raw3 * torch.sqrt(3.0 / torch.sum(L_e_raw3 ** 2).clamp_min(1e-6))
+            Q_ch_end = hp["Q_ch_end_3d"]
+            eig_raw3 = hp["eig_ch_end"][:3]
+            eig_ch_end = eig_raw3 * (3.0 / eig_raw3.sum().clamp_min(1e-6))
 
         Psi_J = None
         Phi_J_qry_left = None
@@ -861,6 +1098,7 @@ class ECNREMLModelV11(V11ModelBase):
             Phi_J_qry_left=Phi_J_qry_left,
             p_nom_qry_u_m=phys.p_nom_qry_u_m,
             delta_nyst_qry_left=delta_nyst_left,
+            use_reml_snr_calibration=self.use_reml_snr_calibration,
         )
 
         # 构造查询点 TCP 中心 6D 笛卡尔残差均值与 6×6 协方差，并合成伴随推前关节残差均值与条件协方差
@@ -874,7 +1112,7 @@ class ECNREMLModelV11(V11ModelBase):
             cov_krig_tcp6 = torch.zeros((m_cfg, 6, 6), dtype=torch.float64, device=dev)
             cov_krig_tcp6[:, :3, :3] = sol_end["cov_krig_cfg"]
             sigma_r_full = (hp["L_e_end"] @ hp["Q_ch_end"]) @ (hp["eig_ch_end"][:, None] * (hp["L_e_end"] @ hp["Q_ch_end"]).T)
-            rot_floor = sol_end["sigma2_reml"] * (hp["sigma_e_ch"][3:, 3:] + eta_end_eff * sigma_r_full[3:, 3:])
+            rot_floor = sol_end["sigma2_reml"] * (hp["sigma_e_ch"][3:, 3:] + sol_end["eta_r"] * sigma_r_full[3:, 3:])
             cov_krig_tcp6[:, 3:, 3:] = rot_floor.unsqueeze(0)
 
         r_end_left = tcp_bal_to_left_phys_torch(r_end_tcp, phys.p_nom_qry_u_m)
@@ -885,9 +1123,10 @@ class ECNREMLModelV11(V11ModelBase):
             cov_krig_left = cov_krig_left + sol_end["cov_jnt_op_left"]
         cov_krig_cond = cov_krig_left[phys.query_indices]
 
-        # 前推联合参数外包络认知协方差（左坐标卡物理单位）
+        # 精确 Universal Kriging 有效趋势矩阵前推外包络认知协方差：(F_* - K_{*S} V^{-1} X) Sigma_GE (F_* - K_{*S} V^{-1} X)^T
         Phi_GE_qry = torch.cat((phys.Phi_G_red_qry, phys.Phi_E_bal_qry), dim=-1)
-        cov_epi_end = torch.einsum("mab,bc,mdc->mad", Phi_GE_qry, sol_end["Sigma_GE_outer"], Phi_GE_qry)
+        Phi_GE_eff = Phi_GE_qry - sol_end["K_tot_Vinv_X_left"][phys.query_indices]
+        cov_epi_end = torch.einsum("mab,bc,mdc->mad", Phi_GE_eff, sol_end["Sigma_GE_outer"], Phi_GE_eff)
         cov_end_cond = cov_krig_cond + cov_epi_end
 
         # ------------------------------------------------------------------
@@ -913,7 +1152,9 @@ class ECNREMLModelV11(V11ModelBase):
             Phi_spec_j = None
             if self.use_full_spectral_boost:
                 rep_counts = torch.tensor([3, 2, 2, 2, 2], dtype=torch.long, device=dev)
-                sqrt_sp = torch.sqrt(torch.clamp(torch.repeat_interleave(hp["eta_spec_band"], rep_counts, dim=1), min=1e-8))
+                eta_rep_j = torch.repeat_interleave(hp["eta_spec_band"], rep_counts, dim=1)
+                active_sp_j = (eta_rep_j > 0.0).to(dtype=torch.float64)
+                sqrt_sp = active_sp_j * torch.sqrt(torch.clamp(eta_rep_j, min=1e-12))
                 sp_sup = gr.spec_1d_sup_u.to(dtype=torch.float64)[phys.sup_unique_inv] * sqrt_sp[None, :, :]  # (b, 6, 11)
                 sp_qry = gr.spec_1d_qry_u.to(dtype=torch.float64) * sqrt_sp[None, :, :]                       # (M_cfg, 6, 11)
                 Psi_spec_j = torch.zeros((b, 6, 66), dtype=torch.float64, device=dev)
@@ -942,15 +1183,22 @@ class ECNREMLModelV11(V11ModelBase):
                 Psi_J=Psi_spec_j,
                 Phi_J_qry_left=Phi_spec_j,
                 psi_in_native_domain=True,
+                use_reml_snr_calibration=self.use_reml_snr_calibration,
             )
             dq0_jnt_mrad = sol_jnt["gamma_G"]
             theta_e_jnt = sol_jnt["theta_E"]
             r_jnt_cfg_mrad = sol_jnt["r_mean_cfg"]
             if sol_jnt["r_jnt_op_left"] is not None:
                 r_jnt_cfg_mrad = r_jnt_cfg_mrad + sol_jnt["r_jnt_op_left"]
-            # 完整推前关节域 18×18 联合参数外包络（6D 零偏 + 12D 驱动/空程弹性交叉协方差）至左坐标卡
+            # 精确 Universal Kriging 趋势交叉抵消项推前至左坐标卡（关节域 18×18 联合参数外包络）
             Phi_GE_jnt_qry = torch.cat((1e-3 * phys.A_adj_qry, phys.Phi_E_jnt_bal_qry), dim=-1)  # (M_cond, 6, 18)
-            cov_epi_jnt_left = torch.einsum("mab,bc,mdc->mad", Phi_GE_jnt_qry, sol_jnt["Sigma_GE_outer"], Phi_GE_jnt_qry)
+            k_jnt_push = torch.einsum(
+                "mab,mbk->mak",
+                1e-3 * phys.A_adj_qry,
+                sol_jnt["K_tot_Vinv_X_left"][phys.query_indices],
+            )
+            Phi_GE_jnt_eff = Phi_GE_jnt_qry - k_jnt_push
+            cov_epi_jnt_left = torch.einsum("mab,bc,mdc->mad", Phi_GE_jnt_eff, sol_jnt["Sigma_GE_outer"], Phi_GE_jnt_eff)
             cov_end_cond = cov_end_cond + cov_epi_jnt_left
             cov_jnt_cfg_mrad2 = sol_jnt["cov_krig_cfg"]
             if sol_jnt["cov_jnt_op_left"] is not None:
@@ -986,6 +1234,7 @@ CHAMPION_EC_NREML_V4_KWARGS: dict[str, Any] = {
     "use_dkl_branch": True,
     "use_multi_roughness_h34": True,
     "use_heteroscedastic_noise": True,
+    "use_reml_snr_calibration": True,
 }
 
 CHAMPION_EC_NREML_V4_TRAIN_CONFIG: dict[str, Any] = {
