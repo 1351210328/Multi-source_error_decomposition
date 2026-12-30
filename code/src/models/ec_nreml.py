@@ -305,8 +305,9 @@ class _FiLMDeepKernelNet(nn.Module):
         eta_r_end = torch.exp(torch.clamp(h_end[13], -5.0, 4.5))
         # 双编码器 full 视图末端域独立 SNR（与单通道彻底解耦，移除旧版 max=1.5 硬截断）
         eta_r_end_dual = torch.exp(torch.clamp(h_extra[0] - 0.5, -5.0, 4.5))
-        # Zone-2 刚体相对阻尼（配合 solve_domain 中按 Zone-2 自身奇异谱迹 tr_g2 标定，防碾压 Zone-2 真实刚体偏移）
-        lam_g2 = torch.exp(torch.clamp(h_end[14] - 3.0, -7.0, 0.0))
+        # Zone-2 刚体弱数值稳态 Tikhonov 阻尼（配合 solve_domain 中按 Zone-2 自身奇异谱迹 tr_g2 标定；
+        # 上限严格约束于 0.01，保证 Zone-2 可辨识刚体模态收缩偏差 <= 1% 且与 lam_e 同量级，杜绝先验压缩向 E/R 泄漏）
+        lam_g2 = torch.exp(torch.clamp(h_end[14] - 6.0, -9.5, -4.605170185988091))
         lam_e = torch.exp(torch.clamp(h_end[15] - 2.3, -7.0, 2.0))
 
         L_e_end, sigma_e_ch = self._tril_to_chol_and_spd6(ch_noi_raw)
