@@ -1,15 +1,15 @@
-"""V10 层 3 可学习神经网络无量纲关系诊断量提取器（物理信息隔离墙核心实现）。
+"""V11 层 3 可学习神经网络无量纲关系诊断量提取器（物理信息隔离墙核心实现）。
 
 严格落实 `docs/03_模型输入输出与物理信息隔离设计规范.md` 第四章：
 1. 将层 2 解析物理算子与支持集实测观测执行位置-尺度无信息（零虚拟锚点）误差对照碰撞，生成四大类严格无量纲的关系诊断量：
    - 类别一：剥离刚体平移并经在线尺度 s_0 归一化的残差形态特征（去绝对尺度、去外参平移）；
    - 类别二：构型相对几何、经验半变异/自相关与关节环面经验频带功率谱（严格与外部负载隔离）；
    - 类别三：物理标尺几何可辨识度诊断量（奇异值衰减谱、G-E 主夹角、单点杠杆、预算/实测可见性与查询稀疏度）；
-   - 类别四：支持集内部归一化无量纲力矩与变载激励指标（严格隔离于独立子包 `EDiagnosticsV10`，禁入 G/R 支路）。
+   - 类别四：支持集内部归一化无量纲力矩与变载激励指标（严格隔离于独立子包 `EDiagnosticsV11`，禁入 G/R 支路）。
 2. 结构性因果与尺度隔离：
-   - `GRDiagnosticsV10` 不含任何外部负载、绝对尺寸、绝对力矩或绝对误差尺度；
-   - `EDiagnosticsV10` 仅含支持集内归一化相对力矩与无量纲变载指标，不含绝对 kg/N·m 或静态机型特征；
-   - `ScaleAnchorV10` 承载在线尺度 s_0 与基准刚体投影参数，**严禁喂入可学习神经网络**，仅用于层 5 物理合成。
+   - `GRDiagnosticsV11` 不含任何外部负载、绝对尺寸、绝对力矩或绝对误差尺度；
+   - `EDiagnosticsV11` 仅含支持集内归一化相对力矩与无量纲变载指标，不含绝对 kg/N·m 或静态机型特征；
+   - `ScaleAnchorV11` 承载在线尺度 s_0 与基准刚体投影参数，**严禁喂入可学习神经网络**，仅用于层 5 物理合成。
 """
 from __future__ import annotations
 
@@ -26,8 +26,8 @@ if str(CODE_ROOT) not in sys.path:
     sys.path.insert(0, str(CODE_ROOT))
 
 from src.io.physics_engine import (  # noqa: E402
-    PhysicsOperatorsV10,
-    split_rigid_subspace_v10,
+    PhysicsOperatorsV11,
+    split_rigid_subspace_v11,
 )
 
 # 关节环面经验频谱谐波阶数与过零齿隙接近度无量纲宽度
@@ -36,7 +36,7 @@ ZERO_TORQUE_BETA: float = 0.05
 
 
 @dataclass(frozen=True)
-class GRDiagnosticsV10:
+class GRDiagnosticsV11:
     """仅允许流入 G / R 神经分析支路的无量纲诊断包（严格与外部负载、绝对尺度与静态机型信息隔离）。"""
 
     # 类别一：剥离良态刚体与支持集弹性 E 后的 TCP 中心无量纲残差形态（6D 与 3D 前 3 维语义完全统一）
@@ -68,7 +68,7 @@ class GRDiagnosticsV10:
 
 
 @dataclass(frozen=True)
-class EDiagnosticsV10:
+class EDiagnosticsV11:
     """仅允许流入弹性 E 与异方差神经分析支路的无量纲诊断包（不含绝对 kg / N·m 或静态机型信息）。"""
 
     tau_tilde_sup: np.ndarray            # (b, 6, 3) 支持集内归一化无量纲三维静力矩 in [-1, 1]
@@ -82,7 +82,7 @@ class EDiagnosticsV10:
 
 
 @dataclass(frozen=True)
-class ScaleAnchorV10:
+class ScaleAnchorV11:
     """在线经验尺度锚定包（严禁喂入任何可学习神经网络，仅用于层 5 物理合成与量纲恢复）。"""
 
     s0: float                            # 剥离良态刚体与支持集弹性后的 TCP 中心残差 RMS 标尺（反映 R + 噪声尺度）
@@ -95,12 +95,12 @@ class ScaleAnchorV10:
 
 
 @dataclass(frozen=True)
-class NeuralDiagnosticsV10:
+class NeuralDiagnosticsV11:
     """层 3 完整隔离输出容器：将 G/R 诊断、E 诊断与非神经尺度锚点物理分包。"""
 
-    gr_branch: GRDiagnosticsV10
-    e_branch: EDiagnosticsV10
-    scale_anchor: ScaleAnchorV10
+    gr_branch: GRDiagnosticsV11
+    e_branch: EDiagnosticsV11
+    scale_anchor: ScaleAnchorV11
 
 
 def _normalize_joint_travel(
@@ -186,7 +186,7 @@ def _compute_torus_band_periodogram(
     q_unique: np.ndarray,
     u_unique: np.ndarray,
     e_tilde_unique: np.ndarray,
-    ops: PhysicsOperatorsV10,
+    ops: PhysicsOperatorsV11,
     unique_first_idx: np.ndarray,
     dq_enc_unique: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
@@ -262,7 +262,7 @@ def _compute_torus_band_periodogram(
     return band_power, band_cond
 
 
-def compute_hybrid_joint_distance_matrix_v10(
+def compute_hybrid_joint_distance_matrix_v11(
     q_a: np.ndarray,
     q_b: np.ndarray,
     u_a: np.ndarray,
@@ -305,7 +305,7 @@ def _knn_hybrid_joint_distances(
     k: int,
 ) -> np.ndarray:
     """在混合拓扑关节空间上计算每个查询唯一构型到支持唯一构型的最近 k 个无量纲距离。"""
-    d_mat = compute_hybrid_joint_distance_matrix_v10(
+    d_mat = compute_hybrid_joint_distance_matrix_v11(
         q_qry_unique, q_sup_unique, u_qry_unique, u_sup_unique, joint_limits_rad
     )  # (M_cfg, U)
     d_sorted = np.sort(d_mat, axis=-1)
@@ -316,21 +316,21 @@ def _knn_hybrid_joint_distances(
     return np.concatenate((d_sorted, pad), axis=1)
 
 
-def extract_neural_diagnostics_v10(
-    ops: PhysicsOperatorsV10,
+def extract_neural_diagnostics_v11(
+    ops: PhysicsOperatorsV11,
     *,
     knn_k: int = 8,
     eps_safe: float = 1e-24,
-) -> NeuralDiagnosticsV10:
+) -> NeuralDiagnosticsV11:
     """从层 2 物理正向算子与实测支持集碰撞提取全部四大类无量纲关系诊断量。
 
     严格数学保证：
-    1. 尺度不变性：y_obs -> alpha * y_obs (alpha > 0) 时，GRDiagnosticsV10 与 EDiagnosticsV10 严格不变，
-       ScaleAnchorV10.s0 / s0_g_only / theta_G_init / theta_E_init 精确缩放 alpha 倍；
+    1. 尺度不变性：y_obs -> alpha * y_obs (alpha > 0) 时，GRDiagnosticsV11 与 EDiagnosticsV11 严格不变，
+       ScaleAnchorV11.s0 / s0_g_only / theta_G_init / theta_E_init 精确缩放 alpha 倍；
     2. 刚体平移不变性：对良态主刚体子空间（Zone 1）内的偏移 y_obs -> y_obs + H_S Phi_G delta_theta_G，
-       GRDiagnosticsV10、EDiagnosticsV10 与 ScaleAnchorV10.s0 / theta_E_init 严格不变，theta_G_init 精确平移 delta_theta_G；
+       GRDiagnosticsV11、EDiagnosticsV11 与 ScaleAnchorV11.s0 / theta_E_init 严格不变，theta_G_init 精确平移 delta_theta_G；
     3. 查询端因果负载隔离性：仅在支持集内部使用 (q_S, w_S) 预剥离支持集弹性 E 防止重载机上 E 淹没 R/噪声诊断，
-       GRDiagnosticsV10 严禁读取任何查询集负载 w*，且不含任何原始质量/力矩字段。
+       GRDiagnosticsV11 严禁读取任何查询集负载 w*，且不含任何原始质量/力矩字段。
     """
     b = ops.support_budget
     n_obs = len(ops.y_obs_stacked)
@@ -343,7 +343,7 @@ def extract_neural_diagnostics_v10(
     xe_w = ops.X_E_stacked * w_d[:, None]     # (N_obs, d_E)
     y_w = ops.y_obs_stacked * w_d             # (N_obs,)
 
-    u_g, s_g, vt_g, act_rank, _ = split_rigid_subspace_v10(xg_w)
+    u_g, s_g, vt_g, act_rank, _ = split_rigid_subspace_v11(xg_w)
 
     if act_rank > 0:
         u_act = u_g[:, :act_rank]
@@ -431,7 +431,7 @@ def extract_neural_diagnostics_v10(
     u_sup_unique = u_sup[first_idx]
 
     pair_du = np.abs(u_sup_unique[:, None, :] - u_sup_unique[None, :, :])  # (U, U, 6)
-    pair_hybrid_dist = compute_hybrid_joint_distance_matrix_v10(
+    pair_hybrid_dist = compute_hybrid_joint_distance_matrix_v11(
         q_sup_unique, q_sup_unique, u_sup_unique, u_sup_unique, ops.joint_limits_rad
     )  # (U, U)
     dq_pair = q_sup_unique[:, None, :] - q_sup_unique[None, :, :]          # (U, U, 6)
@@ -485,7 +485,7 @@ def extract_neural_diagnostics_v10(
         ops.query_q, q_sup_unique, u_qry_u, u_sup_unique, ops.joint_limits_rad, k=knn_k
     )
 
-    gr_branch = GRDiagnosticsV10(
+    gr_branch = GRDiagnosticsV11(
         e_tilde=e_tilde,
         obs_dim_mask=obs_dim_mask,
         repeat_dispersion_norm=repeat_disp,
@@ -549,7 +549,7 @@ def extract_neural_diagnostics_v10(
     zero_prox_qry = np.exp(-((tau_tilde_qry[:, :, 0] / ZERO_TORQUE_BETA) ** 2))
     leverage_joint_sup = _compute_leverage(np.hstack((xg_w, xe_w)), ops.row_slices, ops.obs_dims)
 
-    e_branch = EDiagnosticsV10(
+    e_branch = EDiagnosticsV11(
         tau_tilde_sup=tau_tilde_sup,
         tau_tilde_qry=tau_tilde_qry,
         svd_E_norm=svd_E_norm,
@@ -560,7 +560,7 @@ def extract_neural_diagnostics_v10(
         leverage_joint_sup=leverage_joint_sup,
     )
 
-    scale_anchor = ScaleAnchorV10(
+    scale_anchor = ScaleAnchorV11(
         s0=s0,
         s0_g_only=s0_g_only,
         theta_G_init=theta_G_init,
@@ -569,16 +569,16 @@ def extract_neural_diagnostics_v10(
         n_obs=n_obs,
         active_g_rank=act_rank,
     )
-    return NeuralDiagnosticsV10(gr_branch=gr_branch, e_branch=e_branch, scale_anchor=scale_anchor)
+    return NeuralDiagnosticsV11(gr_branch=gr_branch, e_branch=e_branch, scale_anchor=scale_anchor)
 
 
 __all__ = [
-    "EDiagnosticsV10",
-    "GRDiagnosticsV10",
+    "EDiagnosticsV11",
+    "GRDiagnosticsV11",
     "HARMONIC_ORDERS_DIAG",
-    "NeuralDiagnosticsV10",
-    "ScaleAnchorV10",
+    "NeuralDiagnosticsV11",
+    "ScaleAnchorV11",
     "ZERO_TORQUE_BETA",
-    "compute_hybrid_joint_distance_matrix_v10",
-    "extract_neural_diagnostics_v10",
+    "compute_hybrid_joint_distance_matrix_v11",
+    "extract_neural_diagnostics_v11",
 ]

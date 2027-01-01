@@ -1,7 +1,7 @@
-"""V10 统一零参数 Pitman 位置-尺度商空间等变底座与可微物理求解原语。
+"""V11 统一零参数 Pitman 位置-尺度商空间等变底座与可微物理求解原语。
 
 核心职责（零可学习参数、零虚拟先验锚点）：
-1. Pitman 位置-尺度商空间白化（`prepare_quotient_workspace_v10`）：
+1. Pitman 位置-尺度商空间白化（`prepare_quotient_workspace_v11`）：
    - 单通道视图（`missing_obs_q` / `missing_obs_q_rot`）：在 Zone-1 良态刚体误差对照空间去平移并以 `s0_g_only` 归一，
      使所有路线天然机器精度满足约束 1（尺度等变）与约束 2（Zone-1 刚体平移等变）；
    - 双编码器视图（`full`）：将一阶伴随差分末端残余与去均值关节编码器偏差以联合残余尺度 `s0_dual` 统一归一化，
@@ -30,22 +30,22 @@ PROJECT_ROOT = CODE_ROOT.parent
 if str(CODE_ROOT) not in sys.path:
     sys.path.insert(0, str(CODE_ROOT))
 
-from src.core.types import UnifiedRequestV10  # noqa: E402
-from src.io.contracts import validate_prediction_v10, validate_request_v10  # noqa: E402
+from src.core.types import UnifiedRequestV11  # noqa: E402
+from src.io.contracts import validate_prediction_v11, validate_request_v11  # noqa: E402
 from src.io.diagnostics import (  # noqa: E402
     HARMONIC_ORDERS_DIAG,
-    NeuralDiagnosticsV10,
-    compute_hybrid_joint_distance_matrix_v10,
-    extract_neural_diagnostics_v10,
+    NeuralDiagnosticsV11,
+    compute_hybrid_joint_distance_matrix_v11,
+    extract_neural_diagnostics_v11,
 )
 from src.io.physics_engine import (  # noqa: E402
     METRIC_WEIGHTS_6D,
-    ODD_BACKLASH_BETA_V10,
-    PhysicsOperatorsV10,
-    build_physics_operators_v10,
-    split_rigid_subspace_v10,
+    ODD_BACKLASH_BETA_V11,
+    PhysicsOperatorsV11,
+    build_physics_operators_v11,
+    split_rigid_subspace_v11,
 )
-from src.metrics.metrics_v10 import PredictionV10  # noqa: E402
+from src.metrics.metrics_v11 import PredictionV11  # noqa: E402
 
 # 18 维柔顺基中：6 维主轴驱动索引与 12 维轴承离轴倾覆索引
 DRIVE_E18_INDICES: tuple[int, ...] = (0, 3, 6, 9, 12, 15)
@@ -283,7 +283,7 @@ def build_tcp_obs_system(
         xe_dp = xe_l[:, :3, :] - torch.cross(p_exp_e, xe_l[:, 3:, :], dim=1)
         xe_tcp = torch.cat((xe_dp, xe_l[:, 3:, :]), dim=1)
     else:
-        raise NotImplementedError("V10 当前支持全 6D 或全 3D 一致观测视图（与 full / missing_obs_q / missing_obs_q_rot 对齐）")
+        raise NotImplementedError("V11 当前支持全 6D 或全 3D 一致观测视图（与 full / missing_obs_q / missing_obs_q_rot 对齐）")
 
     if r1 > 0:
         xg1_flat = xg_tcp[:, :, :r1].reshape(b * d_obs, r1)
@@ -582,30 +582,30 @@ class QuotientPhysicsTensors:
 
 
 @dataclass
-class PreparedEpisodeV10:
+class PreparedEpisodeV11:
     """层 1-3 完整隔离准备后的单任务数据包（供 GPU 训练与黑盒推理共用）。"""
 
     gr: GRDiagTensors
     eb: EDiagTensors
     phys: QuotientPhysicsTensors
 
-    def to(self, device: torch.device | str) -> "PreparedEpisodeV10":
-        return PreparedEpisodeV10(
+    def to(self, device: torch.device | str) -> "PreparedEpisodeV11":
+        return PreparedEpisodeV11(
             gr=self.gr.to(device),
             eb=self.eb.to(device),
             phys=self.phys.to(device),
         )
 
 
-def prepare_quotient_workspace_v10(
-    ops: PhysicsOperatorsV10,
-    diag: NeuralDiagnosticsV10,
+def prepare_quotient_workspace_v11(
+    ops: PhysicsOperatorsV11,
+    diag: NeuralDiagnosticsV11,
     *,
     eps_safe: float = 1e-24,
-) -> PreparedEpisodeV10:
+) -> PreparedEpisodeV11:
     """将层 2 物理算子与层 3 诊断包转化为零参数 Pitman 商空间张量包（严格隔离神经输入与物理算子）。"""
     if ops.d_e != 18:
-        raise ValueError(f"V10 统一候选模型要求启用 18-DoF 完整柔顺基（include_offaxis_18=True），实际 d_e={ops.d_e}")
+        raise ValueError(f"V11 统一候选模型要求启用 18-DoF 完整柔顺基（include_offaxis_18=True），实际 d_e={ops.d_e}")
 
     b = ops.support_budget
     n_obs = len(ops.y_obs_stacked)
@@ -628,7 +628,7 @@ def prepare_quotient_workspace_v10(
     # 1. 刚体双段 SVD 奇异坐标构造（Zone 1 零阻尼，Zone 2 相对阻尼）
     # ------------------------------------------------------------------
     xg_w = ops.X_G_stacked * w_d[:, None]
-    u_g, s_g, vt_g, well_rank, valid_rank = split_rigid_subspace_v10(xg_w)
+    u_g, s_g, vt_g, well_rank, valid_rank = split_rigid_subspace_v11(xg_w)
     s_g0 = max(float(s_g[0]), 1e-12) if len(s_g) > 0 else 1.0
 
     if valid_rank > 0:
@@ -690,7 +690,7 @@ def prepare_quotient_workspace_v10(
         # 关节域 12 维广义弹性基（6 驱动力矩 + 6 奇对称 tanh）列均衡
         tau_drv_sup = ops.tau_3d_sup_scaled[:, :, 0]  # (b, 6)
         tau_peak = max(float(np.max(np.linalg.norm(ops.tau_3d_sup_scaled, axis=-1))), 1e-12)
-        tanh_drv_sup = np.tanh(np.clip(tau_drv_sup / tau_peak, -1.0, 1.0) / ODD_BACKLASH_BETA_V10)  # (b, 6)
+        tanh_drv_sup = np.tanh(np.clip(tau_drv_sup / tau_peak, -1.0, 1.0) / ODD_BACKLASH_BETA_V11)  # (b, 6)
         c_drv = _equilibrate_col_scales(tau_drv_sup, floor_ratio=0.20)
         c_odd = _equilibrate_col_scales(tanh_drv_sup, floor_ratio=0.20)
         tau_drv_bal_sup = tau_drv_sup / c_drv[None, :]
@@ -756,7 +756,7 @@ def prepare_quotient_workspace_v10(
     else:
         is_periodic = np.ones((6,), dtype=bool)
 
-    qry_sup_hybrid_dist = compute_hybrid_joint_distance_matrix_v10(
+    qry_sup_hybrid_dist = compute_hybrid_joint_distance_matrix_v11(
         q_qry_u, q_sup_u, u_qry_u, u_sup_u, ops.joint_limits_rad
     )  # (M_cfg, U)
     qry_sup_du = np.abs(u_qry_u[:, None, :] - u_sup_u[None, :, :])
@@ -778,7 +778,7 @@ def prepare_quotient_workspace_v10(
     spec_1d_sup_u = _build_joint_spectral_1d_basis(u_sup_u, q_sup_u, is_periodic)
     spec_1d_qry_u = _build_joint_spectral_1d_basis(u_qry_u, q_qry_u, is_periodic)
 
-    # 聚合到唯一构型的无量纲节点统计（严格来自 GRDiagnosticsV10）
+    # 聚合到唯一构型的无量纲节点统计（严格来自 GRDiagnosticsV11）
     cnt_u = np.zeros((u_cnt, 1), dtype=np.float64)
     np.add.at(cnt_u, u_inv, 1.0)
     e_tilde_u = np.zeros((u_cnt, 6), dtype=np.float64)
@@ -918,7 +918,7 @@ def prepare_quotient_workspace_v10(
         tanh_drv_bal_sup=_f64(tanh_drv_bal_sup) if tanh_drv_bal_sup is not None else None,
         Phi_E_jnt_bal_qry=_f64(Phi_E_jnt_bal_qry) if Phi_E_jnt_bal_qry is not None else None,
     )
-    return PreparedEpisodeV10(gr=gr_t, eb=eb_t, phys=phys_t)
+    return PreparedEpisodeV11(gr=gr_t, eb=eb_t, phys=phys_t)
 
 
 # ==============================================================================
@@ -926,8 +926,8 @@ def prepare_quotient_workspace_v10(
 # ==============================================================================
 
 @dataclass
-class ModelForwardOutputV10:
-    """V10 模型层 5 可微输出（所有张量均在物理左坐标卡 [mm, rad] 下，严格闭合）。"""
+class ModelForwardOutputV11:
+    """V11 模型层 5 可微输出（所有张量均在物理左坐标卡 [mm, rad] 下，严格闭合）。"""
 
     y_hat: torch.Tensor              # (M_cond, 6) float64
     g_hat: torch.Tensor              # (M_cond, 6) float64
@@ -937,7 +937,7 @@ class ModelForwardOutputV10:
     aux_reg_loss: torch.Tensor | None = None  # 仅允许用于 SE-PDDEQ 整步 Jacobian 稳定性正则（推理期忽略）
 
 
-def restore_from_quotient_v10(
+def restore_from_quotient_v11(
     phys: QuotientPhysicsTensors,
     *,
     gamma_g_end: torch.Tensor,             # (valid_rank,) 商空间刚体奇异增量
@@ -950,7 +950,7 @@ def restore_from_quotient_v10(
     cov_jnt_cond_mrad2: torch.Tensor | None = None,  # (M_cond, 6, 6) 商空间关节协方差 (mrad^2)
     zero_torque_cov_mult: torch.Tensor | None = None,  # (M_cond,) 查询过零齿隙偶然方差调制倍率 (>=0.5)
     aux_reg_loss: torch.Tensor | None = None,
-) -> ModelForwardOutputV10:
+) -> ModelForwardOutputV11:
     """层 5 统一量纲恢复与双通道精确合成（严格满足 y_hat == g_hat + e_hat + r_hat_cond 与正定性）。"""
     s = phys.scale_work
     s2 = s * s
@@ -992,7 +992,7 @@ def restore_from_quotient_v10(
     pred_cov = ensure_spd_6x6(pred_cov, scale2_floor=1e-8 * s2)
     r_cond = r_mean[phys.query_indices]
     y_hat = g_hat + e_hat + r_cond
-    return ModelForwardOutputV10(
+    return ModelForwardOutputV11(
         y_hat=y_hat,
         g_hat=g_hat,
         e_hat=e_hat,
@@ -1002,8 +1002,8 @@ def restore_from_quotient_v10(
     )
 
 
-class V10ModelBase(nn.Module):
-    """V10 五条平行候选模型的统一抽象基类。"""
+class V11ModelBase(nn.Module):
+    """V11 五条平行候选模型的统一抽象基类。"""
 
     route_name: str = "base"
 
@@ -1011,7 +1011,7 @@ class V10ModelBase(nn.Module):
         """返回需接受 `verify_blacklist_isolation` 签名审计的所有可学习神经子模块。"""
         raise NotImplementedError
 
-    def forward_episode(self, ep: PreparedEpisodeV10) -> ModelForwardOutputV10:
+    def forward_episode(self, ep: PreparedEpisodeV11) -> ModelForwardOutputV11:
         """在零参数商空间数据包上执行可微端到端前向推断。"""
         raise NotImplementedError
 
@@ -1020,22 +1020,22 @@ class V10ModelBase(nn.Module):
         return int(sum(p.numel() for p in self.parameters() if p.requires_grad))
 
 
-class QuotientPredictorV10:
-    """将任意 V10ModelBase 包装为严格符合黑盒契约 `UnifiedRequestV10 -> PredictionV10` 的预测器。"""
+class QuotientPredictorV11:
+    """将任意 V11ModelBase 包装为严格符合黑盒契约 `UnifiedRequestV11 -> PredictionV11` 的预测器。"""
 
-    def __init__(self, model: V10ModelBase, device: str | torch.device = "cpu") -> None:
+    def __init__(self, model: V11ModelBase, device: str | torch.device = "cpu") -> None:
         self.model = model.to(device)
         self.model.eval()
         self.device = torch.device(device)
 
     @torch.no_grad()
-    def __call__(self, req: UnifiedRequestV10) -> PredictionV10:
-        vreq = validate_request_v10(req)
-        ops = build_physics_operators_v10(vreq, include_offaxis_18=True)
-        diag = extract_neural_diagnostics_v10(ops)
-        ep = prepare_quotient_workspace_v10(ops, diag).to(self.device)
+    def __call__(self, req: UnifiedRequestV11) -> PredictionV11:
+        vreq = validate_request_v11(req)
+        ops = build_physics_operators_v11(vreq, include_offaxis_18=True)
+        diag = extract_neural_diagnostics_v11(ops)
+        ep = prepare_quotient_workspace_v11(ops, diag).to(self.device)
         out = self.model.forward_episode(ep)
-        pred = PredictionV10(
+        pred = PredictionV11(
             y_hat=out.y_hat.detach().cpu().numpy().astype(np.float64),
             g_hat=out.g_hat.detach().cpu().numpy().astype(np.float64),
             e_hat=out.e_hat.detach().cpu().numpy().astype(np.float64),
@@ -1043,7 +1043,7 @@ class QuotientPredictorV10:
             config_indices=ops.query_indices.copy(),
             pred_cov=out.pred_cov.detach().cpu().numpy().astype(np.float64),
         )
-        validate_prediction_v10(pred, req)
+        validate_prediction_v11(pred, req)
         return pred
 
 
@@ -1052,20 +1052,20 @@ __all__ = [
     "DRIVE_E18_INDICES",
     "EDiagTensors",
     "GRDiagTensors",
-    "ModelForwardOutputV10",
+    "ModelForwardOutputV11",
     "OFFAXIS_E18_INDICES",
-    "PreparedEpisodeV10",
+    "PreparedEpisodeV11",
     "QuotientPhysicsTensors",
-    "QuotientPredictorV10",
-    "V10ModelBase",
+    "QuotientPredictorV11",
+    "V11ModelBase",
     "build_adjoint_tcp_mrad_torch",
     "build_tcp_obs_system",
     "ensure_spd_6x6",
     "left_bal_to_tcp_bal_torch",
-    "prepare_quotient_workspace_v10",
+    "prepare_quotient_workspace_v11",
     "project_zone1_orth_mat",
     "project_zone1_orth_vec",
-    "restore_from_quotient_v10",
+    "restore_from_quotient_v11",
     "safe_cholesky",
     "skew_torch",
     "solve_nnls_qp_diff",

@@ -1,4 +1,4 @@
-"""V10 SE(3)/SO(3) 运动学、李代数图册映射、静重力力矩与刚体螺旋算子。
+"""V11 SE(3)/SO(3) 运动学、李代数图册映射、静重力力矩与刚体螺旋算子。
 
 封装全部零外部版本依赖的刚体几何与力学原语：
 - `skew`, `pose`, `exp_rot`, `log_rot`, `left_jacobian`, `chart_exp`, `chart_log`
@@ -127,9 +127,9 @@ def labels_from_states(states: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.n
     if states.shape[-3:] != (4, 4, 4):
         raise ValueError("Four SE(3) states required")
     v = chart_log(states @ np.linalg.inv(states[..., 0, :, :])[..., None, :, :])
-    v00, v10, v01, v11 = np.moveaxis(v, -2, 0)
-    g = ((v10 - v00) + (v11 - v01)) / 2.0
-    e = ((v01 - v00) + (v11 - v10)) / 2.0
+    s00, s10, s01, s11 = np.moveaxis(v, -2, 0)
+    g = ((s10 - s00) + (s11 - s01)) / 2.0
+    e = ((s01 - s00) + (s11 - s10)) / 2.0
     return v, g, e
 
 

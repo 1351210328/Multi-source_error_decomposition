@@ -1,4 +1,4 @@
-"""V10 静态冻结机器人资产目录、质量拓扑聚合、额定负载解析与四分层构型采样器。
+"""V11 静态冻结机器人资产目录、质量拓扑聚合、额定负载解析与四分层构型采样器。
 
 所有静态资产严格从 `code/configs/assets/` 读取，彻底不依赖任何历史版本目录：
 - `split_manifest_assets.json`：79 个冻结运动学代表机型清单（SHA-256 字节锁定）；
@@ -26,7 +26,7 @@ from .types import BUDGETS, visible
 
 CODE_ROOT = Path(__file__).resolve().parents[2]
 ASSETS_DIR = CODE_ROOT / "configs" / "assets"
-DEFAULT_MANIFEST_V10_PATH = CODE_ROOT / "configs" / "split_manifest.v10.json"
+DEFAULT_MANIFEST_V11_PATH = CODE_ROOT / "configs" / "split_manifest.v11.json"
 
 FROZEN_ASSET_SPLIT_SHA256 = "50cddb8cc235ad47c026f0ea74da97e26bdeb9dca92a47dbd5828a64690d3821"
 FROZEN_USD_SNAPSHOT_SHA256 = "0a5d9525756b3cbcb4d9cb32c141989828b6241904eebad70fdb6459d47d3fb1"
@@ -377,7 +377,7 @@ def nominal_assets(manifest: dict, assets_dir: Path = ASSETS_DIR) -> dict[str, d
         chain = compile_chain(asset)
         links, terms = inspect_mass(asset, stage[group["path"]])
         require_complete_mass(links, terms)
-        tool = flange_point("v10-production-tool", TOOL_FIXTURE_KG, TOOL_FIXTURE_COM_M, chain["flange"])
+        tool = flange_point("v11-production-tool", TOOL_FIXTURE_KG, TOOL_FIXTURE_COM_M, chain["flange"])
         mass, com = aggregate_mass([*terms, tool])
         result[signature] = {
             "nominal_chain": {
@@ -590,21 +590,51 @@ def _inverse_solution(chain: dict, lower: np.ndarray, upper: np.ndarray, target:
     return fit.x, residual(fit.x)
 
 
-def sample_configuration_grid(chain, bounds, modes, seed, valid, torque_score) -> Sample:
-    """四分层构型采样器（全局 Sobol 200 + 局部邻域 100 + 边界 25 + 高力矩 25 + 逆解分支对 50 = 400）。"""
+def sample_configuration_grid(
+    chain,
+    bounds,
+    modes,
+    seed,
+    valid,
+    torque_score,
+    *,
+    sampling_regime: str = "full_workspace",
+    subspace_span_range: tuple[float, float] = (0.40, 0.65),
+) -> Sample:
+    """四分层构型采样器（支持全工作空间 `full_workspace` 与受限车间子空间 `subspace_cell`）。"""
+    if sampling_regime not in ("full_workspace", "subspace_cell"):
+        raise ValueError(f"非法采样体制 sampling_regime={sampling_regime!r}")
+
     low, span = _nominal_limits(bounds)
     guard = TOLERANCES["limit_guard_fraction"]
-    lo = low + span * guard
-    hi = low + span * (1.0 - guard)
+    full_lo = low + span * guard
+    full_hi = low + span * (1.0 - guard)
     rng = np.random.default_rng(seed)
-    points = qmc.Sobol(6, scramble=True, seed=int(rng.integers(2**31))).random_base2(10)
+
+    if sampling_regime == "subspace_cell":
+        f_lo, f_hi = float(subspace_span_range[0]), float(subspace_span_range[1])
+        span_frac = rng.uniform(f_lo, f_hi, size=6)
+        max_start = np.maximum(1.0 - guard - span_frac, guard + 1e-4)
+        start_frac = rng.uniform(guard, max_start)
+        lo = low + span * start_frac
+        hi = np.minimum(low + span * (start_frac + span_frac), full_hi)
+        sub_span = hi - lo
+        sobol_pow2 = 11
+    else:
+        start_frac = np.full(6, guard, dtype=np.float64)
+        span_frac = np.full(6, 1.0 - 2.0 * guard, dtype=np.float64)
+        lo, hi = full_lo, full_hi
+        sub_span = hi - lo
+        sobol_pow2 = 10
+
+    points = qmc.Sobol(6, scramble=True, seed=int(rng.integers(2**31))).random_base2(sobol_pow2)
     pool = lo + (hi - lo) * points
     good = pool[valid(pool)]
     xs, labels, parents, pairs, pair_checks = [], [], {}, set(), []
     rejects: Counter = Counter()
 
-    def item(q, label, *, already_valid=False):
-        if xs and np.any(np.max(np.abs(axis_delta(np.asarray(xs), q, modes)) / span, axis=1) < 1e-8):
+    def item(q, label, *, already_valid=False, min_full_dist: float = 1e-8):
+        if xs and np.any(np.max(np.abs(axis_delta(np.asarray(xs), q, modes)) / span, axis=1) < min_full_dist):
             rejects[label + "_equivalent"] += 1
             return False
         if not already_valid and not valid(np.asarray(q)[None])[0]:
@@ -618,9 +648,10 @@ def sample_configuration_grid(chain, bounds, modes, seed, valid, torque_score) -
         item(q, "global", already_valid=True)
     rejects["global_pool_invalid"] = len(pool) - len(good)
     anchors = np.array(xs)
+    local_attempts = 64 if sampling_regime == "subspace_cell" else 32
     for parent in rng.permutation(len(anchors))[:25]:
         accepted = 0
-        for _ in range(32):
+        for _ in range(local_attempts):
             move = rng.normal(size=6)
             move *= rng.uniform(0.003, 0.017) / np.max(np.abs(move))
             q = anchors[parent] + move * span
@@ -631,12 +662,17 @@ def sample_configuration_grid(chain, bounds, modes, seed, valid, torque_score) -
                 accepted += 1
                 if accepted == 4:
                     break
+
     n_boundary = 0
-    for i in range(240):
+    for i in range(min(360, max(len(pool) - 200, 0))):
         q = pool[200 + i].copy()
         j = i % 6
-        offset = rng.uniform(guard, TOLERANCES["boundary_distance_fraction"])
-        q[j] = low[j] + span[j] * (offset if (i // 6) % 2 == 0 else 1.0 - offset)
+        if sampling_regime == "subspace_cell":
+            offset = rng.uniform(0.003, TOLERANCES["boundary_distance_fraction"])
+            q[j] = lo[j] + sub_span[j] * (offset if (i // 6) % 2 == 0 else 1.0 - offset)
+        else:
+            offset = rng.uniform(guard, TOLERANCES["boundary_distance_fraction"])
+            q[j] = low[j] + span[j] * (offset if (i // 6) % 2 == 0 else 1.0 - offset)
         if item(q, "boundary"):
             n_boundary += 1
             if n_boundary == QUOTAS["boundary"]:
@@ -653,7 +689,8 @@ def sample_configuration_grid(chain, bounds, modes, seed, valid, torque_score) -
             if len(highs) == QUOTAS["high_torque"]:
                 break
 
-    for first in good[440:600]:
+    ik_slice_end = 660 if sampling_regime == "subspace_cell" else 600
+    for first in good[440:ik_slice_end]:
         if len(pairs) == 25:
             break
         if xs and np.any(np.max(np.abs(axis_delta(np.asarray(xs), first, modes)) / span, axis=1) < 1e-8):
@@ -678,6 +715,29 @@ def sample_configuration_grid(chain, bounds, modes, seed, valid, torque_score) -
                 pairs.add(pair)
                 pair_checks.append((first_id, len(xs) - 1, float(dp), float(dr), float(diff), float(physical)))
                 break
+
+    # 若受限子空间内逆解分支对或局部点不足，使用同子空间内大间距合法点优雅补齐至精确 400 点
+    target_total = sum(QUOTAS.values())
+    if len(xs) < target_total:
+        for cand in good[200:]:
+            if len(xs) >= target_total:
+                break
+            item(cand, "subspace_fill", already_valid=True, min_full_dist=0.025)
+    if len(xs) < target_total:
+        for _ in range(16):
+            if len(xs) >= target_total:
+                break
+            extra = rng.uniform(lo, hi, size=(256, 6))
+            extra_good = extra[valid(extra)]
+            for cand in extra_good:
+                if len(xs) >= target_total:
+                    break
+                item(cand, "subspace_fill", already_valid=True, min_full_dist=0.025)
+    if len(xs) < target_total:
+        for cand in good:
+            if len(xs) >= target_total:
+                break
+            item(cand, "subspace_fill", already_valid=True, min_full_dist=1e-8)
 
     q = np.asarray(xs).reshape(-1, 6)
     groups, equiv, near = configuration_groups(q, modes, span, pairs, near_cutoff=TOLERANCES["near_linf"])
@@ -705,6 +765,10 @@ def sample_configuration_grid(chain, bounds, modes, seed, valid, torque_score) -
     )
     counts = dict(Counter(labels))
     metrics = dict(
+        sampling_regime=sampling_regime,
+        subspace_lo_frac=start_frac.tolist(),
+        subspace_hi_frac=(start_frac + span_frac).tolist(),
+        subspace_span_frac=span_frac.tolist(),
         counts=counts,
         attempts=dict(rejects),
         coverage=coverage_info,
@@ -718,6 +782,6 @@ def sample_configuration_grid(chain, bounds, modes, seed, valid, torque_score) -
         ],
         inverse_pairs=pair_checks,
         local_distances=local_checks,
-        complete=counts == QUOTAS,
+        complete=(counts == QUOTAS) if sampling_regime == "full_workspace" else (len(q) == target_total),
     )
     return Sample(q, labels, groups, equiv, near, pairs, parents, metrics)

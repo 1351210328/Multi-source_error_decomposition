@@ -1,4 +1,4 @@
-"""V10 独立真实机械臂激光跟踪仪数据集加载器（9 台物理机械臂 / 12 个评测序列）。
+"""V11 独立真实机械臂激光跟踪仪数据集加载器（9 台物理机械臂 / 12 个评测序列）。
 
 彻底剥离旧版 V8 目录路径假设，直接面向独立纯数据目录 `datasets/real/`：
 ```
@@ -31,7 +31,7 @@ from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation
 
 from .kinematics import chain_frames, chart_log, gravity_torques, pose
-from .types import Observation, Robot, Row, UnifiedRequestV10
+from .types import Observation, Robot, Row, UnifiedRequestV11
 
 GRAVITY_STANDARD = np.array([0.0, 0.0, -9.80665], dtype=np.float64)
 _LINK_MASS_FRAC = np.array([0.22, 0.30, 0.22, 0.12, 0.08, 0.06], dtype=np.float64)
@@ -210,7 +210,7 @@ def spatial_groups(q_rad: np.ndarray, tol_rad: float = 0.015) -> np.ndarray:
 
 
 @dataclass
-class RealRobotDatasetV10:
+class RealRobotDatasetV11:
     """单台真实机械臂实测序列统一数据结构。"""
 
     name: str
@@ -316,7 +316,7 @@ def build_kr300_chain() -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray,
     return pre, post, axes, flange, limits
 
 
-def load_kr300_real(real_root: Path, subworkspace: int = 1) -> RealRobotDatasetV10:
+def load_kr300_real(real_root: Path, subworkspace: int = 1) -> RealRobotDatasetV11:
     """加载 KUKA KR300 R2500 ultra 多负载激光跟踪仪实测数据集（SW1 或 SW2）。"""
     real_root = Path(real_root)
     csv_path = real_root / "open_source" / "kr300" / f"subworkspace_{subworkspace}.csv"
@@ -334,7 +334,7 @@ def load_kr300_real(real_root: Path, subworkspace: int = 1) -> RealRobotDatasetV
     groups = spatial_groups(q_rad, tol_rad=0.015)
     batch_id = np.array([f"SW{subworkspace}_m{int(round(m))}" for m in payload_kg])
 
-    return RealRobotDatasetV10(
+    return RealRobotDatasetV11(
         name=f"KR300_SW{subworkspace}",
         display_name=f"KUKA KR300 R2500 (SW{subworkspace})",
         robot_public=robot_pub,
@@ -354,7 +354,7 @@ def load_kr300_real(real_root: Path, subworkspace: int = 1) -> RealRobotDatasetV
     )
 
 
-def load_internal_real(real_root: Path, code: str) -> RealRobotDatasetV10:
+def load_internal_real(real_root: Path, code: str) -> RealRobotDatasetV11:
     """加载 4 台内部实测真实机械臂之一（UR5、R2700、R3100、R3330）。"""
     real_root = Path(real_root)
     raw_dir = real_root / "internal"
@@ -437,7 +437,7 @@ def load_internal_real(real_root: Path, code: str) -> RealRobotDatasetV10:
 
     robot = Robot.from_public(robot_pub)
     groups = spatial_groups(q_rad, tol_rad=0.015)
-    return RealRobotDatasetV10(
+    return RealRobotDatasetV11(
         name=code,
         display_name=disp,
         robot_public=robot_pub,
@@ -456,7 +456,7 @@ def load_internal_real(real_root: Path, code: str) -> RealRobotDatasetV10:
     )
 
 
-def load_tsinghua_ur5(open_root: Path) -> RealRobotDatasetV10:
+def load_tsinghua_ur5(open_root: Path) -> RealRobotDatasetV11:
     """加载清华大学开源 UR5 激光跟踪仪数据集（1,020 个位姿）。"""
     ur5_dh = [
         (0.0, np.pi / 2.0, 0.089159, 0.0),
@@ -491,7 +491,7 @@ def load_tsinghua_ur5(open_root: Path) -> RealRobotDatasetV10:
     fk_err_mm = float(np.sqrt(np.mean(np.sum((1000.0 * (fk_tcp[:, :3, 3] - p_nom_m)) ** 2, axis=-1))))
     nom_tcp = fk_tcp.copy()
     nom_tcp[:, :3, 3] = p_nom_m
-    return RealRobotDatasetV10(
+    return RealRobotDatasetV11(
         name="Ext_UR5_Tsinghua",
         display_name="UR5 (Open: Tsinghua Laser Tracker)",
         robot_public=robot_pub,
@@ -511,7 +511,7 @@ def load_tsinghua_ur5(open_root: Path) -> RealRobotDatasetV10:
     )
 
 
-def load_alvin_ur10(open_root: Path) -> RealRobotDatasetV10:
+def load_alvin_ur10(open_root: Path) -> RealRobotDatasetV11:
     """加载开源 UR10 Leica T-MAC 80 点实测数据集。"""
     ur10_dh = [
         (0.0, np.pi / 2.0, 0.1273, 0.0),
@@ -537,7 +537,7 @@ def load_alvin_ur10(open_root: Path) -> RealRobotDatasetV10:
     fk_err_mm = float(np.sqrt(np.mean(np.sum((1000.0 * (fk_tcp[:, :3, 3] - p_nom_m)) ** 2, axis=-1))))
     nom_tcp = fk_tcp.copy()
     nom_tcp[:, :3, 3] = p_nom_m
-    return RealRobotDatasetV10(
+    return RealRobotDatasetV11(
         name="Ext_UR10_TMAC",
         display_name="UR10 (Open: Leica T-MAC 80pt)",
         robot_public=robot_pub,
@@ -557,7 +557,7 @@ def load_alvin_ur10(open_root: Path) -> RealRobotDatasetV10:
     )
 
 
-def load_abb_irb120(open_root: Path) -> RealRobotDatasetV10:
+def load_abb_irb120(open_root: Path) -> RealRobotDatasetV11:
     """加载 ABB IRB 120 开源数据集（1,042 个位姿）。"""
     abb_dh = [
         (0.0, -np.pi / 2.0, 0.290, 0.0),
@@ -584,7 +584,7 @@ def load_abb_irb120(open_root: Path) -> RealRobotDatasetV10:
     robot = Robot.from_public(robot_pub)
     nom_tcp = chain_fk_all(q_rad, pre, axes, post, flange)
     raw_rms = float(np.sqrt(np.mean(np.sum((1000.0 * (p_obs_m - nom_tcp[:, :3, 3])) ** 2, axis=-1))))
-    return RealRobotDatasetV10(
+    return RealRobotDatasetV11(
         name="Ext_ABB_IRB120",
         display_name="ABB IRB 120 (Open: IEEE TNNLS 2022)",
         robot_public=robot_pub,
@@ -623,7 +623,7 @@ def _read_ipa_semicolon_csv(path: Path) -> tuple[list[str], np.ndarray]:
     return hdr, np.asarray(rows, dtype=np.float64)
 
 
-def load_ipa_ur10_6d(open_root: Path, series: str = "Series_C") -> RealRobotDatasetV10:
+def load_ipa_ur10_6d(open_root: Path, series: str = "Series_C") -> RealRobotDatasetV11:
     """加载 Fraunhofer IPA UR10 6 自由度 Leica T-MAC 数据集（Series_B / C / D）。"""
     ur10_dh = [
         (0.0, np.pi / 2.0, 0.1273, 0.0),
@@ -700,7 +700,7 @@ def load_ipa_ur10_6d(open_root: Path, series: str = "Series_C") -> RealRobotData
     obs_pos_m = meas_p_lt @ R_R_LT.T + t_R_LT[None, :]
     obs_rot_mats = np.einsum("ij,njk,kl->nil", R_R_LT, meas_R_lt, R_off)
 
-    return RealRobotDatasetV10(
+    return RealRobotDatasetV11(
         name=f"Ext_IPA_UR10_6D_{series}",
         display_name=f"UR10 6-DoF (Open: Fraunhofer IPA {series})",
         robot_public=robot_pub,
@@ -725,7 +725,7 @@ def load_romano_kuka_multiload(
     open_root: Path,
     xacro_path: Path,
     subset: str = "64pt_3load",
-) -> RealRobotDatasetV10:
+) -> RealRobotDatasetV11:
     """加载 UNIMORE 多负载 KUKA KR210 R2700 Prime 激光跟踪仪数据集（39/79/105 kg）。"""
     pre, post, axes, flange0, limits = _parse_kuka_xacro(xacro_path)
     flange = flange0.copy()
@@ -801,7 +801,7 @@ def load_romano_kuka_multiload(
     robot_pub = chain_to_public_robot(pre, post, axes, flange, limits, total_mass_kg=1069.0, payload_rating_kg=210.0)
     robot = Robot.from_public(robot_pub)
 
-    return RealRobotDatasetV10(
+    return RealRobotDatasetV11(
         name=ds_name,
         display_name=disp,
         robot_public=robot_pub,
@@ -822,7 +822,7 @@ def load_romano_kuka_multiload(
 
 
 def build_real_request(
-    ds: RealRobotDatasetV10,
+    ds: RealRobotDatasetV11,
     sup_idx: np.ndarray,
     qry_idx: np.ndarray,
     *,
@@ -831,8 +831,8 @@ def build_real_request(
     obs_pos_override_m: np.ndarray | None = None,
     payload_override_kg: np.ndarray | None = None,
     payload_com_override_m: np.ndarray | None = None,
-) -> tuple[UnifiedRequestV10, np.ndarray]:
-    """构建仅含 3D 位置观测的 UnifiedRequestV10 请求对象及查询集 3D 位置误差目标（mm）。"""
+) -> tuple[UnifiedRequestV11, np.ndarray]:
+    """构建仅含 3D 位置观测的 UnifiedRequestV11 请求对象及查询集 3D 位置误差目标（mm）。"""
     sup_idx = np.asarray(sup_idx, dtype=int)
     qry_idx = np.asarray(qry_idx, dtype=int)
     obs_m = ds.obs_pos_m if obs_pos_override_m is None else np.asarray(obs_pos_override_m, dtype=np.float64)
@@ -868,7 +868,7 @@ def build_real_request(
     qry_q = ds.q_rad[qry_idx]
     u_q, inv_idx = np.unique(qry_q, axis=0, return_inverse=True)
 
-    req = UnifiedRequestV10(
+    req = UnifiedRequestV11(
         support_budget=len(sup_rows),
         view="no_orientation" if (include_chain and use_load) else ("pos_only_no_load" if include_chain else "native_pos_only"),
         robot=robot,
@@ -883,7 +883,7 @@ def build_real_request(
 
 
 def build_real_request_6d(
-    ds: RealRobotDatasetV10,
+    ds: RealRobotDatasetV11,
     sup_idx: np.ndarray,
     qry_idx: np.ndarray,
     *,
@@ -893,8 +893,8 @@ def build_real_request_6d(
     obs_rot_override_mats: np.ndarray | None = None,
     payload_override_kg: np.ndarray | None = None,
     payload_com_override_m: np.ndarray | None = None,
-) -> tuple[UnifiedRequestV10, np.ndarray]:
-    """构建原生 6D（位置 + 姿态）UnifiedRequestV10 请求对象及查询集精确 6D 左坐标卡目标。"""
+) -> tuple[UnifiedRequestV11, np.ndarray]:
+    """构建原生 6D（位置 + 姿态）UnifiedRequestV11 请求对象及查询集精确 6D 左坐标卡目标。"""
     if ds.obs_rot_mats is None and obs_rot_override_mats is None:
         raise ValueError(f"{ds.name} does not contain 6D orientation measurements")
     sup_idx = np.asarray(sup_idx, dtype=int)
@@ -943,7 +943,7 @@ def build_real_request_6d(
     else:
         view = "native"
 
-    req = UnifiedRequestV10(
+    req = UnifiedRequestV11(
         support_budget=len(sup_rows),
         view=view,
         robot=robot,

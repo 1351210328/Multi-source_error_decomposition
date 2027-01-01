@@ -1,32 +1,32 @@
-"""V10 外部全球顶会/顶刊元学习与算子学习 SOTA 对照基线（在 GER-v10 Train 7,420 统一元训练、Val-2120 择优）。
+"""V11 外部全球顶会/顶刊元学习与算子学习 SOTA 对照基线（在 GER-v11 Train 7,420 统一元训练、Val-2120 择优）。
 
 包含 4 个来自机器学习与科学计算顶会/顶刊、分属不同技术路线的权威 SOTA 模型：
 1. `PhysTNPDModel`（S5: `phys_tnp_d`）
    - 文献依据：T. Nguyen & A. Grover (2022), *ICML 2022*,
      "Transformer Neural Processes: Uncertainty-Aware Meta Learning Via Sequence Modeling".
    - 官方架构超参：d_model=128, n_layers=6, n_heads=4, d_ff=256, lr=5e-4, AdamW + Cosine, grad_clip=1.0。
-   - V10 适配：在零参数 Pitman 物理商空间基底之上，以标准 TNP-D 上下文自注意 + 查询交叉注意（严格目标间屏蔽）
+   - V11 适配：在零参数 Pitman 物理商空间基底之上，以标准 TNP-D 上下文自注意 + 查询交叉注意（严格目标间屏蔽）
      推断构型残差 R 均值与异方差 6×6 协方差，并输出轻量门控精修 G/E。
 2. `ANPMultiHeadModel`（S6: `anp_multihead`）
    - 文献依据：H. Kim et al. (2019), *ICLR 2019*, "Attentive Neural Processes".
    - 官方架构超参（DeepMind）：d=128, 8 头多头注意力（Deterministic 路径）+ 全局潜变量路径（Latent 路径）
      + 3 层编解码 MLP, Adam lr=5e-4。
-   - V10 适配：纯数据驱动上下文元学习代表（不调用解析物理求解器），直接从支持集上下文三头预测 G/E/R 与协方差，
+   - V11 适配：纯数据驱动上下文元学习代表（不调用解析物理求解器），直接从支持集上下文三头预测 G/E/R 与协方差，
      正面对比“纯数据元学习 vs 机理-数据耦合”在跨拓扑 Test-OOD 与 9 台真机上的本质差距。
 3. `PhysDKTModel`（S7: `phys_dkt`）
    - 文献依据：M. Patacchiola et al. (2020), *NeurIPS 2020 Spotlight*,
      "Bayesian Meta-Learning for the Few-Shot Setting via Deep Kernels".
    - 官方架构超参：共享 3 层 MLP 深度核特征提取器（hidden=128, d_emb=32）+ 精确高斯过程（Matérn-3/2 深度核）
      跨任务联合元训练（Adam lr=1e-3, Cosine），推理期零内循环闭式 GP 后验推断。
-   - V10 适配：耦合标准物理 POE+VJM 基底分离 G/E，后端采用标准共享深度核 GP（不含变差图 GAT、伴随算子核与异方差网）。
+   - V11 适配：耦合标准物理 POE+VJM 基底分离 G/E，后端采用标准共享深度核 GP（不含变差图 GAT、伴随算子核与异方差网）。
 4. `PhysDeepONetModel`（S8: `phys_deeponet`）
    - 文献依据：L. Lu, P. Jin, G. Pang, Z. Zhang, & G. E. Karniadakis (2021), *Nature Machine Intelligence*, 3:218–229,
      "Learning nonlinear operators via DeepONet based on the universal approximation theorem of operators".
    - 官方架构超参：Branch Net（置换不变集合传感器编码器，3 层 MLP, hidden=128）+ Trunk Net（4 层平滑 tanh/GELU MLP,
      hidden=128）+ p=128 潜维双线性内积算子融合，Adam lr=1e-3 + Cosine。
-   - V10 适配：耦合标准物理 POE+VJM 基底分离 G/E，由 Branch-Trunk 算子网络直接映射支持集残余场至查询构型非刚体误差 R。
+   - V11 适配：耦合标准物理 POE+VJM 基底分离 G/E，由 Branch-Trunk 算子网络直接映射支持集残余场至查询构型非刚体误差 R。
 
-所有模型均严格满足 V10 层 5 闭环输出契约（y_hat == g_hat + e_hat + r_hat_cond、协方差对称严格正定、
+所有模型均严格满足 V11 层 5 闭环输出契约（y_hat == g_hat + e_hat + r_hat_cond、协方差对称严格正定、
 R 严格只依赖构型 q 零负载泄漏），并原生支持 full / missing_obs_q / missing_obs_q_rot 三档视图。
 """
 from __future__ import annotations
@@ -39,12 +39,12 @@ from torch import nn
 import torch.nn.functional as F
 
 from src.models.quotient_base import (
-    ModelForwardOutputV10,
-    PreparedEpisodeV10,
-    V10ModelBase,
+    ModelForwardOutputV11,
+    PreparedEpisodeV11,
+    V11ModelBase,
     build_tcp_obs_system,
     ensure_spd_6x6,
-    restore_from_quotient_v10,
+    restore_from_quotient_v11,
     safe_cholesky,
     solve_nnls_qp_diff,
     tcp_bal_cov_to_left_phys_cov_torch,
@@ -152,7 +152,7 @@ def _diag_logvar_to_cov6(logvar_6: torch.Tensor, min_var: float = 1e-4) -> torch
     return torch.diag_embed(v)
 
 
-def _solve_joint_phys_base(ep: PreparedEpisodeV10, lam_g2: torch.Tensor, lam_e: torch.Tensor) -> dict[str, Any]:
+def _solve_joint_phys_base(ep: PreparedEpisodeV11, lam_g2: torch.Tensor, lam_e: torch.Tensor) -> dict[str, Any]:
     """在 full 双编码器视图下同步求解关节域与末端域解析物理基底，返回统一字典。"""
     phys = ep.phys
     dev = phys.y_work_norm.device
@@ -186,14 +186,14 @@ def _solve_joint_phys_base(ep: PreparedEpisodeV10, lam_g2: torch.Tensor, lam_e: 
 
 
 def _restore_hybrid_residual(
-    ep: PreparedEpisodeV10,
+    ep: PreparedEpisodeV11,
     base: dict[str, Any],
     *,
     r_end_tcp_cfg: torch.Tensor,          # (M_cfg, 6) float64
     cov_end_tcp_cfg: torch.Tensor,        # (M_cfg, 6, 6) float64
     r_jnt_cfg: torch.Tensor | None = None,
     cov_jnt_cfg: torch.Tensor | None = None,
-) -> ModelForwardOutputV10:
+) -> ModelForwardOutputV11:
     """将 S5/S7/S8 的残差预测与解析物理基底精确合成层 5 闭合输出。"""
     phys = ep.phys
     sol_end = base["sol_end"]
@@ -221,7 +221,7 @@ def _restore_hybrid_residual(
         if cov_jnt_cfg is not None:
             cov_jnt_cond = cov_jnt_cfg[phys.query_indices]
 
-    return restore_from_quotient_v10(
+    return restore_from_quotient_v11(
         phys,
         gamma_g_end=sol_end["gamma_G"],
         theta_e_end=sol_end["theta_E"],
@@ -311,7 +311,7 @@ class _TNPDDomainHead(nn.Module):
         return mu, cov6
 
 
-class PhysTNPDModel(V10ModelBase):
+class PhysTNPDModel(V11ModelBase):
     """S5：物理基底 + 官方 6 层 Transformer Neural Processes（Nguyen & Grover, ICML 2022）。"""
 
     route_name: str = "phys_tnp_d"
@@ -326,7 +326,7 @@ class PhysTNPDModel(V10ModelBase):
     def neural_modules(self) -> tuple[nn.Module, ...]:
         return (self.end_tnp, self.jnt_tnp)
 
-    def forward_episode(self, ep: PreparedEpisodeV10) -> ModelForwardOutputV10:
+    def forward_episode(self, ep: PreparedEpisodeV11) -> ModelForwardOutputV11:
         lam_g2 = torch.exp(self.log_lam_g2.clamp(math.log(1e-4), math.log(1.0)))
         lam_e = torch.exp(self.log_lam_e.clamp(math.log(1e-4), math.log(1.0)))
         base = _solve_joint_phys_base(ep, lam_g2, lam_e)
@@ -351,7 +351,7 @@ class PhysTNPDModel(V10ModelBase):
 # ==============================================================================
 # S6: ANP-MultiHead (Kim et al., ICLR 2019 - Pure Data-Driven Attentive Neural Processes)
 # ==============================================================================
-class ANPMultiHeadModel(V10ModelBase):
+class ANPMultiHeadModel(V11ModelBase):
     """S6：纯数据驱动多头注意力神经过程（Kim et al., ICLR 2019，DeepMind 官方 d=128, 8 头超参）。
 
     不嵌入解析物理运动学/弹性求解器，直接以支持集构型、归一化静力矩代理与观测为上下文，
@@ -411,7 +411,7 @@ class ANPMultiHeadModel(V10ModelBase):
     def neural_modules(self) -> tuple[nn.Module, ...]:
         return (self,)
 
-    def forward_episode(self, ep: PreparedEpisodeV10) -> ModelForwardOutputV10:
+    def forward_episode(self, ep: PreparedEpisodeV11) -> ModelForwardOutputV11:
         gr, eb, phys = ep.gr, ep.eb, ep.phys
         dev = phys.y_work_norm.device
         b, m_cfg, m_cond = phys.b, phys.m_cfg, phys.m_cond
@@ -487,7 +487,7 @@ class ANPMultiHeadModel(V10ModelBase):
         pred_cov = ensure_spd_6x6(cov_left, scale2_floor=1e-8 * s2)
         y_hat = g_hat + e_hat + r_mean[phys.query_indices]
 
-        return ModelForwardOutputV10(
+        return ModelForwardOutputV11(
             y_hat=y_hat, g_hat=g_hat, e_hat=e_hat, r_mean=r_mean, pred_cov=pred_cov,
         )
 
@@ -553,7 +553,7 @@ class _DKTExactGPHead(nn.Module):
         return mu_q, cov_q
 
 
-class PhysDKTModel(V10ModelBase):
+class PhysDKTModel(V11ModelBase):
     """S7：物理基底 + 官方 Deep Kernel Transfer 精确高斯过程元学习（Patacchiola et al., NeurIPS 2020）。"""
 
     route_name: str = "phys_dkt"
@@ -568,7 +568,7 @@ class PhysDKTModel(V10ModelBase):
     def neural_modules(self) -> tuple[nn.Module, ...]:
         return (self.end_dkt, self.jnt_dkt)
 
-    def forward_episode(self, ep: PreparedEpisodeV10) -> ModelForwardOutputV10:
+    def forward_episode(self, ep: PreparedEpisodeV11) -> ModelForwardOutputV11:
         lam_g2 = torch.exp(self.log_lam_g2.clamp(math.log(1e-4), math.log(1.0)))
         lam_e = torch.exp(self.log_lam_e.clamp(math.log(1e-4), math.log(1.0)))
         base = _solve_joint_phys_base(ep, lam_g2, lam_e)
@@ -660,7 +660,7 @@ class _SetDeepONetHead(nn.Module):
         return mu.to(dtype=torch.float64), cov6
 
 
-class PhysDeepONetModel(V10ModelBase):
+class PhysDeepONetModel(V11ModelBase):
     """S8：物理基底 + 官方 Branch-Trunk 深度算子网络（Lu et al., Nature Machine Intelligence 2021）。"""
 
     route_name: str = "phys_deeponet"
@@ -675,7 +675,7 @@ class PhysDeepONetModel(V10ModelBase):
     def neural_modules(self) -> tuple[nn.Module, ...]:
         return (self.end_don, self.jnt_don)
 
-    def forward_episode(self, ep: PreparedEpisodeV10) -> ModelForwardOutputV10:
+    def forward_episode(self, ep: PreparedEpisodeV11) -> ModelForwardOutputV11:
         lam_g2 = torch.exp(self.log_lam_g2.clamp(math.log(1e-4), math.log(1.0)))
         lam_e = torch.exp(self.log_lam_e.clamp(math.log(1e-4), math.log(1.0)))
         base = _solve_joint_phys_base(ep, lam_g2, lam_e)

@@ -1,4 +1,4 @@
-"""V10 外部全球顶刊跨领域 SOTA 对照基线统一注册表与黑盒预测器构建工厂。
+"""V11 外部全球顶刊跨领域 SOTA 对照基线统一注册表与黑盒预测器构建工厂。
 
 完整覆盖 6 大截然不同的技术路线（8 个权威 SOTA 方法，全部对应真实顶级期刊/顶会）：
 - 非元训练 / 逐机在线辨识（S1–S4）：
@@ -6,7 +6,7 @@
   - `poe_vjm_kron_krig` : Min, Ni, Chen, Liu, & Lee (2024, IEEE TIE) / Zeng, Tian, & Liao (2016, RCIM)
   - `universal_reml_gp` : Harville (1974, Biometrika) / Stein (1999) / Rasmussen & Williams (2006, GPML)
   - `phys_res_mlp`      : Tan, Yang, & Ding (2023, RCIM) / Cao et al. (2022, IEEE TIE)
-- 跨机械臂元学习 / 算子学习（S5–S8，严格在 GER-v10 Train 7,420 元训练并在 Val-2120 择优）：
+- 跨机械臂元学习 / 算子学习（S5–S8，严格在 GER-v11 Train 7,420 元训练并在 Val-2120 择优）：
   - `phys_tnp_d`        : Nguyen & Grover (2022, ICML) Transformer Neural Processes
   - `anp_multihead`     : Kim et al. (2019, ICLR) Attentive Neural Processes
   - `phys_dkt`          : Patacchiola et al. (2020, NeurIPS Spotlight) Deep Kernel Transfer
@@ -19,7 +19,7 @@ from typing import Any, Callable
 
 import torch
 
-from src.models.quotient_base import QuotientPredictorV10, V10ModelBase
+from src.models.quotient_base import QuotientPredictorV11, V11ModelBase
 
 from .classical_sota import (
     POEVJMKronKrigPredictor,
@@ -50,7 +50,7 @@ META_SOTA_NAMES: tuple[str, ...] = (
 
 ALL_SOTA_NAMES: tuple[str, ...] = CLASSICAL_SOTA_NAMES + META_SOTA_NAMES
 
-SOTA_METADATA_V10: dict[str, dict[str, Any]] = {
+SOTA_METADATA_V11: dict[str, dict[str, Any]] = {
     "poe_vjm_ls": {
         "id": "S1",
         "display_name": "POE-VJM-LS",
@@ -136,19 +136,19 @@ _META_CLS = {
 }
 
 
-def build_meta_sota_model(name: str, **kwargs: Any) -> V10ModelBase:
+def build_meta_sota_model(name: str, **kwargs: Any) -> V11ModelBase:
     """按标识实例化 4 个可元训练顶会/顶刊 SOTA 模型之一。"""
     key = str(name).strip().lower()
     if key not in _META_CLS:
         raise ValueError(f"未知可元训练 SOTA 模型 {name!r}，可选：{META_SOTA_NAMES}")
-    cfg = dict(SOTA_METADATA_V10[key]["default_kwargs"])
+    cfg = dict(SOTA_METADATA_V11[key]["default_kwargs"])
     cfg.update(kwargs)
     return _META_CLS[key](**cfg)
 
 
 def save_sota_checkpoint(
     path: str | Path,
-    model: V10ModelBase,
+    model: V11ModelBase,
     *,
     model_kwargs: dict[str, Any] | None = None,
     extra: dict[str, Any] | None = None,
@@ -169,7 +169,7 @@ def save_sota_checkpoint(
     return out
 
 
-def load_sota_checkpoint(path: str | Path, device: str | torch.device = "cpu") -> tuple[V10ModelBase, dict[str, Any]]:
+def load_sota_checkpoint(path: str | Path, device: str | torch.device = "cpu") -> tuple[V11ModelBase, dict[str, Any]]:
     """加载已训练的 SOTA 元学习检查点并置为 eval 模式。"""
     ckpt = torch.load(Path(path), map_location="cpu", weights_only=False)
     model = build_meta_sota_model(ckpt["route"], **dict(ckpt.get("model_kwargs") or {}))
@@ -189,7 +189,7 @@ def make_sota_baseline_predictor(
     """统一黑盒预测器工厂：同时支持 S1–S4 经典/混合在线求解器与 S5–S8 已训练元学习模型。"""
     key = str(name).strip().lower()
     if key in _CLASSICAL_CLS:
-        cfg = dict(SOTA_METADATA_V10[key]["default_kwargs"])
+        cfg = dict(SOTA_METADATA_V11[key]["default_kwargs"])
         if kwargs:
             cfg.update(kwargs)
         return _CLASSICAL_CLS[key](**cfg)
@@ -198,7 +198,7 @@ def make_sota_baseline_predictor(
             model, _ = load_sota_checkpoint(ckpt_path, device=device)
         else:
             model = build_meta_sota_model(key, **(kwargs or {}))
-        return QuotientPredictorV10(model, device=device)
+        return QuotientPredictorV11(model, device=device)
     raise ValueError(f"未知 SOTA 基线 {name!r}，合法列表：{ALL_SOTA_NAMES}")
 
 
@@ -213,7 +213,7 @@ __all__ = [
     "PhysDeepONetModel",
     "PhysResMLPPredictor",
     "PhysTNPDModel",
-    "SOTA_METADATA_V10",
+    "SOTA_METADATA_V11",
     "UniversalREMLGPPredictor",
     "build_meta_sota_model",
     "load_sota_checkpoint",
