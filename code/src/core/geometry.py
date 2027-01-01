@@ -1,4 +1,4 @@
-"""V11 48 自由度刚体几何公差结构与特征臂长计算原语。"""
+"""V12 48 自由度刚体几何公差结构与特征臂长计算原语。"""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -6,13 +6,13 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.stats import truncnorm
 
-TRUNCATION_V11: float = 2.5
-TRUNC_STD_V11: float = float(truncnorm.std(-TRUNCATION_V11, TRUNCATION_V11))
+TRUNCATION_V12: float = 2.5
+TRUNC_STD_V12: float = float(truncnorm.std(-TRUNCATION_V12, TRUNCATION_V12))
 JOINT_MASTERING_TAPER = np.array([1.00, 1.00, 1.00, 1.15, 1.25, 1.35], dtype=float)
 
 
 @dataclass(frozen=True)
-class GeometricPerturbationV11:
+class GeometricPerturbationV12:
     """48 自由度刚体运动学与关节零位标定几何扰动对象。"""
 
     delta_q0_rad: np.ndarray      # (6,) 关节零位标定偏移
@@ -68,7 +68,7 @@ def characteristic_reach(chain: dict) -> float:
     return float(max(0.25, r_flange, r_origins, 0.75 * gs["global_m"]))
 
 
-def sample_z48(seed: int | np.random.SeedSequence, truncation: float = TRUNCATION_V11) -> np.ndarray:
+def sample_z48(seed: int | np.random.SeedSequence, truncation: float = TRUNCATION_V12) -> np.ndarray:
     """抽样生成 48 个相互独立的单位方差截断标准正态随机变量。"""
     rng = np.random.default_rng(seed)
     std = float(truncnorm.std(-truncation, truncation))

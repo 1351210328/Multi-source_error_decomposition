@@ -1,37 +1,36 @@
-# 多源误差分解（Multi-source Error Decomposition）—— V11 独立开发版本
+# 多源误差分解（Multi-source Error Decomposition）— V12 独立开发版
 
-本分支（`develop`）为 **V11 独立开发版本**，完全独立于已封存的历史稳定版本 `V10`（封存于 `main` 与 `history/v10`），零跨版本代码引用。
+本目录为项目当前最新活跃开发版本 **`V12`**（面向真机分布重构、双真机视图自适应软门控、零损全栈 GPU 并行重构与多种子完备实验），与历史封存版本 `V10`/`V11`（见 GitHub `main` 及 `history/v0`–`history/v11` 只读归档分支）保持 100% 代码与数据零依赖隔离。
 
-## 1. V11 核心重构要点
+## 一、V12 核心架构与实验设计总览
 
-1. **彻底消除虚拟集与模型的核同源嫌疑（防循环论证）**：
-   - `GER-v11` 虚拟数据集生成器彻底移除全部 Matérn 族核函数与纯平稳 1x/2x 正弦波；
-   - 采用 **模式 A（4×4 = 16 类物理异构非刚体残差族）**：4 类纯非 Matérn 空间族（非均匀三次 B 样条 `S1`、紧支 Wendland $C^2$ 径向基 `S2`、Chebyshev 臂展扭曲多项式 `S3`、低正则 $C^1$ 二次 B 样条 + 折页摩擦 `S4`，均叠加 12% 笛卡尔 3D 三次 B 样条微畸变）× 4 类 1x–4x 非正弦/非平稳周期波族（包络谐波 `W1`、不对称齿形波 `W2`、削顶齿隙波 `W3`、邻轴 AM-FM 波 `W4`）；
-   - 新增 **保方差静态多向逼近背隙迟滞**（Rademacher 逼近方向 + 低力矩死区增强，与 `obs_q_rad` 同源共享）与 **70% 全工作空间 / 30% 受限车间作业单元子空间采样**；
-   - 严格保持 65 款代表机型全部 **21 项真实机器人同口径尺度对齐门禁** + **7 项 V11 非循环与异构性新门禁**。
-2. **精简纯净化模型层**：
-   - 仅保留核心主模型 `EC-NREML` 与 8 个外部对比基准（`S1–S8`），移除四条历史已淘汰平行路线。
-3. **消融体系保留并显式标注存疑项**：
-   - 保留 `A1–A6` 单因素消融开关与启动脚本，并将 **`A3`（多粗糙度核 + 3x/4x 谐波）与 `A4`（DKL 非线性形变分支）显式标注为 `【存疑】`**，待在 `GER-v11` 上重训验证后再做最终取舍。
+1. **双真机视图瘦身与自适应软门控（`EC-NREML-V12`）**：
+   - 彻底移除无真机场景的 `full` 双编码器分支，聚焦工业激光跟踪仪双视图 **`pose6d` (50%) + `pos3d` (50%)**；
+   - 升级 **12 维严格 0-齐次 + Zone-1 平移不变真机痛点听诊器 (`steth_12`)** + **6D/3D 视图解耦超参头** + **逐轴逐频带显式 Sigmoid 门控** + **宽底限低 SNR 软退化**。
+2. **零断层零浪费 `GER-v12` 异构仿真基准（13,000 台独立安装）**：
+   - 全参数连续无缝覆盖（跨度 `[0.12, 0.90]`、5 档负载上限、连续 SNR 与底噪 `≤ 0.35 mm` 硬约束、精确零点+连续 1×–4× 齿形谐波）；
+   - **精准 `512` 唯一支撑构型零浪费**（原生兼容 `512` 互不相同构型与 `2–3` 次重复到达）+ 同工作空间分层交错切分查询集（`128 / 256 / 384`），通过 **41/41 项 Gate 1 强审计门禁**。
+3. **五支柱零数值妥协 GPU 并行重构**：
+   - `10×pose6d + 10×pos3d` 双微批均衡优化步 + 严格零贡献掩码填充 (`w_obs = 0`)；
+   - 纯 PyTorch FP64 批量 `24×24` 活跃集牛顿 NNLS-QP（`< 1e-10` vs SciPy，零 CPU 同步）；
+   - 稳健混合精度 H2（前端 IEEE-754 FP32 关闭 TF32 + 模块 4 求解器全 FP64）+ 纯 FP64 评测审计模式（5 契约 `< 1e-11`）；
+   - 无压缩 FP64 静态物理 `tensor_cache` + 多卡多路弹性调度器 (`v12_gpu_scheduler.py`)。
+4. **双仓物理隔离多种子实验矩阵（全局显式 `721`, `721*2`, `721*3` 种子契约）**：
+   - 主模型 `EC-NREML-V12` × 3 种子；
+   - 发表主消融 `results/ablation_system/`：五大模块全景 **`B1`–`B9`** × 3 种子；
+   - 内部研究专用 `results/internal_ablation_research/`：老版模块 3 细粒度 **`I1`–`I3`** + 数据分布对照 **`D1`** × 3 种子；
+   - 8 大外部 SOTA `results/sota_comparison/`：**`S1`–`S8`** 多种子对比 + 10,000 次配对 Bootstrap (`721*10`) Holm–Bonferroni 90%/95%/99% 显著性检验。
 
-## 2. 目录结构
+## 二、目录结构
 
-- `code/`：V11 零旧版依赖源码、配置、静态资产、命令行脚本与 6 套自动化单元测试；
-- `docs/`：V11 全中文设计规范文档与 `GER-v11` 生产审计报告；
-- `results/summaries/`：轻量级 JSON 统计与生产审计摘要；
-- `results/process_scripts/`：V11 消融与实验启动脚本（不含重体积权重与分片数据）。
-
-## 3. 快速验证命令（服务器端 `genshin` 环境）
-
-```bash
-conda activate genshin
-export TMPDIR=/mnt/sdc/ubuntu/zbw/Multi-source_error_decomposition/process_files/tmp
-cd /mnt/sdc/ubuntu/zbw/Multi-source_error_decomposition/v11
-
-python code/tests/test_v11_zero_v10_reference.py
-python code/tests/test_v11_noncircular_physics.py
-python code/tests/test_v11_io_isolation.py
-python code/tests/test_v11_models_contracts.py
-python code/tests/test_v11_sota_baselines.py
-python code/tests/test_v11_pipeline.py
-```
+- `code/configs/`：`generation_parameter_protocol.v12.json`、`split_manifest.v12.json`、`sync_policy.json` 与资产快照；
+- `code/src/core/`：运动学、几何、18-DoF 非线性 VJM、非圆周齿形/迟滞/样条残差引擎与 9 台真机加载器；
+- `code/src/dataset/`：`GER-v12` 协议、41 项门禁生成器、角色隔离读取器与无压缩 FP64 静态物理张量缓存器；
+- `code/src/io/`：双视图强校验契约、解析物理引擎、12D 听诊器诊断与 5 项对称契约验收套件；
+- `code/src/metrics/`：V12 指标、50/50 双视图选模评分与 10,000 次配对 Bootstrap Holm–Bonferroni 显著性检验；
+- `code/src/models/`：纯 GPU QP、批维商空间底座、`EC-NREML-V12`、双仓注册表与双微批 GPU 训练器；
+- `code/src/baselines/`：单机 S1–S4 与原生批维 GPU S5–S8 八大外部 SOTA 基线；
+- `code/src/eval/`：纯 FP64 虚拟三维分层评估与 8/9 真机 Exp1/Exp2（协议 A 天然 R）评估引擎；
+- `code/scripts/`：数据生成、缓存编译、训练、评估、经典 SOTA、客观排名汇总与弹性 GPU 调度脚本；
+- `code/tests/`：Gate 0 零旧版依赖、非循环物理、5 项对称契约与 GPU 数值一致性/加速比门禁套件；
+- `docs/`：完整中文设计蓝图与各阶段实验报告。

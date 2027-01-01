@@ -1,4 +1,4 @@
-"""GER-v11 参数协议加载、防循环论证结构校验与显式负载质心偏移调度模块。"""
+"""GER-v12 参数协议加载、零断层边界校验、零 Matérn 校验与 5 档负载质心调度模块。"""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -7,22 +7,32 @@ from pathlib import Path
 
 import numpy as np
 
-from src.core.r_field_v11 import SPATIAL_FAMILIES_V11, WAVE_FAMILIES_V11
+from src.core.r_field_v12 import (
+    HARMONIC_REGIMES_V12,
+    SNR_REGIMES_V12,
+    SPATIAL_FAMILIES_V12,
+    WAVE_FAMILIES_V12,
+)
 
 CODE_ROOT = Path(__file__).resolve().parents[2]
 PROJECT_ROOT = CODE_ROOT.parent
-DEFAULT_V11_PROTOCOL_PATH = CODE_ROOT / "configs" / "generation_parameter_protocol.v11.json"
+DEFAULT_V12_PROTOCOL_PATH = CODE_ROOT / "configs" / "generation_parameter_protocol.v12.json"
 
-TIER_ORDER_V11 = (
+TIER_ORDER_V12 = (
     "tier1_harmonic_cobot",
     "tier2_compact_industrial",
     "tier3_medium_hybrid_rv",
     "tier4_heavy_all_rv",
 )
+SAMPLING_REGIMES_V12 = (
+    "ultra_narrow_cell",
+    "moderate_subspace",
+    "wide_workspace",
+)
 
 
 @dataclass(frozen=True)
-class TierSpecV11:
+class TierSpecV12:
     """单个机械架构层级的物理参数规格。"""
 
     name: str
@@ -35,7 +45,7 @@ class TierSpecV11:
 
 
 @dataclass(frozen=True)
-class RobotProfileV11:
+class RobotProfileV12:
     """单款冻结代表机型的物理画像参数。"""
 
     model: str
@@ -50,135 +60,89 @@ class RobotProfileV11:
     tracker_height_m: tuple[float, float]
 
 
-def validate_v11_protocol(protocol: dict) -> None:
-    """校验 GER-v11 参数协议的结构完整性、单调性、零 Matérn 约束与物理安全边界。"""
-    if protocol.get("architecture") != "GER-v11":
-        raise ValueError(f"预期协议架构为 GER-v11，实际为 {protocol.get('architecture')!r}")
+def validate_v12_protocol(protocol: dict) -> None:
+    """校验 GER-v12 参数协议的结构完整性、零断层连续性、零 Matérn 约束与物理安全边界。"""
+    if protocol.get("architecture") != "GER-v12":
+        raise ValueError(f"预期协议架构为 GER-v12，实际为 {protocol.get('architecture')!r}")
+
+    recipe = protocol.get("recipe", {})
+    if int(recipe.get("loads_per_configuration", 0)) != 5:
+        raise ValueError(f"GER-v12 负载档数上限与配方必须为 5，实际为 {recipe.get('loads_per_configuration')}")
+    if int(recipe.get("support_configurations_exact", 0)) != 512:
+        raise ValueError("GER-v12 精准支撑池构型数必须为 512")
 
     tiers = protocol.get("tiers", {})
-    for tname in TIER_ORDER_V11:
+    for tname in TIER_ORDER_V12:
         if tname not in tiers:
             raise ValueError(f"协议缺失必要层级定义: {tname}")
 
-    base_thetas = [float(tiers[t]["theta_ref_base_rad"]) for t in TIER_ORDER_V11]
-    wrist_thetas = [float(tiers[t]["theta_ref_wrist_rad"]) for t in TIER_ORDER_V11]
+    base_thetas = [float(tiers[t]["theta_ref_base_rad"]) for t in TIER_ORDER_V12]
+    wrist_thetas = [float(tiers[t]["theta_ref_wrist_rad"]) for t in TIER_ORDER_V12]
     if not all(a > b > 0.0 for a, b in zip(base_thetas, base_thetas[1:])):
         raise ValueError(f"层级主轴扭转角未满足 T1>T2>T3>T4 严格单调: {base_thetas}")
     if not all(a > b > 0.0 for a, b in zip(wrist_thetas, wrist_thetas[1:])):
         raise ValueError(f"层级腕部扭转角未满足 T1>T2>T3>T4 严格单调: {wrist_thetas}")
 
     params = protocol.get("parameters", {})
-    forbidden = [k for k in params if any(tok in k.lower() for tok in ("matern", "inducing_knots", "base_lengths"))]
+    forbidden = [
+        k for k in params
+        if any(tok in k.lower() for tok in ("matern", "inducing_knots", "base_lengths", "output_encoder"))
+    ]
     if forbidden:
-        raise ValueError(f"GER-v11 协议严禁包含 Matérn 参数键: {forbidden}")
+        raise ValueError(f"GER-v12 协议严禁包含 Matérn 或双编码器参数键: {forbidden}")
 
-    required_params = (
-        "g_truncation",
-        "g_joint_mastering_taper",
-        "g_link_tol_mm_per_sqrt_m",
-        "g_link_tilt_rad",
-        "g_tool_pos_base_mm",
-        "g_tool_rot_rad",
-        "g_base_pos_base_mm",
-        "g_base_lever_pos_mm",
-        "g_extrinsic_mult_range",
-        "g_factory_home_mastering_prob",
-        "e_payload_com_scale_ref_reach_m",
-        "e_payload_com_scale_clip",
-        "e_payload_com_base_m",
-        "e_torque_reference_percentile",
-        "e_reducer_sizing_min_ratios",
-        "e_offaxis_moment_anchor",
-        "e_installation_common_log_half_width",
-        "e_joint_log_half_width",
-        "e_offaxis_bearing_compliance_ratio",
-        "e_preload_torque_fraction",
-        "r_harmonic_orders",
-        "r_harmonic_energy_share",
-        "r_tier_harmonic_weights",
-        "r_spatial_families",
-        "r_wave_families",
-        "r_tier_spatial_probs",
-        "r_tier_wave_probs",
-        "r_bspline_interior_knots",
-        "r_bspline_cross_energy_share",
-        "r_wendland_num_centers",
-        "r_wendland_radius_range",
-        "r_c1_rough_interior_knots",
-        "r_cartesian_bspline_energy_share",
-        "r_tooth_asym_max",
-        "r_tooth_crest_max",
-        "r_tooth_envelope_amp",
-        "r_clip_kappa_range",
-        "r_amfm_phase_depth",
-        "r_hysteresis_base_share",
-        "r_hysteresis_zero_torque_boost",
-        "r_hysteresis_torque_power",
-        "r_subspace_sampling_ratio",
-        "r_subspace_span_range",
-        "r_torque_play_modulation",
-        "r_joint_repeatability_taper",
-        "r_tracker_stand_clearance_rule_m",
-        "r_tracker_ifm_radial_mm",
-        "r_tracker_ang_base_mm",
-        "r_tracker_ang_ppm_mm_per_m",
-        "r_tracker_tmac_rot_rad",
-        "r_output_encoder_noise_rad",
-    )
-    missing = [k for k in required_params if k not in params]
-    if missing:
-        raise ValueError(f"协议 parameters 缺失必要键: {missing}")
+    # 1) 校验采样空间体制无缝连续覆盖 [0.12, 0.90] 且绝不触及 1.00
+    samp = params["sampling_regimes"]
+    if tuple(samp.keys()) != SAMPLING_REGIMES_V12 and set(samp.keys()) != set(SAMPLING_REGIMES_V12):
+        raise ValueError(f"sampling_regimes 键集合异常: {list(samp.keys())}")
+    r_u = samp["ultra_narrow_cell"]["span_range"]
+    r_m = samp["moderate_subspace"]["span_range"]
+    r_w = samp["wide_workspace"]["span_range"]
+    if not (abs(r_u[0] - 0.12) < 1e-6 and abs(r_u[1] - r_m[0]) < 1e-6 and abs(r_m[1] - r_w[0]) < 1e-6 and abs(r_w[1] - 0.90) < 1e-6):
+        raise ValueError(f"sampling_regimes 存在断层或越界: {r_u}, {r_m}, {r_w}")
 
-    if list(params["r_harmonic_orders"]) != [1, 2, 3, 4]:
-        raise ValueError(f"GER-v11 必须覆盖 1x-4x 谐波阶次，实际为 {params['r_harmonic_orders']}")
-    if tuple(params["r_spatial_families"]) != SPATIAL_FAMILIES_V11:
-        raise ValueError(f"GER-v11 空间残差族定义不匹配: {params['r_spatial_families']}")
-    if tuple(params["r_wave_families"]) != WAVE_FAMILIES_V11:
-        raise ValueError(f"GER-v11 周期波族定义不匹配: {params['r_wave_families']}")
-    if not (0.0 < float(params["r_subspace_sampling_ratio"]) < 1.0):
-        raise ValueError(f"r_subspace_sampling_ratio 越界: {params['r_subspace_sampling_ratio']}")
-    s_lo, s_hi = params["r_subspace_span_range"]
-    if not (0.20 <= float(s_lo) < float(s_hi) <= 0.85):
-        raise ValueError(f"r_subspace_span_range 越界: {params['r_subspace_span_range']}")
-    if float(params["r_hysteresis_base_share"]) <= 0.0 or float(params["r_hysteresis_zero_torque_boost"]) <= 0.0:
-        raise ValueError("静态背隙迟滞参数必须严格为正")
-    if float(params["r_output_encoder_noise_rad"]) <= 0.0:
-        raise ValueError(f"r_output_encoder_noise_rad 必须严格为正，实际为 {params['r_output_encoder_noise_rad']}")
+    # 2) 校验 SNR 体制无缝连续覆盖 alpha_R in [0.10, 1.25] & alpha_rep in [0.75, 3.20]
+    snr = params["snr_regimes"]
+    if set(snr.keys()) != set(SNR_REGIMES_V12):
+        raise ValueError(f"snr_regimes 键集合异常: {list(snr.keys())}")
+    ar_n = snr["noise_dominated"]["alpha_r_range"]
+    ar_m = snr["moderate_snr"]["alpha_r_range"]
+    ar_h = snr["high_snr"]["alpha_r_range"]
+    if not (abs(ar_n[1] - ar_m[0]) < 1e-6 and abs(ar_m[1] - ar_h[0]) < 1e-6):
+        raise ValueError(f"alpha_r_range 存在断层: {ar_n}, {ar_m}, {ar_h}")
+    rep_h = snr["high_snr"]["alpha_rep_range"]
+    rep_m = snr["moderate_snr"]["alpha_rep_range"]
+    rep_n = snr["noise_dominated"]["alpha_rep_range"]
+    if not (abs(rep_h[1] - rep_m[0]) < 1e-6 and abs(rep_m[1] - rep_n[0]) < 1e-6):
+        raise ValueError(f"alpha_rep_range 存在断层: {rep_h}, {rep_m}, {rep_n}")
+    if float(params["r_repeatability_hard_cap_mm"]) > 0.351:
+        raise ValueError("r_repeatability_hard_cap_mm 不得超过 0.35 mm")
 
-    for tname in TIER_ORDER_V11:
-        hw = params["r_tier_harmonic_weights"].get(tname, [])
-        if len(hw) != 4 or any(float(x) <= 0.0 for x in hw):
-            raise ValueError(f"层级 {tname} 的 1x-4x 谐波权重非法: {hw}")
-        sp_p = params["r_tier_spatial_probs"].get(tname, [])
-        wv_p = params["r_tier_wave_probs"].get(tname, [])
-        if len(sp_p) != 4 or abs(sum(sp_p) - 1.0) > 1e-6 or len(wv_p) != 4 or abs(sum(wv_p) - 1.0) > 1e-6:
-            raise ValueError(f"层级 {tname} 的空间/波形族概率分布未归一化")
+    # 3) 校验谐波体制与族集合
+    harm = params["harmonic_regimes"]
+    if set(harm.keys()) != set(HARMONIC_REGIMES_V12):
+        raise ValueError(f"harmonic_regimes 键集合异常: {list(harm.keys())}")
+    if tuple(params["r_spatial_families"]) != SPATIAL_FAMILIES_V12:
+        raise ValueError(f"GER-v12 空间残差族定义不匹配: {params['r_spatial_families']}")
+    if tuple(params["r_wave_families"]) != WAVE_FAMILIES_V12:
+        raise ValueError(f"GER-v12 周期波族定义不匹配: {params['r_wave_families']}")
 
     profiles = protocol.get("robot_profiles", {})
     if len(profiles) != int(protocol.get("representatives", 65)):
         raise ValueError(f"robot_profiles 数量 ({len(profiles)}) 与 representatives 不一致")
 
-    for model_name, prof in profiles.items():
-        if prof["tier"] not in tiers:
-            raise ValueError(f"机型 {model_name} 引用了未定义层级 {prof['tier']!r}")
-        r_lo, r_hi = prof["tracker_radius_m"]
-        if r_lo < float(prof["workspace_max_xy_m"]) + 0.99 or r_hi <= r_lo:
-            raise ValueError(f"机型 {model_name} 外部跟踪仪安全半径越界: {prof['tracker_radius_m']}")
-        if not (0.40 <= float(prof["extrinsic_scale"]) <= 1.0):
-            raise ValueError(f"机型 {model_name} extrinsic_scale 越界: {prof['extrinsic_scale']}")
 
-
-def load_v11_protocol(
-    protocol_path: Path | str = DEFAULT_V11_PROTOCOL_PATH,
-) -> tuple[dict, dict[str, TierSpecV11], dict[str, RobotProfileV11]]:
-    """读取并校验 GER-v11 JSON 参数协议，返回原始字典、层级规格表与机型画像表。"""
+def load_v12_protocol(
+    protocol_path: Path | str = DEFAULT_V12_PROTOCOL_PATH,
+) -> tuple[dict, dict[str, TierSpecV12], dict[str, RobotProfileV12]]:
+    """读取并校验 GER-v12 JSON 参数协议，返回原始字典、层级规格表与机型画像表。"""
     path = Path(protocol_path)
     raw = json.loads(path.read_text(encoding="utf-8"))
-    validate_v11_protocol(raw)
+    validate_v12_protocol(raw)
 
-    tiers: dict[str, TierSpecV11] = {}
+    tiers: dict[str, TierSpecV12] = {}
     for tname, td in raw["tiers"].items():
-        tiers[tname] = TierSpecV11(
+        tiers[tname] = TierSpecV12(
             name=tname,
             mastering_zero_mrad=float(td["mastering_zero_mrad"]),
             theta_ref_base_rad=float(td["theta_ref_base_rad"]),
@@ -188,9 +152,9 @@ def load_v11_protocol(
             joint_residual_mrad=float(td["joint_residual_mrad"]),
         )
 
-    profiles: dict[str, RobotProfileV11] = {}
+    profiles: dict[str, RobotProfileV12] = {}
     for mname, pd in raw["robot_profiles"].items():
-        profiles[mname] = RobotProfileV11(
+        profiles[mname] = RobotProfileV12(
             model=mname,
             tier=str(pd["tier"]),
             iso9283_repeatability_mm=float(pd["iso9283_repeatability_mm"]),
@@ -205,8 +169,12 @@ def load_v11_protocol(
     return raw, tiers, profiles
 
 
-def payload_com_schedule_v11(reach_m: float, params: dict) -> np.ndarray:
-    """按 V11 协议显式计算臂展自适应的 8 档法兰负载质心偏移序列，形状 (8, 3)，单位 m。"""
+def payload_com_schedule_v12(reach_m: float, params: dict) -> np.ndarray:
+    """按 V12 协议显式计算臂展自适应的 5 档法兰负载质心偏移序列，形状 (5, 3)，单位 m。
+
+    前 3 档（0%, 30%, 40%）采用同轴质心，第 4 档（60%）采用 X 向偏心，第 5 档（80%）采用 YZ 向偏心，
+    确保重载下稳定激发离轴轴承倾覆力矩并与既有 16 项物理尺度门禁同口径对齐。
+    """
     ref_reach = float(params["e_payload_com_scale_ref_reach_m"])
     s_lo, s_hi = params["e_payload_com_scale_clip"]
     scale = float(np.clip(float(reach_m) / ref_reach, float(s_lo), float(s_hi)))
@@ -214,4 +182,4 @@ def payload_com_schedule_v11(reach_m: float, params: dict) -> np.ndarray:
     coaxial = np.asarray(base["coaxial"], dtype=np.float64) * scale
     ecc_x = np.asarray(base["eccentric_x"], dtype=np.float64) * scale
     ecc_yz = np.asarray(base["eccentric_yz"], dtype=np.float64) * scale
-    return np.vstack([np.repeat(coaxial[None, :], 6, axis=0), ecc_x[None, :], ecc_yz[None, :]])
+    return np.vstack([np.repeat(coaxial[None, :], 3, axis=0), ecc_x[None, :], ecc_yz[None, :]])

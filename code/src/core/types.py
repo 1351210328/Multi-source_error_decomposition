@@ -1,11 +1,10 @@
-"""V11 核心公开数据契约、统一情节对象与原子文件 I/O 原语。
+"""V12 核心公开数据契约、双真机视图情节对象与原子文件 I/O 原语。
 
-提供与物理信息隔离规范严格一致的公开结构体：
-- `Robot`：仅封装名义运动学链、关节限位、连杆质量/质心与额定负载；
-- `Row`：单条工况的名义位姿、指令关节角与负载描述；
-- `Observation`：支持集单条末端观测（位置 + 可选姿态旋转矩阵）；
-- `RecordV11` / `GridV11` / `EpisodeV11` / `UnifiedRequestV11`：虚拟与真机统一请求契约；
-- `digest_file` / `read_json` / `write_json_atomic` / `write_npz_exclusive`：加密哈希与原子落盘工具。
+严格遵循 V12 v2.1 终审定稿规范：
+1. 彻底移除无真机场景的 `full` 双编码器视图与 `obs_q_rad` 字段，唯一合法双视图为 `pose6d`（6D 激光跟踪仪）与 `pos3d`（3D 单靶球）；
+2. 底层负载档数精简为 5 档代表性负载（`NUM_LOADS = 5`），每台安装精准锁定 `512` 个唯一支撑构型（零浪费），
+   剩余构型（`128 / 256 / 384`）全部归入严格防泄漏且同工作空间均匀交错的查询集；
+3. 原生支持 `b_max = 512` 下的全部预算档位 `(16, 32, 64, 128, 192, 256, 384, 512)`。
 """
 from __future__ import annotations
 
@@ -21,15 +20,28 @@ from scipy.spatial.distance import cdist
 
 from .kinematics import chart_exp, chart_log, log_rot, pose
 
-# 冻结支撑集预算档位、可见性视图与网格常量
-BUDGETS: tuple[int, ...] = (8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512)
-VIEWS: tuple[str, ...] = ("full", "no_physical", "no_load", "no_orientation", "native")
-NUM_LOADS: int = 8
+# V12 冻结预算档位、双真机视图与网格常量
+BUDGETS_V12: tuple[int, ...] = (16, 32, 64, 128, 192, 256, 384, 512)
+SUPPORT_CONFIGS_EXACT: int = 512
+NUM_LOADS: int = 5
 NUM_REPEATS: int = 3
+POSE6D_VIEW_V12: str = "pose6d"
+POS3D_VIEW_V12: str = "pos3d"
+VALID_VIEWS_V12: tuple[str, ...] = (POSE6D_VIEW_V12, POS3D_VIEW_V12)
 GRAVITY = np.array([0.0, 0.0, -9.81], dtype=np.float64)
 
 _ROBOT_KEYS = {"nominal_chain", "joint_limits_rad", "link_mass_kg", "link_com_body_m", "payload_rating_kg"}
 _CHAIN_KEYS = {"joint_pre_m", "joint_post_m", "joint_axis_local", "link6_to_flange_m"}
+
+
+def normalize_view_v12(view: str) -> str:
+    """将观测视图规范化至 V12 唯一合法双视图（`pose6d` 或 `pos3d`）。"""
+    v = str(view).strip().lower()
+    if v in ("pose6d", "6d", "mq", "missing_obs_q"):
+        return POSE6D_VIEW_V12
+    if v in ("pos3d", "3d", "no_orientation", "missing_obs", "missing_obs_q_rot"):
+        return POS3D_VIEW_V12
+    raise ValueError(f"非法 V12 观测视图 {view!r}，V12 仅允许 'pose6d' 或 'pos3d'（已彻底移除双编码器视图）")
 
 
 def digest_file(path: str | Path) -> str:
@@ -186,18 +198,6 @@ class Row:
     mass: np.ndarray | None
     com: np.ndarray | None
 
-    @classmethod
-    def from_public(cls, row: dict) -> "Row":
-        q = _numeric(row["q_cmd_rad"], (6,))
-        tcp = _check_transform(_numeric(row["nominal_tcp_pose_m"], (4, 4)))
-        flange = _optional(row, "nominal_flange_pose_m", (4, 4))
-        if flange is not None:
-            _check_transform(flange)
-        mass = _optional(row, "payload_mass_kg", ())
-        if mass is not None and mass < 0:
-            raise ValueError("Negative payload mass")
-        return cls(q, tcp, flange, mass, _optional(row, "payload_com_flange_m", (3,)))
-
 
 @dataclass(frozen=True)
 class Observation:
@@ -205,16 +205,6 @@ class Observation:
 
     position: np.ndarray | None
     orientation: np.ndarray | None
-
-    @classmethod
-    def from_public(cls, row: dict) -> "Observation":
-        position = _optional(row, "obs_tcp_position_m", (3,))
-        orientation = _optional(row, "obs_tcp_rotation", (3, 3))
-        if orientation is not None:
-            _check_rotation(orientation)
-        if position is None and orientation is None:
-            raise ValueError("Support record has no observation")
-        return cls(position, orientation)
 
     def local_model(self, nominal: np.ndarray, mean: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """返回相对于当前均值的观测新息与对 6 维左图册坐标的局部雅可比。"""
@@ -236,8 +226,8 @@ class Observation:
 
 
 @dataclass(frozen=True)
-class RecordV11:
-    """经哈希审计的单个安装分片元信息记录。"""
+class RecordV12:
+    """经 SHA-256 哈希审计的单个 GER-v12 安装分片元信息记录。"""
 
     directory: str
     model: str
@@ -246,12 +236,15 @@ class RecordV11:
     role: str
     signature: str
     shards: dict
-    sampling_regime: str = "full_workspace"
+    sampling_regime: str = "wide_workspace"
+    snr_regime: str = "high_snr"
+    harmonic_regime: str = "strong_h34"
+    num_configs: int = 896
 
 
 @dataclass(frozen=True)
-class UnifiedRequestV11:
-    """单个统一 GER-v11 情节的公开推理请求（可选携带双编码器关节输出侧实测角 obs_q_rad）。"""
+class UnifiedRequestV12:
+    """单个 GER-v12 情节的公开推理请求（仅双真机视图 `pose6d` / `pos3d`，彻底移除双编码器角）。"""
 
     support_budget: int
     view: str
@@ -259,53 +252,51 @@ class UnifiedRequestV11:
     support: tuple[Row, ...]
     observations: tuple[Observation, ...]
     query: tuple[Row, ...]
-    indices: np.ndarray    # (M_cond,) 将每条查询 Row 映射到唯一查询构型 query_q [0..M_cfg-1]
+    indices: np.ndarray    # (M_cond,) 查询行到唯一查询构型索引 [0..M_cfg-1]
     query_q: np.ndarray    # (M_cfg, 6) 唯一查询关节构型
-    obs_q_rad: np.ndarray | None = None
 
 
 @dataclass(frozen=True)
-class GridV11:
-    """单个安装实例的 400x8x3 观测与名义位姿网格。"""
+class GridV12:
+    """单个安装实例的 N_q x 5 x 3 观测与名义位姿网格（N_q in {640, 768, 896}）。"""
 
-    q: np.ndarray                     # (400, 6)
-    nominal: np.ndarray               # (400, 8, 4, 4)
-    loads: np.ndarray                 # (8,)
-    com: np.ndarray                   # (8, 3)
+    q: np.ndarray                     # (N_q, 6)
+    nominal: np.ndarray               # (N_q, 5, 4, 4)
+    loads: np.ndarray                 # (5,)
+    com: np.ndarray                   # (5, 3)
     robot: dict
-    actual: np.ndarray | None = None  # (400, 8, 3, 4, 4)
-
-    def robot_view(self, view: str) -> dict:
-        if view not in VIEWS:
-            raise ValueError(f"Unrecognized visibility view: {view!r}")
-        if view == "native":
-            return {}
-        if view == "no_physical":
-            return {k: v for k, v in self.robot.items() if k == "payload_rating_kg"}
-        if view == "no_load":
-            return {k: v for k, v in self.robot.items() if k != "payload_rating_kg"}
-        return self.robot
+    actual: np.ndarray | None = None  # (N_q, 5, 3, 4, 4)
 
 
-class EpisodeV11:
-    """在 400x8x3 安装分片上构建的两折支撑/查询情节（带 0.02 切比雪夫隔离核验）。"""
+class EpisodeV12:
+    """基于精准 512 支撑池与零浪费查询集的 GER-v12 情节对象（带严格 0.02 切比雪夫隔离核验）。"""
 
-    def __init__(self, grid: GridV11, tables: dict, fold: int, repeats: int = 1):
+    def __init__(self, grid: GridV12, tables: dict, repeats: int = 1, mode: str = "standard"):
         self.grid = grid
-        self.fold = int(fold)
         self.repeats = int(repeats)
-        if tuple(tables["budgets"]) != BUDGETS:
-            raise ValueError("Budget table does not match frozen BUDGETS")
+        self.mode = str(mode)
+        if tuple(int(x) for x in tables["budgets"]) != BUDGETS_V12:
+            raise ValueError(f"Budget table mismatch: {tables['budgets']} vs {BUDGETS_V12}")
 
-        self.support = self._validate_triples(tables[f"fold{fold}_R{repeats}_support"])
-        q_cond = np.asarray(tables[f"fold{fold}_query_conditions"], dtype=int)
+        self.support_configs = np.asarray(tables["support_configs"], dtype=int)
+        self.query_configs = np.asarray(tables["query_configs"], dtype=int)
+        if len(self.support_configs) != SUPPORT_CONFIGS_EXACT:
+            raise ValueError(f"V12 支撑池构型数须严格为 {SUPPORT_CONFIGS_EXACT}，实际 {len(self.support_configs)}")
+
+        key = (
+            "fold0_singleload_R1_support"
+            if self.mode == "singleload"
+            else f"fold0_R{self.repeats}_support"
+        )
+        self.support = self._validate_triples(tables[key])
+        q_cond = np.asarray(tables["fold0_query_conditions"], dtype=int)
         if (
             q_cond.ndim != 2
             or q_cond.shape[1] != 2
             or (q_cond < 0).any()
             or (q_cond >= [len(grid.q), len(grid.loads)]).any()
         ):
-            raise ValueError("Invalid unified query_conditions table")
+            raise ValueError("Invalid V12 query_conditions table")
         self.query = q_cond
 
         _, first_pos = np.unique(self.query[:, 0], return_index=True)
@@ -314,12 +305,12 @@ class EpisodeV11:
         lut = {int(c): idx for idx, c in enumerate(self.configs)}
         self.indices = np.array([lut[int(q)] for q in self.query[:, 0]], dtype=int)
 
-        if np.intersect1d(np.unique(self.support[:, 0]), self.configs).size > 0:
+        if np.intersect1d(self.support_configs, self.configs).size > 0:
             raise ValueError("Support and query configurations overlap")
 
         limits = np.asarray(grid.robot["joint_limits_rad"]["value"], dtype=float)
         coords = grid.q / np.ptp(limits, axis=1)
-        if (cdist(coords[self.configs], coords[np.unique(self.support[:, 0])], "chebyshev") <= 0.02).any():
+        if (cdist(coords[self.configs], coords[self.support_configs], "chebyshev") <= 0.02).any():
             raise ValueError("Near-configuration Chebyshev separation (0.02) violated")
         self.coordinates = coords[self.configs]
 
@@ -333,21 +324,22 @@ class EpisodeV11:
             or len(rows) == 0
             or len(np.unique(rows, axis=0)) != len(rows)
         ):
-            raise ValueError("Invalid support triple index table")
+            raise ValueError("Invalid V12 support triple index table")
         return rows
 
     def public_requests(
         self,
         view: str,
         directory: str,
-        budgets: tuple[int, ...] = BUDGETS,
+        budgets: tuple[int, ...] = BUDGETS_V12,
     ):
-        """按请求预算依次生成无泄漏的 UnifiedRequestV11 对象。"""
+        """按请求预算依次生成无泄漏的 UnifiedRequestV12 对象。"""
+        del directory
         if self.grid.actual is None:
-            raise ValueError("EpisodeV11.public_requests requires loaded actual pose observations")
-        hidden_load = view in ("native", "no_load")
-        robot = Robot.from_public(self.grid.robot_view(view))
-        show_flange = view not in ("native", "no_physical") and self.grid.robot.get("nominal_chain", {}).get("mask")
+            raise ValueError("EpisodeV12.public_requests requires loaded actual pose observations")
+        nv = normalize_view_v12(view)
+        robot = Robot.from_public(self.grid.robot)
+        show_flange = bool(self.grid.robot.get("nominal_chain", {}).get("mask"))
 
         def make_row(q_i: int, l_i: int) -> Row:
             nom = self.grid.nominal[q_i, l_i].copy()
@@ -355,8 +347,8 @@ class EpisodeV11:
                 self.grid.q[q_i].copy(),
                 nom,
                 nom if show_flange else None,
-                None if hidden_load else np.asarray(self.grid.loads[l_i]).copy(),
-                None if hidden_load else self.grid.com[l_i].copy(),
+                np.asarray(self.grid.loads[l_i], dtype=np.float64).copy(),
+                self.grid.com[l_i].copy(),
             )
 
         sup_pool = self.support[: max(budgets)]
@@ -364,13 +356,13 @@ class EpisodeV11:
         sup_obs = []
         for q, l, k in sup_pool:
             pose_mat = self.grid.actual[int(q), int(l), int(k)]
-            rot = None if view == "no_orientation" else pose_mat[:3, :3].copy()
+            rot = None if nv == POS3D_VIEW_V12 else pose_mat[:3, :3].copy()
             sup_obs.append(Observation(pose_mat[:3, 3].copy(), rot))
 
         qry_rows = tuple(make_row(int(q), int(l)) for q, l in self.query)
-        base_req = UnifiedRequestV11(
+        base_req = UnifiedRequestV12(
             support_budget=0,
-            view=view,
+            view=nv,
             robot=robot,
             support=(),
             observations=(),
@@ -380,15 +372,9 @@ class EpisodeV11:
         )
 
         for b in budgets:
-            order = np.arange(b)
-            if hidden_load:
-                rng = np.random.default_rng(
-                    int.from_bytes(f"{directory}|{self.fold}|b{b}".encode("utf-8"), "little") % (2**63)
-                )
-                order = rng.permutation(order)
             yield replace(
                 base_req,
                 support_budget=int(b),
-                support=tuple(sup_rows[i] for i in order),
-                observations=tuple(sup_obs[i] for i in order),
+                support=sup_rows[: int(b)],
+                observations=tuple(sup_obs[: int(b)]),
             )

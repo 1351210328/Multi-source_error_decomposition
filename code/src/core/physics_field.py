@@ -1,9 +1,9 @@
-"""V11 18 自由度非线性静力柔顺求解器与精确四状态 SE(3) Shapley 真值计算模块。
+"""V12 18 自由度非线性静力柔顺求解器与精确四状态 SE(3) Shapley 真值计算模块。
 
 说明：
-- 严格保留经真实机器人标定验证的 6 轴主传动平滑奇对称空程 + 12 自由度离轴轴承倾覆柔度准静态平衡求解器 (`deform_v11`)
-  与精确四状态 SE(3) Shapley 闭合分解 (`evaluate_four_states_v11`)；
-- 彻底移除旧版所有 Matérn 随机场实现，非刚体残差与迟滞引擎独立封装于 `r_field_v11.py`。
+- 严格采用 6 轴主传动平滑奇对称空程 + 12 自由度离轴轴承倾覆柔度准静态平衡求解器 (`deform_v12`)
+  与精确四状态 SE(3) Shapley 闭合分解 (`evaluate_four_states_v12`)；
+- 适配 V12 的 5 档代表性负载配方与安全行程边距；非刚体残差与迟滞引擎独立封装于 `r_field_v12.py`。
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from .types import GRAVITY
 
 
 @dataclass(frozen=True)
-class ElasticSpecV11:
+class ElasticSpecV12:
     """单台安装实例的 18 自由度非线性静力柔顺参数规格。"""
 
     stiffness_nm_rad: np.ndarray           # (6,) 主传动轴扭转刚度 k_j
@@ -25,8 +25,8 @@ class ElasticSpecV11:
     lost_motion_rad: np.ndarray            # (6,) 半空程死区角
     preload_torque_nm: np.ndarray          # (6,) 预紧过渡力矩宽度
     rated_torque_bound_nm: np.ndarray      # (6,) 100% 额定负载下的硬件力矩上限
-    payload_masses_kg: np.ndarray          # (8,) 负载质量序列
-    payload_com_m: np.ndarray              # (8, 3) 负载质心偏置序列
+    payload_masses_kg: np.ndarray          # (L,) 负载质量序列（V12 默认 5 档）
+    payload_com_m: np.ndarray              # (L, 3) 负载质心偏置序列
 
 
 def build_ortho_axes(axes: np.ndarray) -> np.ndarray:
@@ -134,16 +134,16 @@ def full_gravity_moments_3d(
     return moments
 
 
-def deform_v11(
+def deform_v12(
     q: np.ndarray,
     chain: dict,
     before: np.ndarray,
     masses: np.ndarray,
     centers: np.ndarray,
-    espec: ElasticSpecV11,
+    espec: ElasticSpecV12,
     base: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict]:
-    """求解耦合的 18 自由度（6 个主轴扭转 + 12 个离轴轴承倾覆）非线性准静态静力平衡方程。"""
+    """求解耦合的 18 自由度（6 主轴扭转 + 12 离轴倾覆）非线性准静态静力平衡方程。"""
     n_q = len(q)
     n_loads = int(len(espec.payload_masses_kg))
     target = np.broadcast_to(q[:, None, :], (n_q, n_loads, 6))
@@ -195,7 +195,7 @@ def deform_v11(
     }
 
 
-def evaluate_four_states_v11(
+def evaluate_four_states_v12(
     model_name: str,
     chain: dict,
     limits: np.ndarray,
@@ -203,7 +203,7 @@ def evaluate_four_states_v11(
     centers: np.ndarray,
     q: np.ndarray,
     g_pert,
-    espec: ElasticSpecV11,
+    espec: ElasticSpecV12,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict, np.ndarray]:
     """计算精确的四状态 SE(3) 位姿（00、10、01、11）以及 Shapley 几何/弹性切空间真值标签。"""
     del model_name
@@ -221,8 +221,8 @@ def evaluate_four_states_v11(
     )
     t10 = np.repeat(((b10[..., -1, :, :] @ chain["flange"]) @ g_pert.tool_offset)[:, None], n_loads, axis=1)
 
-    t01, d0, _, s0 = deform_v11(q, chain, chain["before"], masses, centers, espec, base=None)
-    f11, d1, _, s1 = deform_v11(
+    t01, d0, _, s0 = deform_v12(q, chain, chain["before"], masses, centers, espec, base=None)
+    f11, d1, _, s1 = deform_v12(
         q_pert, chain, g_pert.before_perturbed, masses, centers, espec, base=g_pert.base_offset
     )
     t11 = f11 @ g_pert.tool_offset

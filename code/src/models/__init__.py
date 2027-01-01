@@ -1,14 +1,69 @@
-"""V11 机理-数据耦合深度神经网络模型包（精简纯粹版：仅保留主力架构 EC-NREML）。
-
-包含：
-- `quotient_base`：统一零参数 Pitman 位置-尺度商空间等变底座、24 维广义弹性列均衡、可微有效集 KKT QP 与混合拓扑几何原语；
-- `ec_nreml`：深度核误差对照神经 REML 混合效应网络（`EC-NREML`，完整保留结构；A3/A4 消融设计标记为【存疑】待新数据集复审）；
-- `registry`：统一模型注册表、检查点存取与标准黑盒 `UnifiedRequestV11 -> PredictionV11` 适配器。
-"""
-from __future__ import annotations
+"""V12 批维零损 GPU 并行模型、可微纯 GPU QP 与双仓注册表模块导出入口。"""
+from src.models.ec_nreml_v12 import (
+    CHAMPION_EC_NREML_V12_KWARGS,
+    CHAMPION_EC_NREML_V12_TRAIN_CONFIG,
+    ECNREMLModelV12,
+    configure_strict_ieee_fp32,
+)
+from src.models.qp_gpu_v12 import safe_cholesky_batched, solve_nnls_qp_batched_gpu
+from src.models.quotient_batched_v12 import (
+    BatchedModelOutputV12,
+    BatchedPreparedEpisodeV12,
+    EDiagTensorsV12,
+    GRDiagTensorsV12,
+    PreparedEpisodeV12,
+    QuotientPhysicsTensorsV12,
+    QuotientPredictorV12,
+    V12ModelBase,
+    collate_episodes_v12,
+    prepare_quotient_workspace_v12,
+    restore_from_quotient_batched_v12,
+)
+from src.models.registry import (
+    ALL_ROUTES_V12,
+    INTERNAL_RESEARCH_ABLATION_SPECS_V12,
+    ROUTE_CLASSES_V12,
+    SYSTEM_ABLATION_SPECS_V12,
+    V12_BOOTSTRAP_SEED,
+    V12_SEEDS,
+    build_v12_ablation_kwargs,
+    build_v12_champion_model,
+    build_v12_model,
+    load_v12_checkpoint,
+    make_v12_predictor_from_ckpt,
+    register_v12_route,
+    save_v12_checkpoint,
+)
 
 __all__ = [
-    "ec_nreml",
-    "quotient_base",
-    "registry",
+    "ALL_ROUTES_V12",
+    "BatchedModelOutputV12",
+    "BatchedPreparedEpisodeV12",
+    "CHAMPION_EC_NREML_V12_KWARGS",
+    "CHAMPION_EC_NREML_V12_TRAIN_CONFIG",
+    "ECNREMLModelV12",
+    "EDiagTensorsV12",
+    "GRDiagTensorsV12",
+    "INTERNAL_RESEARCH_ABLATION_SPECS_V12",
+    "PreparedEpisodeV12",
+    "QuotientPhysicsTensorsV12",
+    "QuotientPredictorV12",
+    "ROUTE_CLASSES_V12",
+    "SYSTEM_ABLATION_SPECS_V12",
+    "V12ModelBase",
+    "V12_BOOTSTRAP_SEED",
+    "V12_SEEDS",
+    "build_v12_ablation_kwargs",
+    "build_v12_champion_model",
+    "build_v12_model",
+    "collate_episodes_v12",
+    "configure_strict_ieee_fp32",
+    "load_v12_checkpoint",
+    "make_v12_predictor_from_ckpt",
+    "prepare_quotient_workspace_v12",
+    "register_v12_route",
+    "restore_from_quotient_batched_v12",
+    "safe_cholesky_batched",
+    "save_v12_checkpoint",
+    "solve_nnls_qp_batched_gpu",
 ]

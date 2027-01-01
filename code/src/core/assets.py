@@ -1,4 +1,4 @@
-"""V11 静态冻结机器人资产目录、质量拓扑聚合、额定负载解析与四分层构型采样器。
+"""V12 静态冻结机器人资产目录、质量拓扑聚合、额定负载解析、零断层构型采样与同空间精准 512 切分器。
 
 所有静态资产严格从 `code/configs/assets/` 读取，彻底不依赖任何历史版本目录：
 - `split_manifest_assets.json`：79 个冻结运动学代表机型清单（SHA-256 字节锁定）；
@@ -22,11 +22,11 @@ from scipy.spatial.transform import Rotation
 from scipy.stats import qmc
 
 from .kinematics import chain_frames, pose, skew
-from .types import BUDGETS, visible
+from .types import BUDGETS_V12, SUPPORT_CONFIGS_EXACT, visible
 
 CODE_ROOT = Path(__file__).resolve().parents[2]
 ASSETS_DIR = CODE_ROOT / "configs" / "assets"
-DEFAULT_MANIFEST_V11_PATH = CODE_ROOT / "configs" / "split_manifest.v11.json"
+DEFAULT_MANIFEST_V12_PATH = CODE_ROOT / "configs" / "split_manifest.v12.json"
 
 FROZEN_ASSET_SPLIT_SHA256 = "50cddb8cc235ad47c026f0ea74da97e26bdeb9dca92a47dbd5828a64690d3821"
 FROZEN_USD_SNAPSHOT_SHA256 = "0a5d9525756b3cbcb4d9cb32c141989828b6241904eebad70fdb6459d47d3fb1"
@@ -35,14 +35,13 @@ MODES: tuple[str, ...] = ("finite",) * 6
 TOOL_FIXTURE_KG: float = 0.25
 TOOL_FIXTURE_COM_M = np.array([0.01, -0.01, 0.035], dtype=float)
 
-QUOTAS = {"global": 200, "local": 100, "boundary": 25, "high_torque": 25, "inverse": 50}
 TOLERANCES = {
     "position_mm": 2.0,
     "angle_rad": float(np.deg2rad(0.5)),
     "pair_joint_l2": 0.25,
     "near_linf": 0.02,
     "boundary_distance_fraction": 0.025,
-    "limit_guard_fraction": 0.012,
+    "limit_guard_fraction": 0.05,
     "high_torque_quantile": 0.8,
 }
 
@@ -377,7 +376,7 @@ def nominal_assets(manifest: dict, assets_dir: Path = ASSETS_DIR) -> dict[str, d
         chain = compile_chain(asset)
         links, terms = inspect_mass(asset, stage[group["path"]])
         require_complete_mass(links, terms)
-        tool = flange_point("v11-production-tool", TOOL_FIXTURE_KG, TOOL_FIXTURE_COM_M, chain["flange"])
+        tool = flange_point("v12-production-tool", TOOL_FIXTURE_KG, TOOL_FIXTURE_COM_M, chain["flange"])
         mass, com = aggregate_mass([*terms, tool])
         result[signature] = {
             "nominal_chain": {
@@ -449,7 +448,7 @@ def configuration_groups(q, modes, scales, inverse_pairs, *, equality=1e-8, near
     return dict(groups), equivalent_ids, close
 
 
-def split_groups(groups, eligible, seed, maximum_budget=BUDGETS[-1]):
+def split_groups(groups, eligible, seed, maximum_budget=BUDGETS_V12[-1]):
     """将构型分组均衡划分为满足最大支撑预算约束的两折。"""
     configs = [q for members in groups.values() for q in members]
     if len(configs) != len(set(configs)) or set(eligible) - set(configs):
@@ -590,7 +589,187 @@ def _inverse_solution(chain: dict, lower: np.ndarray, upper: np.ndarray, target:
     return fit.x, residual(fit.x)
 
 
-def sample_configuration_grid(
+def split_support_query_v12(
+    q: np.ndarray,
+    groups: dict[int, list[int]],
+    lo: np.ndarray,
+    hi: np.ndarray,
+    *,
+    target_support: int = SUPPORT_CONFIGS_EXACT,
+    seed: int = 721,
+    max_center_shift: float = 0.08,
+    std_ratio_range: tuple[float, float] = (0.85, 1.15),
+    min_in_env_frac: float = 0.90,
+) -> tuple[set[int], set[int], dict]:
+    """在同一工作空间超盒内按 6 维空间分层随机交错切分精准 512 支撑池与零浪费查询集。
+
+    严格杜绝“左半空间采样支持集、右半空间采样查询集”，通过 8 象限空间分层随机抽样与
+    三项同分布硬指标（均值中心偏移、标准差比、查询落入支持包络率）自动筛选最优划分。
+    """
+    q = np.asarray(q, dtype=np.float64)
+    n_total = len(q)
+    if target_support >= n_total or target_support <= 0:
+        raise ValueError(f"非法切分目标: target_support={target_support}, n_total={n_total}")
+
+    sub_span = np.maximum(np.asarray(hi, dtype=np.float64) - np.asarray(lo, dtype=np.float64), 0.0)
+    active_axes = [j for j in range(6) if sub_span[j] > 1e-3]
+    if not active_axes:
+        active_axes = list(range(6))
+    # 选取跨度最大的前 3 根活动轴构造 2x2x2=8 个空间分层象限桶
+    top_axes = sorted(active_axes, key=lambda j: -sub_span[j])[:3]
+    medians = {j: float(np.median(q[:, j])) for j in top_axes}
+
+    group_ids = sorted(groups.keys())
+    group_sizes = {g: len(groups[g]) for g in group_ids}
+    buckets: dict[int, list[int]] = defaultdict(list)
+    for g in group_ids:
+        centroid = np.mean(q[groups[g]], axis=0)
+        code = 0
+        for bit, ax in enumerate(top_axes):
+            if centroid[ax] >= medians[ax]:
+                code |= (1 << bit)
+        buckets[code].append(g)
+
+    def _eval_split(sup_g: set[int]) -> dict:
+        s_idx = np.array([i for g in sup_g for i in groups[g]], dtype=int)
+        q_idx = np.array([i for g in group_ids if g not in sup_g for i in groups[g]], dtype=int)
+        qs = q[s_idx]
+        qq = q[q_idx]
+        shifts = []
+        std_ratios = []
+        for j in active_axes:
+            sp = max(float(np.ptp(q[:, j])), 1e-3)
+            shifts.append(abs(float(np.mean(qs[:, j]) - np.mean(qq[:, j]))) / sp)
+            sd_s = max(float(np.std(qs[:, j])), 1e-6)
+            sd_q = float(np.std(qq[:, j]))
+            std_ratios.append(sd_q / sd_s)
+        s_lo = np.min(qs, axis=0)
+        s_hi = np.max(qs, axis=0)
+        tol_vec = 0.01 * np.maximum(s_hi - s_lo, 1e-4)
+        in_env = np.all((qq >= (s_lo - tol_vec)[None, :]) & (qq <= (s_hi + tol_vec)[None, :]), axis=1)
+        env_frac = float(np.mean(in_env))
+        max_shift = float(max(shifts)) if shifts else 0.0
+        min_sr = float(min(std_ratios)) if std_ratios else 1.0
+        max_sr = float(max(std_ratios)) if std_ratios else 1.0
+        ok = (
+            max_shift < max_center_shift
+            and std_ratio_range[0] <= min_sr
+            and max_sr <= std_ratio_range[1]
+            and env_frac >= min_in_env_frac
+        )
+        pen = (
+            max(0.0, max_shift - max_center_shift) * 10.0
+            + max(0.0, std_ratio_range[0] - min_sr) * 5.0
+            + max(0.0, max_sr - std_ratio_range[1]) * 5.0
+            + max(0.0, min_in_env_frac - env_frac) * 5.0
+            + max_shift
+            + 0.2 * max(abs(1.0 - min_sr), abs(max_sr - 1.0))
+        )
+        return {
+            "passed": bool(ok),
+            "penalty": float(pen),
+            "max_center_shift_frac": round(max_shift, 5),
+            "std_ratio_min": round(min_sr, 5),
+            "std_ratio_max": round(max_sr, 5),
+            "query_in_envelope_frac": round(env_frac, 5),
+        }
+
+    rng = np.random.default_rng(seed)
+    ratio = float(target_support) / float(n_total)
+    best_split = None
+    best_stats = None
+
+    for _attempt in range(32):
+        sup_g: set[int] = set()
+        sup_n = 0
+        rem_buckets: dict[int, list[int]] = {}
+        for code, g_list in buckets.items():
+            perm = list(g_list)
+            rng.shuffle(perm)
+            b_total = sum(group_sizes[g] for g in perm)
+            b_target = int(round(b_total * ratio))
+            b_cur = 0
+            leftovers = []
+            for g in perm:
+                sz = group_sizes[g]
+                if b_cur + sz <= b_target and sup_n + sz <= target_support:
+                    sup_g.add(g)
+                    b_cur += sz
+                    sup_n += sz
+                else:
+                    leftovers.append(g)
+            rem_buckets[code] = leftovers
+
+        # 精确补齐至 target_support（优先用小原子组跨象限均衡补齐）
+        if sup_n < target_support:
+            pool_rem = [g for g_list in rem_buckets.values() for g in g_list]
+            rng.shuffle(pool_rem)
+            pool_rem.sort(key=lambda g: group_sizes[g])
+            for g in pool_rem:
+                sz = group_sizes[g]
+                if sup_n + sz <= target_support:
+                    sup_g.add(g)
+                    sup_n += sz
+                if sup_n == target_support:
+                    break
+        # 若因多点组卡差 1-2 点，用子集和微调单个组置换凑到精确 512
+        if sup_n != target_support:
+            need = target_support - sup_n
+            qry_list = [g for g in group_ids if g not in sup_g]
+            sup_list = list(sup_g)
+            rng.shuffle(qry_list)
+            rng.shuffle(sup_list)
+            fixed = False
+            for g_out in sup_list:
+                for g_in in qry_list:
+                    if group_sizes[g_in] - group_sizes[g_out] == need:
+                        sup_g.remove(g_out)
+                        sup_g.add(g_in)
+                        sup_n = target_support
+                        fixed = True
+                        break
+                if fixed:
+                    break
+        if sup_n != target_support:
+            continue
+
+        # 强制把极值边界点所属原子组优先留在支撑池（若其替换不破坏精确 512），可极大抬升包络覆盖率
+        stats = _eval_split(sup_g)
+        if not stats["passed"] and stats["query_in_envelope_frac"] < min_in_env_frac:
+            # 将每根活动轴上处于极小/极大的单点组尽量置换进支撑池以包住查询集
+            s_idx = [i for g in sup_g for i in groups[g]]
+            q_idx = [i for g in group_ids if g not in sup_g for i in groups[g]]
+            s_lo = np.min(q[s_idx], axis=0)
+            s_hi = np.max(q[s_idx], axis=0)
+            single_sup = [g for g in sup_g if group_sizes[g] == 1]
+            # 找落在当前支撑池内部、可以安全换出的普通单点组
+            inner_sup = [
+                g for g in single_sup
+                if all(s_lo[j] < q[groups[g][0], j] < s_hi[j] for j in active_axes)
+            ]
+            rng.shuffle(inner_sup)
+            for j in active_axes:
+                for ext_idx in (int(np.argmin(q[:, j])), int(np.argmax(q[:, j]))):
+                    g_ext = next(g for g in group_ids if ext_idx in groups[g])
+                    if g_ext not in sup_g and group_sizes[g_ext] == 1 and inner_sup:
+                        g_drop = inner_sup.pop()
+                        sup_g.remove(g_drop)
+                        sup_g.add(g_ext)
+            stats = _eval_split(sup_g)
+
+        if best_stats is None or stats["penalty"] < best_stats["penalty"]:
+            best_split = set(sup_g)
+            best_stats = stats
+        if stats["passed"]:
+            break
+
+    if best_split is None:
+        raise RuntimeError(f"无法精确切分出 {target_support} 支撑构型（总组数={len(group_ids)}, 总点数={n_total}）")
+    qry_g = set(group_ids) - best_split
+    return best_split, qry_g, best_stats
+
+
+def sample_configuration_grid_v12(
     chain,
     bounds,
     modes,
@@ -598,105 +777,129 @@ def sample_configuration_grid(
     valid,
     torque_score,
     *,
-    sampling_regime: str = "full_workspace",
-    subspace_span_range: tuple[float, float] = (0.40, 0.65),
+    sampling_regime: str = "wide_workspace",
+    regime_spec: dict | None = None,
+    limit_guard_fraction: float = 0.05,
 ) -> Sample:
-    """四分层构型采样器（支持全工作空间 `full_workspace` 与受限车间子空间 `subspace_cell`）。"""
-    if sampling_regime not in ("full_workspace", "subspace_cell"):
-        raise ValueError(f"非法采样体制 sampling_regime={sampling_regime!r}")
+    """GER-v12 无断层连续跨度构型采样器（[0.12, 0.90] + 单轴锁死 + 精确 N_q 点联合低差异生成）。"""
+    if regime_spec is None:
+        defaults = {
+            "ultra_narrow_cell": {"span_range": [0.12, 0.35], "single_axis_lock_prob": 0.30, "single_axis_lock_span_range": [0.00, 0.12], "num_configs": 640},
+            "moderate_subspace": {"span_range": [0.35, 0.62], "single_axis_lock_prob": 0.0, "single_axis_lock_span_range": [0.0, 0.0], "num_configs": 768},
+            "wide_workspace": {"span_range": [0.62, 0.90], "single_axis_lock_prob": 0.0, "single_axis_lock_span_range": [0.0, 0.0], "num_configs": 896},
+        }
+        if sampling_regime not in defaults:
+            raise ValueError(f"非法 V12 采样体制 sampling_regime={sampling_regime!r}")
+        regime_spec = defaults[sampling_regime]
 
     low, span = _nominal_limits(bounds)
-    guard = TOLERANCES["limit_guard_fraction"]
+    guard = float(limit_guard_fraction)
     full_lo = low + span * guard
     full_hi = low + span * (1.0 - guard)
+    max_allowed_span = 1.0 - 2.0 * guard  # 严格 <= 0.90，绝不触碰 1.00 硬限位
     rng = np.random.default_rng(seed)
 
-    if sampling_regime == "subspace_cell":
-        f_lo, f_hi = float(subspace_span_range[0]), float(subspace_span_range[1])
-        span_frac = rng.uniform(f_lo, f_hi, size=6)
-        max_start = np.maximum(1.0 - guard - span_frac, guard + 1e-4)
-        start_frac = rng.uniform(guard, max_start)
-        lo = low + span * start_frac
-        hi = np.minimum(low + span * (start_frac + span_frac), full_hi)
-        sub_span = hi - lo
-        sobol_pow2 = 11
-    else:
-        start_frac = np.full(6, guard, dtype=np.float64)
-        span_frac = np.full(6, 1.0 - 2.0 * guard, dtype=np.float64)
-        lo, hi = full_lo, full_hi
-        sub_span = hi - lo
-        sobol_pow2 = 10
+    f_lo, f_hi = float(regime_spec["span_range"][0]), min(float(regime_spec["span_range"][1]), max_allowed_span)
+    span_frac = rng.uniform(f_lo, f_hi, size=6)
+    locked_axis = -1
+    lock_prob = float(regime_spec.get("single_axis_lock_prob", 0.0))
+    if lock_prob > 0.0 and rng.random() < lock_prob:
+        locked_axis = int(rng.integers(1, 6))  # 模拟中/腕部单轴近锁死（对标 KR300_SW1 J4=0°）
+        l_lo, l_hi = regime_spec.get("single_axis_lock_span_range", [0.0, 0.12])
+        span_frac[locked_axis] = float(rng.uniform(float(l_lo), float(l_hi)))
 
-    points = qmc.Sobol(6, scramble=True, seed=int(rng.integers(2**31))).random_base2(sobol_pow2)
-    pool = lo + (hi - lo) * points
+    max_start = np.maximum(1.0 - guard - span_frac, guard + 1e-6)
+    start_frac = rng.uniform(guard, max_start)
+    lo = low + span * start_frac
+    hi = np.minimum(low + span * (start_frac + span_frac), full_hi)
+    sub_span = hi - lo
+    target_total = int(regime_spec["num_configs"])
+
+    # 在唯一连续超盒 [lo, hi] 内一次性联合撒出 4,096 个低差异 Sobol 候选点
+    sobol_pts = qmc.Sobol(6, scramble=True, seed=int(rng.integers(2**31))).random_base2(12)
+    pool = lo + sub_span * sobol_pts
     good = pool[valid(pool)]
-    xs, labels, parents, pairs, pair_checks = [], [], {}, set(), []
-    rejects: Counter = Counter()
 
-    def item(q, label, *, already_valid=False, min_full_dist: float = 1e-8):
-        if xs and np.any(np.max(np.abs(axis_delta(np.asarray(xs), q, modes)) / span, axis=1) < min_full_dist):
-            rejects[label + "_equivalent"] += 1
+    xs: list[np.ndarray] = []
+    labels: list[str] = []
+    parents: dict[int, int] = {}
+    pairs: set[frozenset[int]] = set()
+    pair_checks = []
+    rejects: Counter = Counter()
+    rejects["global_pool_invalid"] = len(pool) - len(good)
+
+    def item(q_cand: np.ndarray, label: str, *, already_valid: bool = False, min_full_dist: float = 0.022) -> bool:
+        if xs and np.any(np.max(np.abs(axis_delta(np.asarray(xs), q_cand, modes)) / span, axis=1) < min_full_dist):
+            rejects[label + "_too_close"] += 1
             return False
-        if not already_valid and not valid(np.asarray(q)[None])[0]:
+        if not already_valid and not valid(np.asarray(q_cand)[None])[0]:
             rejects[label + "_invalid"] += 1
             return False
-        xs.append(q.copy())
+        xs.append(q_cand.copy())
         labels.append(label)
         return True
 
-    for q in good[: QUOTAS["global"]]:
-        item(q, "global", already_valid=True)
-    rejects["global_pool_invalid"] = len(pool) - len(good)
-    anchors = np.array(xs)
-    local_attempts = 64 if sampling_regime == "subspace_cell" else 32
-    for parent in rng.permutation(len(anchors))[:25]:
-        accepted = 0
-        for _ in range(local_attempts):
-            move = rng.normal(size=6)
-            move *= rng.uniform(0.003, 0.017) / np.max(np.abs(move))
-            q = anchors[parent] + move * span
-            if np.any(q < lo) or np.any(q > hi):
-                continue
-            if item(q, "local"):
-                parents[len(xs) - 1] = int(parent)
-                accepted += 1
-                if accepted == 4:
-                    break
+    # 1) 全超盒主均匀覆盖点（保证绝大部分为独立单点原子组，距离 > 0.022，杜绝粘连）
+    n_global_target = max(target_total - 84, 520)
+    for q_c in good:
+        if len(xs) >= n_global_target:
+            break
+        item(q_c, "global", already_valid=True, min_full_dist=0.024)
 
-    n_boundary = 0
-    for i in range(min(360, max(len(pool) - 200, 0))):
-        q = pool[200 + i].copy()
-        j = i % 6
-        if sampling_regime == "subspace_cell":
-            offset = rng.uniform(0.003, TOLERANCES["boundary_distance_fraction"])
-            q[j] = lo[j] + sub_span[j] * (offset if (i // 6) % 2 == 0 else 1.0 - offset)
-        else:
-            offset = rng.uniform(guard, TOLERANCES["boundary_distance_fraction"])
-            q[j] = low[j] + span[j] * (offset if (i // 6) % 2 == 0 else 1.0 - offset)
-        if item(q, "boundary"):
-            n_boundary += 1
-            if n_boundary == QUOTAS["boundary"]:
+    # 2) 少量局部近邻点对（约 12 对 = 24 点，保留局部平滑测试结构而不破坏切分粒度）
+    anchors = np.array(xs) if xs else np.zeros((0, 6))
+    n_local_added = 0
+    if len(anchors) > 0:
+        for parent in rng.permutation(len(anchors))[:14]:
+            if n_local_added >= 24:
                 break
+            accepted = 0
+            for _ in range(28):
+                move = rng.normal(size=6)
+                move *= rng.uniform(0.004, 0.016) / max(float(np.max(np.abs(move))), 1e-9)
+                q_c = anchors[parent] + move * span
+                if np.any(q_c < lo) or np.any(q_c > hi):
+                    continue
+                if item(q_c, "local", already_valid=False, min_full_dist=1e-6):
+                    parents[len(xs) - 1] = int(parent)
+                    accepted += 1
+                    n_local_added += 1
+                    if accepted == 2 or n_local_added >= 24:
+                        break
 
+    # 3) 超盒边缘采样点（24 点，支撑包络稳固）
+    n_boundary = 0
+    for i in range(min(360, max(len(pool) - 300, 0))):
+        if n_boundary >= 24:
+            break
+        q_c = pool[300 + i].copy()
+        j = i % 6
+        if sub_span[j] > 1e-4:
+            offset = rng.uniform(0.002, TOLERANCES["boundary_distance_fraction"])
+            q_c[j] = lo[j] + sub_span[j] * (offset if (i // 6) % 2 == 0 else 1.0 - offset)
+        if item(q_c, "boundary", already_valid=False, min_full_dist=0.022):
+            n_boundary += 1
+
+    # 4) 高力矩采样点（24 点，强化重力弹性激励）
     score = torque_score(good) if len(good) else np.empty(0)
     threshold = float(np.quantile(score, TOLERANCES["high_torque_quantile"])) if len(score) else None
     highs = []
-    for i in np.argsort(-score, kind="stable"):
-        if score[i] < threshold:
-            break
-        if item(good[i], "high_torque", already_valid=True):
-            highs.append(float(score[i]))
-            if len(highs) == QUOTAS["high_torque"]:
+    if threshold is not None:
+        for i in np.argsort(-score, kind="stable"):
+            if score[i] < threshold or len(highs) >= 24:
                 break
+            if item(good[i], "high_torque", already_valid=True, min_full_dist=0.022):
+                highs.append(float(score[i]))
 
-    ik_slice_end = 660 if sampling_regime == "subspace_cell" else 600
-    for first in good[440:ik_slice_end]:
-        if len(pairs) == 25:
+    # 5) 逆解分支对（中等与宽空间最多尝试 6 对 = 12 点）
+    max_ik_pairs = 6 if sampling_regime != "ultra_narrow_cell" else 2
+    for first in good[1000:1160]:
+        if len(pairs) >= max_ik_pairs or len(xs) + 2 > target_total:
             break
-        if xs and np.any(np.max(np.abs(axis_delta(np.asarray(xs), first, modes)) / span, axis=1) < 1e-8):
+        if xs and np.any(np.max(np.abs(axis_delta(np.asarray(xs), first, modes)) / span, axis=1) < 0.022):
             continue
         target, *_ = _fk_with_axes(chain, first)
-        for guess in rng.uniform(lo, hi, (10, 6)):
+        for guess in rng.uniform(lo, hi, (6, 6)):
             other, error = _inverse_solution(chain, lo, hi, target, guess)
             rejects["ik_attempts"] += 1
             diff = np.linalg.norm(axis_delta(first, other, modes) / span)
@@ -705,9 +908,9 @@ def sample_configuration_grid(
             dr = np.linalg.norm(error[3:])
             if diff < TOLERANCES["pair_joint_l2"] or physical < 0.05 or dp > TOLERANCES["position_mm"] or dr > TOLERANCES["angle_rad"]:
                 continue
-            if item(other, "inverse"):
+            if item(other, "inverse", already_valid=False, min_full_dist=0.022):
                 first_id = len(xs) - 1
-                if not item(first, "inverse", already_valid=True):
+                if not item(first, "inverse", already_valid=True, min_full_dist=0.022):
                     xs.pop()
                     labels.pop()
                     continue
@@ -716,72 +919,48 @@ def sample_configuration_grid(
                 pair_checks.append((first_id, len(xs) - 1, float(dp), float(dr), float(diff), float(physical)))
                 break
 
-    # 若受限子空间内逆解分支对或局部点不足，使用同子空间内大间距合法点优雅补齐至精确 400 点
-    target_total = sum(QUOTAS.values())
-    if len(xs) < target_total:
-        for cand in good[200:]:
+    # 6) 使用同超盒内大间距合法点精确补齐至 target_total（保持独立原子组比例高）
+    for min_d in (0.022, 0.0205, 1e-6):
+        if len(xs) >= target_total:
+            break
+        for cand in good:
             if len(xs) >= target_total:
                 break
-            item(cand, "subspace_fill", already_valid=True, min_full_dist=0.025)
-    if len(xs) < target_total:
-        for _ in range(16):
+            item(cand, "uniform_fill", already_valid=True, min_full_dist=min_d)
+        for _ in range(20):
             if len(xs) >= target_total:
                 break
-            extra = rng.uniform(lo, hi, size=(256, 6))
+            extra = rng.uniform(lo, hi, size=(512, 6))
             extra_good = extra[valid(extra)]
             for cand in extra_good:
                 if len(xs) >= target_total:
                     break
-                item(cand, "subspace_fill", already_valid=True, min_full_dist=0.025)
-    if len(xs) < target_total:
-        for cand in good:
-            if len(xs) >= target_total:
-                break
-            item(cand, "subspace_fill", already_valid=True, min_full_dist=1e-8)
+                item(cand, "uniform_fill", already_valid=True, min_full_dist=min_d)
 
-    q = np.asarray(xs).reshape(-1, 6)
+    q = np.asarray(xs, dtype=np.float64).reshape(-1, 6)
+    if len(q) != target_total:
+        raise RuntimeError(f"构型采样未达预期数量: 实际 {len(q)} vs 目标 {target_total} ({sampling_regime})")
+
     groups, equiv, near = configuration_groups(q, modes, span, pairs, near_cutoff=TOLERANCES["near_linf"])
-    poses = _fk_with_axes(chain, q)[0]
-    local_checks = []
-    for child, parent in parents.items():
-        select_special("local", [parent], [child], equivalence=equiv, near=near, inverse_pairs=pairs)
-        local_checks.append((
-            parent,
-            child,
-            float(np.max(np.abs(axis_delta(q[child], q[parent], modes)) / span)),
-            float(1000.0 * np.linalg.norm(poses[child, :3, 3] - poses[parent, :3, 3])),
-        ))
-    for pair in sorted(pairs, key=min):
-        a, b = sorted(pair)
-        select_special("inverse", [a], [b], equivalence=equiv, near=near, inverse_pairs=pairs)
     fractions = (q - low) / span
-    coverage_info = (
-        {
-            "range_fraction": np.ptp(fractions, axis=0).tolist(),
-            "occupied_quintiles": [len(set(np.clip((col * 5).astype(int), 0, 4))) for col in fractions.T],
-        }
-        if len(q)
-        else {}
-    )
+    coverage_info = {
+        "range_fraction": np.ptp(fractions, axis=0).tolist(),
+        "occupied_quintiles": [len(set(np.clip((col * 5).astype(int), 0, 4))) for col in fractions.T],
+    }
     counts = dict(Counter(labels))
     metrics = dict(
         sampling_regime=sampling_regime,
+        locked_axis=int(locked_axis),
         subspace_lo_frac=start_frac.tolist(),
         subspace_hi_frac=(start_frac + span_frac).tolist(),
         subspace_span_frac=span_frac.tolist(),
+        subspace_lo_rad=lo.tolist(),
+        subspace_hi_rad=hi.tolist(),
         counts=counts,
         attempts=dict(rejects),
         coverage=coverage_info,
-        high_torque_threshold=threshold,
-        high_torque_scores=highs,
-        minimum_limit_fraction=float(np.minimum(fractions, 1.0 - fractions).min()) if len(q) else None,
-        boundary_distances=[
-            float(np.minimum(fractions[i], 1.0 - fractions[i]).min())
-            for i, lbl in enumerate(labels)
-            if lbl == "boundary"
-        ],
-        inverse_pairs=pair_checks,
-        local_distances=local_checks,
-        complete=(counts == QUOTAS) if sampling_regime == "full_workspace" else (len(q) == target_total),
+        minimum_limit_fraction=float(np.minimum(fractions, 1.0 - fractions).min()),
+        n_groups=int(len(groups)),
+        complete=(len(q) == target_total),
     )
     return Sample(q, labels, groups, equiv, near, pairs, parents, metrics)
